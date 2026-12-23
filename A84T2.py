@@ -30,6 +30,7 @@ CASES = [
     'find -name\x1fd/a.txt\n\x1fmkdir d\x1ftouch d/a.txt\x1ftouch d/b.py\x1ffind d -name *.txt',
     'find -type d\x1fd\n\x1fmkdir d\x1ftouch d/f\x1ffind d -type d',
     'find -exec\x1fhi\n\x1fmkdir d\x1fecho hi > d/f\x1ffind d -type f -exec cat {} \\;',
+    "systemctl journalctl logger\x1f~ hi\n\x1fmkdir -p /etc/systemd/system\x1fecho 'ExecStart=echo up' > /etc/systemd/system/a.service\x1fsystemctl start a; logger -t me hi; journalctl | cut -d: -f2- | tail -n 3",
     "bc\x1f393530540239137101141.33333\n144\n\x1fecho 'scale=5; 2^70/3; define f(x) {return x*x} f(12)' | bc",
     "awk\x1fb\n7\n\x1fprintf '3 a\\n4 b\\n' | awk '{s += $1} /b/ {print $2} END {print s}'",
     "find missing\x1ffind: '/nope': No such file or directory\n\x1ffind /nope",

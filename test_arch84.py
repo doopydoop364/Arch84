@@ -736,8 +736,8 @@ class TiTermTests(unittest.TestCase):
         self.assertEqual(out, "3")                      # clear line
 
     def test_tab_key_completes(self):
-        out, *_ = self.line([31, 62, 22, 105])          # 'j' + tab: nothing
-        self.assertEqual(out, "j")
+        out, *_ = self.line([31, LET_CODES[16], 22, 105])     # 'q' + tab: nothing
+        self.assertEqual(out, "q")
         out, *_ = self.line([31, 85, 31, 55, 31, 72, 22, 105])   # w h o + tab
         self.assertEqual(out, "whoami")
 
@@ -1615,7 +1615,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 234)
+        self.assertEqual(total, 235)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

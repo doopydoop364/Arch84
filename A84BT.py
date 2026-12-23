@@ -222,6 +222,18 @@ def run_startup(self):
             t.post("[ WARN ] " + path + ": " + str(errs) + " errors\n")
         else:
             t.post("[  OK  ] Ran " + path + "\n")
+    wants = "/etc/systemd/system/multi-user.target.wants"
+    if self.vfs.isdir(wants) and self.vfs.listdir(wants):
+        from A84CD import unload
+        try:
+            from A84SY import boot
+            boot(self)
+            boot = None
+        except (MemoryError, ImportError, VFSError) as e:
+            t.post("[ WARN ] Services: " + (str(e) or "out of memory") + "\n")
+        except KeyboardInterrupt:
+            self.stopped()
+        unload("systemctl", "A84SY")
 
 
 def greet(self):

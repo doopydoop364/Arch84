@@ -41,11 +41,13 @@ head	head [-n N] [-c N] [FILE...]	first N lines (default 10); -n -N: all but the
 help	help [COMMAND]	list all commands, or show the page of one
 history	history [-c]	numbered command history; -c clears it
 hostname	hostname	show the host name (from /etc/hostname)
+journalctl	journalctl [-b] [-r] [-n N] [-u UNIT]	the journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it
 keys	keys	how to type symbols on the calculator keys
 less	less FILE... | COMMAND | less	look through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit
 let	let EXPR...	whole-number maths: let n=n+1. Same as ((n=n+1))
 ln	ln -s [-fnv] TARGET... [LINK | DIR]	make a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to
 local	local NAME[=VALUE]...	variables of this function only
+logger	logger [-t NAME] [TEXT...]	write a line in the journal (or the input)
 ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
@@ -86,6 +88,7 @@ source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
 stat	stat FILE...	size, mode, owner and date of files
 sudo	sudo COMMAND	run COMMAND (you may already do everything)
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
+systemctl	systemctl [--now] VERB [UNIT...]	services: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active
 tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
