@@ -330,11 +330,3 @@ class Pattern:
                     i += 1
                 pc += 1
         return best
-
-
-def plain(text, ere=False):
-    # is it only text, so that a simple search does?
-    for c in text:
-        if c in "\\.[*^$" or (ere and c in "+?{}()|"):
-            return False
-    return True

@@ -1016,3 +1016,16 @@ printf sleep yes time xargs watch sudo`.
   to themselves.
 * Known differences from bash: `>&2 2>f` is read as `2>f >&2`; the last part of a pipe runs in this shell (so
   `... | read x` works); no `&` jobs, arrays, `=~` or `getopts` yet.
+
+### 2026-12-22 (late night): grep, sed, less, first Python packages
+
+* A84RE is the shared pattern matcher (own stack, longest match); 18,000 random patterns against GNU grep, 5 odd ones differ.
+  A84GP (grep), A84CA (sed) and A84LS (less) use it; test_text_vs_real.py compares about 125 commands with the real tools.
+* 2nd+ENTER searches the history for the typed text anywhere. less keeps 240 rows in memory.
+* Snake and cmatrix are packages run by `python`; emu/gametest.py installs and plays them. Only `getrandbits` and `seed`
+  are used from `random`, the only two known to exist.
+* `selftest 2` on the calculator (build 00d1714): 54/55, 1 lowmem ("big wc -c"), 0 failures. This is a step back: before the
+  shell language it was 50/50 with 0 lowmem, in the emulator at every size from 153 to 161 KB. Now the emulator gives
+  53/56 with 3 lowmem at 158,500 and 32 lowmem at 155,000. Inside selftest only 20-24 KB is free (the test and its sandbox
+  need the rest) and A84GP needs about 27 KB to compile. At the prompt 43-53 KB is free and the same commands work.
+  To do in the memory round: less resident shell code, or a smaller selftest.

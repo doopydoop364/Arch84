@@ -76,6 +76,14 @@ def options(args):
     return on, val, rest
 
 
+def plain(text, ere=False):
+    # is it only text, so that a simple search does?
+    for c in text:
+        if c in "\\.[*^$" or (ere and c in "+?{}()|"):
+            return False
+    return True
+
+
 def finder(pats, on, sh):
     # -> function (line, start) -> (start, end) of the first match or None
     fold = "i" in on
@@ -84,10 +92,9 @@ def finder(pats, on, sh):
     full = "x" in on
     simple = "F" in on
     if not simple:
-        RE = sh.helper("A84RE")
         simple = True
         for p in pats:
-            if not RE.plain(p, ere):
+            if not plain(p, ere):
                 simple = False
     if simple and not word:
         if fold:
