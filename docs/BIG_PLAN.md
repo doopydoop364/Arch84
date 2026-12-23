@@ -1,0 +1,194 @@
+# Arch84: the big plan
+
+Goal: the fastest, lightest and most Arch-like system that fits on a TI-84 Evo. Written 2026-12-22 from three audits, one review
+that tried to knock their ideas down, and our feature talk. **Nothing here has been started.**
+
+How sure we are: **device** = timed on the calculator, **emulator** = seen on the PC, **estimate** = worked out, not timed.
+
+## Where we are
+
+| | Morning of Dec 22 | Now (`main`, 4ca3af4) |
+|---|---|---|
+| Launch to prompt (device) | 86 s | 54 s |
+| Largest free memory block (device) | about 3 KB | about 27 KB |
+| `selftest 2` (device) | 50/50 | 50/50 |
+| Real coreutils commands covered | 35 of 102 | 35 of 102 |
+
+Where the 54 s goes: about 24 s before any of our code runs, 21 s loading modules, about 9 s for files, startup scripts and greeting.
+
+---
+
+# Part A: fast, light, and safe
+
+## Phase 1: make it safe first
+- [ ] **A1. Fix a real save bug.** When memory runs out while the save code loads, a half-loaded copy can stay behind, and the next
+  `sync` or `exit` fails. Emulator: 4 of 24 random sessions failed at exit, 0 of 24 with the fix. In the failures looked at, the shell
+  survived and a second `exit` saved. The code is older than the boot work.
+- [ ] **A2. Repair the emulator tests** so they test the version we ship. The current runner cannot load the bundles at all. The review
+  got a MicroPython 1.13 build working, so nothing needs downloading. Two checks are red today (`archtest`, `powercut`); the
+  second is probably a fault in the check.
+
+## Phase 2: stop doing useless work
+- [ ] **A3. pacman and typos.** `pacman -Q` loads 5 modules each time and needs fewer; a mistyped command loads a whole module just to say
+  "not found". Estimate: 4 s off most pacman commands, 7 s off repeated searches with no index, 4 s off the first typo.
+
+## Phase 3: merge what loads together
+- [ ] **A4. pacman core in one file.** With A3, `pacman -Q` goes from 5 loads to 3. Estimate: 8-9 s.
+- [ ] **A5. Save code in one file.** Estimate: 4 s off every save. Only after A1.
+- [ ] **A6. Big-file reader in the boot bundle.** Estimate: 4 s off boot once you have a package with a larger file installed.
+
+## Phase 4: measuring session on the calculator (together)
+- [ ] **A7.** Time an empty program (how much of the 24 s is TI's app?), what file searches cost, a full save, and phases 1-3 for real.
+- [ ] **A8. Do more files on the calculator slow everything down?** Likely but unproven. If so, packing Bal84's ~400 images is the biggest win left.
+- [ ] **A9. The last ~9 s of boot.** Nobody has profiled it.
+- [ ] **A10. Memory with real data.** Every measurement so far had an almost empty filesystem.
+
+## Phase 5: approved
+- [ ] **A11. Merge the October reliability branch.** A failed package install undoes itself. Costs about 1 KB of memory.
+- [ ] **A12. Keep command history in its own list.** `exit` skips the full save when no file changed. Estimate: 7-10 s. New save format.
+
+---
+
+# Part B: features
+
+**The full list of 335 ideas, 35 broken things and 11 calculator tests is in `docs/CATALOGUE.md`; its build order replaces the item lists
+below where they differ.** The big order is unchanged (decided 2026-12-22): backups, 1 shell language, 2 program packages and
+`pacman -Syu`, 3 everyday commands, 4 services and users, 5 desktop. Moved earlier by the review (proposed, not yet confirmed by the user):
+- next to backups: the small dangerous bugs, keys for ! # % @ and backtick, one calculator test session, the new save format on paper
+- into the shell step: cancelling a running command (before loops), `less`, history search, one shared option reader
+- into everyday commands: the app toolkit, then `files`, `calc` and `notes`, instead of waiting for the desktop
+
+Rule: anything not needed all the time is a **pacman package**. No boot time and no memory until it is installed and used.
+
+## B0. Updates like Arch, and packages that can hold real programs
+Two facts shape this. Packages today can only hold **shell scripts and text**: Arch84 has no way to run Python that comes out of
+a package. And Python on the calculator cannot write programs; only a USB transfer can, and that closes Arch84.
+- [ ] **Program packages.** A package may carry calculator modules. pacman records them, the PC bridge installs them over USB.
+  Test first (phase 4): does `exec()` work on the calculator? If so, small programs could live inside normal packages instead.
+- [ ] **Repositories on GitHub**: `core` (the system), `extra` (our packages), `aur` (homemade), each with versions, sizes and checksums.
+- [ ] **`pacman -Syu`** updates the system and packages: show the list, ask, save, close Arch84, the PC sends only what changed
+  (the whole system takes about 12 s), start again. Never interrupts before the save is confirmed.
+- [ ] **Way back**: the PC keeps the previous version; `pacman -U` or one PC command returns to it.
+- [ ] **Two channels**: `testing` (what `main` builds) and `stable` (tried on the calculator).
+- [ ] **Signed releases**, because an update is code that runs. Checked on the PC before sending.
+- [ ] Program packages add files, and files may slow every load (A8), so measure before splitting into many small ones.
+
+## B1. Don't lose anything
+- [ ] `backup` / `restore`: the whole filesystem to and from the PC, with a tested restore
+- [ ] After a RAM clear without the PC: Python cannot read lists in the Archive (it stops with ERROR: ARCHIVED). To try: the PC stores a
+  backup as program files there, which Arch84 can load
+- [ ] One agreed way to refresh the `*BAK` copies, and a test that the backup system really boots
+
+## B2. Everyday Arch commands (each checked against the real command on your PC)
+- [ ] `coreutils-extra`: sleep yes tac shuf paste join comm split sum cksum md5sum sha256sum base64 stat factor realpath fold fmt expand
+  nproc id who users numfmt truncate mktemp tsort od
+- [ ] `diffutils`: diff cmp
+- [ ] `findutils`: xargs, more of `find`
+- [ ] `gawk`: a useful part of awk
+- [ ] `less`: scroll and search
+- [ ] `bc`: calculator language
+- [ ] `util-linux-extra`: cal hexdump column look more whereis rev-style tools
+- [ ] `procps`: top watch ps
+- [ ] `tree`, `file`, `tar`, `gzip` (the last two need a size check first)
+- [ ] More options for the commands that already exist, by the same comparison
+
+Not possible: real Arch packages. They are compiled for PC processors and need the Linux kernel. Skipped: disk, partition and CPU tools.
+
+## B2b. The wider package list
+- [ ] Built in: shell language, systemctl, journalctl, sudo, chmod, less, backup, `pacman -Syu`
+- [ ] `extra`: vim (small), tmux, htop, git, jq, fzf, ranger, prompt styles
+- [ ] `python`: a prompt inside Arch84, if the calculator allows it
+- [ ] Fun: cmatrix figlet lolcat sl pipes
+- [ ] Arch touches: yay, pacman.conf, /etc/motd, a first-boot installer like archinstall
+
+## B3. Good in class, unplugged
+- [ ] `files`: file manager on the arrow keys
+- [ ] `calc`: variables, fractions, history
+- [ ] `units`, `const`, `notes`, `todo`
+
+## B4. Look what my calculator can do
+- [ ] `plot`: functions and data files
+- [ ] Themes and prompt styles
+- [ ] Screensavers, `draw`
+- [ ] Original small games
+- [ ] Shell tabs (riskiest for memory)
+
+## B5. A real system
+- [ ] Shell gaps found by trying them (2026-12-22): `*.txt`, `$(...)`, `$((2+3))`, `X=5`, `read`, `source`, `2>`, `<<`, `>` without a space,
+  `{a,b}`, `&`; also no `ln`, `chmod` or `su`, and `ls -l` shows no date or owner
+- [ ] Shell language: if, for, while, case, functions, `$(...)`
+- [ ] `systemctl` (things that run at boot) and `journalctl`
+- [ ] Users and permissions: chmod chown su sudo (mostly for the feel)
+- [ ] Your own AUR, built with `makepkg`
+- [ ] Mini `git`: init add commit log diff checkout. No GitHub cloning
+
+## B6. Extras when plugged in
+- [ ] `push` / `pull` files
+- [ ] `ask`: a question to Claude over the bridge (uses your account, so set up together)
+
+## B7. Later
+- [ ] `cards`: flashcards with decks from the PC
+
+## B8. Desktop
+- [ ] `startx`: a simple desktop as a package: launcher, file manager, settings, terminal, small apps. Loaded only when started, and
+  leaving it gives the memory back
+
+## B9. Doom port (its own project, after the shell and updates)
+The real engine cannot run: no known way to run compiled programs on the Evo. So this is a port rewritten in Python that uses Doom's real
+map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
+- [ ] **PC test first**: a converter for the shareware file plus a walkable E1M1 that counts drawing steps per frame. Under about
+  2 frames a second (at 5-7 ms per draw): cut more or stop. Getting the shareware file is a download, so ask the user first
+- [ ] Cut: sound, music, multiplayer, demos, menus, all levels but E1M1, wall and floor textures (one color per wall, darker with distance)
+- [ ] Keep small: 2-3 monsters with few poses, pre-shrunk on the PC to near, middle and far; pistol and shotgun
+- [ ] Use Doom's own map tree to skip hidden walls; about 40 columns; redraw only what changed
+- [ ] Runs outside Arch84 for the memory. Needs the calculator tests of held keys and drawing calls
+- [ ] GitHub gets only our code and the converter, never Doom's data: each person uses their own copy
+
+---
+
+# Part C: rules for an unattended night
+
+**Alone:** Part A phases 1-3 in order, then A11, A12, B1, then the big five in the order of Part B, on a new branch, tested on the PC
+and then on the calculator, which stays plugged in with the bridge's keep-alive running.
+
+**Waits for you:** a stable release, deleting, downloads, removing a safety feature, and any new save format
+other than the two approved ones (history list, and dates/permissions/owners/links).
+
+- Calculator: recognise the screen before every key; send only through the shared USB lock, from the home screen; never delete over
+  USB and never list files (both have hung the link). PC tests must pass before anything is sent.
+- Group device tests, a few deploys a night: every deploy rewrites the Archive and wears its memory.
+- RAM cleared: send the launcher again and carry on (fresh start, nothing to lose). Unknown screen or no answer: leave the calculator
+  alone, finish the night on the PC, and mark those items "not tried on the calculator". Only a person can press its reset button.
+- The bridge's keep-alive key is ignored by Arch84 but types X on the home screen: clear the line before launching.
+- `*BAK` copies: send only the changed ones, then read all 57 back by exact name and compare (11 s, no file listing; done 2026-12-22).
+- Before the run: check the `*BAK` copies, keep the PC awake, and leave a known good build on the calculator at the end.
+- If the whole plan is finished before the user says stop: first one round of hunting for stray bugs and fixing them, then spend the
+  rest of the time making Arch84 faster and lighter. Every speed or memory claim needs a before and after measurement.
+- Never sit and wait for the user. Anything that needs their OK (a new download, a stable release, deleting something on the calculator) is prepared as far as possible, written down for the morning, and skipped.
+- One change, one test that fails without it, one commit. Push and merge into `main` only when every test is green.
+- Every change is tested at three memory sizes and dropped if it makes one clearly worse. No test is loosened to pass.
+- Two failed tries: undo it, write it down, move on.
+- Stop everything if a save or load test loses data, or a test that passed stays broken after undoing.
+- Check the usage limit between items and stop cleanly before it runs out.
+- The morning report says what changed, before and after numbers, what was undone, and the exact steps to try it together.
+
+# Looked at and dropped
+Keeping pacman in memory (undoes a 15 KB gain) · precompiled bytecode (slower boot) · three bundles (5 s faster, far less usable memory) ·
+removing the memory reserve that saves need · removing the separate boot files (they are the fallback) · screen redraw tricks (typing already keeps up)
+
+# Decided 2026-12-22
+1. Fresh start: the October files are not restored.
+2. The night run may commit, push and merge into `main` once an item is tested. `main` = passed every PC test; a **stable** release
+   = also tried on the calculator (see B0).
+3. Merge the reliability branch (A11): yes.
+4. Separate history list (A12): yes, with migration from the old file.
+5. Part B order: right, plus system updates (B0) and the wider Arch package list.
+6. The night run may use the calculator, under the rules in Part C.
+7. One new save format for dates, permissions, owners and links together, with old saves converted.
+8. The PC bridge may copy files off the calculator and run commands from a list the user approves.
+9. License: MIT, under the name doopydoop364 (add the LICENSE file when the work starts).
+10. After the shell and updates: a mix. `files`, `calc`, `notes` first, plus one fun thing after each big step
+    (Snake, `cmatrix`, the Learn-Linux quest first).
+11. Approved for the unattended run (Dec 22, evening): create the update signing key on this PC (never committed; the user backs it up
+    later), publish tested packages to `doopydoop364.github.io`, restart the PC bridge with the new version.
+12. The user supplied the Doom shareware files in ~/Downloads (doom19s.zip, doom_dos.ZIP). Never commit or publish their contents.
