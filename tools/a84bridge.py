@@ -21,8 +21,10 @@ Keepalive: the calculator turns itself off after a while; every few minutes the 
 the one key Arch84 ignores everywhere (scancode 0x28) to keep it awake.
 """
 import argparse
+import difflib
 import logging
 import os
+import re
 import signal
 import sys
 import threading
@@ -137,9 +139,54 @@ def text_sum(data):
     return "%x-%x" % (b, a)
 
 
+def index_diff(old, new):
+    """what A84PC.patched() turns into `new` on a calculator that has `old`"""
+    a, b = old.decode().split("\n")[:-1], new.decode().split("\n")[:-1]
+    out = "ARCH84-DIFF " + text_sum(new) + "\n"
+    for op, a0, a1, b0, b1 in difflib.SequenceMatcher(None, a, b, False).get_opcodes():
+        if op == "equal":
+            out += "=%d %d\n" % (a0, a1 - a0)
+        else:
+            out += "".join(x + "\n" for x in b[b0:b1])
+    return out.encode()
+
+
+class Kept:
+    """the package indexes sent before, by checksum: a calculator that has one of them only gets what changed"""
+    def __init__(self, path=None, limit=20):
+        self.path, self.limit, self.mem = path, limit, {}
+        if path:
+            os.makedirs(path, exist_ok=True)
+
+    def add(self, data):
+        k = text_sum(data)
+        if not self.path:
+            self.mem[k] = data
+        elif self.get(k) is None:
+            with open(os.path.join(self.path, k + ".new"), "wb") as f:
+                f.write(data)
+            os.replace(os.path.join(self.path, k + ".new"), os.path.join(self.path, k))
+            names = sorted((os.path.join(self.path, n) for n in os.listdir(self.path)), key=os.path.getmtime)
+            for n in names[:-self.limit]:
+                os.remove(n)
+
+    def get(self, k):
+        if not re.fullmatch("[0-9a-f]{1,4}-[0-9a-f]{1,4}", k):
+            return None
+        if not self.path:
+            return self.mem.get(k)
+        try:
+            with open(os.path.join(self.path, k), "rb") as f:
+                data = f.read()
+        except OSError:
+            return None
+        return data if text_sum(data) == k else None
+
+
 class Bridge:
     def __init__(self, screen, keys, hosts=DEFAULT_HOSTS, clock=time.time, fetch=None, ttl=90,
-                 sleep=time.sleep, settle=0.9, updater=None):
+                 sleep=time.sleep, settle=0.9, updater=None, kept=None):
+        self.kept = kept or Kept()
         self.screen = screen        # .frame() -> (type, seq, payload) or None
         self.keys = keys            # .send(symbols)
         self.hosts = set(hosts)
@@ -220,8 +267,17 @@ class Bridge:
             data = self.body(url)
             if url == INDEX_URL:
                 self.check_index(url, data)
+            diff = have[-1:] == "="                 # this calculator can put a changed index together
+            have = have.rstrip("=")
             if have and have == text_sum(data):
                 return bytes((HTTP_ERROR,)) + b"304"
+            if url.endswith("/index2"):
+                self.kept.add(data)
+                old = self.kept.get(have) if diff else None
+                if old is not None:
+                    part = index_diff(old, data)
+                    if len(part) < len(data):
+                        return bytes((OK,)) + part
             return bytes((OK,)) + data
         except Denied as e:
             return bytes((DENIED,)) + str(e).encode()[:120]
@@ -437,7 +493,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
-    bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow))
+    bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow), kept=Kept(os.path.expanduser("~/.local/share/arch84/indexes")))
     from a84update import Updater
     bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
     log.info("arch84-bridge %s, hosts: %s", VERSION, " ".join(sorted(bridge.hosts)))

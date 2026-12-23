@@ -6,6 +6,39 @@ from A84PN import checksum, mirror, writer
 import A84NT
 
 HEADER = "ARCH84-REPO "
+DIFF = "ARCH84-DIFF "
+
+
+def patched(vfs, new):
+    # `new` can be only what changed: "ARCH84-DIFF SUM", then "=FROM COUNT" (lines of the index that is here) and lines as
+    # they are. Puts the whole index in its place; False when it does not come out with that checksum
+    out = writer(vfs)
+    text = ""
+    want = None
+    for line in vfs.lines(new):
+        if want is None:
+            if line[:len(DIFF)] != DIFF:
+                return True             # it is the whole index
+            want = line[len(DIFF):]
+            continue
+        if line[:1] == "=":
+            a, n = [int(x) for x in line[1:].split()]
+            for old in vfs.lines(REMOTEDB):
+                if n and a <= 0:
+                    n -= 1
+                    text += old + "\n"
+                a -= 1
+                if len(text) > 200 and out:
+                    out.feed(text)
+                    text = ""
+        elif line:
+            text += line + "\n"
+    if out:
+        out.feed(text)
+        text = out.finish()
+        vfs.ext = True
+    vfs.put(new, text)
+    return checksum(text) == want
 
 
 def refresh(sh):
@@ -16,10 +49,12 @@ def refresh(sh):
     try:
         mkdirs(vfs, REMOTEDB[:REMOTEDB.rfind("/")], [])
         sh.k.spin("Downloading the package index")
-        have = "#" + checksum(vfs._file(REMOTEDB).data) if vfs.isfile(REMOTEDB) else ""
+        have = "#" + checksum(vfs._file(REMOTEDB).data) + "=" if vfs.isfile(REMOTEDB) else ""
         try:
             try:
                 A84NT.fetch_file(sh, mirror(vfs) + "/index2" + have, new, 60000, "package index", 15.0, writer(vfs))
+                if not patched(vfs, new):
+                    A84NT.fetch_file(sh, mirror(vfs) + "/index2", new, 60000, "package index", 15.0, writer(vfs))
             except A84NT.NetError as e:
                 if "404" not in str(e):
                     raise

@@ -3,7 +3,7 @@
 fuzz, codec fuzz, key fuzz, power-cut sweep, leak check, all on the bundled
 build that is shipped. Independent checks run side by side. Exit 1 on any failure.
    python3 emu/run_all.py [--quick]"""
-import os, subprocess, sys
+import json, os, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -66,9 +66,28 @@ jobs += [("flash repositories on device", plain("emu/flashtest.py")),
 if not quick:
     jobs.append(("leak check", plain("emu/leak.py")))
 
+# the checks that took longest the last time start first, so that none of them is still running alone at the end
+TIMES = os.path.join(tempfile.gettempdir(), "arch84-check-times.json")
+try:
+    with open(TIMES) as f:
+        times = json.load(f)
+except (OSError, ValueError):
+    times = {}
+
+
+def timed(name, f):
+    def g():
+        t = time.time()
+        r = f()
+        times[name] = round(time.time() - t, 1)
+        return r
+    return g
+
+
+jobs.sort(key=lambda j: -times.get(j[0], 0))
 fails = []
 with ThreadPoolExecutor(WORKERS) as pool:
-    for name, res in [(n, pool.submit(f)) for n, f in jobs]:
+    for name, res in [(n, pool.submit(timed(n, f))) for n, f in jobs]:
         try:
             ok, out = res.result()
         except Exception as e:
@@ -77,6 +96,8 @@ with ThreadPoolExecutor(WORKERS) as pool:
         if not ok:
             fails.append(name)
             print(out)
+with open(TIMES, "w") as f:
+    json.dump(times, f)
 print("%d checks" % len(jobs))
 print("FAILED: " + ", ".join(fails) if fails else "ALL OK")
 sys.exit(1 if fails else 0)

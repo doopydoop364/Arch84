@@ -599,9 +599,58 @@ class PackageTests(unittest.TestCase):
         f = self.rig.server.files
         f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
         self.rig.bridge.cache.clear()
-        self.rig.run("pacman -Sy")
-        self.assertGreater(sent[1], 1000)
+        self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
+        self.assertLess(sent[1], 300)               # only what changed
         self.assertIn("cowsay 1.5", self.rig.run("pacman -Ss cow"))
+        self.assertEqual(self.rig.sh.vfs.read("/var/lib/pacman/sync/remote.db").encode(), f["/pkgs/index2"])
+        # the bridge does not know the index the calculator has: all of it
+        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay-1.5", b"cowsay-1.6").replace(b"cowsay\t1.5", b"cowsay\t1.6")
+        self.rig.bridge.cache.clear()
+        self.rig.bridge.kept.mem.clear()
+        self.rig.run("pacman -Sy")
+        self.assertGreater(sent[2], 1000)
+        self.assertIn("cowsay 1.6", self.rig.run("pacman -Ss cow"))
+
+    def test_changes_that_do_not_add_up_get_the_whole_index(self):
+        self.rig.run("pacman -Sy")
+        f = self.rig.server.files
+        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
+        self.rig.bridge.cache.clear()
+        real = a84bridge.index_diff
+        a84bridge.index_diff = lambda a, b: real(a, b).replace(b"\n=1 ", b"\n=2 ", 1)
+        try:
+            self.rig.run("pacman -Sy")
+        finally:
+            a84bridge.index_diff = real
+        self.assertEqual(self.rig.sh.vfs.read("/var/lib/pacman/sync/remote.db").encode(), f["/pkgs/index2"])
+
+    def test_every_kind_of_change_to_the_index(self):
+        import A84PC
+        r = random.Random(5)
+        vfs = self.rig.sh.vfs
+        self.rig.run("pacman -Sy")
+        old = self.rig.server.files["/pkgs/index2"].decode()
+        head, rows = old.split("\n")[0], old.split("\n")[1:-1]
+        for i in range(40):
+            new = [x for x in rows if r.random() > 0.15]
+            for k in range(r.randrange(4)):
+                new.insert(r.randrange(len(new) + 1), "new%d\t1.%d\t\u00e9" % (k, i))
+            text = "\n".join([head] + new) + "\n"
+            vfs.write(A84PC.REMOTEDB, old)
+            vfs.write("/tmp/new", a84bridge.index_diff(old.encode(), text.encode()).decode())
+            self.assertTrue(A84PC.patched(vfs, "/tmp/new"))
+            self.assertEqual(vfs.read("/tmp/new"), text)
+
+    def test_kept_indexes(self):
+        with tempfile.TemporaryDirectory() as d:
+            k = a84bridge.Kept(d + "/x", 3)
+            for i in range(5):
+                k.add(b"index %d\n" % i)
+                os.utime(d + "/x/" + a84bridge.text_sum(b"index %d\n" % i), (i, i))
+            self.assertLessEqual(len(os.listdir(d + "/x")), 4)
+            self.assertEqual(k.get(a84bridge.text_sum(b"index 4\n")), b"index 4\n")
+            self.assertIsNone(k.get("../x"))
+            self.assertIsNone(k.get(""))
 
     def test_the_signature_is_checked_also_when_nothing_is_sent(self):
         url = a84bridge.INDEX_URL
