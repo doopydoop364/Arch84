@@ -43,6 +43,8 @@ BUNDLES = (
 GROUPS = (
     (("A84PM", "A84PD"), ("A84B7",)),       # every pacman command (A84PX)
     (("A84PS", "A84PI"), ("A84B6",)),       # installing, removing a package (A84PX)
+    (("A84NS", "A84NT"), ("A84BE",)),       # the network link (A84PX.net)
+    (("A84BM", "A84PN", "A84PC"), ("A84BF",)),      # what pacman downloads with it (A84PX.net)
     (("A84SL", "A84SR"), ("A84B8",)),       # the first if, for, function ... (A84EX.execute)
     (("A84RM", "A84RE"), ("A84B9",)),       # search patterns (A84EX.helper)
     (("A84CS", "A84CA"), ("A84BA",)),       # sed (A84CD.load_command)

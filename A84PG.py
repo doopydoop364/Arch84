@@ -3,7 +3,7 @@
 import gc
 import sys
 from A84KN import together
-from A84PX import drop_net, mod
+from A84PX import drop_net, mod, net
 
 
 def show(sh, meta, old):
@@ -39,7 +39,7 @@ def install(sh, files, asdep, down):
         for f in files:
             if f[:4] == "net:":
                 gc.collect()
-                paths.append(mod("A84PN").fetch(sh, f[4:]))
+                paths.append((sys.modules.get("A84PN") or net()).fetch(sh, f[4:]))
             else:
                 paths.append(f)
         drop_net()

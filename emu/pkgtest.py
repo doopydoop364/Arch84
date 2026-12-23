@@ -41,19 +41,8 @@ def one(job):
     heap, pkg = job
     out = []
     e = Emu(heap=heap, cpu_s=100)
-    # with the calculator's memory an install sometimes runs out and is rolled back: again then, as a user would
-    for n in range(1, 4 if heap < 150000 else 2):
-        net = nettest.Net()
-        try:
-            e.run([s.replace("%s", net.server.base) for s in nettest.SETUP], fresh=n == 1)
-            r = e.run(["pacman -Sy --noconfirm " + pkg], net=net.dir, exit_at_end=False)
-        finally:
-            net.close()
-        text = "\n".join(r.get("screen", [])) + r["stderr"]
-        good = "installed " + pkg in text and r["error"] is None
-        if good:
-            break
-    out.append(("pacman -Sy " + pkg + (" (%d tries)" % n if n > 1 else ""), good, text))
+    good, text, n = nettest.install(e, heap, pkg)
+    out.append(("pacman -Sy " + pkg + (" (asked %d times)" % n if n > 1 else ""), good, text))
     r = e.run(FILES)
     known = sums()
     for cmd, want in TRY[pkg]:

@@ -37,6 +37,14 @@ def mod(name):
         raise
 
 
+def net():
+    # the network side in two programs instead of five: finding each one takes seconds
+    together("A84BE", 30000, "A84NS", "A84NT")
+    mod("A84NT")
+    together("A84BF", 18000, "A84BM", "A84PN", "A84PC")
+    return mod("A84PN")             # (before A84PC: inside the import of that it would be nested too deeply)
+
+
 def drop_net():
     # the network code is only needed while downloading: free it before the installer loads
     # (desktop Python keeps it: reloading would only slow the tests)
@@ -85,7 +93,7 @@ def uninstall(sh, mods, rest):
 
 
 def refresh(sh):
-    mod("A84PN")                    # first: inside the import of A84PC it would be nested too deeply
+    net()
     n, why = mod("A84PC").refresh(sh)
     drop_net()
     if n is None:

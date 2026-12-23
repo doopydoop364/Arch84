@@ -70,6 +70,23 @@ class Net:
 
 
 SETUP = ["mkdir -p /etc/pacman.d", "echo %s/pkgs > /etc/pacman.d/mirror"]
+def install(e, heap, pkg):
+    """pacman -Sy pkg on the Emu e -> (installed?, the screen, how many times it was asked for). With the calculator's memory
+    an install now and then runs out and is undone; only there it is asked for up to three times, as a user would."""
+    for n in range(1, 4 if heap < 150000 else 2):
+        net = Net()
+        try:
+            e.run([s.replace("%s", net.server.base) for s in SETUP], fresh=n == 1)
+            r = e.run(["pacman -Sy --noconfirm " + pkg], net=net.dir, exit_at_end=False)
+        finally:
+            net.close()
+        text = "\n".join(r.get("screen", [])) + r["stderr"]
+        good = "installed " + pkg in text and r["error"] is None
+        if good:
+            break
+    return good, text, n
+
+
 BEFORE = ["seq 60 > n", "grep '^4' n | tail -n 1", "sed -n 's/^5/x/p' n | tail -n 1"]
 
 

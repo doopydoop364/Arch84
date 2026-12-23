@@ -1202,7 +1202,7 @@ printf sleep yes time xargs watch sudo`.
   in build 29bfd1b), and `pacman -S` in the backup system (one program per module). In sessions of 10-30 snippets 0-1 % run out at 139,000,
   nearly all `[[ =~ ]]` or sed. `room()` before the regex engine was tried and did not help (summed over five session lengths).
 - `pacman -Sy --noconfirm snake` over the network now and then runs out at 136,000-139,400; it rolls back, and a second try usually works.
-  `emu/pkgtest.py` allows up to three installs at 139,000 (only there) and prints how many were needed.
+  `emu/pkgtest.py` and `emu/apptest.py` ask up to three times at 139,000 (only there) and print how often (`nettest.install`).
 - At 1,260 names nothing could be loaded any more, not even the save: `exit` then lost the session. The table is now made to grow at the prompt (A84NM) and
   `exit` stays when saving fails, until it is typed again. 56 sessions of 48 different commands: failed saves 14 -> 0.
 - `man` loads a third of the pages. The journal is its own program (A84JR). PlainTerm (A84PT) and MemStorage (A84MS) are not resident any more.
@@ -1213,7 +1213,17 @@ printf sleep yes time xargs watch sudo`.
 
 - While the bundle A84B5 was still loading, `whole("A84CM", ...)` at the top of A84CY did not find A84CM in `sys.modules` and read it a second time from its
   own program, in every save. `tools/bundle.py` drops such a call for a module of the same bundle (test in `test_bundle.py`).
-- Calculator, build 19434b0, before: `time sync` 22.7 s and 19.4 s.
+- Calculator, `time sync` twice: 22.7 s and 19.4 s before (19434b0), 11.7 s and 12.7 s after (bbbcbf7).
 - The bundle is only used with 27,000 bytes free (22,000 before). 29 sessions of 48 commands per size: unsaved 0 at 133,000, 136,000 and 139,400, as before;
   at 130,000 18 instead of 13.
-- Found, not done: `pacman -Sy` reads PX, B7, PN, NT, NS before its request appears. PN+NT+NS in one program would need about 33,000 bytes free; there are fewer then.
+
+## 2026-12-23, pacman reads fewer programs; deploy.py --help
+
+- The network side of pacman is two programs, A84BE (NS NT) and A84BF (BM PN PC), instead of five, when 30,000 and 18,000 bytes are free (`A84PX.net`).
+  `pacman -Sy` reads 12 programs instead of 16, `-Sy tree` 18 instead of 24 (one of the saved ones each is the save fix above). 48 installs in the
+  emulator at 136,000-141,000: 41 worked before and after; higher limits (32,000 and 23,000) gave 40. Not timed on the calculator yet.
+- Tried and undone: pacman trying an undone install once more by itself. The code for it takes room just then: at 136,000 3 of 12 installs
+  worked instead of 8, at 139,000 10 instead of 12.
+- `deploy.py --help` had no meaning and sent plain copies of 70 programs to the calculator's RAM (2026-12-23). They were restored from a clean copy of
+  bbbcbf7 and all programs and backups read back; `fsck` found nothing. `--help` prints the text now, and an unknown option stops before
+  anything is sent.
