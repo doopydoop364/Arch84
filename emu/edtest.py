@@ -36,6 +36,27 @@ def main():
             bad += 1
             print("editor key fuzz seed", seed, "FAIL", txt[-200:])
     print("editor key fuzz: 12 runs,", bad, "failures"); ok &= bad == 0
+    # 4. less: scrolls, searches, goes back to the start of a pipe, leaves; the history search
+    s = ["seq 60 > n", "less n"]
+    for keys, want in (("", "n 1"), ("/4.\n", "n 40"), ("/4.\nnn", "2"), (" ", "n 11"), (" g", "n 1")):
+        ks = []
+        for part in keys.split("\n"):
+            ks += (([ENTER] if ks else []) + keys_for_text(part)) if part or ks else []
+        r = e.run(keys=keys_for_lines(s) + ks, fresh=True, exit_at_end=False, shots=True)
+        # the status row at the bottom has the number of the first line; only what changed in it is drawn again
+        last = r["screens"][-1][-1].strip()
+        if last != want:
+            ok = False
+            print("less", repr(keys), "FAIL: status", repr(last), "wanted", repr(want))
+        r2 = e.run(keys=keys_for_lines(s) + ks + keys_for_text("q") + keys_for_lines(["echo left"]), fresh=True)
+        t = r2["stdout"]
+        good = "left\n" in t and "rror" not in t + r2["stderr"] and "out of memory" not in t
+        if not good:
+            print(repr(keys), t[-300:], r2["stderr"][-200:])
+        print("less", repr(keys), "ok" if good else "FAIL"); ok &= good
+    r = e.run(keys=keys_for_lines(["seq 60 | less"]) + keys_for_text(" /5.") + [ENTER] + keys_for_text("ggq") + keys_for_lines(["echo left"]), fresh=True)
+    good = "left\n" in r["stdout"] and "rror" not in r["stdout"]
+    print("less in a pipe:", "ok" if good else "FAIL " + r["stdout"][-300:]); ok &= good
     return 0 if ok else 1
 
 if __name__ == "__main__":

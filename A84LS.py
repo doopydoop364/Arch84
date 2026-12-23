@@ -41,7 +41,9 @@ class Text:
         while i >= self.base + len(self.rows):
             if self.total is not None and i >= self.total:
                 return None
-            line = next(self.it, None)
+            line = None
+            for line in self.it:        # (the next one: next() has no default here)
+                break
             if line is None:
                 self.total = self.base + len(self.rows)
                 return None
