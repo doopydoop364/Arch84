@@ -120,6 +120,74 @@ class TypingTests(unittest.TestCase):
         self.assertEqual(t.prompts, ["Name? ", ""])
 
 
+class PythonTests(unittest.TestCase):
+    def test_prompt(self):
+        sh, t = session(["x = 20", "x + 1", "for i in range(2):", "  print(i)", "", "nosuch", "_ * 2", "exit()"])
+        sh.execute("python; echo $?")
+        self.assertIn("21\n0\n1\nE:NameError: name 'nosuch'", t.text)
+        self.assertTrue(t.text.endswith("42\n0\n"), t.text)
+
+    def test_file_with_input_pipe_and_status(self):
+        sh, t = session(["bob"])
+        sh.vfs.write("/usr/bin/hey", "#!/usr/bin/python\nn = input('who? ')\nprint('hi', n, argv[1:])\nraise SystemExit(4)\n")
+        sh.execute("hey a 'b c' | tr a-z A-Z; hey 2>&1 | cat; echo $?")
+        self.assertIn("HI BOB ['A', 'B C']\n", t.text)
+        sh.execute("python /no; echo $?; python -c 'raise ValueError(3)'; echo $?; echo 'print(1)' | python")
+        self.assertTrue(t.text.endswith("2\nE:ValueError: 3\n1\n1\n"), t.text)
+
+
+class DeviceImportTests(unittest.TestCase):
+    def test_modules_import_only_what_the_calculator_has(self):
+        """An import the calculator cannot satisfy costs about 18 s: it searches every file first."""
+        import ast, deploy, os
+        known = {"gc", "sys", "time", "ti_system", "ti_draw", "random"}
+        for name in list(deploy.MODULES) + ["ARCH84"]:
+            with open(os.path.join(os.path.dirname(os.path.abspath(deploy.__file__)), name + ".py")) as f:
+                tree = ast.parse(f.read())
+            for n in ast.walk(tree):
+                mods = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module] if isinstance(n, ast.ImportFrom) else []
+                for m in mods:
+                    self.assertTrue(m in known or m in deploy.MODULES, name + " imports " + m)
+
+
+class KeyTests(unittest.TestCase):
+    """Keys pressed while the calculator is busy arrive together: none may be lost."""
+    def term(self, codes):
+        import A84UI
+
+        class Queue:
+            def get_key(self, wait):
+                if codes:
+                    return codes.pop(0)
+                if wait:
+                    raise EOFError()
+                return 0
+        return A84UI.TiTerm(Queue())
+
+    def test_fast_typing_is_kept_in_order(self):
+        t = self.term([21, 31, 43, 64, 52, 41, 75, 31])         # "clear" with the alpha lock
+        got = ""
+        try:
+            while True:
+                got += t.translate(t.read_key()) or ""
+        except EOFError:
+            pass
+        self.assertEqual(got, "clear")
+
+    def test_a_held_key_is_one_key(self):
+        t = self.term([105, 105, 105, 105])
+        self.assertEqual(t.read_key(), 105)
+        self.assertRaises(EOFError, t.read_key)
+
+    def test_clear_stops_a_command_and_other_keys_wait(self):
+        t = self.term([43, 64])
+        self.assertFalse(t.cancelled())
+        self.assertEqual((t.read_key(), t.read_key()), (43, 64))
+        t = self.term([43, 45])
+        self.assertTrue(t.cancelled())
+        self.assertEqual(t.keys, [])
+
+
 class StateTests(unittest.TestCase):
     def test_only_exported_variables_are_listed_or_reach_a_script(self):
         sh, t = session()

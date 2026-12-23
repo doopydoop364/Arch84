@@ -1,6 +1,7 @@
 # A84PB: building packages (makepkg) and the local repository (pacman -S) for
 # pacman (Arch84 module, lazily loaded). No output here: A84PX prints.
-from A84FS import VFSError, dlen, dpieces, unesc
+from A84PM import unesc
+from A84FS import VFSError, dlen, dpieces
 from A84PM import (CHUNK, MAGIC, REPO, SYNCDB, PkgError, Sum, esc, dep_ok, ok_dep, ok_name, ok_path,
                    ok_ver, split_dep, vkey)
 from A84PD import db_names, db_read, mkdirs, remote_rows

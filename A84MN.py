@@ -71,6 +71,7 @@ PAGES = (
     (
         'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
         'pwd\tpwd\tprint the current directory\n'
+        'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
         'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
         'reboot\treboot\tsave and restart Arch84\n'
         'return\treturn [N]\tleave a function with status N\n'

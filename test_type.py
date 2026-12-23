@@ -67,10 +67,13 @@ class IdleTests(unittest.TestCase):
             return bytes(blink) if n[0] % 2 else frames[0]
         real = T.screen_bytes
         T.screen_bytes = fake
+        shown = T.cursor_shown
+        T.cursor_shown = lambda: True       # never look at a connected calculator
         try:
             self.assertTrue(T.wait_idle(quiet=0.05, timeout=5, poll=0.01))
         finally:
             T.screen_bytes = real
+            T.cursor_shown = shown
 
     def test_wait_idle_times_out_while_the_screen_keeps_changing(self):
         n = [0]

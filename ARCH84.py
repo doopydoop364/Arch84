@@ -17,11 +17,6 @@ import gc
 # long-lived objects land scattered among the garbage: at the prompt the largest free block was
 # 2.4 KB of 61 KB free, with this it is 26.9 KB (TI-84 Evo, 2026-12-22; no change in boot time).
 try:
-    import micropython
-    micropython.opt_level(3)        # no line-number tables: they cost memory in every function
-except (ImportError, AttributeError):
-    pass
-try:
     gc.threshold(8192)
 except (AttributeError, TypeError):
     pass        # desktop Python has other thresholds
@@ -106,6 +101,7 @@ def _step(name):
         _lines.append("[  OK  ] " + _cur[0])
     _cur[0] = name
     _pend[0] = name
+    gc.collect()        # room for the next compile (3-6 KB less heap needed)
     n = 1
     if _ms is not None:
         t = _ms()
@@ -140,10 +136,11 @@ _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds)
 for _b, _l, _n in _BUNDLES:
     # one program holding several modules: each import costs seconds just to find the
     # file. If it is missing or does not fit, the imports below load its modules one by one.
-    # Without the memory to compile it, do not even try: a failed try leaves its names behind.
+    # Without the memory to compile it, do not even try: a failed try leaves its names behind. On a
+    # small heap none is tried (the first asks for enough for all): single modules need less room.
     gc.collect()
     if hasattr(gc, "mem_free") and gc.mem_free() < _n:
-        continue
+        break
     _step(_l + " (" + _b + ")")
     try:
         __import__(_b)
@@ -157,23 +154,29 @@ try:
     _step("Filesystem (A84FS)")
     import A84FS
     _lines[0] = "Arch84 " + A84FS.VERSION + " booting"
-    _step("FS compression (A84CZ)")
-    import A84CZ
-    _step("List storage (A84ST)")
-    import A84ST
-    _step("Kernel, parser (A84KN)")
-    from A84KN import Kernel
-    import A84BT        # used by Kernel() and the login only, but it needs room to compile: load it early
-    del A84BT
-    _step("Core commands (A84CD)")
-    import A84CD    # biggest compiles: load while little else is resident
-    _step("Env commands (A84CE)")
-    import A84CE
+    # This order matters on a small heap: the big compiles first, the shell (which needs most of
+    # them) late. Any other order tried needed 3-18 KB more.
     _step("Text terminal (A84UI)")
     import A84UI
+    _step("Color display (A84GX)")
+    import A84GX
+    _step("Core commands (A84CD)")
+    import A84PW
+    gc.collect()
+    import A84CD
+    _step("Command runner (A84EX)")
+    import A84EX
+    _step("FS compression (A84CZ)")
+    import A84CZ
+    _step("Kernel (A84KN)")
+    from A84KN import Kernel
     _step("Shell, startup (A84SH)")
     from A84SH import Shell
-    _step("Color display (A84GX)")
+    gc.collect()
+    import A84BT        # used by Kernel() and the login only, but it needs room to compile: load it early
+    del A84BT
+    _step("List storage (A84ST)")
+    import A84ST
     from A84GX import pick_term
     from A84FS import VERSION
     from A84ST import make_storage

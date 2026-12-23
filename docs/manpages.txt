@@ -52,6 +52,7 @@ poweroff	poweroff	save and leave Arch84
 printenv	printenv [NAME...]	print all environment variables, or the values of NAME
 printf	printf FORMAT [ARG...]	formatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \n new line, \t tab. Repeats while words are left
 pwd	pwd	print the current directory
+python	python [FILE [ARG...] | -c CODE]	run Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command
 read	read [-r] [-p PROMPT] [NAME...]	read a line into variables (typed, from a pipe or a file)
 reboot	reboot	save and restart Arch84
 return	return [N]	leave a function with status N

@@ -1,6 +1,6 @@
 # A84BM: the writing half of A84BL (Arch84 module, loaded only while files are moved into lists, then
 # dropped again): allocation of list numbers and writing the lists. See A84BL for the layout and rules.
-from A84FS import StorageError, VFSError
+from A84FS import StorageError, VFSError, dpieces
 from A84ST import pack5
 from A84CZ import utf8_cut
 from A84BL import MAGIC, PER, MAXID, Ext, lname, used_ids
@@ -84,3 +84,18 @@ def make(vfs, pieces):
         return writer.finish()
     except (StorageError, VFSError, MemoryError, ValueError):
         return None
+
+
+def externalize(vfs, path, node):
+    # VFS.externalize, once it is known that the file is worth moving
+    parent, name = vfs._parent(path)
+    vfs._record(parent, name)
+    e = make(vfs, dpieces(node.data))
+    if e is None:
+        return False
+    if vfs._tx is not None:
+        vfs._tx.add_blob(e)
+    node.data = e
+    vfs.ext = True
+    vfs.dirty = True
+    return True

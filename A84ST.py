@@ -18,9 +18,9 @@
 from A84FS import StorageError, whole
 
 try:
-    import ti_system as _ti
+    import ti_system as _tisys
 except ImportError:
-    _ti = None
+    _tisys = None
 
 STORE_MAGIC = 8484
 STORE_VER = 2
@@ -214,6 +214,6 @@ class MemStorage(ListStore):
 
 
 def make_storage():
-    if _ti is not None and hasattr(_ti, "store_list") and hasattr(_ti, "recall_list"):
-        return ListStore(_ti.store_list, _ti.recall_list, "ti-lists")
+    if _tisys is not None and hasattr(_tisys, "store_list") and hasattr(_tisys, "recall_list"):
+        return ListStore(_tisys.store_list, _tisys.recall_list, "ti-lists")
     return MemStorage()

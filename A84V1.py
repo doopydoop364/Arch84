@@ -1,7 +1,8 @@
 # A84V1: writer for the OLD (version 1) text filesystem format. The device only
 # READS v1 (decode_fs below, for migration, loaded only when a v1 save is found);
 # the writer is used by the tests and the on-device self test.
-from A84FS import FS_VERSION, VFS, VFSError, dtext, normalize, unesc
+from A84PM import unesc
+from A84FS import FS_VERSION, VFS, VFSError, dtext, normalize
 
 
 def esc(s):

@@ -23,11 +23,15 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 # (program, line shown while it loads, modules in dependency order)
+# The layout decides how scattered the heap is afterwards, more than anything else: a bundle whose compile
+# fills the heap leaves what survives all over it. Largest free block of 53 KB at the prompt, 153-160 KB heap:
+# these 10-17 KB; (FS CZ KN BT / ST CD PE PW LE CE NF / UI EX SH / GX) 3-5 KB, and saving then failed after a
+# few commands. Check with several heap sizes before changing it: some layouts are good at only one.
 BUNDLES = (
     ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN", "A84BT")),
-    ("A84B2", "Storage, cmds", ("A84ST", "A84CD", "A84PE", "A84PW", "A84LE", "A84CE", "A84NF")),
-    ("A84B3", "Shell", ("A84UI", "A84EX", "A84SH")),
-    ("A84B4", "Color display", ("A84GX",)),
+    ("A84B2", "Display, parser", ("A84UI", "A84GX", "A84PE", "A84PW")),
+    ("A84B3", "Storage, cmds", ("A84ST", "A84CD", "A84LE", "A84CE", "A84NF")),
+    ("A84B4", "Shell", ("A84EX", "A84SH")),
 )
 # Loaded on demand, but always together: (modules in dependency order, program). A84KN.together tries
 # these when there is room: compiling takes about 4 bytes of free heap per byte of source, so all of
@@ -35,10 +39,11 @@ BUNDLES = (
 GROUPS = (
     (("A84PM", "A84PD"), ("A84B7",)),       # every pacman command (A84PX)
     (("A84PS", "A84PI"), ("A84B6",)),       # installing, removing a package (A84PX)
-    (("A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
+    (("A84CM", "A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 MARK = "_BUNDLES = ()"
-PER_BYTE = 4.2      # free heap needed to compile one byte of merged source (measured: 3.8 leaves sizes that cannot boot)
+PER_BYTE = 3.6      # free heap needed to compile one byte of merged source
+FIRST = 120000      # free heap to try any bundle at all (the calculator starts with about 139,000)
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
 # the shared namespace, which frees the code (popping it from sys.modules alone would free nothing).
 ONCE = ("A84NF", "A84BT")
@@ -137,7 +142,7 @@ def build(read=read_root):
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)
-    out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l, int(len(dict(out)[b]) * PER_BYTE)) for b, l, m in BUNDLES),))))
+    out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l, FIRST if b == BUNDLES[0][0] else int(len(dict(out)[b]) * PER_BYTE)) for b, l, m in BUNDLES),))))
     return out
 
 

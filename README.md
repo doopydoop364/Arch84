@@ -23,7 +23,9 @@ folder (it is not part of this repository).
   `s/old/new/` and `%s/old/new/`.
 * Environment: system-wide variables live in `/etc/environment` (`USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME`);
   `setenv NAME=VALUE`/`unsetenv NAME` change the file and the session, `export`/`unset` only the session.
-* Scripts: a file on `PATH` (or run with a `/`) executes line by line with `$1..$9`, `$#`.
+* Scripts and the shell language: `if for while until case`, functions, `$(...)`, `$((1+2))`, `X=5`, `${X:-y}`,
+  `*.txt`, `{a,b}`, `2>`, `<<`, `read`, `source`, `[[ ]]`. A file on `PATH` (or run with a `/`) is a command with
+  `$1 $2 ... $#`. Hold CLEAR to stop a loop; `cat > FILE` writes what you type (CLEAR on an empty line ends it).
 * `.ar84` packages: `makepkg [-d DEP] DIR NAME VERSION [DESC]` packs a staging tree (DIR mirrors `/`) into
   `/var/cache/pacman/pkg/NAME-VERSION.ar84`; `pacman -U FILE` installs, `-S NAME` installs from that
   repository with dependencies, `-R` removes, `-Q`/`-Qi`/`-Ql`/`-Qk`/`-Qo`/`-Qp` query and verify, `-Sl`/`-Ss`/`-Si` list, search and describe the

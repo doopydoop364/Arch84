@@ -14,14 +14,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # the spec: what the launcher shows for each module, in load order
 LABELS = [
     ("A84FS", "Filesystem (A84FS)"),
-    ("A84CZ", "FS compression (A84CZ)"),
-    ("A84ST", "List storage (A84ST)"),
-    ("A84KN", "Kernel, parser (A84KN)"),
-    ("A84CD", "Core commands (A84CD)"),
-    ("A84CE", "Env commands (A84CE)"),
     ("A84UI", "Text terminal (A84UI)"),
-    ("A84SH", "Shell, startup (A84SH)"),
     ("A84GX", "Color display (A84GX)"),
+    ("A84CD", "Core commands (A84CD)"),
+    ("A84EX", "Command runner (A84EX)"),
+    ("A84CZ", "FS compression (A84CZ)"),
+    ("A84KN", "Kernel (A84KN)"),
+    ("A84SH", "Shell, startup (A84SH)"),
+    ("A84ST", "List storage (A84ST)"),
 ]
 ORDER = [m for m, _ in LABELS]
 SPIN = ["*     ", "**    ", "***   ", " ***  ", "  *** ", "   ***", "    **", "     *"]

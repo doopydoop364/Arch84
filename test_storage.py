@@ -9,6 +9,7 @@ import A84BT
 from testutil import *
 import A84KN
 import A84CZ
+import A84CM
 import A84CY
 
 FACTORY1_SHA = "85ddc45390713e9feddddc61289cad98fb1027af681c78832e0e17724ecdb5a0"
@@ -132,10 +133,10 @@ class LzTests(unittest.TestCase):
         self.assertLess(len(fr), len(txt))
 
     def test_memory_error_falls_back_to_raw_frame(self):
-        real = A84CY.lz_compress
+        real = A84CM.lz_compress
         def boom(d):
             raise MemoryError()
-        A84CY.lz_compress = boom
+        A84CM.lz_compress = boom
         try:
             v = VFS()
             v.reset_default()
@@ -144,14 +145,14 @@ class LzTests(unittest.TestCase):
             self.assertTrue(all(f[0] == 0 for f in frames))
             self.assertTrue(same_tree(decode_stream(frames), v))
         finally:
-            A84CY.lz_compress = real
+            A84CM.lz_compress = real
 
 
 class HalfLoadedTests(unittest.TestCase):
     """MicroPython leaves a module that ran out of memory while loading in sys.modules, without the
     names it had not reached yet. A later save must load it again instead of failing."""
     def setUp(self):
-        self.real = {n: sys.modules.get(n) for n in ("A84CY", "A84SW")}
+        self.real = {n: sys.modules.get(n) for n in ("A84CM", "A84CY", "A84SW")}
 
     def tearDown(self):
         for n, m in self.real.items():
@@ -181,9 +182,10 @@ class HalfLoadedTests(unittest.TestCase):
         self.check("A84SW")
 
     def test_no_memory_to_load_is_a_storage_error_and_leaves_nothing_half_loaded(self):
-        for name in ("A84CY", "A84SW"):
+        for name in ("A84CM", "A84CY", "A84SW"):
             k = self.kernel()
             sys.modules.pop(name, None)
+            sys.modules.pop("A84CY", None)      # loads A84CM
 
             class Full:
                 def find_spec(self, n, path=None, target=None):

@@ -46,4 +46,5 @@ CASES = [
     ('export', ['export FOO=bar', 'echo $FOO'], 'bar\n'),
     ('printenv', ['printenv USER'], 'evo\n'),
     ('setenv', ['setenv ZZ=1', 'printenv ZZ'], '1\n'),
+    ('unsetenv', ['setenv ZZ=1', 'unsetenv ZZ', 'printenv ZZ; echo $?'], '1\n'),
 ]

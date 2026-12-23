@@ -6,7 +6,8 @@
 #   d<TAB>dir  |  f<TAB>path<TAB>size<TAB>sum                    (what the package installed)
 # Older installs have a DIRECTORY /var/lib/pacman/local/<name>/ with the files desc and files;
 # those are still read, removed and replaced (a directory node costs far more than a file).
-from A84FS import VFSError, unesc
+from A84PM import unesc
+from A84FS import VFSError
 from A84PM import DBDIR, REMOTEDB, PkgError, esc, ok_dep, ok_name, ok_ver, split_dep
 
 

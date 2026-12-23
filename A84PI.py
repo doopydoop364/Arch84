@@ -1,6 +1,7 @@
 # A84PI: install / remove operations for pacman (Arch84
 # module, lazily loaded). No output here: A84PX prints.
-from A84FS import VFSError, dpieces, unesc
+from A84PM import unesc
+from A84FS import VFSError, dpieces
 from A84PM import PkgError, Sum, dep_ok, split_dep
 from A84PS import records, scan
 from A84PD import db_read, db_remove, db_write, mkdirs, owner, requirers

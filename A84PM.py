@@ -148,3 +148,30 @@ def vkey(v):
         else:
             out.append((0, 0, p))
     return out
+
+
+def unesc(s):
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == "\\":
+            i += 1
+            if i >= n:
+                raise ValueError("bad escape at end")
+            d = s[i]
+            if d == "n":
+                out.append("\n")
+            elif d == "t":
+                out.append("\t")
+            elif d == "r":
+                out.append("\r")
+            elif d == "\\":
+                out.append("\\")
+            else:
+                raise ValueError("bad escape")
+        else:
+            out.append(c)
+        i += 1
+    return "".join(out)

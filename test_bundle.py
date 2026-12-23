@@ -43,14 +43,14 @@ class BundleTests(unittest.TestCase):
                            input="", capture_output=True, text=True, timeout=60, cwd=HERE)
         have = {m for b in bundle.BUNDLES for m in b[2]}
         loaded = set(p.stdout.split("LOADED")[1].split())
-        self.assertEqual(loaded - have - {"A84CY", "A84SW"}, set())      # those two: saving on exit
+        self.assertEqual(loaded - have - {"A84CM", "A84CY", "A84SW"}, set())      # those: saving on exit
 
     def test_the_greeting_is_dropped_after_login_and_comes_back_on_demand(self):
         with tempfile.TemporaryDirectory() as d:
             for prog, text in bundle.build():
                 with open(os.path.join(d, prog + ".py"), "w") as f:
                     f.write(text)
-            code = ("import sys; sys.path[:0] = [%r, %r]\nimport A84B1, A84B2, A84CD\nb = A84B2\n"
+            code = ("import sys; sys.path[:0] = [%r, %r]\nimport A84B1, A84B2, A84B3, A84CD\nb = A84B3\n"
                     "assert hasattr(b, 'cmd_neofetch') and hasattr(b, 'LOGO')\n"
                     "A84CD.unload('neofetch', 'A84NF')\n"
                     "assert not hasattr(b, 'cmd_neofetch') and not hasattr(b, 'LOGO')\n"

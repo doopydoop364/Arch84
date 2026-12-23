@@ -291,6 +291,10 @@ class Runner:
         sp = self.script_path(name)
         if sp is None:
             return None
+        for line in self.vfs.lines(sp):
+            if line[:2] == "#!" and "python" in line:
+                return lambda sh, a: sh.find_command("python")(sh, [sp] + a)
+            break
         return lambda sh, a: sh.run_script(sh.vfs.lines(sp), [name] + a)
 
     def run_script(self, lines, argv, opts=""):

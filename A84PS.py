@@ -1,6 +1,7 @@
 # A84PS: reading .ar84 packages - record parser and validator (library for pacman,
 # lazily loaded). Format: see A84PM.
-from A84FS import dpieces, unesc
+from A84PM import unesc
+from A84FS import dpieces
 from A84PM import (MAGIC, MAXENTRIES, MAXFILE, PkgError, Sum, ok_dep, ok_name, ok_path, ok_ver)
 
 MAX_RECORD = 1024

@@ -91,6 +91,7 @@ class TiTerm:
         self.mod = ""
         self.up = False
         self.prev = []
+        self.keys = []  # pressed while something else was running
         self.nw = 0     # lines added by the last write()
 
     def write(self, text):
@@ -170,14 +171,32 @@ class TiTerm:
         return NORM.get(k)
 
     def read_key(self):
-        k = self.ti.get_key(1)
-        while self.ti.get_key(0):
-            pass
+        k = self.keys.pop(0) if self.keys else self.ti.get_key(1)
+        self.waiting(k)
         return k
 
+    def waiting(self, last):
+        # keep the keys pressed meanwhile (a pause must not lose them); the same one again is a held key.
+        # -> was CLEAR among them?
+        q = self.keys
+        if q:
+            last = q[-1]
+        while True:
+            k = self.ti.get_key(0)
+            if not k:
+                return False
+            if k == 45 and last is None:
+                return True
+            if k != last and len(q) < 60:
+                q.append(k)
+            last = k
+
     def cancelled(self):
-        # is CLEAR held down? (looked at while loops and scripts run)
-        return self.ti.get_key(0) == 45
+        # is CLEAR pressed? (looked at while loops and scripts run)
+        if self.waiting(None) or 45 in self.keys:
+            self.keys = []
+            return True
+        return False
 
     def scroll_by(self, ed):
         self.off += ed.scroll

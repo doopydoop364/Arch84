@@ -226,13 +226,6 @@ DEFAULT_DIRS = ["/bin", "/boot", "/dev", "/etc", "/home", "/home/evo",
                 "/var/lib", "/var/log"]
 # /dev and /proc stay empty until they become generated (never persisted
 # content); the startup files below are seeded only on a brand-new filesystem
-PROFILE = ("# /etc/profile\n"
-           "export PATH=/usr/local/bin:/usr/bin:/bin\n"
-           "export SHELL=/bin/ash\n")
-USER_PROFILE = "# ~/.profile\n"
-ASHRC = "# ~/.ashrc\nalias ll='ls -a'\n"
-
-
 class VFS:
     store = None        # the list store that holds external file data (set by the kernel)
     ext = False         # some file's data is external (A84BL): saves must record it
@@ -388,18 +381,8 @@ class VFS:
             return False
         if dlen(d) < minlen:
             return False
-        parent, name = self._parent(path)
-        self._record(parent, name)
-        from A84BM import make          # the writing half: only loaded while storing
-        e = make(self, dpieces(d))
-        if e is None:
-            return False
-        if self._tx is not None:
-            self._tx.add_blob(e)
-        node.data = e
-        self.ext = True
-        self.dirty = True
-        return True
+        from A84BM import externalize   # the writing half: only loaded while storing
+        return externalize(self, path, node)
 
     def copyfile(self, src, dst):
         from A84CG import vfs_copyfile      # cold code (cp), lives with its command
@@ -435,15 +418,8 @@ class VFS:
         vfs_rename(self, src, dst)
 
     def reset_default(self):
-        self.root = Node(True)
-        for d in DEFAULT_DIRS:
-            self.mkdir(d)
-        self.write("/etc/hostname", "arch84\n")
-        self.write("/etc/version", VERSION + "\n")
-        self.write("/etc/profile", PROFILE)
-        self.write(HOME + "/.profile", USER_PROFILE)
-        self.write(HOME + "/.ashrc", ASHRC)
-        self.dirty = True
+        from A84BT import reset_default     # a new filesystem: only a first boot
+        reset_default(self)
 
     def count(self):
         n = 0
@@ -457,39 +433,6 @@ class VFS:
 
 
 # ------------------------------------------------------------- fs codec
-# Text format (one record per line, fields separated by TAB):
-#   A84FS<version>
-#   D<TAB>/path
-#   F<TAB>/path<TAB>escaped-data      (escapes: \\ \n \t \r)
-#   END
-
-def unesc(s):
-    out = []
-    i = 0
-    n = len(s)
-    while i < n:
-        c = s[i]
-        if c == "\\":
-            i += 1
-            if i >= n:
-                raise ValueError("bad escape at end")
-            d = s[i]
-            if d == "n":
-                out.append("\n")
-            elif d == "t":
-                out.append("\t")
-            elif d == "r":
-                out.append("\r")
-            elif d == "\\":
-                out.append("\\")
-            else:
-                raise ValueError("bad escape")
-        else:
-            out.append(c)
-        i += 1
-    return "".join(out)
-
-
 # ------------------------------------------------------ storage backends
 
 class StorageError(Exception):

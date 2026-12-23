@@ -106,8 +106,5 @@ def braces(sh, t):
 
 
 def rand():
-    try:
-        from random import getrandbits
-    except ImportError:
-        from urandom import getrandbits
+    from random import getrandbits
     return getrandbits(15)

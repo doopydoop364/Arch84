@@ -1,10 +1,28 @@
 # A84BT: what only a boot needs (Arch84 module): loading the filesystem, repairing system files, the
 # startup files, login. Shell.run drops it afterwards; `fsck -r` loads it again.
-from A84FS import DEFAULT_DIRS, HOME, PROFILE, StorageError, VERSION, VFS, VFSError
+from A84FS import DEFAULT_DIRS, HOME, StorageError, VERSION, VFS, VFSError, Node
 from A84CZ import decode_stream
 
 # the factory /etc/profile exports the defaults that /etc/environment now owns
 LEGACY = ("export PATH=/usr/local/bin:/usr/bin:/bin", "export SHELL=/bin/ash")
+
+PROFILE = ("# /etc/profile\n"
+           "export PATH=/usr/local/bin:/usr/bin:/bin\n"
+           "export SHELL=/bin/ash\n")
+USER_PROFILE = "# ~/.profile\n"
+ASHRC = "# ~/.ashrc\nalias ll='ls -a'\n"
+
+
+def reset_default(self):
+    self.root = Node(True)
+    for d in DEFAULT_DIRS:
+        self.mkdir(d)
+    self.write("/etc/hostname", "arch84\n")
+    self.write("/etc/version", VERSION + "\n")
+    self.write("/etc/profile", PROFILE)
+    self.write(HOME + "/.profile", USER_PROFILE)
+    self.write(HOME + "/.ashrc", ASHRC)
+    self.dirty = True
 
 
 def need_bytes(msg):
