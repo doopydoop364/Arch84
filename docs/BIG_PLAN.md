@@ -129,13 +129,16 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
       "awk is not installed: pacman -S gawk" at once (looking for a missing program takes 21-33 s)
 - [x] `pacman -S gawk` / `-R gawk`: the computer sends the whole build with the new choice; updates never bring back what was left out
 - [x] `arch84` can never be removed, and is enough to start and save (`emu/parttest.py`): 407 KB of 546 KB
-- [ ] The core alone also updates and repairs itself: tried on the calculator
+- [x] The core alone updates itself, adds a part and takes it away again (`emu/parttest.py`, with the real bridge code)
+- [ ] The same on the calculator
 Limits: all parts are always of the same build (names are shortened across all of them), so `pacman -Syu` updates them together and sends only the
 files that changed. Removing one does not free its Archive space: Python cannot delete programs.
 
 ## B5b. `archinstall` (the owner's idea, 2026-12-23): next after the packages that come with the system
 What one downloads and sends first is a very small Arch84, like the Arch USB stick; the rest is installed from inside it.
-- [ ] A starter: a launcher and a few programs, a bare `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`
+- [ ] A starter: programs of the same release (names are shortened across all of them) and a launcher that says so, with a bare
+      `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`. First `archinstall` from the core alone, then this smaller one
+- [ ] `archinstall` and `pacstrap` only choose the parts and use the way of `pacman -S` (`A84PU.follow`); the answers go into the files before it saves
 - [ ] `archinstall` asks: host name, user name, time zone, theme, packages (Minimal: the core; Standard: also edit less man-db grep sed findutils curl; Full: everything; or pick), then shows it all once more
 - [ ] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
       last, continues after a pulled cable), and Arch84 starts into the finished system with the answers applied

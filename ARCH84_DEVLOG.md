@@ -1317,3 +1317,9 @@ printf sleep yes time xargs watch sudo`.
   first (`tools/a84backup.py` works there), then look again before pressing anything. `tools/type.py` now types only when it sees Arch84 on the screen.
 - `pacman -Q`, `-Si`, `-Ss` load one program less (5-10 s each on the calculator): `A84PQ` is shipped with the table `A84YS` inside. Putting PM, PD and PX into one
   program as well was dropped: at 137,500 two of 8 layouts then no longer installed coreutils-extra (all 8 at 139,000 and 141,000 did).
+- Leaving parts out, made safe for calculators that have only the core: changing the parts of the version that runs no longer goes through the small "update not finished" launcher
+  (which needs the backup copies): the old launcher works until the new one replaces it, and comes back when the new one does not start. An update to a version whose parts differ
+  no longer fails because of a name it does not know or a part that something needs now (`Release.still`). `pacman -R edit` refuses while a package such as notes needs it;
+  notes, files and quest now say what they use, and `test_syspkgs.py` checks that for every package.
+- The installer checks dependencies itself and did not know the parts of the system; the planner now tells it (`A84PD.PARTS`), so the table is not in memory while installing.
+  Price: coreutils-extra, the largest, still installs in 8 of 8 layouts at 137,500 and 141,000, but 3 of 8 now need the automatic second try (none before). To win back.

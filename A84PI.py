@@ -3,7 +3,7 @@
 from A84PM import unesc
 from A84PM import PkgError, Sum, dep_ok, split_dep
 from A84PS import records, scan
-from A84PD import db_read, db_write, mkdirs, owner
+from A84PD import PARTS, db_read, db_write, mkdirs, owner
 
 
 def check(vfs, meta):
@@ -28,7 +28,8 @@ def check(vfs, meta):
             continue
         have = db_read(vfs, n, False)
         if have is None:
-            bad.append(dep)
+            if n not in PARTS:
+                bad.append(dep)
         elif not dep_ok(dep, have["version"]):
             bad.append(dep + " (installed " + have["version"] + ")")
     if bad:

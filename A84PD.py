@@ -68,6 +68,9 @@ def old_lines(vfs, base):
             yield line
 
 
+PARTS = []          # installed parts of the system that what is being installed needs (A84PB finds them for A84PI)
+
+
 def db_read(vfs, name, full=True):
     # -> meta with dirs / files of the installed package, or None
     # (full=False stops at the file list: much cheaper)

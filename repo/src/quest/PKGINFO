@@ -1,5 +1,5 @@
-version = 1.1
+version = 1.2
 desc = learn Linux: 24 levels, each solved with real commands
 groups = education
 needs = 12000
-depends = arch84>=0.0.8
+depends = arch84>=0.0.8 edit findutils gawk grep man-db sed

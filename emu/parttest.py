@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Arch84 without some of its parts (pacman -R gawk ...), as a release sends it: only those programs exist. It must start, say at
 once what is missing, save, and start again with the files. Run: python3 emu/parttest.py"""
+import contextlib
 import os
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -52,13 +54,71 @@ def check(rel, left, heap, backup=False):
     return "%-9s %-8s %-6s %s" % (heap or "full", "%d left" % len(left), "backup" if backup else "", "FAIL " + "\n".join(bad) if bad else "ok")
 
 
+def journey(heap):
+    # only the core, and the bridge: it updates itself, then a part is added, used, and taken away again
+    import subprocess
+    import bundle
+    import nettest
+    new = "1700000002.bbbbbbb"
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as sd:
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", sd + "/key"], check=True)
+        store = U.Store(sd + "/s", sd + "/key.pub")
+        os.symlink(HERE, os.path.join(d, "emu"))
+        disk = updtest.Disk(d)
+        disk.lock = contextlib.nullcontext
+        net = nettest.Net()
+        z = {}
+        for b, read in ((BUILD, bundle.read_root), (new, updtest.newer)):
+            progs = bundle.build(read=read, stamp=b)
+            z[b] = a84release.make(b, "testing", progs, parts=a84release.parts_of(progs))
+        old = store.add(z[BUILD], a84release.sign(z[BUILD], sd + "/key"))
+        core = old.without(list(old.parts))
+        for n, t in core.programs + core.bak:
+            disk.put(n, t)
+        store.note(booted=BUILD)
+        net.server.files["/pkgs/index2"] += (a84release.row(U.Release(z[new]), 200000) + "\n").encode()
+        net.server.files["/sys/" + U.zip_name(new)] = z[new]
+        net.server.files["/sys/" + U.zip_name(new) + ".sig"] = a84release.sign(z[new], sd + "/key")
+        asked = []
+
+        class Later(U.Updater):
+            def go(self):               # (the real one waits until Arch84 has closed: here run() has returned)
+                asked.append(self.rel)
+                self.rel = None
+        net.bridge.updater = Later(net.bridge.http_get, None, store, net.server.base + "/sys/")
+        e = updtest.emulator(d)
+        e.run([s.replace("%s", net.server.base) for s in nettest.SETUP] + ["echo channel = testing > /etc/pacman.conf", "echo precious > keep"],
+              fresh=True, heap=heap)
+        log = []
+        good = True
+        for line, left, then, want in (("pacman -Syu", 14, "uname -v", "new " + new), ("pacman -S gawk", 13, "echo 2 3 | awk '{print $1*$2}'", "6\n"),
+                                       ("pacman -R gawk", 14, "awk 1", "pacman -S gawk")):
+            r = e.run(["clear", line, "y"], net=net.dir, exit_at_end=False, heap=heap)
+            log.append(r["stdout"] + r["stderr"][-300:])
+            for i in range(100):        # (the bridge first waits whether its answer arrived)
+                if asked:
+                    break
+                time.sleep(0.05)
+            ok = len(asked) == 1 and len(asked[0].left) == left
+            if ok:
+                ok = U.run(asked.pop(), disk, store)
+            r = e.run(["clear", then, "cat keep"], heap=heap)
+            log.append(r["stdout"] + r["stderr"][-300:])
+            good = good and ok and want.replace(" ", "") in r["stdout"].replace(" ", "").replace("\n", "" if want[-1] != "\n" else "\n") and "precious" in r["stdout"]
+            if not good:
+                break
+        net.close()
+    return "%-9d core only: update itself, add and remove a part  %s" % (heap, "ok" if good else "FAIL at %s: %r\n" % (line, [x.left for x in asked]) + "\n".join(log[-2:]))
+
+
 def main():
     rel = U.Release(a84release.make(BUILD, "testing"))
     every = sorted(rel.parts)
     some = ["desktop", "gawk", "makepkg", "selftest", "vm"]
     jobs = [(rel, every, 0), (rel, every, 139000), (rel, some, 139000), (rel, [], 139000), (rel, every, 0, True)]
     with ThreadPoolExecutor(4) as pool:
-        out = list(pool.map(lambda j: check(*j), jobs))
+        far = [pool.submit(journey, h) for h in (139000, 141000)]
+        out = list(pool.map(lambda j: check(*j), jobs)) + [f.result() for f in far]
     print("\n".join(out))
     bad = sum("FAIL" in x for x in out)
     print("ALL OK" if not bad else "%d FAILED" % bad)

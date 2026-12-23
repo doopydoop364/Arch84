@@ -3,7 +3,7 @@
 from A84PM import unesc
 from A84FS import VFSError
 from A84PM import REPO, SYNCDB, PkgError, esc, dep_ok, slot, split_dep, vkey
-from A84PD import db_names, db_read, mkdirs, remote_rows
+from A84PD import PARTS, db_names, db_read, mkdirs, remote_rows
 
 
 def repo(vfs):
@@ -140,6 +140,13 @@ def safe(vfs, files):
                 h[x] = y
             if "name" in h and "version" in h:
                 new[h["name"]] = (h["version"], h.get("depends", "").split())
+    for o in new:                       # (-U: plan() has not looked at these)
+        for d in new[o][1]:
+            n = split_dep(d)[0]
+            if n not in new and n not in PARTS and db_read(vfs, n, False) is None:
+                from A84YS import part
+                if part(n):
+                    PARTS.append(n)
     for o in db_names(vfs):
         if o in new:
             deps = new[o][1]
@@ -168,7 +175,8 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
         raise PkgError("needs " + token + ", this is " + have["version"] + " (update the system)")
     if best is None:
         import A84YS
-        if A84YS.find(name) and A84YS.here(name):
+        if A84YS.part(name):
+            PARTS.append(name)
             return
         raise PkgError(A84YS.missing(name))
     if not dep_ok(token, best[0]):
@@ -188,6 +196,7 @@ def choose(sh, op, mods, rest):
     # characters to download, files to download)
     vfs = sh.vfs
     files = []
+    del PARTS[:]
     named = []
     asdep = []
     if op == "U":
@@ -216,6 +225,9 @@ def choose(sh, op, mods, rest):
     size = down = 0
     if files:
         safe(vfs, files)
+        import sys
+        if getattr(sys.implementation, "name", "") != "cpython":
+            sys.modules.pop("A84YS", None)          # the installer needs its room
         for f in files:
             if f[:4] == "net:" and not slot(f[4:]):
                 down += 1

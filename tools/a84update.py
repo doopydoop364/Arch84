@@ -104,6 +104,15 @@ class Release:
                     or not set(d["programs"]) <= set(names[:-1]) or not set(d["needs"]) <= set(self.parts):
                 raise UpdateError("not a release: bad parts")
 
+    def still(self, left):
+        """`left`, chosen in another version, for this one: without parts that it does not have, or that something it keeps needs now"""
+        left = {p for p in left if p in self.parts}
+        more = True
+        while more:
+            more = {d for p, x in self.parts.items() if p not in left for d in x["needs"]} & left
+            left -= more
+        return sorted(left)
+
     def without(self, left):
         """this release, without the parts named: their programs are not sent, and the launcher says so"""
         left = sorted(set(left))
@@ -368,7 +377,7 @@ def install(rel, calc, store):
         elif calc.read(BAK_LAUNCHER) is None:
             raise UpdateError("no backup copy on the calculator: python3 deploy.py --bak-only first")
     store.note(pending=rel.build, pending_left=list(rel.left))
-    if now != "stub":
+    if now != "stub" and now != rel.build:      # (the same build starts with some of the new parts there already)
         calc.put(LAUNCHER, STUB, archive=False)
     for n, t in differ:
         calc.put(n, t)
@@ -380,6 +389,7 @@ def run(rel, calc, store):
     """the whole update, from the Python shell or the home screen to the new prompt"""
     calc.leave()
     with calc.lock():
+        same = installed_build(calc) == rel.build and store.load(rel.build).without(installed_left(calc)).programs[-1]
         sent = install(rel, calc, store)
     log.info("%d programs sent, starting", sent)
     if calc.start():
@@ -387,9 +397,12 @@ def run(rel, calc, store):
         store.tidy()
         log.info("Arch84 %s (%s) is running", rel.version, rel.build)
         return True
-    log.error("the new version did not get to its prompt: the backup starts next time")
+    log.error("it did not get to its prompt: what worked before starts next time")
     calc.leave()
-    calc.put(LAUNCHER, STUB, archive=False)
+    if same:
+        calc.put(*same, archive=False)          # the parts it had before: that did start
+    else:
+        calc.put(LAUNCHER, STUB, archive=False)
     store.note(failed=rel.build)
     return False
 
@@ -419,7 +432,9 @@ class Updater:
             rel = self.store.add(data, self.fetch(self.url + zip_name(build) + ".sig"))
         if rel.build != build or rel.channel != ch:
             raise UpdateError("the release is not what was asked for")
-        self.rel = rel = rel.without(left[0].split(",") if left else ())
+        left = left[0].split(",") if left else ()
+        # `pacman -S`, `-R` ask for the version that runs, and exactly; an update may have other parts than the version before it
+        self.rel = rel = rel.without(left if build == self.store.state.get("booted") else rel.still(left))
         return "Arch84 %s, %d programs, checked." % (rel.version, len(rel.programs))
 
     def go(self):

@@ -235,11 +235,11 @@ class PartsTests(Base):
         self.store.note(booted=B2, backup=B1)
         self.assertEqual(U.installed_left(calc), ["bc", "selftest"])
         self.assertTrue(U.run(self.new.without(["selftest"]), calc, self.store))
-        self.assertEqual(calc.log, ["ARCH84", "A84BC", "ARCH84"])
+        self.assertEqual(calc.log, ["A84BC", "ARCH84"])
         self.assertEqual(U.installed_left(calc), ["selftest"])
         calc.log = []
         self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))      # taking it away again
-        self.assertEqual(calc.log, ["ARCH84", "ARCH84"])
+        self.assertEqual(calc.log, ["ARCH84"])
         calc.log = []
         self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))
         self.assertEqual(calc.log, [])
@@ -268,7 +268,34 @@ class PartsTests(Base):
             self.assertEqual(U.installed_left(calc), ["bc", "selftest"], stop)
             self.assertEqual(calc.files["A84C7"], "2 new\n")
 
+    def test_without_a_backup_the_launcher_is_always_one_that_starts(self):
+        some, more = self.new.without(["selftest", "bc"]), self.new.without([])
+        self.store.note(booted=B2)
+        for stop in range(5):
+            calc = Fake(dict(some.programs), stop=stop)
+            try:
+                U.run(more, calc, self.store)
+            except U.UpdateError:
+                pass
+            text = calc.files["ARCH84"]
+            self.assertIn(text, (some.programs[-1][1], more.programs[-1][1]), stop)
+            if text == more.programs[-1][1]:
+                self.assertEqual(calc.files["A84TS"], "test\n")
+        calc = Fake(dict(some.programs), boots=False)
+        self.assertFalse(U.run(more, calc, self.store))
+        self.assertEqual(calc.files["ARCH84"], some.programs[-1][1])
+
+    def test_parts_that_changed_between_versions_do_not_block_an_update(self):
+        self.assertEqual(self.new.still(["bc", "selftest", "gone"]), ["bc", "selftest"])
+        self.assertEqual(self.new.still(["bc"]), [])         # selftest, which is there, needs it in this version
+        up = U.Updater(None, None, self.store)
+        self.assertIn("6 programs", up.prepare(("testing " + B2 + " bc,gone").encode()))
+        self.store.note(booted=B2)
+        with self.assertRaises(U.UpdateError):
+            up.prepare(("testing " + B2 + " bc").encode())      # asked for by hand: no
+
     def test_what_the_bridge_is_asked(self):
+        self.store.note(booted=B2)
         up = U.Updater(None, None, self.store)
         self.assertIn("4 programs", up.prepare(("testing " + B2 + " bc,selftest").encode()))
         self.assertEqual(up.rel.left, ["bc", "selftest"])

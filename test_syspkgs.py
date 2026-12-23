@@ -69,6 +69,25 @@ class TableTests(unittest.TestCase):
         mine = {f.rsplit("-", 1)[0] for f in os.listdir("repo/pkgs") if f.endswith(".ar84")}
         self.assertEqual(mine & {r[0] for r in self.rows}, set())
 
+    def test_packages_say_which_parts_they_use(self):
+        import glob
+        bad = []
+        for info in glob.glob("repo/src/*/PKGINFO"):
+            with open(info) as f:
+                deps = " ".join(re.findall(r"^depends = (.*)$", f.read(), re.M)).split()
+            for base, dirs, files in os.walk(os.path.dirname(info) + "/root"):
+                for name in files:
+                    with open(os.path.join(base, name)) as f:
+                        text = f.read()
+                    for m, names in A84CD.mods():
+                        part = self.owner.get(m)
+                        for c in names:
+                            # a command of the shell, or one that a program of ours runs
+                            used = re.search(r"""(^|[|;&(]|\brun\(["']|\bcall\(\[["'])\s*%s\b(?! *[=(.])""" % re.escape(c), text, re.M)
+                            if part and used and part not in deps:
+                                bad.append("%s uses %s: needs %s" % (info.split("/")[2], c, part))
+        self.assertEqual(sorted(set(bad)), [])
+
     def test_the_commands_in_the_descriptions(self):
         for name, needs, mods, desc in self.rows:
             head = desc.split(":")[0].split()
@@ -165,6 +184,23 @@ class LeftOutTests(unittest.TestCase):
         self.assertIn("gawk " + VERSION + "\n", self.r("pacman -Ss awk"))
         self.assertIn("grep " + VERSION + " [installed]\n", self.r("pacman -Ss grep"))
         self.assertIn("target not found: vm", self.r("pacman -R --noconfirm vm"))
+
+    def test_a_package_that_needs_parts(self):
+        for part, ok in (("bc", True), ("gawk", False)):
+            self.r("mkdir -p pk/usr/bin; echo echo hi > pk/usr/bin/hi" + part)
+            self.r("makepkg -d " + part + " pk hi" + part + " 1.0 demo")
+            for op in ("-U /var/cache/pacman/pkg/hi" + part + "-1.0.ar84", "-S hi" + part):
+                out = self.r("pacman " + op + " --noconfirm")
+                self.assertIn("installed hi" + part + " 1.0" if ok else "gawk", out)
+                self.assertEqual("error" in out, not ok, out)
+                self.r("pacman -R --noconfirm hi" + part)
+            self.r("rm -r pk")
+
+    def test_a_part_that_a_package_needs_stays(self):
+        from A84PD import db_write
+        db_write(self.sh.vfs, {"name": "notes", "version": "1.3", "desc": "", "depends": ["arch84>=0.0.8", "edit", "less"], "dirs": [],
+                               "files": [], "reason": "explicit"})
+        self.assertIn("edit is required by notes", self.r("pacman -R --noconfirm edit"))
 
     def test_the_new_choice(self):
         import A84PU
