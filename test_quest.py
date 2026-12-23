@@ -14,8 +14,8 @@ TYPED = {2: ["ls -a cave", "echo .treasure > found"], 23: ["echo S > letter"]}
 def levels():
     # the name, text and hint of each level, as a real shell reads them
     out = []
-    while os.path.exists(ROOT + "/usr/share/quest/%d" % (len(out) + 1)):
-        p = subprocess.run(["bash", "-c", '. "$0"; printf "%s\\0" "$N" "$T" "$H"', ROOT + "/usr/share/quest/%d" % (len(out) + 1)],
+    for n in range(1, 25):
+        p = subprocess.run(["bash", "-c", 'n=$1; . "$0"; printf "%s\\0" "$N" "$T" "$H"', ROOT + "/usr/share/quest/%d" % ((n - 1) // 6), str(n)],
                            capture_output=True, text=True, check=True)
         name, text, hint = p.stdout.split("\0")[:3]
         out.append({"#": [name], "T": text.split("\n"), "H": hint.split("\n")})
@@ -27,7 +27,7 @@ class QuestTests(unittest.TestCase):
         self.sh, self.t = mk()
         v = self.sh.vfs
         v.mkdir("/usr/share/quest")
-        for p in ["/usr/bin/quest"] + ["/usr/share/quest/%d" % (i + 1) for i in range(len(levels()))]:
+        for p in ["/usr/bin/quest"] + ["/usr/share/quest/%d" % k for k in range(4)]:
             with open(ROOT + p) as f:
                 v.write(p, f.read())
 

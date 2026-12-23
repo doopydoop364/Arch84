@@ -12,7 +12,8 @@ import sys
 sys.path.insert(0, ".")
 from A84FS import VFS, dnew
 from A84CZ import decode_stream, lz_decompress
-from A84CY import fs_stream, same_tree, lz_compress
+from A84CV import same_tree
+from A84CY import fs_stream, lz_compress
 from A84ST import pack5, unpack5
 
 ALPHA = "abcdefghij klmnop\n\tqrstuvwxyz0123456789é€漢\\\""

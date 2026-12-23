@@ -2,12 +2,14 @@
 
 Runs Arch84 as it is shipped (the bundled build, see `tools/bundle.py`; `--separate` for single modules)
 under a **32-bit MicroPython 1.13 unix port**, the version the calculator reports, with a
-device-sized heap (`-X heapsize=156880`) and shims for `ti_system` / `ti_draw`
+device-sized heap (`-X heapsize=139000`, `emu.HEAP`) and shims for `ti_system` / `ti_draw`
 (scripted keys, 100-element lists, flaky big ints, draw-call counters).
 
 Fidelity: same bytecode VM, GC, 32-bit object sizes and compile-time memory
-behaviour as MicroPython; calibrated so free heap after boot (~49 KB) matches
-the device figure in ARCH84_DEVLOG.md (~48.5-50 KB). NOT modelled: the eZ80/ARM
+behaviour as MicroPython. Calibrated with `free` on the calculator (2026-12-23,
+five packages installed): it matches a heap of about 139,000-139,400. Python
+gets the RAM that is left, and installed packages are lists in RAM, so with no
+packages the heap is about 159,000 and with more it is smaller. NOT modelled: the eZ80/ARM
 CPU, real clock speed (host timings are relative only), firmware heap
 fragmentation, real `ti_system`. Timings from this harness are host timings.
 

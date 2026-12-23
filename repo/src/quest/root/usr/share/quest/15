@@ -1,8 +1,0 @@
-N='Shortcuts'
-T='ln -s TARGET NAME makes a link:
-another name for a place.
-Make gem a link to
-far/far/away/gem'
-H='ln -s far/far/away/gem gem'
-S='mkdir -p far/far/away; echo ruby > far/far/away/gem'
-C='test -L gem && test "$(cat gem)" = ruby'

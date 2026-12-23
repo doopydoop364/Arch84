@@ -37,7 +37,7 @@ PAGES.append(
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
     'env\tenv [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
     'eval\teval WORD...\trun the words as a command line\n'
-    'exit\texit\tsave and leave Arch84; when saving fails you stay, and a second exit leaves without saving\n'
+    'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
 )
 PAGES.append(
     'export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them)\n'

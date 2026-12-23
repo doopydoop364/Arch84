@@ -16,7 +16,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-HEAP = 156880     # gives the heap measured on the TI-84 Evo (about 155 KB)
+HEAP = 139000     # what the TI-84 Evo gives now: `free` there says 134,528 in all, 97,184 used (2026-12-23)
 
 
 def find_mp():

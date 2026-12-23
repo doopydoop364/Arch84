@@ -59,6 +59,7 @@ jobs += [("flash repositories on device", plain("emu/flashtest.py")),
          ("system update, interrupted", plain("emu/updtest.py")),
          ("editor on emulated device", plain("emu/edtest.py")),
          ("shell language on emulated device", plain("emu/shtest.py")),
+         ("heavy commands, real memory size", plain("emu/needtest.py")),
          ("heap in one piece", plain("emu/heapcheck.py")),
          ("archive on emulated device", plain("emu/archtest.py")),
          ("powercut (40 files)", plain("emu/powercut.py", "40"))]

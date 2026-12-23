@@ -1,8 +1,56 @@
-N='Read and copy'
-T='cat FILE prints a file.
-cp FROM TO copies it.
-Read scroll, then copy it to
-backup.'
-H='cp scroll backup'
-S='echo '\''The dragon sleeps at noon.'\'' > scroll'
-C='test "$(cat backup)" = "$(cat scroll)"'
+# six levels: N name, T text, H hint, S what prepares it, C the check
+test $n = 19 && N='Columns' &&
+T='awk '\''{print $2}'\'' prints the
+2nd word of a line. It can add:
+{s += $2} END {print s}
+How many coins are there in all?
+Write it into: total' &&
+H='awk '\''{s += $2} END {print s}'\'' coins > total' &&
+S='printf '\''ann 5\nbob 12\neve 30\n'\'' > coins' &&
+C='test "$(cat total)" = 47'
+test $n = 20 && N='The maze' &&
+T='find FOLDER -name '\''*.txt'\'' looks
+in all folders below.
+Somewhere in maze is a .gem.
+Move it here: ~/quest/x.gem' &&
+H='find maze -name '\''*.gem'\''
+mv maze/2/3/x.gem .' &&
+S='mkdir -p maze/1/1 maze/1/2 maze/2/1 maze/2/3 maze/3/1 maze/3/2; echo emerald > maze/2/3/x.gem' &&
+C='test -f x.gem && test ! -e maze/2/3/x.gem'
+test $n = 21 && N='If' &&
+T='if test $1 -gt 10; then echo big
+else echo small; fi
+decides. (-gt: greater than)
+Write a script size with this
+and try it with two numbers:
+sh size 40 > a; sh size 7 > b' &&
+H='echo '\''if test $1 -gt 10; then echo big; else echo small; fi'\'' > size
+sh size 40 > a; sh size 7 > b' &&
+S='rm -f a b' &&
+C='grep -q if size && test "$(cat a)" = big && test "$(cat b)" = small'
+test $n = 22 && N='Cut' &&
+T='cut -d: -f1 FILE cuts lines at
+each : and prints the 1st part.
+Write the homes (the 4th part)
+into: homes' &&
+H='cut -d: -f4 users > homes' &&
+S='printf '\''root:x:0:/root\nevo:x:1000:/home/evo\n'\'' > users' &&
+C='test "$(echo $(cat homes))" = "/root /home/evo"'
+test $n = 23 && N='Help yourself' &&
+T='man COMMAND explains a command:
+the most useful one of all.
+Which option of ls sorts by
+size? Write only its letter
+into: letter' &&
+H='man ls' &&
+C='test "$(cat letter)" = S || test "$(cat letter)" = -S'
+test $n = 24 && N='The secret' &&
+T='tr '\''a-c'\'' '\''x-z'\'' swaps letters.
+secret is in ROT13: every letter
+moved by 13. Turn it back with
+tr '\''A-Za-z'\'' '\''N-ZA-Mn-za-m'\''
+and write it into: answer' &&
+H='tr '\''A-Za-z'\'' '\''N-ZA-Mn-za-m'\'' < secret > answer' &&
+S='echo '\''Yvahk vf sha'\'' > secret' &&
+C='test "$(cat answer)" = "Linux is fun"'
+n=$n

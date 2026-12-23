@@ -4,8 +4,8 @@
 # See A84CZ for the record stream format.
 import gc
 import sys
-from A84FS import SPLIT, StorageError, dlen, dpieces, whole
-from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, decode_stream, factory_vfs, walk
+from A84FS import SPLIT, dpieces, whole
+from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, factory_vfs, walk
 whole("A84CM", "make_frame")    # apart from this module: each half needs less memory to load
 from A84CM import LZ_HASH, lz_compress, make_frame
 
@@ -199,77 +199,6 @@ def fs_measure(vfs):
     return stats[0], stats[1]
 
 
-def same_data(x, y):
-    if isinstance(x, str) or isinstance(x, list):
-        if not isinstance(y, str) and not isinstance(y, list):
-            return False
-        # the same text cut into other pieces is no difference (`sed -i` once left a short file as a list, and no
-        # save was possible any more)
-        return x == y or dlen(x) == dlen(y) and "".join(dpieces(x)) == "".join(dpieces(y))
-    if isinstance(y, str) or isinstance(y, list):
-        return False
-    return x.ids == y.ids and x.n == y.n      # external data (A84BL)
-
-
-def same_tree(a, b):
-    # iterative structural equality of two VFS trees. Files are compared in
-    # place; only directories are queued (a wide directory used to queue one
-    # tuple per file, which is what ran out of memory at the end of a save).
-    stack = [(a.root, b.root)]
-    while stack:
-        x, y = stack.pop()
-        if not x.is_dir or not y.is_dir or x.t != y.t or x.m != y.m:
-            return False
-        xc = x.children
-        yc = y.children
-        if len(xc) != len(yc):
-            return False
-        for name in xc:
-            if name not in yc:
-                return False
-            cx = xc[name]
-            cy = yc[name]
-            if cx.is_dir != cy.is_dir:
-                return False
-            if cx.is_dir:
-                stack.append((cx, cy))
-            elif cx.t != cy.t or cx.m != cy.m or not same_data(cx.data, cy.data):
-                return False
-    return True
-
-
-def verify(k, w):
-    # read the freshly written (not yet live) slot back; the caller
-    # commits only if this returns. Returns a list of warnings.
-    gen = w.readback()
-    try:
-        back = decode_stream(gen, k.storage)
-    except StorageError as e:
-        raise StorageError("verify failed: " + str(e))
-    except ValueError as e:
-        if "MemoryError" not in str(e):
-            raise StorageError("verify failed: " + str(e))
-        back = None
-    try:
-        for x in gen:       # drain: runs the stream checksum
-            pass
-    except StorageError as e:
-        raise StorageError("verify failed: " + str(e))
-    if back is not None and back.bad:
-        raise StorageError("verify failed: " + back.bad)
-    if back is None:
-        return ["verify: tree compare skipped (low memory)"]
-    try:
-        same = same_tree(back, k.vfs)
-    except MemoryError:
-        # the checksum and the decode already passed; the structural
-        # compare is the extra check, so losing it must not undo a save
-        return ["verify: tree compare skipped (low memory)"]
-    if not same:
-        raise StorageError("verify failed: saved tree differs")
-    return []
-
-
 def save(k, stats, chunk=CHUNK):
     # writes the filesystem of the kernel k (A84KN.sync_run, which catches a shortage of memory)
     w = k.storage.writer()
@@ -281,12 +210,13 @@ def save(k, stats, chunk=CHUNK):
     if getattr(sys.implementation, "name", "") != "cpython" and "A84AR" not in sys.modules:
         # all is written: without the compressor there is room to read it back and compare (A84KN.sync drops
         # this module after every save, so nobody meets it without these)
-        for n in ("lz_compress", "make_frame", "fs_stream", "fs_measure"):
+        for n in ("lz_compress", "make_frame", "fs_stream", "fs_measure", "Out", "begin", "write_meta", "rec_file", "rec_small"):
             globals().pop(n, None)
         sys.modules.pop("A84CM", None)
         gc.collect()
         if k.reclaim is not None and hasattr(gc, "mem_free") and gc.mem_free() < 18000:
             k.reclaim()                 # the commands used before load again when they are needed
+    verify = whole("A84CV", "verify").verify
     warnings = verify(k, w)
     if warnings and k.reclaim is not None:
         k.reclaim()                     # too little memory to compare: once more without the other commands

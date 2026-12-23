@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = learn Linux: 24 levels, each solved with real commands
 groups = education
 needs = 12000

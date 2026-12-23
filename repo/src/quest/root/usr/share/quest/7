@@ -1,7 +1,0 @@
-N='One more line'
-T='> replaces a file, >> adds to
-its end. guests has two names.
-Add a third: eve'
-H='echo eve >> guests'
-S='echo ann > guests; echo bob >> guests'
-C='test "$(echo $(cat guests))" = "ann bob eve"'

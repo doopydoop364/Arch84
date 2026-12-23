@@ -48,6 +48,7 @@ def together(prog, need, *mods):
 
 def codec():
     # the writing half of the codec (A84CY) is only needed while saving: loaded then, not at boot
+    whole("A84CM", "make_frame")        # (first: while A84CY loads, all of its text is in memory)
     return whole("A84CY", "save")
 
 
@@ -58,6 +59,7 @@ def unload_codec():
     if getattr(sys.implementation, "name", "") != "cpython":
         sys.modules.pop("A84CY", None)
         sys.modules.pop("A84CM", None)
+        sys.modules.pop("A84CV", None)
         sys.modules.pop("A84SW", None)
 
 
@@ -268,7 +270,7 @@ class Kernel:
     def sync_run(self, stats, first=True):
         try:
             if first:
-                together("A84B5", 22000, "A84CM", "A84CY", "A84SW")
+                together("A84B5", 22000, "A84CM", "A84CY", "A84CV", "A84SW")
                 return codec().save(self, stats)
             return codec().save(self, stats, 512)   # smaller buffers find a place between what is scattered
         except MemoryError:

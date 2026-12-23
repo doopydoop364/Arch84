@@ -1376,7 +1376,7 @@ class ShutdownTests(unittest.TestCase):
             sh.execute(kind)
             texts = [p[0] for p in t.posts]
             self.assertIn("[FAILED] Sync: disk full", texts)
-            self.assertIn("Not saved", texts[-1])
+            self.assertIn("Not saved! Type " + kind + " again", texts[-1])
             self.assertTrue(sh.running)
             self.assertEqual(sh.status, 1)
             self.assertEqual(sh.vfs.read("/home/evo/f"), "mine\n")

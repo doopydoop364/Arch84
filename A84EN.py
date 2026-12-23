@@ -5,10 +5,39 @@ from A84FS import StorageError, VFSError
 from A84CD import COMMANDS, evict
 
 
+KEEP = ("out", "flush_out", "put", "err", "warn", "trouble", "stopped")      # what may still be called on the way out
+
+
+def end_shell(self):
+    # The save did not fit, twice, and the user wants to leave: take the shell apart (some 20 KB), nothing runs after
+    # this but the save and the end of A84SH.run. (Not on a PC: the tests go on using these classes)
+    import sys
+    import gc
+    if getattr(sys.implementation, "name", "") == "cpython":
+        return
+    evict()
+    t = self.term
+    t.lines = t.lines[-8:]
+    for m in ("A84EX", "A84SH", "A84LE", "A84PW", "A84PE", "A84CD"):
+        m = sys.modules.get(m)
+        for n in ("Runner", "Shell", "LineEditor"):
+            c = getattr(m, n, None)
+            for f in list(getattr(c, "__dict__", ())):
+                if f[:2] != "__" and f not in KEEP:
+                    delattr(c, f)
+        for n in ("parse", "split_commands", "cmd_ls", "cmd_cd", "cmd_mkdir", "cmd_touch", "cmd_cat", "cmd_echo", "cmd_help"):
+            if hasattr(m, n):
+                delattr(m, n)
+    COMMANDS.clear()
+    c = m = None
+    gc.collect()
+
+
 def shutdown(self, kind):
     # kind: "exit", "poweroff" or "reboot". Shows each real task like
     # the boot does. Returns False from a startup file or script (a bad file must not lock the user out of the
-    # shell), and when the files could not be saved: only a second `exit` or `poweroff` leaves without them.
+    # shell), and when the files could not be saved: a second `exit` or `poweroff` ends the shell first, and
+    # leaves in any case.
     t = self.term
     if self._starting or self._depth:
         self.err("ash: '" + kind + "' not allowed in " + ("startup files" if self._starting else "scripts"))
@@ -26,6 +55,8 @@ def shutdown(self, kind):
         if self.k.sync_ok:
             self.k.spin("Syncing filesystem")
             try:
+                if getattr(self, "warned", False) and kind != "reboot":
+                    end_shell(self)
                 self.k.sync()
                 self.warned = False
                 t.post(ok + "Synced filesystem\n")
@@ -36,7 +67,7 @@ def shutdown(self, kind):
                     return False
                 if not getattr(self, "warned", False):
                     self.warned = True
-                    t.post("[ WARN ] Not saved, so still here. '" + kind + "' again: leave without saving\n")
+                    t.post("[ WARN ] Not saved! Type " + kind + " again: the shell ends first, to make room\n")
                     return False
                 errs += 1
         else:

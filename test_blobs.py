@@ -5,6 +5,7 @@ import unittest
 
 sys.path.insert(0, ".")
 import test_arch84 as T
+import A84CV
 from A84FS import VFS, VFSError, dlen, dpieces, dtext, StorageError
 from A84KN import Kernel
 from A84MS import MemStorage
@@ -230,13 +231,13 @@ class SaveTests(unittest.TestCase):
         self.k.sync()
         self.k.vfs.remove("/home/evo/f")
         before = self.full()
-        import A84CY
-        real = A84CY.verify
-        A84CY.verify = lambda k, w: 1 / 0
+        import A84CV
+        real = A84CV.verify
+        A84CV.verify = lambda k, w: 1 / 0
         try:
             self.assertRaises(ZeroDivisionError, self.k.sync)
         finally:
-            A84CY.verify = real
+            A84CV.verify = real
         self.assertEqual(self.full(), before)
         self.assertEqual(Kernel(ti_store(self.ti)).vfs.read("/home/evo/f"), TEXT)
 

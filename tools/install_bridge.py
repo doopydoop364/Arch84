@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DEST = os.path.expanduser("~/.local/share/arch84/bridge")
 UNIT = os.path.expanduser("~/.config/systemd/user/arch84-bridge.service")
-FILES = ["evo_usb.py", "deploy.py", "A84NT.py", "A84NS.py", "A84ST.py", "A84FS.py", "A84CZ.py", "A84CM.py", "A84CY.py",
+FILES = ["evo_usb.py", "deploy.py", "A84NT.py", "A84NS.py", "A84ST.py", "A84FS.py", "A84CZ.py", "A84CM.py", "A84CV.py", "A84CY.py",
          "repo/arch84.pub", "tools/a84bridge.py", "tools/a84update.py", "tools/a84screen.py", "tools/glyphs.json",
          "tools/csc.py", "tools/usblock.py"]
 SERVICE = """[Unit]

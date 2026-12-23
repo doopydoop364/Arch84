@@ -14,7 +14,7 @@ import mkrepo
 
 # get_key(0) never sees a key in the emulator: Snake runs into the wall by itself, cmatrix gets an end
 CHANGED = {"cmatrix": ("while (key(0) or 32) == 32:", "for _ in range(80):")}
-HEAPS = (153000, 158500, 161000)      # the calculator is like 158500
+HEAPS = (139000, 153000, 158500, 161000)      # the calculator is like 139000 with five packages, 159000 without
 
 
 def main():

@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
+import A84CV
 import A84CY
 from A84FS import LINK, dtext
 from A84KN import Kernel
@@ -135,7 +136,7 @@ class LinkTests(unittest.TestCase):
         self.r("ln -s f l")
         self.sh.k.sync()
         k = Kernel(self.sh.k.storage)
-        self.assertTrue(A84CY.same_tree(k.vfs, self.sh.vfs))
+        self.assertTrue(A84CV.same_tree(k.vfs, self.sh.vfs))
         self.assertEqual(k.vfs.read("/home/evo/l"), "a\n")
         self.assertTrue(k.vfs.islink("/home/evo/l"))
 

@@ -1,9 +1,0 @@
-N='Heads and tails'
-T='head -n 3 prints the first 3
-lines, tail -n 1 the last one.
-A | B gives what A prints to B.
-Write only the 3rd line of song
-into: third'
-H='head -n 3 song | tail -n 1 > third'
-S='printf '\''one\ntwo\nthree\nfour\nfive\n'\'' > song'
-C='test "$(cat third)" = three'

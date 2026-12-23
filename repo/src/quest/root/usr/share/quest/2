@@ -1,10 +1,50 @@
-N='Look around'
-T='ls FOLDER lists a folder.
-Names that begin with a dot are
-hidden: ls -a shows them too.
-Write the name of the hidden
-file in cave into: found'
-H='ls -a cave
-echo NAME > found'
-S='mkdir -p cave; echo gold > cave/.treasure; touch cave/rock cave/bat'
-C='test "$(cat found)" = .treasure'
+# six levels: N name, T text, H hint, S what prepares it, C the check
+test $n = 13 && N='Sums' &&
+T='$((2 + 3)) is 5, and $(COMMAND)
+is what a command prints.
+Write 123 times 45 into: sum' &&
+H='echo $((123 * 45)) > sum' &&
+C='test "$(cat sum)" = 5535'
+test $n = 14 && N='Who may?' &&
+T='Each file says who may read (r),
+write (w) and run (x) it:
+ls -l shows it. chmod +x FILE
+makes it a program.
+Make door a program and run it:
+./door > said' &&
+H='chmod +x door; ./door > said' &&
+S='echo '\''echo open'\'' > door; chmod 644 door' &&
+C='test -x door && test "$(cat said)" = open'
+test $n = 15 && N='Shortcuts' &&
+T='ln -s TARGET NAME makes a link:
+another name for a place.
+Make gem a link to
+far/far/away/gem' &&
+H='ln -s far/far/away/gem gem' &&
+S='mkdir -p far/far/away; echo ruby > far/far/away/gem' &&
+C='test -L gem && test "$(cat gem)" = ruby'
+test $n = 16 && N='Again and again' &&
+T='for i in 1 2 3; do COMMAND; done
+runs a command for each word.
+seq 9 counts from 1 to 9.
+Make the folders day1 to day9.' &&
+H='for i in $(seq 9); do mkdir day$i; done' &&
+C='test -d day1 && test -d day4 && test -d day9 && test ! -e day10'
+test $n = 17 && N='Your own command' &&
+T='edit FILE opens the editor. (Or
+echo '\''...'\'' > FILE)
+$1 is the 1st word after a
+script'\''s name.
+Write a script greet, so that
+sh greet ann prints: Hello ann' &&
+H='echo '\''echo Hello $1'\'' > greet' &&
+C='test "$(sh greet ann)" = "Hello ann" && test "$(sh greet bob)" = "Hello bob"'
+test $n = 18 && N='Change words' &&
+T='sed '\''s/OLD/NEW/g'\'' FILE prints a
+file with other words.
+Make every cat a dog and write
+it into: dogs' &&
+H='sed '\''s/cat/dog/g'\'' pets > dogs' &&
+S='printf '\''my cat\nyour cat and his cat\n'\'' > pets' &&
+C='test "$(echo $(cat dogs))" = "my dog your dog and his dog"'
+n=$n

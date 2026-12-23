@@ -1,8 +1,0 @@
-N='Wildcards'
-T='* stands for any letters: *.txt
-is every name with .txt at its
-end.
-Copy all .map files into maps.'
-H='cp *.map maps'
-S='mkdir -p maps; echo n > north.map; echo s > south.map; echo e > east.map; touch a.txt'
-C='test -f maps/north.map && test -f maps/south.map && test -f maps/east.map && test ! -e maps/a.txt'

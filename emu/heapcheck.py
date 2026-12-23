@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
 
 LARGEST = 8000      # bytes; 2.5 KB made saves fail after a few commands (2026-12-22)
-NORMAL = (155000, 156880, 158500, 161000)   # the calculator (154,880 bytes in `free`) is like 158500 here
+NORMAL = (155000, 156880, 158500, 161000)   # the calculator without packages is like 158500 here (with them: LIVED_IN)
 BOOTS = 110000
 SAVES = (124000, 153000)
 

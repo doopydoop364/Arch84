@@ -1,6 +1,0 @@
-N='Sums'
-T='$((2 + 3)) is 5, and $(COMMAND)
-is what a command prints.
-Write 123 times 45 into: sum'
-H='echo $((123 * 45)) > sum'
-C='test "$(cat sum)" = 5535'

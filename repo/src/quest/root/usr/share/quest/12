@@ -1,7 +1,0 @@
-N='Your name'
-T='X=5 makes a variable, $X is what
-it holds. export X=5 also tells
-other programs.
-Export HERO with your name.'
-H='export HERO=ann'
-C='test -n "$HERO"'

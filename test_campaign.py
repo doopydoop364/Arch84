@@ -5,6 +5,7 @@ import unittest
 
 from testutil import *
 import A84CZ
+import A84CV
 import A84CY
 import A84KN
 from A84SH import Shell
@@ -342,7 +343,7 @@ class VerifyMemoryTests(unittest.TestCase):
 
     def test_same_tree_detects_every_kind_of_difference(self):
         base = {"/tmp/a": "1", "/tmp/d": None, "/tmp/d/x": "2"}
-        same = A84CY.same_tree
+        same = A84CV.same_tree
         self.assertTrue(same(self.mk(base), self.mk(base)))
         for other in ({"/tmp/a": "9", "/tmp/d": None, "/tmp/d/x": "2"},       # data
                       {"/tmp/a": "1", "/tmp/d": None},                         # missing
@@ -356,8 +357,8 @@ class VerifyMemoryTests(unittest.TestCase):
         # an empty file and a directory both have data == ""; only is_dir tells them apart
         a = self.mk({"/tmp/x": ""})
         b = self.mk({"/tmp/x": None})
-        self.assertFalse(A84CY.same_tree(a, b))
-        self.assertFalse(A84CY.same_tree(b, a))
+        self.assertFalse(A84CV.same_tree(a, b))
+        self.assertFalse(A84CV.same_tree(b, a))
 
     def test_legacy_2k_frame_gives_canonical_big_file_shape(self):
         # older saves used frames of up to 2048 bytes: a 1500-char file then sits in
@@ -381,15 +382,15 @@ class VerifyMemoryTests(unittest.TestCase):
         k = Kernel(ms)
         k.vfs.write("/tmp/x", "kept")
         import A84CY                    # (an earlier test may have loaded it anew)
-        real = A84CY.same_tree
+        real = A84CV.same_tree
 
         def boom(a, b):
             raise MemoryError()
-        A84CY.same_tree = boom
+        A84CV.same_tree = boom
         try:
             r = k.sync()
         finally:
-            A84CY.same_tree = real
+            A84CV.same_tree = real
         self.assertIn("tree compare skipped", " ".join(r[3]))
         self.assertEqual(walk(Kernel(ms).vfs)["/tmp/x"], "kept")
 

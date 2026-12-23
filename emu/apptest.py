@@ -50,7 +50,7 @@ def one(job):
 
 
 if __name__ == "__main__":
-    heaps = [int(a) for a in sys.argv[1:]] or [156880, 158500]
+    heaps = [int(a) for a in sys.argv[1:]] or [139000, 156880, 158500]
     bad = 0
     with ThreadPoolExecutor(6) as p:
         for heap, out in p.map(one, [(h, k) for h in heaps for k in TRY]):

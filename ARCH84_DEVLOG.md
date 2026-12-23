@@ -1181,7 +1181,30 @@ printf sleep yes time xargs watch sudo`.
 - **Desktop**: `startx` (A84XS) loads the launcher (A84XD), drops it, runs the program, loads it again. "Console" is the ordinary prompt with
   `sh.desktop` set; `exit` then returns. Programs are `.desktop` files in the packages; an icon is a colour and boxes of five characters.
 - `quest`, 24 levels. As a Python program it ran out of memory at level 2. As a shell script without `if`, `!`, functions and `grep` patterns it can
-  be played from 146,000 on (the calculator is at about 152,000).
+  be played from 146,000 on. (**Wrong at first here: "the calculator is at about 152,000". See the next section.**)
 - That found: **a script that ran out of memory while reading an `if` went on with the lines inside it, without the condition**. It stops now. A program
   that did not fit gives back its text at once, and a command is tried once more after the failed try has unwound.
 - **Doom** (games/doom84): the real E1M1 drawn on the PC with the work counted, plus the calculator timed: 2-3 frames a second are possible.
+
+## 2026-12-23, later: the emulator was too kind; names, saving at exit
+
+- **The calculator is like the emulator at 139,400, not 152,000 or 156,880.** `free` on it: 134,528 in all, 37,344 free, largest piece 22,829.
+  Python gets the RAM that is left, and **installed packages live in lists, in RAM**: 9 bytes hold 5. Five small packages (cmatrix, cowsay, diffutils,
+  snake, tree) are about 18 KB, with nothing else the heap is about 159,000. `emu.HEAP` is 139,000 now. `quest` could not be installed at that size;
+  1.1 has four level files instead of 24, installs from 139,400 and plays about three levels between two "out of memory" (`quest` again goes on).
+- `A84CD.room(low)`: before a script starts and after a command is loaded, what is not in use goes when little is left. Scripts used to collect every
+  command they had used until one ran out half-way.
+- Saving when memory is short: A84CM loads before A84CY, the check of a save is a program of its own (A84CV), and the second `exit` takes the shell
+  apart first (`A84EN.end_shell`, 11 KB). Sessions of 48 commands: all saved from 133,000 up; before, 5 of 11 failed at 136,000.
+- Names are never freed: 743 after the boot, about 26 more for each program used, 1,737 (27 KB) after 48 commands. Strings of up to 10 characters count.
+- Gate: `emu/needtest.py` is new (14 heavy commands from a fresh prompt at 135,000 and 139,000); games, apps and packages also run at 139,000.
+  `shtest` and `baktest` stay at 156,880 as before, because at 139,000 they fail: 350 snippets in one session without a prompt (74 differ, also
+  in build 29bfd1b), and `pacman -S` in the backup system (one program per module). In sessions of 10-30 snippets 0-1 % run out at 139,000,
+  nearly all `[[ =~ ]]` or sed. `room()` before the regex engine was tried and did not help (summed over five session lengths).
+- `pacman -Sy --noconfirm snake` over the network now and then runs out at 136,000-139,400; it rolls back, and a second try usually works.
+  `emu/pkgtest.py` allows up to three installs at 139,000 (only there) and prints how many were needed.
+- At 1,260 names nothing could be loaded any more, not even the save: `exit` then lost the session. The table is now made to grow at the prompt (A84NM) and
+  `exit` stays when saving fails, until it is typed again. 56 sessions of 48 different commands: failed saves 14 -> 0.
+- `man` loads a third of the pages. The journal is its own program (A84JR). PlainTerm (A84PT) and MemStorage (A84MS) are not resident any more.
+- On the calculator: startx, Snake from the desktop and back, awk, bc, useradd, su, "Permission denied", userdel, the journal, `pacman -Syu` (25 programs).
+  `selftest 2`: 52 of 59, 7 without enough memory, none failed.

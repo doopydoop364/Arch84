@@ -1,9 +1,0 @@
-N='Your own command'
-T='edit FILE opens the editor. (Or
-echo '\''...'\'' > FILE)
-$1 is the 1st word after a
-script'\''s name.
-Write a script greet, so that
-sh greet ann prints: Hello ann'
-H='echo '\''echo Hello $1'\'' > greet'
-C='test "$(sh greet ann)" = "Hello ann" && test "$(sh greet bob)" = "Hello bob"'

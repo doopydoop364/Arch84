@@ -1,9 +1,0 @@
-N='In order'
-T='sort sorts lines. uniq drops
-repeated neighbours.
-(sort -u does both.)
-Write every name once, sorted,
-into: list'
-H='sort names | uniq > list'
-S='printf '\''zoe\nann\nbob\nann\nzoe\nmax\n'\'' > names'
-C='test "$(echo $(cat list))" = "ann bob max zoe"'

@@ -1,6 +1,7 @@
 """Dates, modes and owners: kept through cp, mv, undo and saving; older versions still read the save."""
 import unittest
 
+import A84CV
 import A84CY
 import A84FS
 from A84KN import Kernel
@@ -26,7 +27,7 @@ class MetaTests(unittest.TestCase):
         self.sh.k.sync()
         k = Kernel(self.sh.k.storage)
         self.assertTrue(k.sync_ok, k.boot_msgs)
-        self.assertTrue(A84CY.same_tree(k.vfs, self.v))
+        self.assertTrue(A84CV.same_tree(k.vfs, self.v))
         return k.vfs
 
     def test_time_is_set_by_every_change_and_saved(self):

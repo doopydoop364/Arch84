@@ -13,11 +13,13 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from emu import HEAP, find_mp
+from emu import find_mp
 import bundle
 import test_shell_vs_bash as T
 import test_text_vs_real as X
 
+HEAP = 156880       # all snippets run in one session without a prompt (no A84NM.grow): too much for the calculator's
+                    # 139,000, where emu/needtest.py tries the heavy commands
 PROGRAM = r'''
 import sys, gc
 gc.threshold(8192)

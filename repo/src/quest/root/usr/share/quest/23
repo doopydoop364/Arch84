@@ -1,8 +1,0 @@
-N='Help yourself'
-T='man COMMAND explains a command:
-the most useful one of all.
-Which option of ls sorts by
-size? Write only its letter
-into: letter'
-H='man ls'
-C='test "$(cat letter)" = S || test "$(cat letter)" = -S'

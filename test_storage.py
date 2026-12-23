@@ -4,6 +4,7 @@ import hashlib
 import random
 import sys
 import unittest
+import A84CV
 import A84BT
 
 from testutil import *
@@ -152,7 +153,7 @@ class HalfLoadedTests(unittest.TestCase):
     """MicroPython leaves a module that ran out of memory while loading in sys.modules, without the
     names it had not reached yet. A later save must load it again instead of failing."""
     def setUp(self):
-        self.real = {n: sys.modules.get(n) for n in ("A84CM", "A84CY", "A84SW")}
+        self.real = {n: sys.modules.get(n) for n in ("A84CM", "A84CV", "A84CY", "A84SW")}
 
     def tearDown(self):
         for n, m in self.real.items():
@@ -178,11 +179,14 @@ class HalfLoadedTests(unittest.TestCase):
     def test_half_loaded_compressor(self):
         self.check("A84CY")
 
+    def test_half_loaded_checker(self):
+        self.check("A84CV")
+
     def test_half_loaded_list_writer(self):
         self.check("A84SW")
 
     def test_no_memory_to_load_is_a_storage_error_and_leaves_nothing_half_loaded(self):
-        for name in ("A84CM", "A84CY", "A84SW"):
+        for name in ("A84CM", "A84CV", "A84CY", "A84SW"):
             k = self.kernel()
             sys.modules.pop(name, None)
             sys.modules.pop("A84CY", None)      # loads A84CM
@@ -693,7 +697,7 @@ class SavedPiecesTests(unittest.TestCase):
             self.assertEqual(v.read("/etc/f"), "".join(data))
 
     def test_another_text_is_still_a_difference(self):
-        from A84CY import same_data
+        from A84CV import same_data
         self.assertTrue(same_data("ab", ["a", "b"]))
         for x, y in (("ab", ["a", "c"]), (["ab"], ["ab", "c"]), ("", ["a"])):
             self.assertFalse(same_data(x, y))
@@ -753,14 +757,14 @@ class KernelSyncTests(unittest.TestCase):
     def test_verify_low_memory_warns_but_saves(self):
         k, ti = self.kernel()
         k.vfs.write("/home/evo/a", "x" * 100)
-        real = A84CY.decode_stream
+        real = A84CV.decode_stream
         def lowmem(chunks, store=None):
             raise ValueError("fs stream: MemoryError()")
-        A84CY.decode_stream = lowmem
+        A84CV.decode_stream = lowmem
         try:
             raw, stored, blocks, warns = k.sync()
         finally:
-            A84CY.decode_stream = real
+            A84CV.decode_stream = real
         self.assertTrue(any("low memory" in w for w in warns))
         self.assertEqual(Kernel(ti_store(ti)).vfs.read("/home/evo/a"), "x" * 100)
 
@@ -769,8 +773,8 @@ class KernelSyncTests(unittest.TestCase):
         k.vfs.write("/home/evo/a", "x" * 100)
         k.sync()
         k.vfs.write("/home/evo/a", "y" * 3000)
-        real = A84CY.decode_stream
-        A84CY.decode_stream = lambda c, store=None: (_ for _ in ()).throw(ValueError("fs stream: MemoryError()"))
+        real = A84CV.decode_stream
+        A84CV.decode_stream = lambda c, store=None: (_ for _ in ()).throw(ValueError("fs stream: MemoryError()"))
         def corrupt(name, data):
             if name != "A84" and name.startswith("S") and len(data) > 2:
                 data[1] = data[1] + 1.0
@@ -780,7 +784,7 @@ class KernelSyncTests(unittest.TestCase):
             with self.assertRaises(StorageError):
                 k.sync()
         finally:
-            A84CY.decode_stream = real
+            A84CV.decode_stream = real
             ti.hook = None
 
     def test_corrupt_save_disables_sync_and_is_not_overwritten(self):

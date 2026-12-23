@@ -3,7 +3,7 @@
 from A84FS import ERR, HOME, VFSError, dappend
 from A84PE import Compound, More, ParseError, split_commands
 from A84PW import parse
-from A84CD import COMMANDS, LAZY, evict, load_command
+from A84CD import COMMANDS, LAZY, evict, load_command, room
 
 
 class Runner:
@@ -129,6 +129,7 @@ class Runner:
 
     def feed(self, lines):
         # run a script's lines; a command may go over several. Returns how many failed.
+        room(16000 if self._depth > 1 else 26000)
         it = iter(lines)
 
         def more():

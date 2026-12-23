@@ -13,6 +13,7 @@ sys.path.insert(0, ROOT)
 import deploy
 import emu
 
+HEAP = 156880       # (at the 139,000 of the calculator with five packages `pacman -S` runs out of memory here)
 STUB = "print('Update not finished: plug in the PC')\nfrom " + deploy.BAK_LAUNCHER + " import *\n"
 STEPS = (
     (["echo hello > f", "grep '^h.l*o$' f", "echo ab | sed 's/\\(a\\)\\(b\\)/\\2\\1/'"], ("hello\n", "ba\n")),
@@ -37,7 +38,7 @@ def main():
         with open(os.path.join(d, deploy.LAUNCHER + ".py"), "w") as f:
             f.write(STUB)
         os.environ["MICROPYPATH"] = "."
-        e = emu.Emu(bundled=False)
+        e = emu.Emu(heap=HEAP, bundled=False)
         e.root = d
         first = True
         for lines, want in STEPS:

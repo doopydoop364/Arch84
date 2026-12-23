@@ -46,7 +46,7 @@ GROUPS = (
     (("A84SL", "A84SR"), ("A84B8",)),       # the first if, for, function ... (A84EX.execute)
     (("A84RM", "A84RE"), ("A84B9",)),       # search patterns (A84EX.helper)
     (("A84CS", "A84CA"), ("A84BA",)),       # sed (A84CD.load_command)
-    (("A84CM", "A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
+    (("A84CM", "A84CY", "A84CV", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 MARK = "_BUNDLES = ()"
 STAMP = '_BUILD = ""'

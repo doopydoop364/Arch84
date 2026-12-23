@@ -2,7 +2,8 @@
 from A84FS import SPLIT, VFS, dlen
 from A84V1 import encode_fs
 from A84CZ import decode_stream, lz_decompress
-from A84CY import fs_measure, fs_stream, lz_compress, same_tree
+from A84CV import same_tree
+from A84CY import fs_measure, fs_stream, lz_compress
 from A84V1 import checksum1
 from A84ST import ListStore, block_name, pack5, unpack5
 from A84MS import MemStorage

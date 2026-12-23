@@ -1,0 +1,50 @@
+# six levels: N name, T text, H hint, S what prepares it, C the check
+test $n = 1 && N='Where am I?' &&
+T='Go to the folder: cd ~/quest
+pwd prints where you are.
+COMMAND > FILE writes what a
+command prints into a file.
+Write where you are into: here' &&
+H='cd ~/quest
+pwd > here' &&
+C='test "$(cat here)" = "$(pwd)"'
+test $n = 2 && N='Look around' &&
+T='ls FOLDER lists a folder.
+Names that begin with a dot are
+hidden: ls -a shows them too.
+Write the name of the hidden
+file in cave into: found' &&
+H='ls -a cave
+echo NAME > found' &&
+S='mkdir -p cave; echo gold > cave/.treasure; touch cave/rock cave/bat' &&
+C='test "$(cat found)" = .treasure'
+test $n = 3 && N='Read and copy' &&
+T='cat FILE prints a file.
+cp FROM TO copies it.
+Read scroll, then copy it to
+backup.' &&
+H='cp scroll backup' &&
+S='echo '\''The dragon sleeps at noon.'\'' > scroll' &&
+C='test "$(cat backup)" = "$(cat scroll)"'
+test $n = 4 && N='Build' &&
+T='mkdir makes a folder, mkdir -p
+all folders of a path at once.
+Build castle/tower/top' &&
+H='mkdir -p castle/tower/top' &&
+C='test -d castle/tower/top'
+test $n = 5 && N='Move' &&
+T='mv FROM TO moves a file, or
+gives it another name.
+Move key into castle.' &&
+H='mv key castle' &&
+S='mkdir -p castle; echo iron > key' &&
+C='test -f castle/key && test ! -e key'
+test $n = 6 && N='Remove' &&
+T='rm removes a file, rm -r a
+folder with all in it. There is
+no way back: look twice!
+Remove the folder web.' &&
+H='rm -r web' &&
+S='mkdir -p web/deep; touch web/spider web/deep/spider' &&
+C='test ! -e web'
+n=$n

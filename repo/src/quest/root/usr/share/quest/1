@@ -1,9 +1,50 @@
-N='Where am I?'
-T='Go to the folder: cd ~/quest
-pwd prints where you are.
-COMMAND > FILE writes what a
-command prints into a file.
-Write where you are into: here'
-H='cd ~/quest
-pwd > here'
-C='test "$(cat here)" = "$(pwd)"'
+# six levels: N name, T text, H hint, S what prepares it, C the check
+test $n = 7 && N='One more line' &&
+T='> replaces a file, >> adds to
+its end. guests has two names.
+Add a third: eve' &&
+H='echo eve >> guests' &&
+S='echo ann > guests; echo bob >> guests' &&
+C='test "$(echo $(cat guests))" = "ann bob eve"'
+test $n = 8 && N='Heads and tails' &&
+T='head -n 3 prints the first 3
+lines, tail -n 1 the last one.
+A | B gives what A prints to B.
+Write only the 3rd line of song
+into: third' &&
+H='head -n 3 song | tail -n 1 > third' &&
+S='printf '\''one\ntwo\nthree\nfour\nfive\n'\'' > song' &&
+C='test "$(cat third)" = three'
+test $n = 9 && N='In order' &&
+T='sort sorts lines. uniq drops
+repeated neighbours.
+(sort -u does both.)
+Write every name once, sorted,
+into: list' &&
+H='sort names | uniq > list' &&
+S='printf '\''zoe\nann\nbob\nann\nzoe\nmax\n'\'' > names' &&
+C='test "$(echo $(cat list))" = "ann bob max zoe"'
+test $n = 10 && N='Search' &&
+T='grep WORD FILE prints the lines
+with WORD, grep -c counts them.
+How many lines of mine have
+gold? Write it into: count' &&
+H='grep -c gold mine > count' &&
+S='printf '\''rock 1\nrock 2\ngold 3\nrock 4\nrock 5\ngold 6\nrock 7\n'\'' > mine' &&
+C='test "$(cat count)" = 2'
+test $n = 11 && N='Wildcards' &&
+T='* stands for any letters: *.txt
+is every name with .txt at its
+end.
+Copy all .map files into maps.' &&
+H='cp *.map maps' &&
+S='mkdir -p maps; echo n > north.map; echo s > south.map; echo e > east.map; touch a.txt' &&
+C='test -f maps/north.map && test -f maps/south.map && test -f maps/east.map && test ! -e maps/a.txt'
+test $n = 12 && N='Your name' &&
+T='X=5 makes a variable, $X is what
+it holds. export X=5 also tells
+other programs.
+Export HERO with your name.' &&
+H='export HERO=ann' &&
+C='test -n "$HERO"'
+n=$n

@@ -352,7 +352,18 @@ def load_command(name):
             from A84KN import together
             together("A84BA", 26000, "A84CS", "A84CA")
         roomy(LAZY[name])
+        room(18000, LAZY[name])
     return COMMANDS.get(name)
+
+
+def room(low, keep=""):
+    # Less than this left: drop what is loaded and not in use before something runs out half-way (a script that uses
+    # ten commands, in the last one). Not the block interpreter: a loop that is running would load it a second time
+    import gc
+    if hasattr(gc, "mem_free"):
+        gc.collect()
+        if gc.mem_free() < low:
+            evict((keep, "A84SL", "A84SR"))
 
 
 def roomy(module):

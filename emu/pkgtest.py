@@ -40,15 +40,20 @@ def sums():
 def one(job):
     heap, pkg = job
     out = []
-    net = nettest.Net()
     e = Emu(heap=heap, cpu_s=100)
-    try:
-        e.run([s.replace("%s", net.server.base) for s in nettest.SETUP], fresh=True)
-        r = e.run(["pacman -Sy --noconfirm " + pkg], net=net.dir, exit_at_end=False)
+    # with the calculator's memory an install sometimes runs out and is rolled back: again then, as a user would
+    for n in range(1, 4 if heap < 150000 else 2):
+        net = nettest.Net()
+        try:
+            e.run([s.replace("%s", net.server.base) for s in nettest.SETUP], fresh=n == 1)
+            r = e.run(["pacman -Sy --noconfirm " + pkg], net=net.dir, exit_at_end=False)
+        finally:
+            net.close()
         text = "\n".join(r.get("screen", [])) + r["stderr"]
-        out.append(("pacman -Sy " + pkg, "installed " + pkg in text and r["error"] is None, text))
-    finally:
-        net.close()
+        good = "installed " + pkg in text and r["error"] is None
+        if good:
+            break
+    out.append(("pacman -Sy " + pkg + (" (%d tries)" % n if n > 1 else ""), good, text))
     r = e.run(FILES)
     known = sums()
     for cmd, want in TRY[pkg]:
@@ -62,7 +67,7 @@ def one(job):
 
 
 if __name__ == "__main__":
-    heaps = [int(a) for a in sys.argv[1:]] or [156880, 158500]
+    heaps = [int(a) for a in sys.argv[1:]] or [139000, 156880, 158500]
     bad = 0
     with ThreadPoolExecutor(6) as p:
         for heap, out in p.map(one, [(h, k) for h in heaps for k in TRY]):
@@ -70,6 +75,6 @@ if __name__ == "__main__":
                 if not ok:
                     print("%d %s FAIL\n%s" % (heap, cmd, text[-600:]))
                     bad += 1
-            print("%d %-28s %d programs" % (heap, out[0][0], len(out) - 1))
+            print("%d %-38s %d programs" % (heap, out[0][0], len(out) - 1))
     print("ALL OK" if not bad else "%d FAILED" % bad)
     sys.exit(1 if bad else 0)
