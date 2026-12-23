@@ -16,8 +16,10 @@
 # bytes TAB sum TAB files TAB raw TAB path TAB path ... An archive is created only after
 # its lists were written and read back; the files leave RAM in the same sync that saves
 # the catalogue, so a power cut shows either the old state or the new one.
-from A84FS import StorageError, VFSError, dlen, dpieces
+from A84FS import StorageError, VFSError, dlen, dpieces, whole
 from A84CZ import FACTORY1_DIRS, FACTORY1_FILES
+whole("A84CY", "same_tree")     # never half-loaded (see whole)
+whole("A84SW", "Writer")
 from A84CY import Out, put_varint, slices
 from A84SW import Writer
 from A84AI import (ArError, DIR, MAXID, ok_name, read_index, store_for, write_index)

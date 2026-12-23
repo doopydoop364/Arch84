@@ -1,7 +1,7 @@
 # A84C4: du df free mount umount uptime (Arch84 module, split from A84C2 so each lazily loaded piece
 # has a small compile-time memory peak). Registers itself into COMMANDS.
 
-from A84FS import dlen, ms_since, now_ms
+from A84FS import dlen, ms_since, now_ms, whole
 from A84ST import DATA_ELEMS, ELEM_BYTES
 from A84CD import COMMANDS, join, pad
 
@@ -64,8 +64,7 @@ def cmd_du(sh, args):
 def cmd_df(sh, args):
     sh.k.release_spare()        # same buffers as a save: use the reserved block
     try:
-        from A84CY import fs_measure
-        raw, stored = fs_measure(sh.vfs)
+        raw, stored = whole("A84CY", "same_tree").fs_measure(sh.vfs)
     finally:
         sh.k.hold_spare()
     per = DATA_ELEMS * ELEM_BYTES

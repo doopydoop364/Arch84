@@ -15,7 +15,7 @@
 # version 2 = this format; version 1 = the old 2-chars-per-element text
 # format, still READ here so existing saves migrate (the first sync after
 # loading one writes version 2).
-from A84FS import StorageError
+from A84FS import StorageError, whole
 
 try:
     import ti_system as _ti
@@ -140,8 +140,7 @@ class ListStore:
         return [int(x) for x in m]
 
     def writer(self):
-        from A84SW import Writer        # only saving needs it: loaded then, not kept at idle
-        return Writer(self)
+        return whole("A84SW", "Writer").Writer(self)    # only saving needs it: not kept at idle
 
     def _stream(self, slot, nblocks, nbytes, cs):
         a = 1

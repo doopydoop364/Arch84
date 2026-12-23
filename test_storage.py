@@ -2,6 +2,7 @@
 Run: python3 test_storage.py"""
 import hashlib
 import random
+import sys
 import unittest
 
 from testutil import *
@@ -143,6 +144,76 @@ class LzTests(unittest.TestCase):
             self.assertTrue(same_tree(decode_stream(frames), v))
         finally:
             A84CY.lz_compress = real
+
+
+class HalfLoadedTests(unittest.TestCase):
+    """MicroPython leaves a module that ran out of memory while loading in sys.modules, without the
+    names it had not reached yet. A later save must load it again instead of failing."""
+    def setUp(self):
+        self.real = {n: sys.modules.get(n) for n in ("A84CY", "A84SW")}
+
+    def tearDown(self):
+        for n, m in self.real.items():
+            sys.modules.pop(n, None)
+            if m is not None:
+                sys.modules[n] = m
+
+    def kernel(self):
+        k = A84KN.Kernel(ti_store(FakeTI()))
+        k.boot()
+        k.vfs.write("/home/evo/n.txt", "keep me")
+        return k
+
+    def check(self, name):
+        k = self.kernel()
+        sys.modules[name] = type(sys)(name)
+        k.sync()
+        self.assertFalse(k.vfs.dirty)
+        again = A84KN.Kernel(k.storage)
+        again.boot()
+        self.assertEqual(again.vfs.read("/home/evo/n.txt"), "keep me")
+
+    def test_half_loaded_compressor(self):
+        self.check("A84CY")
+
+    def test_half_loaded_list_writer(self):
+        self.check("A84SW")
+
+    def test_no_memory_to_load_is_a_storage_error_and_leaves_nothing_half_loaded(self):
+        for name in ("A84CY", "A84SW"):
+            k = self.kernel()
+            sys.modules.pop(name, None)
+
+            class Full:
+                def find_spec(self, n, path=None, target=None):
+                    if n == name:
+                        raise MemoryError()
+            f = Full()
+            sys.meta_path.insert(0, f)
+            try:
+                with self.assertRaises(StorageError) as e:
+                    k.sync()
+            finally:
+                sys.meta_path.remove(f)
+            self.assertIn("out of memory", str(e.exception))
+            self.assertTrue(k.vfs.dirty)
+            self.assertNotIn(name, sys.modules)
+            k.sync()                                # and the next try saves
+            self.assertFalse(k.vfs.dirty)
+
+    def test_df_with_a_half_loaded_compressor(self):
+        import A84C4
+        sys.modules["A84CY"] = type(sys)("A84CY")
+
+        class Sh:
+            pass
+        sh = Sh()
+        sh.k = self.kernel()
+        sh.vfs = sh.k.vfs
+        got = []
+        sh.out = got.append
+        A84C4.cmd_df(sh, [])
+        self.assertIn("Filesystem", "".join(got))
 
 
 class CodecTests(unittest.TestCase):

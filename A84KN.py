@@ -1,7 +1,7 @@
 # A84KN: kernel (Arch84 module 4/11). Re-exports A84PE (parser, line editor).
 
 from A84FS import (DEFAULT_DIRS, HOME, PROFILE, StorageError, VERSION, VFS,
-    VFSError, ms_since, now_ms)
+    VFSError, ms_since, now_ms, whole)
 from A84CZ import decode_stream
 
 
@@ -30,13 +30,7 @@ def need_bytes(msg):
 
 def codec():
     # the writing half of the codec (A84CY) is only needed while saving: loaded then, not at boot
-    import sys
-    try:
-        import A84CY
-    except MemoryError:
-        sys.modules.pop("A84CY", None)      # a failed import leaves a half-built module behind
-        raise
-    return A84CY
+    return whole("A84CY", "same_tree")
 
 
 def fs_stream(vfs, stats=None):

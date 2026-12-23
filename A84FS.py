@@ -19,6 +19,20 @@ except ImportError:
     _time = None
 
 
+def whole(name, last):
+    # import a module that is only loaded now and then. MicroPython leaves one that ran out of memory
+    # half-way in sys.modules, without its later names: load it again if `last` (its last name) is missing
+    import sys
+    m = sys.modules.get(name)
+    if m is not None and not hasattr(m, last):
+        del sys.modules[name]
+    try:
+        return __import__(name)
+    except MemoryError:
+        sys.modules.pop(name, None)
+        raise
+
+
 def mono_s():
     # whole seconds from a monotonic counter (calculator start), or None
     if _time is None:
