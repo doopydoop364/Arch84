@@ -270,7 +270,7 @@ class Kernel:
     def sync_run(self, stats, first=True):
         try:
             if first:
-                together("A84B5", 22000, "A84CM", "A84CY", "A84CV", "A84SW")
+                together("A84B5", 27000, "A84CM", "A84CY", "A84CV", "A84SW")
                 return codec().save(self, stats)
             return codec().save(self, stats, 512)   # smaller buffers find a place between what is scattered
         except MemoryError:

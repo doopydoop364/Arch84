@@ -365,6 +365,9 @@ def merge(name, mods, read):
                 if any(isinstance(x, ast.Name) and x.id == inside[0] for x in ast.walk(tree)):
                     raise ValueError(m + ": uses " + inside[0] + " as an object")
                 continue
+            c = node.value if isinstance(node, ast.Expr) else None
+            if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "whole" and c.args[0].value in done:
+                continue            # whole("A84CM", ...): is here, but not in sys.modules yet, so it would load again
             body.append(node)
         tree.body = body
         parts.append(ast.unparse(tree))

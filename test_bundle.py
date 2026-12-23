@@ -92,6 +92,11 @@ class BundleTests(unittest.TestCase):
             self.assertNotIn("'" + prog + "'", self.boot(drop=prog).split("LOADED")[1])
             self.assertNotIn("'" + prog + "'", self.boot(break_one=prog).split("LOADED")[1])
 
+    def test_no_bundle_loads_one_of_its_own_modules_again(self):
+        text = dict(bundle.build())["A84B5"]
+        self.assertIn("make_frame", text)
+        self.assertNotIn("whole('A84CM'", text.replace('"', "'"))
+
     def test_covers_every_module_the_boot_loads(self):
         p = subprocess.run([sys.executable, "-B", "-c", "import ARCH84, sys\nprint('LOADED', *[n for n in sys.modules if n[:3] == 'A84'])"],
                            input="", capture_output=True, text=True, timeout=60, cwd=HERE)

@@ -1208,3 +1208,12 @@ printf sleep yes time xargs watch sudo`.
 - `man` loads a third of the pages. The journal is its own program (A84JR). PlainTerm (A84PT) and MemStorage (A84MS) are not resident any more.
 - On the calculator: startx, Snake from the desktop and back, awk, bc, useradd, su, "Permission denied", userdel, the journal, `pacman -Syu` (25 programs).
   `selftest 2`: 52 of 59, 7 without enough memory, none failed.
+
+## 2026-12-23, saves read one program less
+
+- While the bundle A84B5 was still loading, `whole("A84CM", ...)` at the top of A84CY did not find A84CM in `sys.modules` and read it a second time from its
+  own program, in every save. `tools/bundle.py` drops such a call for a module of the same bundle (test in `test_bundle.py`).
+- Calculator, build 19434b0, before: `time sync` 22.7 s and 19.4 s.
+- The bundle is only used with 27,000 bytes free (22,000 before). 29 sessions of 48 commands per size: unsaved 0 at 133,000, 136,000 and 139,400, as before;
+  at 130,000 18 instead of 13.
+- Found, not done: `pacman -Sy` reads PX, B7, PN, NT, NS before its request appears. PN+NT+NS in one program would need about 33,000 bytes free; there are fewer then.
