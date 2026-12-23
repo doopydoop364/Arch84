@@ -1301,3 +1301,6 @@ printf sleep yes time xargs watch sudo`.
   At the moment it failed 5.6 KB were free, and 13 KB right after: copies of the block being written. Now `BlobWriter` fills one 485-byte buffer again and
   again, `pack5` reads from it directly, and `pacman -R` reads a package's file list once instead of twice. At 137,500 8 of 8 install and are removed at the first try, at 136,000
   4 of 8 install (0 before) and 8 of 8 are removed (0 before). Compare memory changes with several layouts from now on.
+- **Work could still be lost at `exit`** when memory is very low (heap 126,000 to 135,750 after installing calc): 8 of 40 sessions with build 1c8323a, 5 of 80 with the smaller writer. The
+  calculator was in that range today (128,128 and 123,136 bytes in all). When the save after `end_shell` does not fit either, it is now tried up to five more times
+  with a block of another size held each time (`A84NM.save_again`), so that everything lands elsewhere: 0 of 80 lost.

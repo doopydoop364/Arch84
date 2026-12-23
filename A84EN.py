@@ -32,11 +32,12 @@ def end_shell(self):
     c = m = None
     gc.collect()
     try:
-        from A84NM import tidy
+        from A84NM import save_again, tidy
+        self.again = save_again
         tidy(self.vfs.root)         # (what is left of the files' entries must not split the room this made)
     except (ImportError, MemoryError):
         pass
-    tidy = None
+    tidy = save_again = None
     sys.modules.pop("A84NM", None)
     gc.collect()
 
@@ -83,7 +84,11 @@ def shutdown(self, kind):
                     self.warned = True
                     t.post("[ WARN ] Not saved! Type " + kind + " again: the shell ends first, to make room\n")
                     return False
-                errs += 1
+                again = getattr(self, "again", None)
+                if again and again(self.k):
+                    t.post(ok + "Synced filesystem\n")
+                else:
+                    errs += 1
         else:
             errs += 1
             t.post("[ WARN ] Unsaved changes NOT synced\n")

@@ -1276,6 +1276,29 @@ class MakeRoomTests(unittest.TestCase):
             A84PX.run_pacman(self.sh, ["-S", "x"])
         self.assertEqual(self.sh.tight, 2)
 
+    def test_the_last_save_is_tried_until_it_fits(self):
+        from A84FS import StorageError
+        from A84NM import save_again
+        for fails, saved in ((0, True), (1, True), (5, True), (6, False)):
+            sh, t = mk()
+            run(sh, t, "echo precious > keep")
+            real = sh.k.sync
+            left = [fails]
+
+            def sync(*a):
+                if left[0]:
+                    left[0] -= 1
+                    raise StorageError("out of memory (nothing was changed)")
+                return real(*a)
+            sh.roomed = sh.warned = True            # the second `exit`: the shell was taken apart
+            sh.again = save_again
+            with mock.patch.object(sh.k, "sync", sync):
+                run(sh, t, "exit")
+            self.assertFalse(sh.running)
+            self.assertEqual("Reached target Shutdown" in t.text, saved, fails)
+            self.assertEqual("finished with errors" in t.text, not saved, fails)
+            self.assertEqual(sh.vfs.dirty, not saved)
+
     def test_what_does_not_load_asks_for_room(self):
         import A84EX
         with mock.patch.object(A84EX, "load_command", side_effect=MemoryError), mock.patch.dict(COMMANDS):

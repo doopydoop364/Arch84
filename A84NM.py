@@ -54,6 +54,21 @@ def tidy(d):
     d.children = names
 
 
+def save_again(k):
+    # The last save before the end did not fit, and nothing is left to take apart: what is missing is one block of a few hundred
+    # bytes among many smaller ones. With a block of another size held each time, everything lands elsewhere -> saved?
+    for i in range(1, 6):
+        pad = None
+        gc.collect()
+        try:
+            pad = bytearray(300 * i)
+            k.sync()
+            return True
+        except Exception:           # (any: the next thing that happens is that the files are lost)
+            pass
+    return False
+
+
 def make_room(sh, line):
     # -> the line, if it is to be tried again: its only command could not even be loaded (sh.tight 2), so nothing of it ran
     if sh.vfs._tx is None:
