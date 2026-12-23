@@ -99,6 +99,9 @@ def git(site, *args):
     return subprocess.run(["git", "-C", site] + list(args), check=True, capture_output=True, text=True).stdout
 
 
+OUT = os.path.join(ROOT, "repo", "pkgs")
+
+
 def system_rows(sysdir, release=None):
     # the lines of index 2 about Arch84 itself, one for each channel: <site>/arch84/sys/rows. release:
     # (a84update.Release, its line, its files): added there, the 5 newest of each channel stay
@@ -156,7 +159,7 @@ def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--src", default=os.path.join(ROOT, "repo", "src"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "repo", "pkgs"))
+    ap.add_argument("--out", default=OUT)
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--site", default=os.path.expanduser("~/.cache/arch84/site"))
     ap.add_argument("--message", default="Arch84 package repository: update packages")
