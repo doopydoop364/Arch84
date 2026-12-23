@@ -44,7 +44,7 @@ The bridge also presses one harmless key (scancode 0x28, the only key Arch84 ign
 The obvious channel is calculator lists (`store_list`/`recall_list` on the calculator, variable
 transfers on the PC). **It does not work: any variable transfer over USB, in either direction, closes the
 running Python app** (measured: a list read or write returns the calculator to the home screen within half
-a second, no shutdown). The two things that leave the app alone are screenshots and key injection, so:
+a second, no shutdown; pictures do the same, tried 2026-12-23). The two things that leave the app alone are screenshots and key injection, so:
 
 * **calculator -> PC: the screen.** Arch84 draws its request as rows of characters; the bridge takes a
   screenshot (~0.2 s) every half second and reads them (`tools/a84screen.py`). The font is crisp (no
@@ -55,7 +55,8 @@ a second, no shutdown). The two things that leave the app alone are screenshots 
 * **PC -> calculator: key presses.** The bridge types the answer with `evo_usb.py --keys`. 32 harmless keys
   carry 5 bits each (no Enter, CLEAR, 2nd, alpha, mode, del). Measured: 300 of 300 random keys arrive in
   order at full speed, 20-70 keys/s depending on what the calculator is doing (40-70 while it only listens).
-  Several keys per USB transfer are ignored by the calculator, so it is one transfer per key.
+  Several keys per USB transfer are ignored by the calculator, so it is one transfer per key: 24 ms, 5 bits, about 25 bytes/s.
+  Nothing makes that faster (ARCH84_DEVLOG.md, 2026-12-23), so what is large comes with a system update, as files (see Packages).
 
 ## Wire format (`A84NT.py` with `A84NS.py` is the reference; `tools/a84bridge.py` is the other end)
 
@@ -75,11 +76,14 @@ are rescanned for the next `SYNC`.
    ignoring anything that is not a symbol key; CLEAR cancels; 40 s without any key, or 20 s of silence after the first, is an error).
 2. The bridge sees the new `seq`, does the work and builds the answer: one status byte (0 ok, 1 bad request,
    2 denied, 3 fetch failed, 4 http error, 5 too big, 6 unknown op) followed by the data.
-3. The answer is cut into 300 byte pieces; each goes out as a **DATA** frame `idx(2) flag(1) rawlen(2) data`, LZSS
+3. The answer is cut into 220 byte pieces, with four filler keys after each (a frame that lost a key takes those, not the start of the next); each goes out as a **DATA** frame `idx(2) flag(1) rawlen(2) data`, LZSS
    compressed (`squeeze` in the bridge, `A84CZ.lz_decompress` on the calculator) when that is smaller: flag 1, or 2 when it
    refers to the 1,000 bytes before it (only for a download whose URL ends in `#+` or `#SUM+`; SUM is the checksum of the
    copy the calculator has, and the answer is then `http error 304` when nothing changed).
-   The calculator accepts DATA in order only (go-back-N) and appends each chunk straight to the file.
+   The calculator accepts DATA in order only (go-back-N) and appends each chunk straight to the file. A damaged or missing chunk is
+   reported at once, with a STATUS frame of round 0; the bridge looks at the screen between chunks and goes back to that one.
+   For the package index `#SUM=+` also says "I can put changes together": when the bridge has kept that version, the answer is
+   `ARCH84-DIFF NEWSUM`, then `=FROM COUNT` for lines the calculator has, and new lines as they are (`A84PC.patched`).
 4. The bridge ends with a **FIN** frame `total(2) round(1)`. The calculator draws a **STATUS** frame
    `have(2) done(1) round(1)` and, if it has everything, takes the screen down. The bridge matches the round
    number (so it never mistakes an old status for a new one), resends from the first missing chunk if needed
@@ -115,7 +119,10 @@ match the index, installs everything, and deletes the downloaded copy again (the
 cache (for example from `makepkg`) wins over the mirror at the same version and is left alone. Offline (no bridge, or a text terminal), `-Sy` only syncs the local
 repository, with a warning when the bridge did not answer.
 
-Packages so far: `hello`, `cowsay`, `fortune`, `cowfortune` (depends on both), `ascii`: shell scripts and data files.
+Every build also brings the packages of `repo/pkgs` as programs, `A84K0`, `A84K1`, ... (`bundle.shipped`; which file is in which is in
+`A84PM.SHIPPED`). `pacman -S` takes a package from there when size and checksum match the index, without the cable
+(`A84PG.shipped`), and downloads only what is newer than the build. The names are the same for every build, because Python cannot
+delete programs and each one on the calculator seems to slow every import.
 
 ## Tests
 

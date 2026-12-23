@@ -2,7 +2,7 @@
 # pacman (Arch84 module, lazily loaded). No output here: A84PX prints.
 from A84PM import unesc
 from A84FS import VFSError
-from A84PM import REPO, SYNCDB, PkgError, esc, dep_ok, split_dep, vkey
+from A84PM import REPO, SYNCDB, PkgError, esc, dep_ok, slot, split_dep, vkey
 from A84PD import db_names, db_read, mkdirs, remote_rows
 
 
@@ -208,7 +208,7 @@ def choose(sh, op, mods, rest):
     if files:
         safe(vfs, files)
         for f in files:
-            if f[:4] == "net:":
+            if f[:4] == "net:" and not slot(f[4:]):
                 down += 1
                 for r in remote_rows(vfs):
                     if r[2] == f[4:]:

@@ -19,6 +19,7 @@ from A84ST import unpack5
 MAGIC = 8486
 PER = 485               # bytes of text per list: 97 elements of 5 bytes after a 3 element header
 MAXID = 9999
+_buf = bytearray(PER)   # every block is unpacked here: new buffers for each left a full heap without a piece of 485 bytes
 
 
 def lname(i):
@@ -50,10 +51,13 @@ class Ext:
             if e is None or len(e) < 3 or int(e[0]) != MAGIC or int(e[1]) != i:
                 raise VFSError("Input/output error")
             try:
-                raw = bytes(unpack5(e[3:]))[:int(e[2])]
-                yield raw.decode()
+                n = int(e[2])
+                raw = unpack5(e, 3, _buf if (len(e) - 3) * 5 <= PER else None)
+                e = None
+                raw = str(raw if n == len(raw) else raw[:n], "utf8")
             except (StorageError, ValueError):
                 raise VFSError("Input/output error")
+            yield raw
 
 
 def used_ids(vfs):

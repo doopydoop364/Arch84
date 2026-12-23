@@ -53,6 +53,7 @@ GROUPS = (
     (("A84CS", "A84CA"), ("A84BA",)),       # sed (A84CD.load_command)
     (("A84CM", "A84CY", "A84CV", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
+SHIPPED = 'SHIPPED = ""'
 MARK = "_BUNDLES = ()"
 STAMP = '_BUILD = ""'
 FIRST = 80000      # free heap to try any bundle at all (the calculator starts with about 139,000)
@@ -496,13 +497,55 @@ def build_id():
         return ""
 
 
-def build(read=read_root, stamp=None):
+def shipped(folder=None, limit=8000):
+    """the packages as programs, so that pacman does not have to download them (30 characters a second by key presses):
+    [(program, text)] and which file is where, for A84PM. The same few names for every build: a program that is not
+    needed any more cannot be deleted, and every program on the calculator makes all imports slower."""
+    folder = folder or os.path.join(ROOT, "repo", "pkgs")
+    slots = []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
+        if not name.endswith(".ar84"):
+            continue
+        with open(os.path.join(folder, name), encoding="utf-8", newline="") as f:
+            text = f.read()
+        for s in slots:
+            if sum(len(t) for n, t in s) + len(text) <= limit:
+                s.append((name, text))
+                break
+        else:
+            slots.append([(name, text)])
+    progs, where = [], ""
+    for ch, s in zip("0123456789ABCDEFGHIJ", slots):
+        out = "P={}\n"
+        for name, text in s:
+            where += name + " " + ch + "\n"
+            for a in range(0, len(text), 1000):         # (a statement is compiled at once)
+                out += "P[%r]%s=(\n" % (name, "+" if a else "") + "".join(
+                    "%r,\n" % text[i:i + 200] for i in range(a, min(a + 1000, len(text)), 200)) + ")\n"
+        progs.append(("A84K" + ch, out))
+    if len(slots) > 20:
+        raise ValueError("too many packages for the A84K programs")
+    return progs, where
+
+
+def build(read=read_root, stamp=None, packs=True):
     """[(program, source)]: the modules (merged or on their own), the boot bundles, then the launcher."""
     import deploy
+    slots, where = shipped() if packs else ([], "")
+    plain = read
+
+    def read(name):
+        text = plain(name)
+        if name == "A84PM":
+            if text.count(SHIPPED) != 1:
+                raise ValueError("A84PM.py: expected one line " + SHIPPED)
+            text = text.replace(SHIPPED, "SHIPPED = %r" % where)
+        return text
     group = {p: mods for mods, progs in GROUPS for p in progs}
     out = [(m, chop(merge(m, group[m], read) if m in group else slim(m, read))) for m in deploy.MODULES]
     out += [(p, chop(merge(p, mods, read))) for mods, progs in GROUPS for p in progs if p not in deploy.MODULES]
     out += [(b, chop(merge(b, mods, read))) for b, label, mods in BUNDLES]
+    out += slots
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)

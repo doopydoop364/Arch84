@@ -31,6 +31,48 @@ def keep_in_lists(vfs, meta):
         vfs.externalize(p)
 
 
+def shipped(sh, file):
+    # the package file from the program that came with this build, checked against the index -> its path, or None
+    from A84PM import REPO, Sum, slot
+    from A84PD import mkdirs, remote_rows
+    vfs = sh.vfs
+    name = "A84K" + slot(file)
+    if len(name) == 4:
+        return None
+    gc.collect()
+    try:
+        m = __import__(name)
+        text = m.P[file]
+    except (ImportError, KeyError, AttributeError, MemoryError):
+        return None
+    finally:
+        sys.modules.pop(name, None)
+    m = None
+    s = Sum()
+    n = 0
+    for t in text:
+        s.add(t)
+        n += len(t)
+    for r in remote_rows(vfs):
+        if r[2] == file and r[3] == n and r[4] == s.hex():
+            break
+    else:
+        return None
+    mkdirs(vfs, REPO, [])
+    path = REPO + "/" + file
+    w = None
+    if vfs.store is not None:
+        from A84BM import BlobWriter
+        w = BlobWriter(vfs)
+    vfs.write(path, "")
+    for t in text:
+        w.feed(t) if w else vfs.append(path, t)
+    if w:
+        vfs.put(path, w.finish())
+        vfs.ext = True
+    return path
+
+
 def install(sh, files, asdep, down):
     vfs = sh.vfs
     try:
@@ -39,10 +81,12 @@ def install(sh, files, asdep, down):
         for f in files:
             if f[:4] == "net:":
                 gc.collect()
-                paths.append((sys.modules.get("A84PN") or net()).fetch(sh, f[4:]))
+                paths.append(shipped(sh, f[4:]) or (sys.modules.get("A84PN") or net()).fetch(sh, f[4:]))
             else:
                 paths.append(f)
-        drop_net()
+        if down:
+            drop_net()
+        gc.collect()
         # the block is held while the installer compiles, so that one is left to write files with
         sh.k.hold_spare()
         try:

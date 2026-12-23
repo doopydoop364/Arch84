@@ -425,6 +425,22 @@ class Bridge:
         return False
 
 
+def unstick():
+    """A program that was stopped in the middle of a USB transfer leaves the calculator waiting for its next packet, and
+    it refuses every new transfer ("NAK'd"), also minutes later. A Kermit error packet ends the old one."""
+    import evo_usb
+    from usblock import usb_lock
+    with usb_lock(timeout=60):
+        dev = evo_usb.connect()
+        try:
+            dev.write(evo_usb.make_packet(0, "E", b"cancel", session=evo_usb.KermitSession()), timeout=1000)
+            dev.read(timeout=500)
+        except Exception:
+            pass                    # (it does not answer this one)
+        finally:
+            evo_usb.release(dev)
+
+
 class RealScreen:
     def frame(self):
         import a84screen
@@ -512,6 +528,12 @@ def main(argv=None):
             if isinstance(e, KeyboardInterrupt):
                 break
             failures += 1
+            if "NAK'd" in str(e):
+                log.info("the calculator waits for a transfer that was cut off: ending that")
+                try:
+                    unstick()
+                except BaseException as x:
+                    log.warning("could not end it: %s", x)
             if failures in (1, 10, 100):
                 log.warning("calculator link: %s (retrying)", e)
             stop.wait(min(30.0, 1.0 * failures))

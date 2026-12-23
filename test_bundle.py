@@ -40,6 +40,27 @@ class BundleTests(unittest.TestCase):
             for p in bundle.pieces(bundle.merge(prog, mods, bundle.read_root)):
                 self.assertLess(len(p), 5500, prog)
 
+    def test_packages_come_as_programs(self):
+        folder = os.path.join(HERE, "repo", "pkgs")
+        files = sorted(n for n in os.listdir(folder) if n.endswith(".ar84"))
+        progs, where = bundle.shipped()
+        got = {}
+        for prog, text in progs:
+            ns = {}
+            exec(text, ns)
+            for name in ns["P"]:
+                got[name] = "".join(ns["P"][name])
+                self.assertIn(name + " " + prog[4:] + "\n", where)
+        self.assertEqual(sorted(got), files)
+        for name in files:
+            with open(os.path.join(folder, name), encoding="utf-8", newline="") as f:
+                self.assertEqual(got[name], f.read())
+        built = bundle.build()
+        self.assertEqual(built[-1][0], "ARCH84")            # the updater sends the last one as the launcher
+        self.assertEqual([n for n, t in built if n[:4] == "A84K" and n != "A84KN"], [n for n, t in progs])
+        self.assertIn(files[0], dict(built)["A84B7"])
+        self.assertNotIn(files[0], dict(bundle.build(packs=False))["A84B7"])
+
     def test_pieces_are_the_same_program(self):
         src = ("import sys\nclass A:\n    n = 3\n    def __init__(self):\n        self.x = 1\n"
                + "".join("    def m%d(self, a=%d):\n        return self.x + a  # %s\n        y = '%s'\n" % (i, i, i, "q\\n" * 90) for i in range(20))

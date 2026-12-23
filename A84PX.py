@@ -112,6 +112,13 @@ def change(sh, op, mods, rest):
     if op == "S" and "y" in mods:         # before the planner is loaded: downloading needs the room
         refresh(sh)
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
+    if down and "u" in mods and not rest and not (sh._starting or sh._depth):
+        pu = mod("A84PU")
+        o = pu.offer(vfs, pu.channel(vfs))
+        if o and pu.newer(o[1]):
+            # the new Arch84 brings its packages as programs: no need to download them by key presses
+            sh.out(str(len(files)) + " packages to upgrade: they come with the new Arch84. After it: pacman -Su\n")
+            return 0
     if files:
         what = "Install"
         if down:

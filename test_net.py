@@ -12,6 +12,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "tools")
@@ -335,6 +336,19 @@ class BridgeUnitTests(unittest.TestCase):
         self.assertEqual(b.look(7)[1], 7)
         self.assertIsNone(b.look(7))
 
+    def test_a_transfer_that_was_cut_off_is_ended(self):
+        import types
+        sent = []
+
+        def read(timeout):
+            raise TimeoutError
+        dev = types.SimpleNamespace(write=lambda p, timeout: sent.append(p), read=read)
+        e = types.SimpleNamespace(connect=lambda: dev, release=lambda d: sent.append("closed"), KermitSession=lambda: None,
+                                  make_packet=lambda n, t, d, session: (n, t))
+        with mock.patch.dict(sys.modules, {"evo_usb": e}):
+            a84bridge.unstick()
+        self.assertEqual(sent, [(0, "E"), "closed"])
+
     def test_a_busy_calculator_does_not_end_the_transfer(self):
         import types
         import unittest.mock as mock
@@ -640,6 +654,39 @@ class PackageTests(unittest.TestCase):
             vfs.write("/tmp/new", a84bridge.index_diff(old.encode(), text.encode()).decode())
             self.assertTrue(A84PC.patched(vfs, "/tmp/new"))
             self.assertEqual(vfs.read("/tmp/new"), text)
+
+    def test_packages_that_come_with_the_system_are_not_downloaded(self):
+        import A84FS
+        import A84PM
+        import types
+        self.rig.run("pacman -Sy")
+        f = self.rig.server.files
+        text = f["/pkgs/snake-1.4.ar84"].decode()
+        del f["/pkgs/snake-1.4.ar84"]
+        self.rig.bridge.cache.clear()
+        A84PM.SHIPPED = "calc-1.2.ar84 0\nsnake-1.4.ar84 1\n"
+        try:
+            self.assertEqual([A84PM.slot(x) for x in ("snake-1.4.ar84", "calc-1.2.ar84", "nake-1.4.ar84", "snake-1.5.ar84")], ["1", "0", "", ""])
+            with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text[:99], text[99:] + "x")})}):
+                self.assertIn("404", self.rig.run("pacman -S --noconfirm snake"))       # damaged: it is downloaded
+            with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text[:99], text[99:])})}):
+                out = self.rig.run("pacman -S --noconfirm snake")
+            self.assertIn("installed snake 1.4", out)
+            self.assertNotIn("Download", out)
+        finally:
+            A84PM.SHIPPED = ""
+
+    def test_the_system_goes_first_when_it_brings_the_packages(self):
+        f = self.rig.server.files
+        self.rig.run("pacman -Sy")
+        self.rig.run("pacman -S --noconfirm cowsay")
+        f["/pkgs/index2"] = (f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
+                             + b"arch84\t0.0.9\t1999999999.abcdef0\t5000\ttesting\t\t\t\t\tArch84 itself\n")
+        self.rig.sh.vfs.write("/etc/pacman.conf", "channel = testing\n")
+        self.rig.bridge.cache.clear()
+        out = self.rig.run("pacman -Syu --noconfirm")
+        self.assertIn("1 packages to upgrade: they come with the new Arch84", out)
+        self.assertNotIn("cowsay-1.5", out)
 
     def test_kept_indexes(self):
         with tempfile.TemporaryDirectory() as d:

@@ -24,7 +24,8 @@ Python on the calculator cannot write programs, and a USB transfer closes Arch84
 calculator, `OP_UPDATE` in `tools/a84bridge.py`, `tools/a84update.py`):
 1. The package index has a line for the system in each channel: `arch84`, version, build, size, channel. No extra download. The
    build is `TIME.COMMIT` of the commit; the launcher carries it (`uname -v`).
-2. `-Su` upgrades the packages. When pacman has left the memory, a newer build is offered: `save, close and update? [Y/n]`.
+2. `-Su` upgrades the packages; when some would have to be downloaded and a newer build is offered, they wait for it (it brings
+   them, `pacman -Su` afterwards). When pacman has left the memory, a newer build is offered: `save, close and update? [Y/n]`.
 3. It saves. If saving fails, it stops there. Nothing else has changed.
 4. It sends UPDATE + channel + build to the bridge. The PC downloads the release and checks its signature BEFORE it answers ok. On
    any error Arch84 stays open and says why.

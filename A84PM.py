@@ -50,6 +50,15 @@ class PkgError(Exception):
     pass
 
 
+SHIPPED = ""        # tools/bundle.py: "FILE SLOT" lines, the packages this build brings as programs (A84K<slot>)
+
+
+def slot(file):
+    # which program has this package file, "" when it has to be downloaded
+    i = ("\n" + SHIPPED).find("\n" + file + " ")
+    return "" if i < 0 else SHIPPED[i + len(file) + 1]
+
+
 class Sum:
     def __init__(self):
         self.a = 1

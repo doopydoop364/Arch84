@@ -71,7 +71,7 @@ def keys_for_lines(lines):
 
 
 class Emu:
-    def __init__(self, mp=None, heap=HEAP, cpu_s=600, as_mb=256, bundled="--separate" not in sys.argv):
+    def __init__(self, mp=None, heap=HEAP, cpu_s=600, as_mb=256, bundled="--separate" not in sys.argv, packs=False):
         self.mp = mp or find_mp()
         if not self.mp:
             raise RuntimeError("set A84_MICROPYTHON to the 32-bit unix micropython")
@@ -88,7 +88,7 @@ class Emu:
             from bundle import build
             self.sysdir = os.path.join(self._tmp.name, "sys")
             os.makedirs(self.sysdir)
-            for prog, text in build():
+            for prog, text in build(packs=packs):       # without packs, pacman has to download every package
                 with open(os.path.join(self.sysdir, prog + ".py"), "w") as f:
                     f.write(text)
 

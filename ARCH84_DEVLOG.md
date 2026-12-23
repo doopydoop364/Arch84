@@ -1237,3 +1237,28 @@ printf sleep yes time xargs watch sudo`.
   `smaller` puts them back, and `test_apps.SmallerTests` checks that no part gets longer.
 - Calculator after `pacman -Syu` (44389d2), fresh start, same five packages: `free` total 134,528 -> 137,152, used 97,056 -> 94,768, free 37,472 -> 42,384,
   largest block 28,213 -> 30,917; `fsck` 44 -> 37 lists; start from the home screen 81 s, 81 s -> 77, 79, 77, 79 s.
+
+## 2026-12-23, boot in 60 s, and downloads without key presses
+
+- Two boot programs instead of four (`tools/bundle.py`): start from the home screen 77-79 s -> 60 s (one run). Largest free block at the prompt
+  about 1 KB smaller, memory shortages in the long emulated sessions fewer (133,000: 75 -> 62; 136,000: 53 -> 41).
+- What a download costs, traced on the calculator: 24.4 ms for each key press, 5 bits in each. That time is the calculator's own: a tight loop around
+  `ti_sys.getKey` gets the same (300 calls of it take 20 ms), leaving out or pipelining packets saves 3 ms at most. Key codes 0x39-0xFF give nothing
+  (one key of 160 came through), so there are no more bits to be had.
+- Images do not help: an image variable (type 8, to the Archive, `policy=1`) closes the Python app like any other variable. `gotohome=0` in that request
+  is refused as a bad parameter, `policy=2` with "user not in receive"; `policy=3` and `memtarget=2` were not tried.
+- A lost key cost two chunks and more: the damaged frame took the first key of the next one, so that was lost too, and the alarm (STATUS round 0) only
+  went off for the chunk right after the missing one, the one that never arrived. It had never fired. Now four filler keys follow each chunk and
+  the calculator reports a damaged frame at once. The same 2,471 bytes: 140.6 s before, 102.6, 113.7, 108.4 s after.
+- `pacman -Sy` gets only the changed lines of the index when the bridge has the one the calculator has ("ARCH84-DIFF", A84PC.patched); the result is
+  checked against the checksum of the whole index, and that is fetched if it does not match.
+- The packages come with the system as programs A84K0-A84K5 (`bundle.shipped`), checked against the index like a download. The names are fixed, so that an
+  update overwrites them. `pacman -Syu` lets the system go first when it would otherwise download packages.
+- Reading a file from lists made six copies of each 485-byte block; now one buffer serves all of them (A84BL). Together with statements of at most 1,000
+  characters in the package programs, all 16 packages install at heaps of 137,500 and 139,000 in three different memory layouts (95 of 96 at the first
+  try). At 136,000 four of 16 fail (`emu/slottest.py`).
+- A `reboot` now and then keeps about 6 KB: one old module, held by a stale pointer. Which sessions do it depends on the memory layout, even on the
+  length of the path of the test folder: one layout kept it in 4 of 10 sessions, two others in 0 of 10, the version before in 1 of 60. Emptying the
+  command modules first did not help (undone). `emu/heapcheck.py` now takes the middle of five sessions.
+- A program stopped in the middle of a USB transfer leaves the calculator refusing every new one ("NAK'd"), 8 s later too. A Kermit error packet ends it
+  (4 of 4); the bridge does that now.

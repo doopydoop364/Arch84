@@ -50,12 +50,15 @@ def pack5(bs, head=()):
     return out
 
 
-def unpack5(nums):
+def unpack5(nums, start=0, out=None):
     # presized output; the 40-bit value is split with float arithmetic into
     # two 20-bit small ints (no big-integer temporaries, see pack5)
-    out = bytearray(len(nums) * ELEM_BYTES)
+    # start: the first element to read; out: a buffer to use again (large enough), instead of a new one
+    if out is None:
+        out = bytearray((len(nums) - start) * ELEM_BYTES)
     i = 0
-    for x in nums:
+    for k in range(start, len(nums)):
+        x = nums[k]
         if x < 0 or x >= 1099511627776.0:
             raise StorageError("element out of range")
         hi = int(x * 9.5367431640625e-07)       # x / 2^20, exact
@@ -107,7 +110,8 @@ class ListStore:
             return None   # a missing list raises on some firmwares
         if v is None:
             return None
-        v = list(v)
+        if type(v) is not list:
+            v = list(v)
         if len(v) == 0:
             return None
         return v
@@ -131,7 +135,7 @@ class ListStore:
             blk = self._recall(self.bname(slot, i))
             if blk is None or int(blk[0]) != STORE_MAGIC:
                 raise StorageError("block " + str(i) + " missing/bad")
-            data = unpack5(blk[1:])
+            data = unpack5(blk, 1)
             if len(data) > nbytes - got:
                 data = data[:nbytes - got]
             got += len(data)

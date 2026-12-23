@@ -170,7 +170,7 @@ def stored_lines(st):
             break
         n = int(e[1])
         try:
-            text += bytes(unpack5(e[3:]))[:int(e[2])].decode()
+            text += str(unpack5(e, 3)[:int(e[2])], "utf8")
         except (StorageError, ValueError):
             break                           # a damaged one: the lines before it are fine
     return text.split("\n")
