@@ -513,6 +513,27 @@ class PackageTests(unittest.TestCase):
         self.rig.bridge.cache.clear()
         self.assertIn("not a package index", self.rig.run("pacman -Sy"))
 
+    def test_an_unchanged_index_is_not_sent_again(self):
+        self.rig.run("pacman -Sy")
+        sent = []
+        real = self.rig.bridge.deliver
+        self.rig.bridge.deliver = lambda seq, resp: sent.append(len(resp)) or real(seq, resp)
+        self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
+        self.assertEqual(sent, [4])
+        self.assertIn("cowsay 1.0", self.rig.run("pacman -Ss cow"))
+        f = self.rig.server.files
+        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
+        self.rig.bridge.cache.clear()
+        self.rig.run("pacman -Sy")
+        self.assertGreater(sent[1], 1000)
+        self.assertIn("cowsay 1.5", self.rig.run("pacman -Ss cow"))
+
+    def test_the_signature_is_checked_also_when_nothing_is_sent(self):
+        url = a84bridge.INDEX_URL
+        self.rig.bridge.body = lambda u: b"bad" if u.endswith(".sig") else b"index"
+        for u in (url, url + "#1-1", url + "#" + a84bridge.text_sum(b"index")):
+            self.assertEqual(self.rig.bridge.op_get(u.encode())[0], a84bridge.DENIED, u)
+
     def test_a_mirror_with_only_the_old_index(self):
         del self.rig.server.files["/pkgs/index2"]
         self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))

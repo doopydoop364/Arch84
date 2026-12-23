@@ -1088,3 +1088,10 @@ printf sleep yes time xargs watch sudo`.
 ## 2026-12-23 -- snake and cmatrix on the calculator
 - `ti_draw.fill_rect` refuses a width or height of 1 ("cannot be negative"); 2 works. Snake stopped there. The emulator
   refuses it now too. cmatrix 1.1 ignores the bridge's keepalive press (key 32), which ended it after up to 150 s.
+
+## 2026-12-23 -- a save that was refused, an index that is not sent twice
+- After `sed -i` on a short file no save was possible ("verify failed: saved tree differs"; the old save stayed): sed left
+  the text as a list of pieces, the loaded copy was a string, and the check compared the two forms. sed hands over the
+  normal form now, and the check compares the text. In every version since `sed -i` exists.
+- `pacman -Sy` sends the checksum of the index it has ("index2#SUM"); the bridge answers 304 when it is the same. That
+  download took 62-79 s.

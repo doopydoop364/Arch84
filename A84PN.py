@@ -21,6 +21,13 @@ def mirror(vfs):
     return MIRROR
 
 
+def checksum(data):
+    s = Sum()
+    for piece in dpieces(data):
+        s.add(piece)
+    return s.hex()
+
+
 def writer(vfs):
     if vfs.store is None:
         return None
@@ -36,9 +43,10 @@ def refresh(sh):
     try:
         mkdirs(vfs, REMOTEDB[:REMOTEDB.rfind("/")], [])
         sh.k.spin("Downloading the package index")
+        have = "#" + checksum(vfs._file(REMOTEDB).data) if vfs.isfile(REMOTEDB) else ""
         try:
             try:
-                A84NT.fetch_file(sh, mirror(vfs) + "/index2", new, 60000, "package index", 15.0, writer(vfs))
+                A84NT.fetch_file(sh, mirror(vfs) + "/index2" + have, new, 60000, "package index", 15.0, writer(vfs))
             except A84NT.NetError as e:
                 if "404" not in str(e):
                     raise
@@ -55,7 +63,8 @@ def refresh(sh):
     except A84NT.NoNet:
         return None, None               # no color terminal: no network, nothing to say
     except A84NT.NetError as e:
-        return None, str(e)
+        if "304" not in str(e):         # (304: the one that is here is the newest)
+            return None, str(e)
     except VFSError as e:
         return None, str(e)
     n = 0
@@ -83,10 +92,7 @@ def fetch(sh, file):
     finally:
         sh.k.stop_spin()
     data = vfs._file(path).data
-    s = Sum()
-    for piece in dpieces(data):
-        s.add(piece)
-    if dlen(data) != row[3] or s.hex() != row[4]:
+    if dlen(data) != row[3] or checksum(data) != row[4]:
         vfs.remove(path)
         raise PkgError(file + ": corrupted download (size or checksum does not match the index)")
     return path

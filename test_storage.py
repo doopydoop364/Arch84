@@ -680,6 +680,26 @@ class StorageTests(unittest.TestCase):
                 w.feed(bytes(495))
 
 
+class SavedPiecesTests(unittest.TestCase):
+    def saved(self, change):
+        k = Kernel(MemStorage())
+        change(k.vfs)
+        k.sync()                    # raises when the saved tree seems to differ
+        return Kernel(k.storage).vfs
+
+    def test_the_same_text_in_other_pieces_can_be_saved(self):
+        for data in (["short"], [""], ["a", "b" * 2000, "c"], ["x" * 1024]):
+            v = self.saved(lambda v: v.put("/etc/f", list(data)))
+            self.assertEqual(v.read("/etc/f"), "".join(data))
+
+    def test_another_text_is_still_a_difference(self):
+        from A84CY import same_data
+        self.assertTrue(same_data("ab", ["a", "b"]))
+        for x, y in (("ab", ["a", "c"]), (["ab"], ["ab", "c"]), ("", ["a"])):
+            self.assertFalse(same_data(x, y))
+            self.assertFalse(same_data(y, x))
+
+
 class KernelSyncTests(unittest.TestCase):
     def kernel(self, ti=None):
         ti = ti or FakeTI()

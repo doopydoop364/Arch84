@@ -2,7 +2,7 @@
 # sed [-n] [-E] [-i] [-e SCRIPT] [-f FILE] SCRIPT [FILE...]
 #   address: N  $  /pattern/  N,M  N,$  N,+K  N~STEP  /a/,/b/   with ! for "all others"
 #   commands: s/old/new/[N][g][p][i]  d  p  =  q  y/abc/xyz/  a\\TEXT  i\\TEXT  c\\TEXT  n  h H g G x
-from A84FS import VFSError, dappend
+from A84FS import VFSError, dappend, dchunks
 from A84CD import COMMANDS
 from A84CS import Script, SedError
 
@@ -252,7 +252,7 @@ def cmd_sed(sh, args):
                 if held is not None and not sed.quit:
                     sed.feed(held, True)
                 held = None
-                sh.vfs.put(sh.resolve(f), data[0])
+                sh.vfs.put(sh.resolve(f), dchunks(data[0]))
         except VFSError as e:
             sh.err("sed: can't read " + f + ": " + str(e))
             st = 2

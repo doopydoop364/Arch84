@@ -91,6 +91,15 @@ def raw_length(payloads):
     return sum((p[3] << 8) | p[4] for p in payloads)
 
 
+def text_sum(data):
+    # the checksum of the package index and pacman (A84PM.Sum): over characters
+    a, b = 1, 0
+    for c in data.decode("utf-8", "replace"):
+        a = (a + ord(c)) % 65521
+        b = (b + a) % 65521
+    return "%x-%x" % (b, a)
+
+
 class Bridge:
     def __init__(self, screen, keys, hosts=DEFAULT_HOSTS, clock=time.time, fetch=None, ttl=90,
                  sleep=time.sleep, settle=0.9, updater=None):
@@ -168,10 +177,13 @@ class Bridge:
             url = args.decode("utf-8")
         except UnicodeDecodeError:
             return bytes((BAD_REQUEST,)) + b"bad URL"
+        url, _, have = url.partition("#")       # "#SUM": what the calculator has already (A84PN)
         try:
             data = self.body(url)
             if url == INDEX_URL:
                 self.check_index(url, data)
+            if have and have == text_sum(data):
+                return bytes((HTTP_ERROR,)) + b"304"
             return bytes((OK,)) + data
         except Denied as e:
             return bytes((DENIED,)) + str(e).encode()[:120]

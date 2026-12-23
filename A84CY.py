@@ -2,7 +2,7 @@
 # A84CZ keeps what boot needs (decoding); only `sync`, `df` and the archive packer compress,
 # so this module is imported then and not kept resident while idle.
 # See A84CZ for the record stream format.
-from A84FS import SPLIT, dpieces, whole
+from A84FS import SPLIT, dlen, dpieces, whole
 from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, factory_vfs
 whole("A84CM", "make_frame")    # apart from this module: each half needs less memory to load
 from A84CM import LZ_HASH, lz_compress, make_frame
@@ -160,7 +160,11 @@ def fs_measure(vfs):
 
 def same_data(x, y):
     if isinstance(x, str) or isinstance(x, list):
-        return (isinstance(y, str) or isinstance(y, list)) and x == y
+        if not isinstance(y, str) and not isinstance(y, list):
+            return False
+        # the same text cut into other pieces is no difference (`sed -i` once left a short file as a list, and no
+        # save was possible any more)
+        return x == y or dlen(x) == dlen(y) and "".join(dpieces(x)) == "".join(dpieces(y))
     if isinstance(y, str) or isinstance(y, list):
         return False
     return x.ids == y.ids and x.n == y.n      # external data (A84BL)
