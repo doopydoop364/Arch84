@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = base64 cksum md5sum sha256sum
 groups = base-extra
 needs = 22000

@@ -37,6 +37,30 @@ def read_info(path):
     return info
 
 
+WIDE = 160      # characters on a line: files are read line by line on the calculator
+
+
+def smaller(text):
+    # A Python program as it goes into a package: no comments, one space per level, short names for what is local to a
+    # function. An installed program sits in lists, which take 900 bytes of the calculator's RAM for 485 of text.
+    first, _, rest = text.partition("\n")
+    if first[:2] != "#!" or "python" not in first:
+        return text
+    import ast
+    import bundle
+    small = bundle.tight(bundle.compact(bundle.shorten(ast.unparse(bundle.strip(ast.parse(rest)))), WIDE))
+    # A84PY.parts compiles a program in parts, which end at an empty line: without any, calc no longer fitted (2026-12-23)
+    out, n = [first], 0
+    starts = {x.lineno for x in ast.parse(small).body}
+    for i, ln in enumerate(small.split("\n"), 1):
+        if n > 300 and i in starts:
+            out.append("")
+            n = 0
+        out.append(ln)
+        n += len(ln)
+    return "\n".join(out) + "\n"
+
+
 def load_tree(vfs, disk, dest):
     vfs.mkdir(dest) if not vfs.isdir(dest) else None
     for name in sorted(os.listdir(disk)):
@@ -47,7 +71,7 @@ def load_tree(vfs, disk, dest):
                 vfs.mkdir(q)
             load_tree(vfs, p, q)
         else:
-            vfs.write(q, open(p, encoding="utf-8").read())
+            vfs.write(q, smaller(open(p, encoding="utf-8").read()))
 
 
 def build_package(src_dir, name):

@@ -18,6 +18,8 @@ deploy.py --bundle sends them. The separate modules stay on the calculator: the 
 to them when a bundle is missing or does not fit, and the *BAK system uses only those.
 """
 import ast
+import io
+import tokenize
 import keyword
 import os
 import symtable
@@ -71,9 +73,30 @@ def strip(tree):
 BLOCK = ("if ", "if(", "for ", "while ", "def ", "class ", "try:", "except", "else:", "elif ", "finally:", "with ", "@")
 
 
-def compact(code):
+def tight(text):
+    # without the spaces that only separate operators: a space stays between two words, and in front of a line
+    word = lambda c: c.isalnum() or c == "_" or ord(c) > 127
+    rows = text.split("\n")
+    cut = {}
+    last = None
+    for t in tokenize.generate_tokens(io.StringIO(text).readline):
+        if last and t.start[0] == last.end[0] and t.start[1] > last.end[1] and t.string.strip() and last.string.strip() \
+                and not (word(last.string[-1]) and (word(t.string[0]))):
+            cut.setdefault(t.start[0], []).append((last.end[1], t.start[1]))
+        last = t
+    for r in cut:
+        for a, b in reversed(cut[r]):
+            rows[r - 1] = rows[r - 1][:a] + rows[r - 1][b:]
+    new = "\n".join(rows)
+    if ast.dump(ast.parse(new)) != ast.dump(ast.parse(text)):
+        raise ValueError("tight changed the program: " + text[:80])
+    return new
+
+
+def compact(code, wide=1 << 30):
     # one space per level, and as many statements on a line as fit there: MicroPython keeps a table of the lines of
     # every function. ast.unparse writes each statement on one line, so this is safe (and checked)
+    # wide: no line is made longer than this
     lines = []
     for ln in code.split("\n"):
         if ln:
@@ -89,11 +112,11 @@ def compact(code):
             j = i
             while j < len(lines) and lines[j][0] == n + 1 and not lines[j][1].startswith(BLOCK):
                 j += 1
-            if j > i and (j == len(lines) or lines[j][0] <= n):
+            if j > i and (j == len(lines) or lines[j][0] <= n) and n + len(t) + sum(len(x) + 1 for _, x in lines[i:j]) <= wide:
                 t += ";".join(x for _, x in lines[i:j])
                 i = j
         elif t[0] != "@":
-            while i < len(lines) and lines[i][0] == n and not lines[i][1].startswith(BLOCK):
+            while i < len(lines) and lines[i][0] == n and not lines[i][1].startswith(BLOCK) and n + len(t) + len(lines[i][1]) < wide:
                 t += ";" + lines[i][1]
                 i += 1
         out.append(" " * n + t)
@@ -428,13 +451,13 @@ def pieces(text):
         out[-1] += u
     for p in out:
         compile(p, "piece", "exec")
-    return out
+    return [tight(p) for p in out]          # (here: what goes into which piece stays as it was measured)
 
 
 def chop(text):
     # a program as a list of its pieces, last one first; the launcher's import compiles them one after another
     if len(text) < 1500:
-        return text
+        return tight(text)
     return "_T = [globals(),\n" + ",\n".join(repr(p) for p in reversed(pieces(text))) + "]\n"
 
 

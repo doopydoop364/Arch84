@@ -4,7 +4,7 @@ import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "emu"))
+sys.path[:0] = [os.path.join(HERE, "emu"), os.path.join(HERE, "tools")]
 from emu import BS, CLEAR, DOWN, ENTER, LEFT, RIGHT, SECOND, UP, keys_for_text as T
 from test_editor import shell
 from test_packages import install
@@ -159,6 +159,32 @@ class CalcTests(unittest.TestCase):
         self.assertEqual(sh.vfs.read("/home/evo/.calc"), "ans 5 4\n")
         sh, t = play("printf '1+1\\n2^10\\n' | calc | cat")
         self.assertIn("2\n1024", "\n".join(t.lines))
+
+
+class SmallerTests(unittest.TestCase):
+    """tools/mkrepo.py packs programs without comments and spaces"""
+    def test_no_part_to_compile_gets_longer(self):
+        import A84PY
+        import mkrepo
+        n = 0
+        for d, _, names in os.walk(os.path.join(HERE, "repo/src")):
+            for name in names:
+                with open(os.path.join(d, name), encoding="utf-8") as f:
+                    old = f.read()
+                new = mkrepo.smaller(old)
+                if new == old:
+                    continue
+                n += 1
+                longest = [max(len(x) for x in A84PY.parts(t.split("\n"))) for t in (new, old)]
+                self.assertLess(len(new), len(old), name)
+                self.assertLess(longest[0], longest[1], name)
+                self.assertLessEqual(max(map(len, new.split("\n"))), 500, name)
+        self.assertGreater(n, 20)
+
+    def test_other_files_stay_as_they_are(self):
+        import mkrepo
+        for t in ("#!/bin/sh\n# a  comment\necho  a\n", "a = 1  # text\n", ""):
+            self.assertEqual(mkrepo.smaller(t), t)
 
 
 if __name__ == "__main__":

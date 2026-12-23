@@ -1221,9 +1221,17 @@ printf sleep yes time xargs watch sudo`.
 
 - The network side of pacman is two programs, A84BE (NS NT) and A84BF (BM PN PC), instead of five, when 30,000 and 18,000 bytes are free (`A84PX.net`).
   `pacman -Sy` reads 12 programs instead of 16, `-Sy tree` 18 instead of 24 (one of the saved ones each is the save fix above). 48 installs in the
-  emulator at 136,000-141,000: 41 worked before and after; higher limits (32,000 and 23,000) gave 40. Not timed on the calculator yet.
+  emulator at 136,000-141,000: 41 worked before and after; higher limits (32,000 and 23,000) gave 40. Calculator, `time pacman -Sy` with nothing new: 123 s before, 89 s and 80 s after (a046a99).
 - Tried and undone: pacman trying an undone install once more by itself. The code for it takes room just then: at 136,000 3 of 12 installs
   worked instead of 8, at 139,000 10 instead of 12.
 - `deploy.py --help` had no meaning and sent plain copies of 70 programs to the calculator's RAM (2026-12-23). They were restored from a clean copy of
   bbbcbf7 and all programs and backups read back; `fsck` found nothing. `--help` prints the text now, and an unknown option stops before
   anything is sent.
+
+## 2026-12-23, smaller packages and programs
+
+- `tools/mkrepo.py` (`smaller`) packs Python programs without comments, with short local names and without spaces around operators; `tools/bundle.py`
+  (`tight`) drops those spaces from Arch84's own programs too. Packages 41 KB -> 28 KB, the four boot programs 82.4 -> 75.5 KB. Both compare the
+  syntax tree before and after. cmatrix, cowsay, diffutils, snake and tree with all they store: 37 -> 29 lists (emulator).
+- `A84PY.parts` compiles a program in parts that end at an empty line. The first version removed those lines and calc ran out of memory at every size;
+  `smaller` puts them back, and `test_apps.SmallerTests` checks that no part gets longer.

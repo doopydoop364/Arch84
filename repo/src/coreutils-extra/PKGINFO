@@ -1,4 +1,4 @@
-version = 1.2
+version = 1.3
 desc = comm expand factor fold join mktemp nproc paste realpath shuf split tac truncate tsort
 groups = base-extra
 needs = 20000
