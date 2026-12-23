@@ -1032,7 +1032,6 @@ printf sleep yes time xargs watch sudo`.
 * `=~`, getopts, pushd/popd/dirs. pacman lists the packages and asks before it installs or removes (`--noconfirm`).
 * less stopped with a TypeError on the calculator: MicroPython's next() has no default. Tested on desktop Python only; now in
   emu/edtest.py. The grep and sed cases run on MicroPython too (emu/shtest.py).
-* Boot to the prompt, same launcher: 67-69 s with 82 programs on the calculator, 75 s and 78 s with 87 (splash 32-34 s).
-  One run each, so not proven, but it fits "an import searches every file" (18 s for a missing module). To measure with
-  programs removed (deleting needs the user). Until then: new features as packages, not as more programs.
+* Boot to the prompt: about 79 programs on the calculator 67-69 s, 82 programs 75 s, 87 programs 78 s (one run each). +7 s for
+  3 programs and +3 s for 5 do not fit a simple cost per file; the time per bundle has to be compared first.
 * On the calculator: `python -c`, CLEAR stops an endless loop, 2nd+ENTER history search, grep and sed patterns all work.
