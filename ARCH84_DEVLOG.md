@@ -1235,3 +1235,5 @@ printf sleep yes time xargs watch sudo`.
   syntax tree before and after. cmatrix, cowsay, diffutils, snake and tree with all they store: 37 -> 29 lists (emulator).
 - `A84PY.parts` compiles a program in parts that end at an empty line. The first version removed those lines and calc ran out of memory at every size;
   `smaller` puts them back, and `test_apps.SmallerTests` checks that no part gets longer.
+- Calculator after `pacman -Syu` (44389d2), fresh start, same five packages: `free` total 134,528 -> 137,152, used 97,056 -> 94,768, free 37,472 -> 42,384,
+  largest block 28,213 -> 30,917; `fsck` 44 -> 37 lists; start from the home screen 81 s, 81 s -> 77, 79, 77, 79 s.
