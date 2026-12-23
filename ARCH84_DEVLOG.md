@@ -1269,3 +1269,9 @@ printf sleep yes time xargs watch sudo`.
   there. Now the prompt makes room when something did not fit (`A84NM.make_room`): it copies the entries of the tree, the copies go to the lowest gaps
   (3-5 KB -> 10-13 KB in one piece), and a single command that could not even be loaded is tried again. The code for it is loaded only then: 1 KB more in
   A84SH had made 137,500 fail.
+- **A file could be lost by `exit`** (build 5a7ee1e, on the calculator, and 2 of 12 emulated sessions): after an install the save did not fit into the split memory; the
+  second `exit` leaves in any case, and could not save either. Now the first failed save makes room and is tried again at once, only then does it ask;
+  and when the shell is taken apart for the last try, the tree is copied too. 0 lost in 18 sessions at 133,000-136,000.
+- The calculator reported 133,760 bytes in all today, which is a heap of about 137,000 in the emulator, not 139,000: the files kept in lists take RAM.
+- pacman drops what a command does not need before it loads the next part (`A84PX.lighten`; A84PX alone is 8.7 KB), and the prompt tries it again once when it
+  ran out. At 137,000 and 137,500 every install and removal works in `emu/slottest.py`, some at the second or third try.

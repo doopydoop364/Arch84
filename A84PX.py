@@ -37,6 +37,17 @@ def mod(name):
         raise
 
 
+def lighten(names, module=""):
+    # Functions that this command does not need, or no longer, make room for the parts that are loaded next: pacman is
+    # loaded again the next time (unload_pacman). Desktop Python keeps its modules, and so what is in them
+    if getattr(sys.implementation, "name", "") != "cpython":
+        for m in (__name__, module):
+            m = sys.modules.get(m)
+            for n in names.split(" "):
+                if hasattr(m, n):
+                    delattr(m, n)
+
+
 def net():
     # the network side in two programs instead of five: finding each one takes seconds
     together("A84BE", 30000, "A84NS", "A84NT")
@@ -202,6 +213,14 @@ def run_pacman(sh, args):
     mods = args[0][2:]
     rest = args[1:]
     vfs = sh.vfs
+    if op != "F":
+        lighten("which")
+    if op != "R":
+        lighten("uninstall")
+    if op != "S" or "y" not in mods:
+        lighten("refresh")
+    if op != "S" and op != "U":             # (A84PG, the installer, takes these from here)
+        lighten("net drop_net")
     try:
         if op == "Q":
             if "u" in mods:
@@ -221,7 +240,7 @@ def run_pacman(sh, args):
             return transaction(sh, op, mods, rest)
     except PkgError as e:
         if "memory" in str(e):
-            sh.tight = 1                    # (the prompt makes room for the next try)
+            sh.tight = 2 if len(rest) < 2 else 1    # (the prompt makes room, and tries again)
         sh.err("error: " + str(e))
         return 1
     except VFSError as e:
@@ -253,6 +272,11 @@ def cmd_pacman(sh, args):
     sh.k.release_spare()                    # the reserved block is the one contiguous piece of heap left
     try:
         return run_pacman(sh, args)
+    except MemoryError:
+        # each package is done or undone as a whole, so the prompt may try the same line again (A84NM.make_room)
+        sh.tight = 2 if len(args) < 4 else 1
+        sh.err("error: out of memory")
+        return 1
     finally:
         unload_pacman()
         sh.k.hold_spare()

@@ -32,7 +32,9 @@ def one(job):
             if ok:
                 break
         out.append("%d %-20s %s" % (heap, pkg, ("ok" if n == 1 else "ok, try %d" % n) if ok else "FAIL\n" + text[-500:]))
-        e.run(["pacman -R --noconfirm " + pkg])
+        r = e.run(["pacman -R --noconfirm " + pkg])
+        if os.path.basename(pkg) + " " in e.run(["clear", "pacman -Q"], heap=170000)["stdout"]:
+            out.append("%d %-20s FAIL: still there after pacman -R and one exit\n%s" % (heap, pkg, r["stdout"][-500:]))
     return out
 
 
@@ -55,11 +57,28 @@ def in_a_row(heap):
     return "%d %-20s %s" % (heap, "four in a row", "ok" if ok else "FAIL up: %s missing: %s\n%s" % (up, missing, r["stdout"][-400:]))
 
 
+def saved_at_exit(heap):
+    """after an install and some work nothing may be lost by `exit` (typed a second time when it asks for that)"""
+    e = Emu(heap=heap, cpu_s=60, packs=True)
+    with open(os.path.join(PKGS, "index2"), "rb") as f:
+        net = Net({"/pkgs/index2": f.read()})
+    try:
+        e.run([s.replace("%s", net.server.base) for s in SETUP], fresh=True)
+        e.run(["pacman -Sy"], net=net.dir)
+    finally:
+        net.close()
+    r = e.run(["pacman -S --noconfirm calc", "seq 60 > n", "sed -n 's/^5/x/p' n", "df", "find /etc | head -n 2", "calc 2+3",
+               "echo precious > keep", "exit", "exit"], exit_at_end=False)
+    ok = "\nprecious" in e.run(["clear", "cat keep"], heap=170000)["stdout"].replace("\r", "")
+    return "%d %-20s %s" % (heap, "saved at exit", "ok" if ok else "FAIL\n" + r["stdout"][-400:])
+
+
 if __name__ == "__main__":
     heaps = [int(a) for a in sys.argv[1:]] or [137500, 139000, 158500]
     jobs = [(h, NAMES[i::2]) for h in heaps for i in (0, 1)]
     with ThreadPoolExecutor(4) as p:
-        out = [x for part in p.map(one, jobs) for x in part] + list(p.map(in_a_row, [h for h in heaps if h >= 139000]))
+        out = [x for part in p.map(one, jobs) for x in part] + list(p.map(in_a_row, [h for h in heaps if h >= 139000])) + list(
+            p.map(saved_at_exit, sorted({h - d for h in heaps for d in (0, 1500, 3000)})))
     print("\n".join(out))
     bad = sum("FAIL" in x for x in out)
     print("ALL OK" if not bad else "%d FAILED" % bad)

@@ -31,6 +31,14 @@ def end_shell(self):
     COMMANDS.clear()
     c = m = None
     gc.collect()
+    try:
+        from A84NM import tidy
+        tidy(self.vfs.root)         # (what is left of the files' entries must not split the room this made)
+    except (ImportError, MemoryError):
+        pass
+    tidy = None
+    sys.modules.pop("A84NM", None)
+    gc.collect()
 
 
 def shutdown(self, kind):
@@ -62,6 +70,12 @@ def shutdown(self, kind):
                 t.post(ok + "Synced filesystem\n")
             except StorageError as e:
                 t.post("[FAILED] Sync: " + str(e) + "\n")
+                self.tight = 1          # the prompt makes room before the next try
+                if "memory" in str(e) and not getattr(self, "roomed", False):
+                    self.roomed = True
+                    self.tight = 2      # and that try is made at once (A84NM.make_room)
+                    t.post("[ WARN ] Not saved yet. If the prompt comes back, type " + kind + " again\n")
+                    return False
                 if kind == "reboot":
                     t.post("[ WARN ] Reboot aborted\n")
                     return False
@@ -96,6 +110,7 @@ def cmd_sync(sh, args):
     except StorageError as e:
         sh.k.stop_spin()
         sh.err("sync: " + str(e))
+        sh.tight = 1
         return 1
     sh.k.stop_spin()
     sh.warned = False
