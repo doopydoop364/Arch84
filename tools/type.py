@@ -7,6 +7,7 @@
   python3 tools/type.py --idle --sc 0x1F,0x01,0x09,0x09   press keys by scancode (starts ARCH84 from the home screen)
   python3 tools/type.py --idle --shot out.png "selftest 2"   wait for the screen to settle, then screenshot
 
+Before typing it takes a screenshot, and types nothing unless Arch84 is on the screen (--force: no check).
 Busy refusals (CALCULATOR_BUSY) are retried; other transport errors stop and say how many keys went out.
 
 How it works (verified on a real TI-84 Evo, OS 7.0): evo_usb.py --key sends
@@ -279,6 +280,32 @@ def shot(path):
         evo_usb.take_screenshot(path)
 
 
+def is_arch(im):
+    """Is this Arch84 (light text on black under the grey bar), and not a dialog, the home screen or an error of the calculator?"""
+    im = im.convert("RGB")
+    bar = sum(max(im.getpixel((x, 3))) < 110 for x in range(150, 290, 10))
+    dark = [max(im.getpixel((x, y))) < 60 for y in range(34, 238, 6) for x in range(3, 318, 6)]
+    return bar >= 12 and sum(dark) > len(dark) * 0.6
+
+
+def check_screen(tries=3):
+    # keys meant for Arch84 can choose "Reset" on another screen
+    import contextlib
+    import io
+    import tempfile
+    from PIL import Image
+    for i in range(tries):
+        with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
+            p = os.path.join(d, "s.png")
+            shot(p)
+            if os.path.isfile(p):
+                with Image.open(p) as im:
+                    if is_arch(im):
+                        return
+        time.sleep(1)
+    sys.exit("type.py: Arch84 is not on the screen: nothing was typed (look at a screenshot; --force types anyway)")
+
+
 def main(argv):
     if "--help" in argv or "-h" in argv:
         print(__doc__)
@@ -287,6 +314,7 @@ def main(argv):
     wait = 1.0
     enter = True
     dry = False
+    force = False
     idle = False
     out = None
     cmds = []
@@ -309,11 +337,15 @@ def main(argv):
                 wait_idle()
         elif a == "--no-enter":
             enter = False
+        elif a == "--force":
+            force = True
         elif a == "--dry-run":
             dry = True
         else:
             cmds.append(a)
         i += 1
+    if cmds and not dry and not force:
+        check_screen()
     for n, cmd in enumerate(cmds):
         codes = plan(cmd) + ([105] if enter else [])
         if dry:

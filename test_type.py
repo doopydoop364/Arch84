@@ -19,6 +19,33 @@ def typed(text):
     return ed.buf
 
 
+class ScreenTests(unittest.TestCase):
+    @staticmethod
+    def screen(paper, text, bar=(80, 84, 80)):
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (320, 240), paper)
+        d = ImageDraw.Draw(im)
+        d.rectangle((0, 0, 320, 29), fill=bar)
+        for y in range(32, 230, 18):
+            d.text((2, y), "some words on a full line of text 1234567890", fill=text)
+        return im
+
+    def test_only_arch84_is_typed_into(self):
+        from unittest import mock
+        arch = self.screen((0, 0, 0), (224, 224, 224))
+        others = [self.screen((248, 252, 248), (0, 0, 0)), self.screen((240, 240, 240), (60, 60, 60), (248, 252, 248)),
+                  self.screen((0, 0, 0), (224, 224, 224), (248, 252, 248))]
+        self.assertTrue(T.is_arch(arch))
+        self.assertEqual([T.is_arch(x) for x in others], [False] * 3)
+        for im, sent in ((arch, 1), (others[1], 0)):
+            with mock.patch.object(T, "shot", lambda p: im.save(p)), mock.patch.object(T, "inject") as inject, mock.patch.object(T.time, "sleep"):
+                if sent:
+                    T.main(["ls"])
+                else:
+                    self.assertRaises(SystemExit, T.main, ["ls"])
+            self.assertEqual(inject.call_count, sent)
+
+
 class TypeTests(unittest.TestCase):
     def test_round_trip(self):
         samples = ["ls -l", "echo Hi > a.txt", "true && echo yes", "sed 's/a/b/'",
