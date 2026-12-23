@@ -107,6 +107,7 @@ class Bridge:
         self.updater = updater      # a84update.Updater
         self.started = clock()
         self.served = 0
+        self.lost = 0               # chunks the calculator did not get at first
 
     # ---------------------------------------------------------------- network
     def http_get(self, url, limit=0):
@@ -225,18 +226,21 @@ class Bridge:
         size = CHUNK
         chunks = chunk_payloads(resp, size)
         total = len(chunks)
-        start = 0
-        stuck = 0
-        resend_all = True
-        for attempt in range(60):
+        start = 0                   # what the calculator has
+        stuck = 0                   # rounds without progress
+        window = 4                  # chunks sent before it is asked what it has: a lost key spoils all that follow
+        resend = True
+        rounds = 0
+        while stuck < 20:
             fr = self.screen.frame()
             if fr is None or fr[1] != seq:
-                if attempt > 0:
+                if rounds > 0:
                     return True         # it had the whole answer and took the frame down
                 log.warning("seq %d: the calculator left the request (nothing more is sent)", seq)
                 return False
-            if resend_all:
-                for i in range(start, total):
+            end = min(total, start + window)
+            if resend:
+                for i in range(start, end):
                     if i > start:
                         cur = self.screen.frame()      # still waiting for us? (it gives the screen back when it quits)
                         if cur is None or cur[1] != seq:
@@ -244,7 +248,8 @@ class Bridge:
                             return False
                     self.send_frame(T_DATA, seq, chunks[i])
                     self.sleep(0.12)                   # let the calculator decode and store the chunk
-            rnd = (attempt + 1) & 255                      # the status must answer THIS round
+            rounds += 1
+            rnd = rounds & 255                         # the status must answer THIS round
             self.send_frame(T_FIN, seq, bytes((total >> 8, total & 255, rnd)))
             self.sleep(self.settle)
             st = None
@@ -263,13 +268,15 @@ class Bridge:
                 self.sleep(0.4)
             if st is None:
                 stuck += 1                             # no status: the FIN itself may be lost, try it alone
-                resend_all = stuck % 2 == 0
-                if stuck >= 20:
-                    return False
+                resend = stuck % 2 == 0
                 continue
             nxt = (st[2][0] << 8) | st[2][1]
             if st[2][2] == 1 and nxt >= total:
                 return True
+            if nxt < end:
+                self.lost += 1
+                log.info("seq %d: the calculator has %d of %d chunks, resending", seq, nxt, total)
+            window = min(8, window + 1) if nxt >= end else max(1, window // 2)
             if nxt > start:
                 stuck = 0                              # progress
             else:
@@ -281,11 +288,8 @@ class Bridge:
                     total = len(chunks)
                     log.info("seq %d: chunk %d keeps failing, now %d byte chunks", seq, nxt, size)
                     stuck = 0
-                if attempt >= 40:
-                    return False
-            log.info("seq %d: the calculator has %d of %d chunks, resending", seq, nxt, total)
             start = max(0, min(nxt, total - 1))
-            resend_all = True
+            resend = True
         return False
 
 
