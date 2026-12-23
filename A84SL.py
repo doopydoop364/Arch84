@@ -159,6 +159,19 @@ class Reader:
                     self.i += len(t[-1])
                 else:
                     t.append(self.raw(" \t\n()|&<>"))
+                    if t[-1] == "=~":
+                        # a pattern: ( ) | belong to it, and spaces inside ( )
+                        self.blank()
+                        t.append("")
+                        d = 0
+                        while self.i < len(self.s):
+                            t[-1] += self.raw(" \t\n()")
+                            c = self.s[self.i:self.i + 1]
+                            d += 1 if c == "(" else -1 if c == ")" else 0
+                            if d < 0 or c == "" or c == "\n" or (d == 0 and c in " \t"):
+                                break
+                            t[-1] += c
+                            self.i += 1
         if w == "function":
             self.blank()
             w = self.word()

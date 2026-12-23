@@ -88,6 +88,8 @@ CASES2 = [
     ("grep pattern", ["printf 'ab\\nb1\\n' > r", "grep '^b[0-9]$' r", "grep -E 'a|1' r"], "ab\nb1\n"),
     ("egrep fgrep", ["echo a.b | egrep 'a.?b'", "echo a.b | fgrep ."], "a.b\n"),
     ("sed groups", ["echo ab | sed 's/\\(a\\)\\(b\\)/\\2\\1/'"], "ba\n"),
+    ("getopts", ["set -- -a -b x y", "getopts ab: o", "getopts ab: o", "echo $o $OPTARG $OPTIND"], "b x 4\n"),
+    ("pushd popd dirs", ["cd /", "pushd /etc", "popd", "dirs"], "/\n"),
     ("less more", ["seq 3 | less | tail -n 1", "seq 2 | more | wc -l"], "2\n"),
     ("watch usage", ["watch"], "~usage"),
 ]

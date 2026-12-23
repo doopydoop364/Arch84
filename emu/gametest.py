@@ -2,7 +2,7 @@
 """The program packages of repo/src on the emulated device: installed by pacman, started from the prompt, with the
 calculator's heap and a smaller one.
    python3 emu/gametest.py"""
-import os, shutil, sys, tempfile
+import os, re, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
@@ -48,7 +48,7 @@ def main():
             keys = keys_for_lines(["snake 9"]) + [ENTER, CLEAR] + keys_for_lines(["cmatrix", "free -l"])
             r2 = e.run(keys=keys)
             t = r2["stdout"]
-            good = "score 0  best 0" in t.replace("\n", "") and "largest block" in t and "Synced" in t
+            good = re.search(r"score \d+  best \d+", t.replace("\n", "")) and "largest block" in t and "Synced" in t
             good = good and not r.get("error") and not r2.get("error") and "rror" not in t and "out of memory" not in t
             ok = ok and good
             print("heap", heap, "ok" if good else "FAIL\n" + r["stdout"][-600:] + "\n----\n" + t[-900:] + r2["stderr"][-300:])

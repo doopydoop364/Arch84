@@ -16,6 +16,7 @@ cut	cut -d C -f LIST | -c LIST [FILE...]	print chosen fields (-f) or characters 
 date	date [-s 'YYYY-MM-DD HH:MM[:SS]']	show or set the date; the calculator has no clock, so it is kept from the moment you set it
 df	df	raw and stored size of the filesystem and how many lists it uses
 dirname	dirname PATH	everything but the last part of a path
+dirs	dirs [-c]	the remembered directories; -c forgets them
 du	du [-s] [PATH...]	characters used by files; -s only totals
 echo	echo [-n] [-e] [WORD...]	print the words; -n no new line, -e knows \n and \t
 edit	edit FILE	full-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace
@@ -30,6 +31,7 @@ fgrep	fgrep TEXT [FILE...]	grep -F: plain text
 find	find [PATH] [-name PATTERN] [-type f|d]	list files below PATH; PATTERN may use * and ?
 free	free	heap memory: total, used, free
 fsck	fsck [-r]	check the saved filesystem, archives, packages and system files; -r repairs what is safe
+getopts	getopts OPTIONS NAME [ARG...]	the next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet
 grep	grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]	print lines that match. Patterns: . [a-z] * ^ $ \(a\|b\); -E: + ? {2,3} ( | ) without \. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around
 head	head [-n N] [FILE...]	first N lines (default 10)
 help	help [COMMAND]	list all commands, or show the page of one
@@ -52,9 +54,11 @@ nl	nl [FILE...]	number lines
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror index, see net), -Su upgrade, -Sc clean the cache (-Scc all), -R remove, -Rs/-Rns also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qt unrequired -Qdt orphans) -Qi/-Ql/-Qk/-Qo/-Qp/-Qu. Quote 'a>=1'
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
+popd	popd	back to the directory pushd remembered
 poweroff	poweroff	save and leave Arch84
 printenv	printenv [NAME...]	print all environment variables, or the values of NAME
 printf	printf FORMAT [ARG...]	formatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \n new line, \t tab. Repeats while words are left
+pushd	pushd [DIR]	go to DIR and remember this one; alone: swap with the last remembered one
 pwd	pwd	print the current directory
 python	python [FILE [ARG...] | -c CODE]	run Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command
 read	read [-r] [-p PROMPT] [NAME...]	read a line into variables (typed, from a pipe or a file)

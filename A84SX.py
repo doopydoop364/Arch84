@@ -47,7 +47,12 @@ def capture(sh, code):
 
 
 def word(sh, s, keep=False):
-    # expand one word as inside ${X:-word}: no splitting. keep: quoted * ? [ stay marked (a pattern)
+    # expand one word as inside ${X:-word}: no splitting. keep: quoted * ? [ stay marked (a pattern);
+    # keep = 2: quoted characters are made plain for a search pattern (=~)
+    def lit(t):
+        if keep != 2:
+            return mark(t)
+        return "".join(["\\" + c if c in "\\.[]*^$+?{}()|" else c for c in t])
     out = []
     i = 0
     q = ""
@@ -55,19 +60,19 @@ def word(sh, s, keep=False):
     while i < len(s):
         c = s[i]
         if c == "\\" and q != "'" and i + 1 < len(s):
-            out.append(mark(s[i + 1]))
+            out.append(lit(s[i + 1]))
             i += 2
         elif (c == "'" or c == '"') and (q == "" or q == c):
             q = "" if q else c
             i += 1
         elif (c == "$" or c == "`") and q != "'":
             t, i = expand(s, i, env)
-            out.append(mark(t) if q else t)
+            out.append(lit(t) if q else t)
         elif c == "~" and i == 0 and s[1:2] in ("", "/"):
             out.append(env.get("HOME", ""))
             i += 1
         else:
-            out.append(mark(c) if q else c)
+            out.append(lit(c) if q else c)
             i += 1
     s = "".join(out)
     return s if keep else unmark(s)

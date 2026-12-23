@@ -32,6 +32,12 @@ def braces(sh, t):
             if name == "SECONDS":
                 from A84FS import ms_since
                 return str((ms_since(sh.k.t0) or 0) // 1000)
+    if name == "BASH_REMATCH" and not size:
+        # the groups of the last [[ text =~ pattern ]]
+        m = getattr(sh, "rematch", ())
+        k = op[1:-1] if op[:1] == "[" and op[-1:] == "]" else "0" if op == "" else ""
+        if k.isdigit():
+            return m[int(k)] if int(k) < len(m) else ""
     if name == "" or (size and op):
         raise ParseError("${" + t + "}: bad substitution")
     if size:

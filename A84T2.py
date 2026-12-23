@@ -58,4 +58,5 @@ CASES = [
     ('big wc -c', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'wc -c b'], '3232 b\n'),
     ('big grep -c', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'grep -c xxxx b'], '32\n'),
     ('big tail', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cp b c', 'echo end >> c', 'tail -n 1 c'], 'end\n'),
+    ('big head', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'head -n 1 b'], 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n'),
 ]

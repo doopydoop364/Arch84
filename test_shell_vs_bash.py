@@ -179,6 +179,24 @@ echo \\ '\\' "\\"
 echo $'a' 2>/dev/null | wc -l
 [ -z "" ] && [ ! -f x ] && echo ok
 [[ ! -e nosuch && -d . ]]; echo $?
+f() { local o; OPTIND=1; while getopts ab:c o; do echo "$o:$OPTARG:$OPTIND"; done; shift $((OPTIND-1)); echo "rest $*"; }; f -a -b 1 x y; f -ab2 -c; f -acb 3 -- -z; f x -a; f
+while getopts :xy: o -x -q -y; do echo "$o $OPTARG"; done
+while getopts xy: o -q -y 2>/dev/null; do echo "$o"; done; echo $?
+mkdir p; mkdir p/q; cd p; pushd q >/dev/null; basename $PWD; pushd >/dev/null; basename $PWD; popd >/dev/null; basename $PWD; popd 2>/dev/null; echo $?
+pushd nosuch 2>/dev/null; echo $?
+[[ abc =~ b ]] && echo yes
+[[ abc =~ ^b ]] || echo no
+[[ abc =~ ^(a|x)b.$ ]] && echo yes
+[[ 2026-12-22 =~ ^([0-9]+)-([0-9]+)-([0-9]+)$ ]]; echo ${BASH_REMATCH[0]} ${BASH_REMATCH[2]} "${BASH_REMATCH[3]}" [${BASH_REMATCH[4]}]
+x='b+'; [[ abbc =~ $x ]] && echo "${BASH_REMATCH[0]}"
+x='b+'; [[ abbc =~ "$x" ]] || echo quoted
+[[ a.c =~ a\.c ]] && echo yes
+[[ abc =~ a"."c ]] || echo no
+[[ "a b" =~ (a b) ]] && echo yes
+[[ ! x =~ y && 5 =~ [0-9] ]] && echo yes
+for w in 12 a1 7; do if [[ $w =~ ^[0-9]+$ ]]; then echo number $w; fi; done
+[[ ab =~ (a)(z)? ]]; echo "[${BASH_REMATCH[1]}][${BASH_REMATCH[2]}]"
+[[ x =~ x|y && 1 = 1 ]] && echo yes
 '''
 
 

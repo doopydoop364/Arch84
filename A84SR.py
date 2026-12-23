@@ -205,6 +205,14 @@ class Cond:
         a = w(self.sh, a)
         if op in ("=", "==", "!="):
             return self.x.match(w(self.sh, b, True), a) == (op != "!=")
+        if op == "=~":
+            RE = self.sh.helper("A84RE")
+            try:
+                m = RE.Pattern(w(self.sh, b, 2), True).search(a)
+            except RE.PatternError as e:
+                raise ParseError("[[: " + str(e))
+            self.sh.rematch = [] if m is None else [a[m[k]:m[k + 1]] if m[k] >= 0 else "" for k in range(0, len(m), 2)]
+            return m is not None
         b = w(self.sh, b)
         if op == "<" or op == ">":
             return a < b if op == "<" else a > b
