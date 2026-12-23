@@ -15,12 +15,7 @@
 # version 2 = this format; version 1 = the old 2-chars-per-element text
 # format, still READ here so existing saves migrate (the first sync after
 # loading one writes version 2).
-from A84FS import StorageError, whole
-
-try:
-    import ti_system as _tisys
-except ImportError:
-    _tisys = None
+from A84FS import TI, StorageError, whole
 
 STORE_MAGIC = 8484
 STORE_VER = 2
@@ -214,6 +209,6 @@ class MemStorage(ListStore):
 
 
 def make_storage():
-    if _tisys is not None and hasattr(_tisys, "store_list") and hasattr(_tisys, "recall_list"):
-        return ListStore(_tisys.store_list, _tisys.recall_list, "ti-lists")
+    if TI is not None and hasattr(TI, "store_list") and hasattr(TI, "recall_list"):
+        return ListStore(TI.store_list, TI.recall_list, "ti-lists")
     return MemStorage()

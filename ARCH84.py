@@ -12,11 +12,11 @@ try:
 except (AttributeError, TypeError):
     pass        # desktop Python has other thresholds
 try:
-    import ti_draw as _d
-    _d.set_color(0, 0, 0)
-    _d.fill_rect(0, 0, 320, 240)
-    _d.set_color(225, 225, 225)
-    _d.draw_text(0, 20, "Arch84 booting")
+    import ti_graphics as _d        # not ti_draw, which takes 20 s to load (see A84FS)
+    _d.setColor((0, 0, 0))
+    _d.fillRect(0, 30, 320, 210)
+    _d.setColor((225, 225, 225))
+    _d.drawString("Arch84 booting", 0, 33)
 except Exception:
     _d = None
 try:
@@ -32,7 +32,7 @@ gc.collect()        # what the home screen or the last run of this left would co
 _ok = _BUNDLES != () and (not hasattr(gc, "mem_free") or gc.mem_free() >= _BUNDLES[0][2])
 if _ok:
     if _d is not None:
-        _d.draw_text(0, 38, "[*     ] " + _BUNDLES[0][1] + " (" + _BUNDLES[0][0] + ")")
+        _d.drawString("[*     ] " + _BUNDLES[0][1] + " (" + _BUNDLES[0][0] + ")", 0, 51)
     try:
         _m = __import__(_BUNDLES[0][0])
         while _m.T:

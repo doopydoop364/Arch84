@@ -5,17 +5,8 @@
 # glyph sits 2 px below its row top Y when y = Y + 20; descenders end ~Y+17.
 # fill_rect(x, y, w, h), draw_text(x, y_baseline, text), set_color(r, g, b);
 # draw calls show immediately (paint_buffer/show_draw are not usable).
-from A84FS import BLK, CLR, ERR
+from A84FS import BLK, CLR, ERR, TD, TI
 from A84UI import PlainTerm, TiTerm, strip
-
-try:
-    import ti_system as TI
-except ImportError:
-    TI = None
-try:
-    import ti_draw as TD
-except ImportError:
-    TD = None
 
 GX_COLS = 32
 GX_ROWS = 11      # 9 log/input rows + hint row + mode indicator row

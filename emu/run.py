@@ -11,6 +11,7 @@ from time import ticks_ms, ticks_diff
 sys.path.insert(0, ".")
 sys.path.insert(0, "emu")
 import ti_system
+import ti_sys
 NODRAW = "nodraw" in sys.argv
 if NODRAW:
     sys.path.remove("emu")      # ti_draw must not be importable: exercises the TiTerm path

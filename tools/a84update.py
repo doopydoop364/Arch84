@@ -214,15 +214,17 @@ class Calculator:
         except Exception as e:
             log.debug("no screenshot: %s", e)
             return "none"
+        # white paper with some letters on it: most of these points, not one (a letter can sit on any)
+        paper = sum(near(g((x, y)), (248, 252, 248), 20) for x in range(5, 320, 21) for y in range(48, 220, 17)) > 100
         if near(g((40, 36)), (0, 100, 240), 60) and near(g((160, 4)), (230, 230, 230), 40):
             return "menu"
         if near(g((214, 130)), (0, 100, 240), 60) and near(g((160, 85)), (250, 250, 250), 25):
             return "quit?"
-        if near(g((8, 232)), (200, 230, 250), 40) and near(g((300, 120)), (248, 252, 248), 20):
+        if near(g((8, 232)), (200, 230, 250), 40) and paper:
             return "pyshell"
         if near(g((300, 200)), (0, 0, 0), 20) and near(g((160, 120)), (0, 0, 0), 60):
             return "arch"
-        if near(g((300, 120)), (248, 252, 248), 20) and near(g((8, 232)), (248, 252, 248), 20) \
+        if paper and near(g((8, 232)), (248, 252, 248), 20) \
                 and near(g((160, 20)), (75, 80, 75), 40):
             return "home"
         return "unknown"

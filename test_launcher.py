@@ -31,9 +31,9 @@ import sys, json, atexit, os
 LOG = []
 def _rec(kind, *a):
     LOG.append([kind, list(a), sorted(m for m in sys.modules if m.startswith("A84"))])
-def set_color(r, g, b): _rec("color", r, g, b)
-def fill_rect(x, y, w, h): _rec("rect", x, y, w, h)
-def draw_text(x, y, t): _rec("text", x, y, t)
+def setColor(c): _rec("color", *c)
+def fillRect(x, y, w, h): _rec("rect", x, y - 30, w, h)
+def drawString(t, x, y): _rec("text", x, y - 13, t)
 atexit.register(lambda: json.dump(LOG, open(os.environ["A84_DRAW_LOG"], "w")))
 '''
 
@@ -60,7 +60,7 @@ runpy.run_path(%r, run_name="__main__")
 
 def run_launcher(block=None, fake_ms=None):
     with tempfile.TemporaryDirectory() as d:
-        with open(os.path.join(d, "ti_draw.py"), "w") as f:
+        with open(os.path.join(d, "ti_graphics.py"), "w") as f:
             f.write(STUB)
         runner = os.path.join(d, "run.py")
         with open(runner, "w") as f:
@@ -122,7 +122,7 @@ class SplashTests(unittest.TestCase):
         self.assertEqual(first_text[1][2], "Arch84 booting")
         self.assertEqual(first_text[2], [])                       # no A84 module compiled yet
         self.assertEqual(self.calls[0][0], "color")
-        self.assertEqual(self.calls[1][:2], ["rect", [0, 0, 320, 240]])
+        self.assertEqual(self.calls[1][:2], ["rect", [0, 0, 320, 210]])
         self.assertEqual(self.calls[1][2], [])
 
     def test_version_replaces_the_first_line_once_known(self):
@@ -317,7 +317,7 @@ class HeapTests(unittest.TestCase):
     def test_gc_threshold_is_set_before_any_module_loads(self):
         with open(os.path.join(HERE, "ARCH84.py")) as f:
             src = f.read()
-        self.assertLess(src.index("gc.threshold(8192)"), src.index("import ti_draw"))
+        self.assertLess(src.index("gc.threshold(8192)"), src.index("import ti_graphics"))
         self.assertLess(src.index("gc.threshold(8192)"), src.index("from A84BO"))
 
 

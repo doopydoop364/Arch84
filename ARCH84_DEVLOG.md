@@ -1125,3 +1125,9 @@ printf sleep yes time xargs watch sudo`.
   lists are not free. Measured on the way: an archived list cannot be read from Python (the OS closes the app with "ERROR:
   ARCHIVED"); 46 bits per number come back wrong, 40 do not; importing a 4 KB program from the Archive takes 10 s.
 - Known limit: `pacman -Syu` with the calculator's packages needs a heap of about 154 KB. With less it stops, unchanged.
+- **Start: 25 s were TI's own modules.** `import ti_draw` takes 20.7 s and `import ti_system` 5.1 s: both are Python code on top of
+  the built-in `ti_graphics` and `ti_sys`, which load in 0 ms. Arch84 uses those now (`TI`, `TD` in A84FS). The functions of
+  `ti_system` are the very same objects; drawing is as fast; `fillRect` also takes a size of 1. `setColor((r, g, b))`,
+  `drawString(text, x, y)` with y the top of the letters, `fillRect(x, y, w, h)`, y from the top of the screen (status bar 30).
+  Other times: a stored program 5.1-5.6 s to find, one that is not there 15.5 s, and `import random` 15.5 s although it is built
+  in, because all programs are searched first (`urandom`: 0 ms). Compiling: 1.1-1.2 s for bundles 3 and 4.

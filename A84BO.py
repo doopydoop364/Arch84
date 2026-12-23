@@ -2,7 +2,7 @@
 # prompt is there: as part of the launcher it would stay (a running program keeps the code of all its functions).
 #
 # Compiling some twenty modules takes a while, so there is a line for every one while it loads ("Filesystem (A84FS)":
-# what it is, then its name), drawn with a few raw ti_draw calls (same look as A84GX: 18 px rows, 10 px characters, text at
+# what it is, then its name), drawn with a few calls of the built-in ti_graphics (as TD in A84FS) (same look as A84GX: 18 px rows, 10 px characters, text at
 # row top + 20); the real terminal then replays those lines.
 import gc
 
@@ -26,7 +26,7 @@ _col = [None]    # the colour last set (skip redundant set_color calls)
 
 def _setc(c):
     if _col[0] != c:
-        _d.set_color(c[0], c[1], c[2])
+        _d.setColor(c)
         _col[0] = c
 
 
@@ -46,7 +46,7 @@ def _paint():
                 continue
             y = i * 18
             _setc((0, 0, 0))
-            _d.fill_rect(0, y, 320, 18)
+            _d.fillRect(0, y + 30, 320, 18)
             x = 0
             if t[:1] == "[" and t[7:8] == "]":
                 inner = t[1:7]
@@ -63,11 +63,11 @@ def _paint():
             for p in parts:
                 if p[0] != "":
                     _setc(p[1])
-                    _d.draw_text(x, y + 20, p[0])
+                    _d.drawString(p[0], x, y + 33)
                     x += 10 * len(p[0])
         for i in range(len(rows), len(old)):
             _setc((0, 0, 0))
-            _d.fill_rect(0, i * 18, 320, 18)
+            _d.fillRect(0, i * 18 + 30, 320, 18)
         _sh[0] = rows
     except Exception:
         pass        # never let the splash stop the boot
@@ -180,7 +180,7 @@ def load_all(d, t0, bundles, first, build):
     _done("[  OK  ] Loaded modules" + note)
     line = "Arch84 " + A84FS.VERSION + " booting\n"
     # with the start-up lines on screen already: carry them into the terminal
-    term = A84GX.pick_term(A84GX.TI, A84GX.TD, line if _d is None else "".join([x + "\n" for x in _lines]))
+    term = A84GX.pick_term(A84FS.TI, A84FS.TD, line if _d is None else "".join([x + "\n" for x in _lines]))
     if hasattr(term, "td") and hasattr(gc, "mem_free"):
         # the drawing of the text terminal is not needed beside the colour one
         for n in ("draw", "paint", "post", "reset", "close"):

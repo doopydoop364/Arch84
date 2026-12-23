@@ -1,7 +1,5 @@
 # A84FS: paths, VFS, old v1 text codec (Arch84 module 1/10)
 
-# Only storage code here touches ti_system (store_list/recall_list).
-
 VERSION = "0.0.8"
 BUILD = ""          # the launcher fills it in
 FS_VERSION = 1
@@ -10,10 +8,44 @@ ERR = "\x01"   # prefix of error lines sent to the terminal (drawn red)
 CLR = "\x03"   # inside a line: CLR + a colour letter (w g r y b d) colours the text that follows
 BLK = "\x04"   # inside a line: one solid cell in the current colour (a "#" on text terminals)
 
+# The calculator's keys, lists and drawing. ti_system and ti_draw are Python code on top of two built-in modules, and
+# loading them takes 5 and 20 s (measured 2026-12-23); the built-in ones are there at once.
+TI = TD = None
 try:
-    import ti_system as _ti
+    import ti_sys as _s
+
+    class TI:
+        get_key = _s.getKey
+        store_list = _s.store_list
+        recall_list = _s.recall_list
+        disp_at = _s.disp_at
+        disp_clr = _s.disp_clr
+except (ImportError, AttributeError):
+    try:
+        import ti_system as TI
+    except ImportError:
+        TI = None
+try:
+    import ti_graphics as _g
+
+    class TD:
+        # as ti_draw: y counts from below the status bar, and a text's y is 13 above its top
+        def set_color(r, g, b):
+            _g.setColor((r, g, b))
+
+        def fill_rect(x, y, w, h):
+            _g.fillRect(x, y + 30, w, h)
+
+        def draw_text(x, y, text):
+            _g.drawString(text, x, y + 13)
+
+        def draw_line(x, y, x2, y2):
+            _g.drawLine(x, y + 30, x2, y2 + 30)
 except ImportError:
-    _ti = None
+    try:
+        import ti_draw as TD
+    except ImportError:
+        TD = None
 try:
     import time as _time
 except ImportError:
