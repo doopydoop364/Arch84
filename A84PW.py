@@ -25,6 +25,8 @@ def parse(line, env, home):
     def finish():
         nonlocal cur, started, lit, isasg, wild, pend, out, err, infile
         if not started:
+            wild = False                # (an empty $X leaves nothing behind, not even for the 2 of 2>)
+            lit = True
             return
         w = "".join(cur)
         if pend is not None:

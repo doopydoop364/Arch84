@@ -27,7 +27,7 @@ edit	edit FILE	full-screen editor. CLEAR = command line: w save, q quit, qq quit
 egrep	egrep PATTERN [FILE...]	grep -E
 env	env [NAME=VALUE...] [COMMAND]	run COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)
 eval	eval WORD...	run the words as a command line
-exit	exit	save and leave Arch84
+exit	exit	save and leave Arch84; when saving fails you stay, and a second exit leaves without saving
 export	export [NAME[=VALUE]...]	set environment variables (no arguments: list them)
 expr	expr A OP B	integer arithmetic: + - * / %
 false	false	do nothing, unsuccessfully

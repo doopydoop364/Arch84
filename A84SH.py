@@ -174,6 +174,7 @@ class Shell(Runner):
             self.vfs = self.k.vfs
             prompt = ""
             try:
+                self.k.room_for_names()
                 prompt = self.prompt()
                 line = t.readline(prompt, self.new_editor())
             except EOFError:

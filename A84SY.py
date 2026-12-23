@@ -1,13 +1,12 @@
-# A84SY: systemctl, journalctl, logger (Arch84 module, lazily loaded). A unit is a file like on Arch:
+# A84SY: systemctl (Arch84 module, lazily loaded). A unit is a file like on Arch:
 # /etc/systemd/system/NAME.service. One thing runs at a time here: a service is its commands, run once, at boot when it
-# is enabled. What it prints goes to the journal.
+# is enabled. What it prints goes to the journal (A84JR).
 from A84FS import LINK, VFSError
 from A84CD import COMMANDS, fail
+from A84JR import note, show, stamp
 
 DIRS = ("/etc/systemd/system/", "/usr/lib/systemd/system/")
 WANTS = "/etc/systemd/system/multi-user.target.wants/"
-JOURNAL = "/var/log/journal"
-KEEP = 4000             # characters of the journal that stay
 VERBS = ("status start stop restart enable disable is-active is-enabled is-failed cat list-units list-unit-files "
          "daemon-reload reset-failed reboot poweroff help")
 
@@ -18,38 +17,6 @@ def states(sh):
     if not hasattr(k, "units"):
         k.units = {}
     return k.units
-
-
-def stamp(sh):
-    from A84MD import when, two, MONTHS
-    v = sh.vfs
-    if v.clk is None:
-        return "-"
-    from A84FS import mono_s
-    y, m, d, h = when((v.clk + mono_s()) // 60)
-    return m + " " + two(d) + " " + h
-
-
-def note(sh, who, text):
-    # lines for the journal; its oldest ones go. Everybody may write there
-    v = sh.vfs
-    uid = v.uid
-    v.uid = 0
-    try:
-        add(sh, v, who, text)
-    finally:
-        v.uid = uid
-
-
-def add(sh, v, who, text):
-    old = v.read(JOURNAL) if v.isfile(JOURNAL) else ""
-    at = stamp(sh) + " " + who + ": "
-    for ln in text.split("\n"):
-        if ln:
-            old += at + ln + "\n"
-    if len(old) > KEEP:
-        old = old[old.find("\n", len(old) - KEEP * 3 // 4) + 1:]
-    v.write(JOURNAL, old)
 
 
 def unit(name):
@@ -138,19 +105,57 @@ def status(sh, n):
     return 0 if state[:6] == "active" else 3
 
 
-def show(sh, who, last, back=False):
-    lines = []
-    if sh.vfs.isfile(JOURNAL):
-        for ln in sh.vfs.lines(JOURNAL):
-            if not who or " " + who + ": " in ln:
-                lines.append(ln)
-                if last and len(lines) > last:
-                    lines.pop(0)
-    if back:
-        lines.reverse()
-    for ln in lines:
-        sh.out(ln + "\n")
-    return len(lines)
+def act(sh, verb, n, now, known):
+    # one unit -> status
+    link = WANTS + unit(n)
+    path = find(sh, n)
+    if path is None and not (verb == "disable" and enabled(sh, n)):
+        sh.err("Unit " + unit(n) + (" could not be found." if verb == "status" else " not found."))
+        return 4 if verb == "status" else 5
+    state = known.get(unit(n), ("inactive (dead)",))[0]
+    if verb == "status":
+        return status(sh, n)
+    if verb == "cat":
+        sh.out("# " + path + "\n")
+        for ln in sh.vfs.lines(path):
+            sh.out(ln + "\n")
+    elif verb == "is-enabled":
+        sh.out(("enabled" if enabled(sh, n) else "disabled") + "\n")
+        return 0 if enabled(sh, n) else 1
+    elif verb == "is-active" or verb == "is-failed":
+        sh.out(state.split(" ")[0] + "\n")
+        return 0 if state[:6] == verb[3:] else 3 if verb == "is-active" else 1
+    elif verb == "enable":
+        if not enabled(sh, n) and not enable(sh, n, path, link):
+            return 1
+    elif verb == "disable" and enabled(sh, n):
+        sh.vfs.remove(link)
+        sh.out("Removed " + link + ".\n")
+    if verb in ("stop", "restart") or verb == "disable" and now:
+        if state[:6] == "active":
+            run(sh, n, "ExecStop")
+            note(sh, "systemd", "Stopped " + unit(n) + ".")
+        known[unit(n)] = ("inactive (dead)", 0, stamp(sh))
+    if (verb in ("start", "restart") or verb == "enable" and now) and (state[:6] != "active" or verb == "restart"):
+        if not run(sh, n):
+            sh.err("Job for " + unit(n) + " failed. See 'systemctl status " + n + "'.")
+            return 1
+    return 0
+
+
+def enable(sh, n, path, link):
+    if "WantedBy" not in parsed(sh, path):
+        sh.err(unit(n) + " has no [Install] WantedBy=, so it cannot be enabled")
+        return False
+    p = ""
+    for d in WANTS[1:-1].split("/"):
+        p += "/" + d
+        if not sh.vfs.isdir(p):
+            sh.vfs.mkdir(p)
+    sh.vfs.write(link, path)
+    sh.vfs.get(link).m = LINK
+    sh.out("Created symlink " + link + " -> " + path + ".\n")
+    return True
 
 
 def cmd_systemctl(sh, args):
@@ -184,107 +189,11 @@ def cmd_systemctl(sh, args):
         return 1
     st = 0
     for n in names:
-        link = WANTS + unit(n)
-        if find(sh, n) is None and not (verb == "disable" and enabled(sh, n)):
-            sh.err("Unit " + unit(n) + (" could not be found." if verb == "status" else " not found."))
-            st = 4 if verb == "status" else 5
-            continue
-        state = known.get(unit(n), ("inactive (dead)",))[0]
         try:
-            if verb == "status":
-                st = status(sh, n) or st
-            elif verb == "cat":
-                sh.out("# " + find(sh, n) + "\n")
-                for ln in sh.vfs.lines(find(sh, n)):
-                    sh.out(ln + "\n")
-            elif verb == "is-enabled":
-                sh.out(("enabled" if enabled(sh, n) else "disabled") + "\n")
-                st = st or (0 if enabled(sh, n) else 1)
-            elif verb == "is-active" or verb == "is-failed":
-                sh.out(state.split(" ")[0] + "\n")
-                st = st or (0 if state[:6] == verb[3:] else 3 if verb == "is-active" else 1)
-            elif verb == "enable":
-                if not enabled(sh, n):
-                    if "WantedBy" not in parsed(sh, find(sh, n)):
-                        sh.err(unit(n) + " has no [Install] WantedBy=, so it cannot be enabled")
-                        st = 1
-                        continue
-                    p = ""
-                    for d in WANTS[1:-1].split("/"):
-                        p += "/" + d
-                        if not sh.vfs.isdir(p):
-                            sh.vfs.mkdir(p)
-                    sh.vfs.write(link, find(sh, n))
-                    sh.vfs.get(link).m = LINK
-                    sh.out("Created symlink " + link + " -> " + find(sh, n) + ".\n")
-            elif verb == "disable":
-                if enabled(sh, n):
-                    sh.vfs.remove(link)
-                    sh.out("Removed " + link + ".\n")
-            if verb in ("stop", "restart") or verb == "disable" and now:
-                if state[:6] == "active":
-                    run(sh, n, "ExecStop")
-                    note(sh, "systemd", "Stopped " + unit(n) + ".")
-                known[unit(n)] = ("inactive (dead)", 0, stamp(sh))
-            if (verb in ("start", "restart") or verb == "enable" and now) and (state[:6] != "active" or verb == "restart"):
-                if not run(sh, n):
-                    sh.err("Job for " + unit(n) + " failed. See 'systemctl status " + n + "'.")
-                    st = 1
+            st = act(sh, verb, n, now, known) or st
         except VFSError as e:
             st = fail(sh, "systemctl", n, e)
     return st
 
 
-def cmd_journalctl(sh, args):
-    who = ""
-    last = 0
-    back = boot_only = False
-    i = 0
-    while i < len(args):
-        a = args[i]
-        i += 1
-        if a in ("-u", "-n", "-t") and i < len(args):
-            v = args[i]
-            i += 1
-            if a == "-n":
-                if not v.isdigit():
-                    sh.err("journalctl: Failed to parse lines '" + v + "'")
-                    return 1
-                last = int(v)
-            else:
-                who = v[:-8] if v[-8:] == ".service" else v
-        elif a == "-r":
-            back = True
-        elif a == "-b":
-            boot_only = True
-        elif a == "-e" or a == "-x" or a == "-xe" or a == "--no-pager":
-            last = last or 20
-        elif a == "--rotate" or a[:9] == "--vacuum-":
-            if sh.vfs.isfile(JOURNAL):
-                sh.vfs.remove(JOURNAL)
-            return 0
-        else:
-            sh.err("usage: journalctl [-b] [-r] [-n N] [-u UNIT] [--vacuum-size=0]")
-            return 1
-    if boot_only:
-        for m in sh.k.boot_msgs:
-            sh.out(m + "\n")
-        return 0
-    if not show(sh, who, last, back):
-        sh.out("-- No entries --\n")
-    return 0
-
-
-def cmd_logger(sh, args):
-    who = sh.k.env.get("USER", "evo")
-    if args[:1] == ["-t"] and len(args) > 1:
-        who = args[1]
-        args = args[2:]
-    try:
-        note(sh, who, " ".join(args) if args else "\n".join(sh.lines("-")))
-    except VFSError as e:
-        return fail(sh, "logger", JOURNAL, e)
-    return 0
-
-
-COMMANDS.update({"systemctl": cmd_systemctl, "journalctl": cmd_journalctl, "logger": cmd_logger})
+COMMANDS.update({"systemctl": cmd_systemctl})

@@ -61,7 +61,10 @@ def unload_codec():
         sys.modules.pop("A84SW", None)
 
 
-SPARE = 3072    # contiguous block held back for sync/df (see hold_spare)
+# contiguous block held back for a save and for commands that do not fit (see hold_spare), and until then for the
+# table of names (room_for_names)
+SPARE = 5152
+NAMES = 14 * 3      # length of the list of programs: the 6 of every boot and 8 more
 
 
 def hist_name(st, i):
@@ -95,6 +98,8 @@ def store_lines(st, lines):
 class Kernel:
     def __init__(self, storage, log=None):
         self.spare = None
+        self.grown = False
+        self.tried = 0
         self.reclaim = None   # called to free loaded command modules when a save runs out of memory
         self.hold_spare()       # first thing: the heap is still unfragmented
         self.storage = storage
@@ -121,9 +126,37 @@ class Kernel:
         # before a save so those buffers land in it.
         if self.spare is None:
             try:
-                self.spare = bytearray(SPARE)
+                self.spare = bytearray(3072 if self.grown else SPARE)
             except MemoryError:
                 self.spare = None
+
+    def room_for_names(self):
+        # MicroPython 1.13 keeps every name it has met. At 1,260 its table doubles: 5,136 bytes in one piece, or no
+        # program loads any more, with 40 KB free. So once a session has used some different programs, the table is
+        # made to grow here, at the prompt, where everything else can go first. (The next time is at 2,500 names)
+        import gc
+        try:
+            seen = _seen                    # (ARCH84 keeps it, among the built-in names)
+        except NameError:
+            return
+        if self.grown or not hasattr(gc, "mem_free") or len(seen[0]) < NAMES or len(seen[0]) == self.tried:
+            return
+        self.tried = len(seen[0])           # (when it fails: again after the next new program)
+        if self.reclaim is not None:
+            self.reclaim()
+        self.release_spare()
+        free = gc.mem_free()
+        try:
+            for i in range(600):
+                getattr(self, "~" + chr(33 + i % 90) + chr(33 + i // 90), None)
+                if i % 16 == 15:
+                    gc.collect()
+                    if gc.mem_free() < free - 5000:
+                        self.grown = True
+                        break
+        except MemoryError:
+            pass
+        self.hold_spare()
 
     def release_spare(self):
         self.spare = None

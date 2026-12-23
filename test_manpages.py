@@ -28,9 +28,12 @@ class T:
 
 
 class ManTests(unittest.TestCase):
+    def chunks(self):
+        return [c for m in A84MN.PARTS for c in __import__(m).PAGES]
+
     def pages(self):
         rows = []
-        for chunk in A84MN.PAGES:
+        for chunk in self.chunks():
             for line in chunk.split("\n"):
                 if line:
                     rows.append(line.split("\t"))
@@ -50,7 +53,7 @@ class ManTests(unittest.TestCase):
             self.assertTrue(r[2].strip() != "", r)
             self.assertLessEqual(len(r[2]), 260, r[0])
         # chunks stay small so the module loads on a fragmented heap
-        self.assertTrue(all(len(c) < 1100 for c in A84MN.PAGES))
+        self.assertTrue(all(len(c) < 1100 for c in self.chunks()))
 
     def test_usage_lines_agree_with_the_commands(self):
         # flags promised by a page must be understood by the command
@@ -89,11 +92,18 @@ class ManTests(unittest.TestCase):
         r = subprocess.run([sys.executable, "tools/genman.py", "--check"])
         self.assertEqual(r.returncode, 0, "A84MN.py is stale: run python3 tools/genman.py")
 
+    def test_every_page_is_found_in_its_part(self):
+        for r in self.pages():
+            self.assertEqual(A84MN.find(r[0]), r)
+        for name in ("", "zzz", "Keys", "kez", "shifs"):
+            self.assertIsNone(A84MN.find(name))
+
     def test_man_unloads_itself(self):
         import sys
         sh = Shell(Kernel(MemStorage()), T())
         sh.execute("man ls")
-        self.assertNotIn("A84MN", sys.modules)
+        for m in ("A84MN",) + A84MN.PARTS:
+            self.assertNotIn(m, sys.modules)
 
 
 if __name__ == "__main__":

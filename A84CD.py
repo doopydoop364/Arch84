@@ -190,7 +190,7 @@ MODS = ("C2 true false \n"
         "C3 sort wc basename dirname \n"
         "C4 du df free mount umount uptime \n"
         "C5 date reboot poweroff \n"
-        "C6 uniq tee \n"
+        "C6 uniq tee head tail \n"
         "EV edit \n"
         "PX pacman \n"
         "PK makepkg \n"
@@ -202,11 +202,12 @@ MODS = ("C2 true false \n"
         "MN man \n"
         "CA sed rev \n"
         "CB printenv setenv unsetenv \n"
-        "CG rm rmdir cp mv head tail \n"
+        "CG rm rmdir cp mv \n"
         "NF neofetch \n"
         "US su sudo id groups who useradd userdel \n"
         "XS startx \n"
-        "SY systemctl journalctl logger \n"
+        "SY systemctl \n"
+        "JR journalctl logger \n"
         "NC wget curl ping net ntpdate \n"
         "SB : . source read local return break continue shift set eval let sh type command \n"
         "PY python \n"
@@ -262,7 +263,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG BX XD"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG BX XD M1 M2 M3"
 
 
 def unload(command, *gone):

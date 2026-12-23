@@ -264,7 +264,7 @@ def usual(path, is_dir):
         m = 0o1777 if path == "/tmp" else 0o700 if path == "/root" else 0o755
     else:
         m = 0o755 if "/bin/" in path else 0o644
-    return m + 4096 * (1000 if (path + "/").startswith(HOME + "/") else 0)
+    return m + 4096 * (1000 if (path + "/").startswith(HOME + "/") or path[:5] == "/tmp/" else 0)
 
 
 DEFAULT_DIRS = ["/bin", "/boot", "/dev", "/etc", "/home", "/home/evo",
@@ -363,8 +363,7 @@ class VFS:
             # longer one made every later sync fail
             raise VFSError("File name too long")
         if self.uid:
-            from A84UA import may
-            may(self, path, node, name, last)
+            whole("A84UA", "look").may(self, path, node, name, last)
         return node, name
 
     def begin_transaction(self, limit=600):
@@ -444,8 +443,7 @@ class VFS:
         if node.is_dir:
             raise VFSError("Is a directory")
         if self.uid:
-            from A84UA import look
-            look(self, path, node)
+            whole("A84UA", "look").look(self, path, node)
         return node
 
     def read(self, path):
@@ -484,8 +482,7 @@ class VFS:
         if not node.is_dir:
             raise VFSError("Not a directory")
         if self.uid:
-            from A84UA import look
-            look(self, path, node)
+            whole("A84UA", "look").look(self, path, node)
         names = list(node.children.keys())
         if self.proc is not None and (path == "/proc" or path == "/dev"):
             names = self.proc(path)

@@ -76,7 +76,7 @@ def update(sh, sure, idle):
         sh.err("error: not updated: " + A84NT.explain(st, data))
         return 1
     sh.out(data.decode() + "\nLeave the cable in: the computer updates and starts Arch84.\n")
-    sh.shutdown("exit")
+    sh.shutdown("exit") or sh.shutdown("exit")      # (it was saved above; the computer is waiting)
     return 0
 
 

@@ -9,6 +9,7 @@ from test_pipes import mk
 
 # each runs in an empty home folder; commands are limited to what both have
 CASES = r'''
+X=; echo a $X 2> e; cat e; echo b $X 2>&1; echo $(nosuch) 2>> e > o; cat o; wc -c < e; nosuch $X 2> /dev/null; echo c$X 2> e; echo $X 1> o; wc -c < o
 echo a > f; test x = x -a -f f; echo $?; test -f no -o 1 -lt 2; echo $?; test ! -f no -a x; echo $?; test a = b -o a = a -a 1 -eq 2; echo $?
 echo a > f; test f -nt no; echo $?; test no -nt f; echo $?; test no -ot f; echo $?; test f -ot f; echo $?; test -r f -a -w f; echo $?
 echo a   b "c  d" 'e $X'

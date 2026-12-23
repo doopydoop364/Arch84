@@ -51,8 +51,8 @@ def evaluate(sh, a):
             node = sh.vfs.get(p)
             if node is None or not sh.vfs.uid:
                 return node is not None
-            from A84UA import allow
-            return allow(sh.vfs, p, node, 4 if op == "-r" else 2 if op == "-w" else 1) != 0
+            from A84FS import whole
+            return whole("A84UA", "look").allow(sh.vfs, p, node, 4 if op == "-r" else 2 if op == "-w" else 1) != 0
         if op == "-x":
             from A84FS import usual
             node = sh.vfs.get(p)

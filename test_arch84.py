@@ -1360,17 +1360,34 @@ class ShutdownTests(unittest.TestCase):
         self.assertTrue(sh.reboot)
         self.assertFalse(sh.running)
 
-    def test_failed_sync_on_exit_reports_and_still_exits(self):
-        class Bad(MemStorage):
-            def writer(self):
-                raise StorageError("disk full")
-        sh, t = self.sh(Bad())
-        sh.execute("touch f")
-        sh.execute("exit")
-        texts = [p[0] for p in t.posts]
-        self.assertIn("[FAILED] Sync: disk full", texts)
-        self.assertEqual(texts[-1], "[ WARN ] Shutdown finished with errors")
-        self.assertFalse(sh.running)
+    def test_failed_sync_on_exit_stays_until_the_second_exit(self):
+        for kind in ("exit", "poweroff"):
+            class Bad(MemStorage):
+                full = True
+
+                def writer(self):
+                    if self.full:
+                        raise StorageError("disk full")
+                    return MemStorage.writer(self)
+            sh, t = self.sh(Bad())
+            sh.execute("echo mine > f")
+            sh.execute(kind)
+            texts = [p[0] for p in t.posts]
+            self.assertIn("[FAILED] Sync: disk full", texts)
+            self.assertIn("Not saved", texts[-1])
+            self.assertTrue(sh.running)
+            self.assertEqual(sh.status, 1)
+            self.assertEqual(sh.vfs.read("/home/evo/f"), "mine\n")
+            sh.k.storage.full = False           # room again: saved, and the next failure warns first again
+            sh.execute("sync")
+            self.assertFalse(sh.vfs.dirty)
+            sh.k.storage.full = True
+            sh.execute("touch g")
+            sh.execute(kind)
+            self.assertTrue(sh.running)
+            sh.execute(kind)
+            self.assertEqual([p[0] for p in t.posts][-1], "[ WARN ] Shutdown finished with errors")
+            self.assertFalse(sh.running)
 
     def test_reboot_aborts_when_sync_fails(self):
         class Bad(MemStorage):

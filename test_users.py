@@ -78,6 +78,9 @@ class UserTests(unittest.TestCase):
         self.sh.k.vfs.uid = 1000
         self.assertEqual(self.r("logger hi; journalctl | grep -c hi"), "1\n")
 
+    def test_files_from_before_the_first_user(self):
+        self.assertEqual(self.r("echo a > /tmp/a; useradd ann > /dev/null; echo b >> /tmp/a; cat /tmp/a; rm /tmp/a; ls /tmp"), "a\nb\n")
+
     def test_test_knows_what_is_allowed(self):
         self.r("useradd ann; echo x > f; chmod 400 f")
         self.assertEqual(self.r("s=; for o in r w x; do for f in f /etc/profile /etc /root /home/ann nosuch; do test -$o $f; s=$s$?; done; done; echo $s"),
@@ -86,7 +89,7 @@ class UserTests(unittest.TestCase):
 
     def test_failing_never_changes_anything(self):
         # as ann: whatever she tries, nothing of evo's or the system's changes
-        self.r("echo x > /home/evo/a; useradd ann; sudo cp /home/evo/a /etc/a; su - ann")
+        self.r("echo t > /tmp/before; echo x > /home/evo/a; useradd ann; sudo cp /home/evo/a /etc/a; su - ann")
 
         def picture(node, path, out):
             for n, c in node.children.items():

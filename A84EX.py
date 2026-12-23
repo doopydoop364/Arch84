@@ -347,7 +347,11 @@ class Runner:
                     fn = None
                 if fn is None:              # once more from here: what the failed try held is off the stack now
                     evict()
-                    fn = load_command(name)
+                    self.k.release_spare()
+                    try:
+                        fn = load_command(name)
+                    finally:
+                        self.k.hold_spare()
             except MemoryError:
                 self.err("ash: " + name + ": out of memory loading " + LAZY[name])
                 self.status = 1

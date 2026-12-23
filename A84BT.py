@@ -239,7 +239,7 @@ def run_startup(self):
             t.post("[ WARN ] Services: " + (str(e) or "out of memory") + "\n")
         except KeyboardInterrupt:
             self.stopped()
-        unload("systemctl", "A84SY")
+        unload("systemctl", "A84SY", "A84JR")
     self.vfs.uid = uid
 
 

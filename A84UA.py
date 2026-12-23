@@ -46,6 +46,6 @@ def may(vfs, path, node, name, last):
         raise VFSError("Operation not permitted")
 
 
-def look(vfs, path, node):
+def look(vfs, path, node):          # (last: A84FS.whole looks for it)
     if not allow(vfs, path, node, 4):
         raise VFSError("Permission denied")

@@ -7,8 +7,8 @@ from A84CD import COMMANDS, evict
 
 def shutdown(self, kind):
     # kind: "exit", "poweroff" or "reboot". Shows each real task like
-    # the boot does. Returns False if a reboot was aborted, or from a startup
-    # file or script: a bad file must not lock the user out of the shell.
+    # the boot does. Returns False from a startup file or script (a bad file must not lock the user out of the
+    # shell), and when the files could not be saved: only a second `exit` or `poweroff` leaves without them.
     t = self.term
     if self._starting or self._depth:
         self.err("ash: '" + kind + "' not allowed in " + ("startup files" if self._starting else "scripts"))
@@ -27,11 +27,16 @@ def shutdown(self, kind):
             self.k.spin("Syncing filesystem")
             try:
                 self.k.sync()
+                self.warned = False
                 t.post(ok + "Synced filesystem\n")
             except StorageError as e:
                 t.post("[FAILED] Sync: " + str(e) + "\n")
                 if kind == "reboot":
                     t.post("[ WARN ] Reboot aborted\n")
+                    return False
+                if not getattr(self, "warned", False):
+                    self.warned = True
+                    t.post("[ WARN ] Not saved, so still here. '" + kind + "' again: leave without saving\n")
                     return False
                 errs += 1
         else:
@@ -62,6 +67,7 @@ def cmd_sync(sh, args):
         sh.err("sync: " + str(e))
         return 1
     sh.k.stop_spin()
+    sh.warned = False
     sh.out("synced " + str(raw) + " -> " + str(stored) + " bytes, "
            + str(blocks) + " blocks\n")
     for w in warns:
@@ -93,7 +99,8 @@ def cmd_exit(sh, args):
     except MemoryError:
         # too full to even show progress: drop the lazy command modules and retry
         evict()
-        sh.shutdown("exit")
+        if not sh.shutdown("exit"):
+            return 1
 
 
 COMMANDS["sync"] = cmd_sync

@@ -35,9 +35,16 @@ if _BUNDLES != ():
     # A program that compiled itself would keep all of its text until its last line.
     import builtins
     _imp0 = __import__
+    builtins._seen = _seen = [""]           # the programs loaded so far (A84KN.room_for_names)
 
     def _imp(n, *a):
-        m = _imp0(n, *a)
+        try:
+            m = _imp0(n, *a)
+        except MemoryError:
+            import sys
+            if n[:3] == "A84" and not hasattr(sys.modules.get(n), "_T"):
+                sys.modules.pop(n, None)        # half-loaded: without its later names
+            raise
         if n[:3] == "A84":
             t = getattr(m, "_T", None)
             if t:
@@ -52,6 +59,8 @@ if _BUNDLES != ():
                     del t[:]            # a stale pointer to these would keep all of the failed program
                     g.clear()
                     raise
+                if n[3:] not in _seen[0]:
+                    _seen[0] += n[3:] + " "
         return m
     builtins.__import__ = _imp
 if _ok:
