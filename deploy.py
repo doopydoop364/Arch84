@@ -8,8 +8,8 @@
   python3 deploy.py --archive-modules --bundle   also merge the boot modules into a few programs
                                 (tools/bundle.py) and send the launcher that loads those: faster boot
   python3 deploy.py --archive-modules   modules go to the Archive, only the launcher to RAM
-  python3 deploy.py --archive-modules --no-bak --only A84PX   one module only (one that is merged into
-                                a boot bundle also needs --bundle, or --separate if bundles are not used)
+  python3 deploy.py --archive-modules --no-bak --only A84CG   one module only (one that is merged with
+                                others, see tools/bundle.py, also needs --bundle, or --separate if bundles are not used)
 
 --archive-modules: the Python heap is sized from the calculator's FREE RAM
 (measured: heap ~ 0.31 x free RAM), so 45 programs in RAM leave an 82 KB heap
@@ -22,8 +22,8 @@ backup is a complete second system: its imports are renamed (A84FS ->
 A84FSBAK, ...) so ARC84BAK runs on its own once the *BAK programs are
 unarchived to RAM. (ARCH84BAK would be 9 characters; names allow 8.)
 
-Each backup is read first and only rewritten when it differs, to spare flash;
-what was sent is read back.
+Everything in the Archive is read first and only rewritten when it differs, to
+spare flash; what was sent is read back.
 evo_usb.py is used as a library and is not modified.
 """
 import os
@@ -31,7 +31,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(HERE, "tools")]
 
 MODULES = ["A84FS", "A84V1", "A84CZ", "A84CY", "A84ST", "A84SW", "A84BL", "A84BM", "A84PE", "A84KN", "A84UI", "A84GX", "A84CD", "A84CE", "A84CG", "A84NF", "A84NT", "A84NC", "A84CP", "A84C2", "A84C3", "A84C4", "A84C5", "A84C6", "A84C7", "A84C8", "A84C9", "A84CA", "A84CB", "A84MN", "A84PF", "A84ED", "A84EV", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84TR", "A84VM", "A84PB", "A84PL", "A84PX", "A84PN", "A84AI", "A84AR", "A84AE", "A84AX", "A84FK", "A84SC", "A84SD",
            "A84SH", "A84T1", "A84T2", "A84T3", "A84T4", "A84TX", "A84TS"]
@@ -51,26 +51,28 @@ def bak_source(text):
     return HEADER + pat.sub(lambda m: m.group(1) + "BAK", text)
 
 
-def read_backup(e, bn):
-    # the backup's raw bytes, asked for by its exact name (listing the calculator's files can
+def read_program(e, bn):
+    # a program's raw bytes, asked for by its exact name (listing the calculator's files can
     # freeze it), or None when it is not there
     item = {"type": 15, "tokName": e.token_encode_name(bn), "name": bn}
     try:
         return e._get_request("hh01/get/hh01/xfr/" + e.variable_resource_name(item))
-    except RuntimeError:
-        return None
+    except RuntimeError as x:
+        if "NF (" in str(x):            # NOTFOUND; anything else is a real error
+            return None
+        raise
 
 
-def back_up(e, n, text):
-    # -> True when it had to be sent; every backup is read back, so "ok" means it is really there
-    bn = bak_name(n)
+def put_archived(e, n, text):
+    # -> True when it had to be sent. Rewriting everything each time wears the flash and in the end
+    # makes the calculator stop to defragment its Archive. What was sent is read back.
     want = text.encode()
-    if want in (read_backup(e, bn) or b""):
+    if want in (read_program(e, n) or b""):
         return False
-    p = e.build_payload(bn, text)
-    e._put_var_file_to_target(bn, p + e.evo_checksum(p).to_bytes(2, "big"), archive=True)
-    if want not in (read_backup(e, bn) or b""):
-        sys.exit("backup " + bn + " did not read back correctly: send it again")
+    p = e.build_payload(n, text)
+    e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=True)
+    if want not in (read_program(e, n) or b""):
+        sys.exit(n + " did not read back correctly: send it again")
     return True
 
 
@@ -103,7 +105,12 @@ def _main(argv):
             sys.exit("--only requires distinct known program names")
         names = selected
         import bundle as b
-        held = [n + " (in " + prog + ")" for prog, label, mods in b.BUNDLES for n in mods if n in names]
+        if bundle:              # the merged programs these are part of, and what loads them
+            part = {p for mods, progs in b.GROUPS for p in progs if set(mods) & set(names)}
+            boot = {prog for prog, label, mods in b.BUNDLES if set(mods) & set(names)}
+            bundle = [x for x in bundle if x[0] in set(names) | part | boot]
+        held = [n + " (in " + prog + ")" for prog, label, mods in b.BUNDLES + tuple(
+            (progs[0], "", mods) for mods, progs in b.GROUPS) for n in mods if n in names]
         if held and not bundle and "--separate" not in argv:
             sys.exit("a bundled calculator would keep running its old copy of " + ", ".join(held)
                      + ": add --bundle, or --separate if it boots without bundles")
@@ -111,14 +118,14 @@ def _main(argv):
         if not os.path.isfile(os.path.join(HERE, n + ".py")):
             sys.exit("missing source: " + n + ".py")
     if dry:
-        for n in names:
+        for n in names if not (bundle and no_bak) else ():
             where = "RAM  "
             if arch_mods and n != LAUNCHER:
                 where = "ARC* "
             print((where if not bak_only else "-    ") + n + "  ->  "
                   + ("-" if no_bak else "ARC  " + bak_name(n)))
         for n, text in bundle:
-            print(("RAM   " if n == LAUNCHER else "ARC*  ") + n + "  (%d B, bundle)" % len(text))
+            print(("RAM   " if n == LAUNCHER else "ARC*  ") + n + "  (%d B)" % len(text))
         return
     import evo_usb as e
     for n in names:
@@ -127,22 +134,28 @@ def _main(argv):
     for n in names:
         path = os.path.join(HERE, n + ".py")
         if not bak_only:
-            if arch_mods and n != LAUNCHER:
+            if bundle:
+                pass
+            elif arch_mods and n != LAUNCHER:
                 with open(path) as f:
-                    src = f.read()
-                p = e.build_payload(n, src)
-                e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=True)
-            elif not bundle:
+                    put_archived(e, n, f.read())
+            else:
                 e.send_file(path, n)
         if no_bak:
             continue
         with open(path) as f:
             text = bak_source(f.read())
-        sent = back_up(e, n, text)
+        sent = put_archived(e, bak_name(n), text)
         print("backup " + bak_name(n) + (" sent, read back ok" if sent else " up to date"))
+    count = 0
     for n, text in bundle:      # the launcher is last: it never points at bundles not sent yet
-        p = e.build_payload(n, text)
-        e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=n != LAUNCHER)
+        if n != LAUNCHER:
+            count += put_archived(e, n, text)
+        else:
+            p = e.build_payload(n, text)
+            e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=False)
+    if bundle:
+        print("%d of %d programs had changed" % (count, len(bundle)))
 
 
 if __name__ == "__main__":

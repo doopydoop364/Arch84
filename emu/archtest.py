@@ -20,6 +20,9 @@ def main():
     for i in range(4):
         make += ["echo " + "x" * 90 + " > f%d" % i] + ["cat f%d f%d > t" % (i, i), "cat t t > f%d" % i] * 2
     make.append("rm t")
+    # both runs load the same code first: MicroPython's table of names grows in steps of a few KB,
+    # and only one of them crossing such a step would drown what is measured here
+    make += ["archive list", "df", "sync"]
     rA = e.run(make + ["free"], fresh=True)
     u_before = used(rA["stdout"])
     rB = e.run(make + ["archive create big f0 f1 f2 f3", "free"], fresh=True)

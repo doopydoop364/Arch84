@@ -28,6 +28,29 @@ def need_bytes(msg):
     return " (needed " + msg[i + 11:j] + " B)"
 
 
+def together(prog, need, *mods):
+    # finding a program takes seconds: with the bundles on the calculator (tools/bundle.py) `prog`
+    # holds all of mods. Tried only with `need` bytes free (a failed try scatters the heap);
+    # without it, or when it does not fit after all, they are loaded one by one as they are used.
+    import sys
+    import gc
+    if "A84B1" not in sys.modules:
+        return
+    for m in mods:
+        if m in sys.modules:
+            return
+    gc.collect()
+    if hasattr(gc, "mem_free") and gc.mem_free() < need:
+        return
+    try:
+        __import__(prog)
+    except (ImportError, MemoryError):
+        for m in mods:
+            sys.modules.pop(m, None)
+        gc.collect()
+    sys.modules.pop(prog, None)         # known by the names of its modules only
+
+
 def codec():
     # the writing half of the codec (A84CY) is only needed while saving: loaded then, not at boot
     return whole("A84CY", "same_tree")
@@ -331,13 +354,16 @@ class Kernel:
             gc.collect()
             stats[0] = 0
             stats[1] = 0
-            return self.sync_run(stats)
+            unload_codec()
+            return self.sync_run(stats, False)
         finally:
             self.hold_spare()
             unload_codec()
 
-    def sync_run(self, stats):
+    def sync_run(self, stats, first=True):
         try:
+            if first:
+                together("A84B5", 40000, "A84CY", "A84SW")
             w = self.storage.writer()
             for fr in fs_stream(self.vfs, stats):
                 w.feed(fr)

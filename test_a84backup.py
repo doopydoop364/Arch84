@@ -1,0 +1,158 @@
+"""tools/a84backup.py: back up and restore the saved lists. Run: python3 test_a84backup.py"""
+import contextlib
+import io
+import os
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "tools"))
+from testutil import *
+import a84backup as B
+import evo_usb
+from A84KN import Kernel
+from A84SH import Shell
+from A84ST import MemStorage
+
+# a list read from the calculator on 2026-12-22 (the meta list of a small save)
+REAL = [8484.5, 2.5, 0.5, 1.5, 197.5, 1993686326.5]
+
+
+def element(x):
+    s = "%.17e" % x
+    d = (s[0] + s[2:19]).rjust(18, "0")
+    return bytes.fromhex(d)[::-1] + bytes([1, int(s[s.index("e") + 1:]) & 255, 0x23])
+
+
+def container(name, nums):
+    c = evo_usb
+    data = b"\xe5" + b"".join(element(x) for x in reversed(nums)) + b"\0" * 9
+    out = b"\xbf" + c.cbor_text("metaData") + b"\xbf" + c.cbor_text("type") + c.cbor_uint(1)
+    out += c.cbor_text("name") + c.cbor_bytes(b"6\xe8" + c.token_encode_name(name)) + b"\xff"
+    out += c.cbor_text("type") + c.cbor_uint(0) + c.cbor_text("len") + c.cbor_uint(len(nums))
+    return out + c.cbor_text("size") + c.cbor_uint(len(data)) + c.cbor_text("data") + c.cbor_bytes(data) + b"\xff"
+
+
+class Evo:
+    """a calculator holding lists; everything else is the real evo_usb"""
+    def __init__(self, lists):
+        self.mem = {n: container(n, v) for n, v in lists.items()}
+        self.sent = []
+        self.die_after = None
+
+    def __getattr__(self, n):
+        if n not in ("token_encode_name", "variable_resource_name", "cbor_loads", "evo_checksum"):
+            raise AssertionError("unexpected use of evo_usb." + n)
+        return getattr(evo_usb, n)
+
+    def _get_request(self, url):
+        for n in self.mem:
+            if url.endswith("/" + evo_usb.variable_resource_name({"type": 1, "tokName": evo_usb.token_encode_name(n)})):
+                return self.mem[n]
+        raise RuntimeError("calculator error on packet Z seq 4: NF (Error: NOTFOUND_SRV.)")
+
+    def _put_var_file_to_target(self, n, data, archive):
+        assert not archive
+        if self.die_after is not None and len(self.sent) >= self.die_after:
+            raise RuntimeError("unplugged")
+        self.sent.append(n)
+        self.mem[n] = data[:-2]
+
+
+class BackupTests(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.d = Path(t.name)
+
+    def system(self, *lines):
+        st = MemStorage()
+
+        class T:
+            def write(self, s): pass
+            def post(self, s, pending=False): pass
+            def busy(self): pass
+            def clear(self): pass
+        sh = Shell(Kernel(st), T())
+        sh.vfs.write("/home/evo/n", "caf\xe9 \u20ac\r\n\ttab")
+        sh.vfs.write("/home/evo/big", "0123456789\n" * 300)
+        sh.vfs.externalize("/home/evo/big")
+        for l in lines:
+            sh.execute(l)
+        sh.k.sync()
+        return st.d
+
+    def text(self, evo, p):
+        return B.load({n: B.numbers(evo, b) for n, b in evo.mem.items()}).read(p)
+
+    def test_numbers_of_a_real_list(self):
+        raw = bytes.fromhex("e5" "000000502663689319010923" "000000000000007519010223" "000000000000000015010023"
+                            "00000000000000005001ff23" "000000000000000025010023" "000000000000508484010323" + "00" * 9)
+        c = container("A84", REAL)
+        self.assertEqual(evo_usb.cbor_loads(c)["data"], raw)        # the test's encoder writes what the calculator does
+        self.assertEqual(B.numbers(evo_usb, c), REAL)
+        big = [1099511627775.5, 0.5, 1048576.5]
+        self.assertEqual(B.numbers(evo_usb, container("S0000", big)), big)
+
+    def test_round_trip_with_files_in_lists(self):
+        e = Evo(self.system())
+        self.assertTrue(any(n[0] == "X" for n in e.mem))
+        raw = B.fetch(e)
+        B.save(e, raw, self.d / "b")
+        self.assertEqual((self.d / "b/files/home/evo/big").read_text(), "0123456789\n" * 300)
+        self.assertEqual((self.d / "b/files/home/evo/n").read_bytes(), "caf\xe9 \u20ac\r\n\ttab".encode())
+        new = Evo(self.system("echo other > /home/evo/n", "rm /home/evo/big"))
+        back, vfs = B.check(e, self.d / "b")
+        B.restore(new, back)
+        self.assertEqual(new.sent[-1], "A84")
+        self.assertEqual(self.text(new, "/home/evo/n"), "caf\xe9 \u20ac\r\n\ttab")
+        self.assertEqual(self.text(new, "/home/evo/big"), "0123456789\n" * 300)
+        cleared = Evo({})
+        self.assertIsNone(B.fetch(cleared))
+        B.restore(cleared, back)
+        self.assertEqual(self.text(cleared, "/home/evo/big"), "0123456789\n" * 300)
+
+    def test_damage_is_refused_and_leaves_no_backup(self):
+        e = Evo(self.system())
+        for n in list(e.mem):
+            good = e.mem[n]
+            del e.mem[n]
+            if n != "A84" and not (n[0] == "S" and n not in B.fetch(Evo(self.system()))):
+                with self.assertRaises(ValueError, msg=n):
+                    B.fetch(e)
+            e.mem[n] = good
+        raw = B.fetch(e)
+        x = [n for n in raw if n[0] == "X"][0]
+        with self.assertRaises(Exception):
+            B.save(e, dict(raw, **{x: container(x, [1.5, 2.5])}), self.d / "bad")
+        self.assertEqual(os.listdir(self.d), [])
+        B.save(e, raw, self.d / "b")
+        f = self.d / "b/lists" / (x + ".list")
+        f.write_bytes(f.read_bytes()[:-9] + b"123456789")
+        with self.assertRaises(ValueError):
+            B.check(e, self.d / "b")
+
+    def test_unplugged_while_restoring_still_loads(self):
+        # the backup's lists may overwrite the live ones: what matters is that running it again repairs it
+        e = Evo(self.system())
+        raw = B.fetch(e)
+        for k in range(len(raw)):
+            new = Evo(self.system("echo other > /home/evo/n"))
+            new.die_after = k
+            with self.assertRaises(RuntimeError):
+                B.restore(new, raw)
+            new.die_after = None
+            B.restore(new, raw)
+            self.assertEqual(self.text(new, "/home/evo/n"), "caf\xe9 \u20ac\r\n\ttab")
+
+    def test_other_usb_errors_are_not_taken_for_missing(self):
+        e = Evo({})
+        e._get_request = lambda url: (_ for _ in ()).throw(RuntimeError("timeout"))
+        with self.assertRaises(RuntimeError):
+            B.fetch(e)
+
+
+if __name__ == "__main__":
+    unittest.main()

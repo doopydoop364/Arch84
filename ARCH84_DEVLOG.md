@@ -969,3 +969,16 @@ files saved, app closed and reopened, files back. Pushed to `main`; the 59 backu
   (`.pacsave`, unless `-Rn`). Programs are always replaced.
 * `deploy.py` no longer lists the calculator's files (that can freeze it): each backup is read by name, sent only when it differs, and
   read back.
+
+## 2026-12-22 (late): backups, fewer loads, and pacman -Syu fits
+
+* **`tools/a84backup.py`** backs up only Arch84's own lists, by exact name, opens the copy with Arch84's own loader before it counts as a
+  backup, and restores (what is there is backed up first; the list that makes a save live goes last). See docs/RAM_CLEAR.md.
+* **`pacman -Syu` ran out of memory** at the calculator's heap size after a `makepkg` (the old version too). The planner now leaves before
+  the installer loads, and the index is downloaded before the planner loads. Install works from 136 KB of heap (was 146).
+* **Fewer loads.** Helpers that always load together are merged (`GROUPS` in tools/bundle.py, `A84KN.together`), only when there is room and
+  otherwise one by one: a save 2 -> 1, `pacman -Q` 5 -> 3, `-Ss` 5 -> 4, a mistyped command 1 -> 0. Merging all of pacman was tried and undone:
+  compiling a program takes about 4 bytes of free heap per byte of source.
+* **Deploying** sends modules without comments, skips what is unchanged, and reads back what it sent. (Rewriting everything on every
+  deploy made the calculator stop to defragment its Archive for about ten minutes; leave it alone while it says so.)
+* The emulator reports the last screen only: checks that look for an error must make it stay on screen.

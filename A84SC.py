@@ -6,20 +6,6 @@ from A84FS import dpieces
 NAMES = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "#"]
 
 
-def script_path(sh, name):
-    if "/" in name:
-        p = sh.resolve(name)
-        if sh.vfs.isfile(p):
-            return p
-        return None
-    for d in sh.k.env.get("PATH", "").split(":"):
-        if d != "":
-            p = d.rstrip("/") + "/" + name
-            if sh.vfs.isfile(p):
-                return p
-    return None
-
-
 def run_script(sh, path, argv):
     if sh._depth >= 4:
         sh.err("ash: " + path + ": scripts nested too deeply")

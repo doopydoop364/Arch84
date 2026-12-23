@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(HERE, "tools"))
 import bundle
 import deploy
 
-SHOW = "\nimport sys\nprint('LOADED', sorted(n for n in sys.modules if n[:4] == 'A84B' and n[4:].isdigit()))\n"
+SHOW = "\nimport sys\nprint('LOADED', sorted(n for n in sys.modules if n in ('A84B1', 'A84B2', 'A84B3', 'A84B4')))\n"
 
 
 class BundleTests(unittest.TestCase):
@@ -66,7 +66,19 @@ class BundleTests(unittest.TestCase):
         self.assertIn("A84B1", str(e.exception))
         for extra in (["--bundle"], ["--separate"]):
             deploy._main(["--dry-run", "--archive-modules", "--no-bak", "--only", "A84KN"] + extra)
-        deploy._main(["--dry-run", "--archive-modules", "--no-bak", "--only", "A84PX"])
+        deploy._main(["--dry-run", "--archive-modules", "--no-bak", "--only", "A84CG"])
+
+    def test_groups_are_what_their_first_import_brings(self):
+        with tempfile.TemporaryDirectory() as d:
+            for prog, text in bundle.build():
+                with open(os.path.join(d, prog + ".py"), "w") as f:
+                    f.write(text)
+            for mods, progs in bundle.GROUPS:
+                for prog in progs:
+                    code = ("import sys; sys.path[:0] = [%r]\nimport A84B7, %s\n"
+                            "assert all(sys.modules[m] is %s for m in %r)") % (d, prog, prog, mods)
+                    p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60, cwd=d)
+                    self.assertEqual(p.returncode, 0, p.stderr)
 
     def test_names_are_free_and_known(self):
         progs = [b[0] for b in bundle.BUNDLES]

@@ -181,7 +181,18 @@ class Shell(Lifecycle):
             self._cap = None
 
     def script(self, name):
-        # a file on PATH (or named with a "/") runs as a script: A84SC, loaded on demand
+        # a file on PATH (or named with a "/") runs as a script: A84SC, loaded on demand (and only
+        # when there is such a file: a typo must not cost a module load)
+        sp = None
+        if "/" in name:
+            sp = self.resolve(name)
+        else:
+            for d in self.k.env.get("PATH", "").split(":"):
+                if d != "" and self.vfs.isfile(d.rstrip("/") + "/" + name):
+                    sp = d.rstrip("/") + "/" + name
+                    break
+        if sp is None or not self.vfs.isfile(sp):
+            return None
         import sys
         try:
             try:
@@ -192,9 +203,6 @@ class Shell(Lifecycle):
                 import A84SC
         except (ImportError, MemoryError):
             sys.modules.pop("A84SC", None)
-            return None
-        sp = A84SC.script_path(self, name)
-        if sp is None:
             return None
         return lambda sh, a: A84SC.run_script(sh, sp, [name] + a)
 

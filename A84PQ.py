@@ -2,7 +2,6 @@
 from A84FS import dpieces
 from A84PM import Sum
 from A84PD import db_names, db_read, owner, requirers
-from A84PS import scan
 
 
 def info(sh, m):
@@ -61,6 +60,7 @@ def query(sh, mods, args):
         if not args:
             sh.err("pacman: no file given")
             return 1
+        from A84PS import scan          # (only -Qp reads a package file)
         meta = scan(vfs, sh.resolve(args[0]))
         info(sh, meta)
         for p, size, s in meta["files"]:

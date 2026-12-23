@@ -97,7 +97,7 @@ class BackupTests(unittest.TestCase):
                     item = {"type": 15, "tokName": self.token_encode_name(n), "name": n}
                     if url.endswith(self.variable_resource_name(item)):
                         return b"head" + data
-                raise RuntimeError("not found")
+                raise RuntimeError("calculator error: NF (NOTFOUND)")
 
             def build_payload(self, n, text):
                 return text.encode()
@@ -124,6 +124,18 @@ class BackupTests(unittest.TestCase):
             e.mem["A84PXBAK"] = b"damaged"
             deploy._main(["--bak-only"])
             self.assertEqual(e.sent, ["A84PXBAK"])
+            e = sys.modules["evo_usb"] = Evo()
+            both = ["--archive-modules", "--no-bak", "--bundle"]
+            deploy._main(both)
+            self.assertEqual(e.sent[-1], "ARCH84")
+            self.assertEqual(len(e.sent), len(set(e.sent)))
+            e.sent = []
+            deploy._main(both)
+            self.assertEqual(e.sent, ["ARCH84"])            # only the small one in RAM
+            e.mem["A84B7"] = e.mem["A84B1"] = b"old"
+            e.sent = []
+            deploy._main(both + ["--only", "A84PD"])        # it is part of the merged A84B7
+            self.assertEqual(e.sent, ["A84B7"])
             sys.modules["evo_usb"] = Evo(lose=True)
             with self.assertRaises(SystemExit):
                 deploy._main(["--bak-only"])

@@ -1,5 +1,7 @@
 """Commands that could lose data or shut Arch84 by accident.
 Run: python3 test_safety.py"""
+import os
+import sys
 import unittest
 
 import testutil
@@ -132,6 +134,21 @@ class RedirectTests(unittest.TestCase):
         self.assertEqual(sh.vfs.read("/tmp/f"), "")
         run(sh, "echo x | cat > /tmp/f")
         self.assertEqual(sh.vfs.read("/tmp/f"), "x\n")
+
+
+class TypoTests(unittest.TestCase):
+    def test_a_mistyped_command_loads_nothing(self):
+        import subprocess
+        code = ("import sys; sys.path.insert(0, %r)\nfrom testutil import *\nfrom A84KN import Kernel\nfrom A84SH import Shell\n"
+                "from A84ST import MemStorage\n"
+                "class T:\n def __getattr__(self, n): return lambda *a, **k: None\n"
+                "sh = Shell(Kernel(MemStorage()), T())\n"
+                "for c in ('nosuch', './nosuch', '/etc', '/etc/none/x'):\n sh.execute(c); assert sh.status == 127, c\n"
+                "assert 'A84SC' not in sys.modules\n"
+                "sh.execute('echo \\'exit 4\\' > s'); sh.execute('./s'); assert sh.status == 4\n"
+                "assert 'A84SC' in sys.modules\n") % os.path.dirname(os.path.abspath(__file__))
+        p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stderr)
 
 
 if __name__ == "__main__":

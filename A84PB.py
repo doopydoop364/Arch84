@@ -3,7 +3,6 @@
 from A84FS import VFSError, dlen, dpieces, unesc
 from A84PM import (CHUNK, MAGIC, REPO, SYNCDB, PkgError, Sum, esc, dep_ok, ok_dep, ok_name, ok_path,
                    ok_ver, split_dep, vkey)
-from A84PS import records, scan
 from A84PD import db_names, db_read, mkdirs, remote_rows
 
 
@@ -113,6 +112,7 @@ def repo(vfs):
 def sync(vfs):
     # rescans the local repository, re-reads the flash repositories and rewrites the
     # index -> (rows, number skipped)
+    from A84PS import scan
     rows = []
     bad = 0
     if vfs.isdir(REPO):
@@ -193,6 +193,7 @@ def safe(vfs, files):
             new[n] = (v, d)
     for p in files:
         if p[:1] == "/":                    # -U: the file may be anywhere; its header is enough
+            from A84PS import records
             h = {}
             for kind, x, y, z in records(vfs, p):
                 if kind != "H":

@@ -21,12 +21,21 @@ import symtable
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 # (program, line shown while it loads, modules in dependency order)
 BUNDLES = (
     ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN")),
     ("A84B2", "Storage, cmds", ("A84ST", "A84CD", "A84PE", "A84CE", "A84NF")),
     ("A84B3", "Shell", ("A84UI", "A84SD", "A84SH")),
     ("A84B4", "Color display", ("A84GX",)),
+)
+# Loaded on demand, but always together: (modules in dependency order, program). A84KN.together tries
+# these when there is room: compiling takes about 4 bytes of free heap per byte of source, so all of
+# pacman in one 14 KB program needs 52 KB, more than there is after a few commands.
+GROUPS = (
+    (("A84PM", "A84PD"), ("A84B7",)),       # every pacman command (A84PX)
+    (("A84PS", "A84PI"), ("A84B6",)),       # installing, removing a package (A84PX)
+    (("A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 MARK = "_BUNDLES = ()"
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
@@ -105,14 +114,25 @@ def merge(name, mods, read):
     return text
 
 
+def slim(name, read):
+    # a module sent on its own: only the comments and docstrings go
+    text = compact(ast.unparse(strip(ast.parse(read(name))))) + "\n"
+    compile(text, name, "exec")
+    return text
+
+
 def read_root(name):
     with open(os.path.join(ROOT, name + ".py")) as f:
         return f.read()
 
 
 def build(read=read_root):
-    """[(program, source)] for every bundle, then the launcher that loads them."""
-    out = [(b, merge(b, mods, read)) for b, label, mods in BUNDLES]
+    """[(program, source)]: the modules (merged or on their own), the boot bundles, then the launcher."""
+    import deploy
+    group = {p: mods for mods, progs in GROUPS for p in progs}
+    out = [(m, merge(m, group[m], read) if m in group else slim(m, read)) for m in deploy.MODULES]
+    out += [(p, merge(p, mods, read)) for mods, progs in GROUPS for p in progs if p not in deploy.MODULES]
+    out += [(b, merge(b, mods, read)) for b, label, mods in BUNDLES]
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)

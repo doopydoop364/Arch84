@@ -12,6 +12,8 @@ import gc
 import sys
 from A84FS import VFSError
 from A84CD import COMMANDS
+from A84KN import together
+together("A84B7", 38000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, LOCK, REPO, SYNCDB, PkgError, ok_name, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
@@ -44,6 +46,12 @@ def mod(name):
             sys.modules.pop(m, None)
         sys.modules.pop(name, None)
         raise
+
+
+def installer():
+    if getattr(gc, "mem_free", int)() > 40000:
+        sys.modules.pop("A84PS", None)      # (the planner's copy: the merged program has it too)
+    together("A84B6", 42000, "A84PS", "A84PI")
 
 
 def keep_in_lists(vfs, meta):
@@ -131,6 +139,7 @@ def clean(sh, everything):
 def change(sh, op, mods, rest):
     vfs = sh.vfs
     if op == "R":
+        installer()
         pi = mod("A84PI")
         metas = pi.removal_set(vfs, rest, "s" in mods)
         for n in pi.remove_order(metas):
@@ -141,12 +150,19 @@ def change(sh, op, mods, rest):
         return 0
     if op == "S" and "c" in mods:
         return clean(sh, "cc" in mods)
+    if op == "S" and "y" in mods:         # before the planner is loaded: downloading needs the room
+        n, why = mod("A84PN").refresh(sh)
+        drop_net()
+        if n is None:
+            if why is not None:
+                sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
+        else:
+            sh.out("downloaded the package index (" + str(n) + " packages)\n")
     pb = mod("A84PB")
     plan = pb.plan
     sync = pb.sync
     upgrades = pb.upgrades
     safe = pb.safe
-    install = mod("A84PI").install
     pb = None
     files = []
     asdep = []
@@ -155,13 +171,6 @@ def change(sh, op, mods, rest):
             files.append(sh.resolve(a))
     else:
         if "y" in mods:
-            n, why = mod("A84PN").refresh(sh)
-            drop_net()
-            if n is None:
-                if why is not None:
-                    sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
-            else:
-                sh.out("downloaded the package index (" + str(n) + " packages)\n")
             rows, bad = sync(vfs)
             sh.out("synchronized " + str(len(rows)) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
         if "u" in mods:
@@ -172,9 +181,12 @@ def change(sh, op, mods, rest):
     if files:
         safe(vfs, files)
     plan = sync = upgrades = safe = None
-    sys.modules.pop("A84PB", None)          # planning is done: its code is not needed while installing
     if files:
+        # planning is done: its code makes room for the installer's
+        sys.modules.pop("A84PB", None)
         sh.k.release_spare()                # the reserved block is the one contiguous piece of heap left
+        installer()
+        install = mod("A84PI").install
     try:
         # download first, while the network code is loaded, then drop it: the installer needs the room
         paths = []
