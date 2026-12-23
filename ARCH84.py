@@ -28,6 +28,7 @@ except ImportError:
 _BUILD = ""         # and this: which build it is, "TIME.COMMIT"
 _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds), see tools/bundle.py
 # On a small heap no bundle is tried (the first asks for enough for all): single modules need less room.
+gc.collect()        # what the home screen or the last run of this left would count as used
 _ok = _BUNDLES != () and (not hasattr(gc, "mem_free") or gc.mem_free() >= _BUNDLES[0][2])
 if _ok:
     if _d is not None:

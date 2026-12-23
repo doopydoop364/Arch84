@@ -309,6 +309,11 @@ class NoDisplayTests(unittest.TestCase):
 
 
 class HeapTests(unittest.TestCase):
+    def test_garbage_is_collected_before_the_free_memory_is_looked_at(self):
+        with open(os.path.join(HERE, "ARCH84.py")) as f:
+            src = f.read()
+        self.assertIn("gc.collect()", src[:src.index("gc.mem_free()")])
+
     def test_gc_threshold_is_set_before_any_module_loads(self):
         with open(os.path.join(HERE, "ARCH84.py")) as f:
             src = f.read()
