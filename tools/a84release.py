@@ -69,6 +69,7 @@ def main():
     ap.add_argument("--channel", required=True, choices=a84update.CHANNELS)
     ap.add_argument("--publish", action="store_true")
     ap.add_argument("--site", default=os.path.expanduser("~/.cache/arch84/site"))
+    ap.add_argument("--note", default="", help="more lines for the web site's commit message")
     a = ap.parse_args()
     build = bundle.build_id()
     if not a84update.ok_build(build):
@@ -86,7 +87,7 @@ def main():
     print("%s: %d programs, %d bytes, zip %d bytes, %s" % (name, len(rel.programs), size, len(data), a.channel))
     if a.publish:
         import mkrepo
-        mkrepo.publish(mkrepo.OUT, a.site, message="Arch84 %s (%s, %s)" % (rel.version, a.channel, build),
+        mkrepo.publish(mkrepo.OUT, a.site, message="Arch84 %s (%s, %s)" % (rel.version, a.channel, build) + ("\n\n" + a.note if a.note else ""),
                        release=(rel, row(rel, size), [os.path.join(OUT, name), os.path.join(OUT, name + ".sig")]))
 
 
