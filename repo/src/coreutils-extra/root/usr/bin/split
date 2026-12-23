@@ -1,0 +1,22 @@
+#!/usr/bin/python
+# split [-l N] [FILE [PREFIX]]: pieces of N lines (1000) in PREFIXaa, PREFIXab ...
+o, r = options("l:")
+n = int(o.get("l", 1000))
+pre = r[1] if len(r) > 1 else "x"
+k = 0
+a = []
+
+
+def put():
+    global a, k
+    sh.vfs.write(sh.resolve(pre + chr(97 + k // 26) + chr(97 + k % 26)), "\n".join(a) + "\n")
+    k += 1
+    a = []
+
+
+for ln in lines(r[0] if r else "-"):
+    a.append(ln)
+    if len(a) == n:
+        put()
+if a:
+    put()

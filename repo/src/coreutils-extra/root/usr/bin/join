@@ -1,0 +1,44 @@
+#!/usr/bin/python
+# join [-t C] [-1 N] [-2 N] [-a 1|2] [-v 1|2] FILE1 FILE2: sorted files, joined where a field is equal
+o, r = options("t:1:2:a:v:j:")
+if len(r) != 2:
+    sh.err("usage: join [-t C] [-1 N] [-2 N] [-a 1|2] [-v 1|2] FILE1 FILE2")
+    exit(1)
+t = o.get("t")
+c = t or " "
+
+
+def load(f, n):
+    out = []
+    for ln in lines(f):
+        w = ln.split(t) if t else ln.split()
+        k = w.pop(n - 1) if len(w) >= n else ""
+        out.append((k, w))
+    return out
+
+
+a = load(r[0], int(o.get("1", o.get("j", 1))))
+b = load(r[1], int(o.get("2", o.get("j", 1))))
+only = o.get("v")
+extra = o.get("a", only)
+i = j = 0
+while i < len(a) or j < len(b):
+    if j >= len(b) or i < len(a) and a[i][0] < b[j][0]:
+        if extra == "1":
+            print(c.join([a[i][0]] + a[i][1]))
+        i += 1
+    elif i >= len(a) or b[j][0] < a[i][0]:
+        if extra == "2":
+            print(c.join([b[j][0]] + b[j][1]))
+        j += 1
+    else:
+        k = a[i][0]
+        e = j
+        while e < len(b) and b[e][0] == k:
+            e += 1
+        while i < len(a) and a[i][0] == k:
+            if not only:
+                for q in range(j, e):
+                    print(c.join([k] + a[i][1] + b[q][1]))
+            i += 1
+        j = e

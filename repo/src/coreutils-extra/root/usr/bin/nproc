@@ -1,0 +1,3 @@
+#!/usr/bin/python
+# nproc: how many processors there are
+print(1)

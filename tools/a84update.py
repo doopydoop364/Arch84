@@ -10,6 +10,7 @@
 The order makes a pulled cable harmless: first the backup copies are brought to the version that works now, then
 a small ARCH84 that starts those copies, then the programs that differ, the real launcher last."""
 import argparse
+import contextlib
 import io
 import json
 import logging
@@ -30,6 +31,7 @@ PUBKEY = os.path.join(os.path.dirname(HERE), "repo", "arch84.pub")
 KEEP = 5
 MAXZIP = 4000000
 MAXPROG = 60000
+BUSY_LIMIT = 1800       # seconds
 NAMESPACE = "arch84"
 CHANNELS = ("testing", "stable")
 LAUNCHER = "ARCH84"
@@ -158,13 +160,32 @@ class Calculator:
         self.e = evo_usb
 
     def lock(self):
+        # taken around the whole transfer (install()) as well: a screenshot by another program in between makes the
+        # calculator answer "busy"
         from usblock import usb_lock
         return usb_lock(timeout=600)
+
+    @staticmethod
+    def patient(f, *a, **kw):
+        # It is busy for a moment after a key press or a large program, and for about ten minutes when it
+        # defragments its Archive after much writing ("Please wait for this process to complete")
+        t0 = time.time()
+        told = False
+        while True:
+            try:
+                return f(*a, **kw)
+            except RuntimeError as e:
+                if "BUSY" not in str(e) or time.time() - t0 > BUSY_LIMIT:
+                    raise
+            if not told and time.time() - t0 > 15:
+                told = True
+                log.info("the calculator is busy (defragmenting its Archive?): waiting, leave the cable in")
+            time.sleep(1.5 if not told else 10)
 
     def read(self, name):
         import deploy
         with self.lock():
-            data = deploy.read_program(self.e, name)
+            data = self.patient(deploy.read_program, self.e, name)
         return data
 
     def put(self, name, text, archive=True):
@@ -172,16 +193,16 @@ class Calculator:
         e = self.e
         with self.lock():
             if archive:
-                deploy.put_archived(e, name, text)
+                self.patient(deploy.put_archived, e, name, text)
             else:
                 p = e.build_payload(name, text)
-                e._put_var_file_to_target(name, p + e.evo_checksum(p).to_bytes(2, "big"), archive=False)
-                if text.encode() not in (deploy.read_program(e, name) or b""):
+                self.patient(e._put_var_file_to_target, name, p + e.evo_checksum(p).to_bytes(2, "big"), archive=False)
+                if text.encode() not in (self.read(name) or b""):
                     raise UpdateError(name + " did not read back correctly")
 
     def image(self):
         from PIL import Image
-        with tempfile.TemporaryDirectory() as d, self.lock():
+        with tempfile.TemporaryDirectory() as d, self.lock(), contextlib.redirect_stdout(io.StringIO()):
             self.e.take_screenshot(d + "/s.png")
             return Image.open(d + "/s.png").convert("RGB")
 
@@ -218,7 +239,8 @@ class Calculator:
 
     def keys(self, *codes):
         with self.lock():
-            self.e.send_scancodes(list(codes), delay=0.12)
+            for c in codes:             # one at a time: a busy calculator has refused that key, not half of them
+                self.patient(self.e.send_scancodes, [c], delay=0.12)
 
     def leave(self, limit=90):
         """from the Python shell Arch84 just closed into, to the home screen"""
@@ -242,6 +264,8 @@ class Calculator:
         """from the home screen into Arch84; True when its greeting is there"""
         self.wait(("home",), 10)
         self.keys(0x1F, 0x01, 0x09, 0x09)
+        seen = False
+        gone = 0
         t0 = time.time()
         while time.time() - t0 < limit:
             time.sleep(1.5)
@@ -253,8 +277,14 @@ class Calculator:
             if any(p[0] > 210 and p[1] < 80 and p[2] < 90 for p in pal) \
                     and any(p[0] > 210 and 150 < p[1] < 210 and p[2] < 60 for p in pal):
                 return True
-            if time.time() - t0 > 20 and self.state() in ("pyshell", "home"):
-                return False
+            # the Python app shows an empty shell for its first 30 s: closed again only counts after Arch84's black screen
+            s = self.state()
+            if s == "arch":
+                seen, gone = True, 0
+            elif seen and s in ("pyshell", "home"):
+                gone += 1
+                if gone >= 3:
+                    return False
         return False
 
 
@@ -305,7 +335,8 @@ def install(rel, calc, store):
 def run(rel, calc, store):
     """the whole update, from the Python shell or the home screen to the new prompt"""
     calc.leave()
-    sent = install(rel, calc, store)
+    with calc.lock():
+        sent = install(rel, calc, store)
     log.info("%d programs sent, starting", sent)
     if calc.start():
         store.note(pending=None, booted=rel.build)
@@ -385,8 +416,8 @@ def main():
                 raise UpdateError("no older release is kept here")
             rel = store.load(older[-1])
         return 0 if run(rel, Calculator(), store) else 1
-    except UpdateError as e:
-        sys.exit("a84update: " + str(e))
+    except (UpdateError, RuntimeError, OSError) as e:
+        sys.exit("a84update: stopped: " + str(e) + ("\ncontinue with --finish" if store.state.get("pending") else ""))
 
 
 if __name__ == "__main__":

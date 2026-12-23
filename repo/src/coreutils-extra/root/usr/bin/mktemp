@@ -1,0 +1,19 @@
+#!/usr/bin/python
+# mktemp [-d]: a new empty file (folder) in /tmp; prints its name
+from random import getrandbits, seed
+from A84FS import now_ms
+o, r = options("d")
+seed(now_ms() or 1)
+L = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+v = sh.vfs
+if not v.isdir("/tmp"):
+    v.mkdir("/tmp")
+while True:
+    p = "/tmp/tmp." + "".join([L[getrandbits(16) % 62] for i in range(10)])
+    if not v.exists(p):
+        break
+if "d" in o:
+    v.mkdir(p)
+else:
+    v.write(p, "")
+print(p)

@@ -2,7 +2,7 @@
 
 # Only storage code here touches ti_system (store_list/recall_list).
 
-VERSION = "0.0.7"
+VERSION = "0.0.8"
 BUILD = ""          # the launcher fills it in
 FS_VERSION = 1
 HOME = "/home/evo"

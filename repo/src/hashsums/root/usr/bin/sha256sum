@@ -1,0 +1,68 @@
+#!/usr/bin/python
+# sha256sum [-c] [FILE...]: SHA-256 of files; -c FILE checks a list of them
+M = 0xFFFFFFFF
+P = []
+i = 2
+while len(P) < 64:
+    if not [1 for p in P if i % p == 0]:
+        P.append(i)
+    i += 1
+
+
+def root(p, k):
+    # the first 32 bits after the point of the k-th root of p
+    lo, hi = 0, 1 << 40
+    while hi - lo > 1:
+        m = lo + hi >> 1
+        if m ** k <= p << 32 * k:
+            lo = m
+        else:
+            hi = m
+    return lo & M
+
+
+K = [root(p, 3) for p in P]
+
+
+def digest(b):
+    n = len(b)
+    b = b + b"\x80" + b"\0" * ((55 - n) % 64) + (n * 8).to_bytes(8, "big")
+    h = [root(p, 2) for p in P[:8]]
+
+    def r(x, n):
+        return x >> n | x << 32 - n & M
+    for o in range(0, len(b), 64):
+        w = [int.from_bytes(b[o + i:o + i + 4], "big") for i in range(0, 64, 4)]
+        a, x, c, d, e, f, g, z = h
+        for i in range(64):
+            if i > 15:
+                s = w[i - 15 & 15]
+                t = w[i - 2 & 15]
+                w[i & 15] = w[i & 15] + (r(s, 7) ^ r(s, 18) ^ s >> 3) + w[i - 7 & 15] + (r(t, 17) ^ r(t, 19) ^ t >> 10) & M
+            t = z + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + (e & f ^ ~e & g) + K[i] + w[i & 15]
+            s = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + (a & x ^ a & c ^ x & c)
+            z, g, f, e, d, c, x, a = g, f, e, d + t & M, c, x, a, t + s & M
+        h = [p + q & M for p, q in zip(h, (a, x, c, d, e, f, g, z))]
+        sh.poll()
+    return "".join(["%08x" % v for v in h])
+
+
+o, r = options("c")
+me = argv[0].split("/")[-1]
+if "c" in o:
+    bad = 0
+    for ln in lines(r[0] if r else "-"):
+        k = ln.find("  ")
+        f = ln[k + 2:]
+        t = text(f)
+        ok = t is not None and digest(t.encode()) == ln[:k]
+        print(f + (": OK" if ok else ": FAILED"))
+        bad += not ok
+    if bad:
+        sh.err(me + ": WARNING: " + str(bad) + " computed checksum" + ("s" if bad > 1 else "") + " did NOT match")
+        exit(1)
+else:
+    for f in r or ["-"]:
+        t = text(f)
+        if t is not None:
+            print(digest(t.encode()) + "  " + f)

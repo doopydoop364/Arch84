@@ -1,0 +1,31 @@
+#!/usr/bin/python
+# tsort [FILE]: an order in which every pair "A B" has A before B
+r = options("")[1]
+w = []
+for ln in lines(r[0] if r else "-"):
+    w += ln.split()
+if len(w) % 2:
+    sh.err("tsort: " + (r[0] if r else "-") + ": input contains an odd number of tokens")
+    exit(1)
+names = []
+for x in w:
+    if x not in names:
+        names.append(x)
+names.sort()
+left = [(w[i], w[i + 1]) for i in range(0, len(w), 2) if w[i] != w[i + 1]]
+ready = [n for n in names if not [1 for a, b in left if b == n]]
+seen = 0
+while ready:
+    n = ready.pop(0)
+    print(n)
+    seen += 1
+    hit = []
+    for a, b in left:
+        if a == n and b not in hit:
+            hit.append(b)
+    left = [p for p in left if p[0] != n]
+    hit.reverse()
+    ready += [b for b in hit if not [1 for p in left if p[1] == b]]
+if seen < len(names):
+    sh.err("tsort: " + (r[0] if r else "-") + ": input contains a loop")
+    exit(1)

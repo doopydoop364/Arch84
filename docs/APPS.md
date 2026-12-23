@@ -1,0 +1,20 @@
+# Writing a program for a package
+
+A program is a text file in `/usr/bin` whose first line is `#!/usr/bin/python`. Sources live in
+`repo/src/<package>/root/...`, with a `PKGINFO` (`version`, `desc`, `groups`, `needs` = free memory in bytes, `depends`).
+`python3 tools/mkrepo.py` builds them, `python3 test_packages.py` compares them with the real commands on the PC, and
+`python3 emu/pkgtest.py` installs and runs them on the emulated calculator.
+
+| Name | What it does |
+|---|---|
+| `argv` | the words of the command line |
+| `print`, `input` | go through the shell, so pipes and `>` work |
+| `lines(name="-")` | the lines of a file (`-`: standard input). A file that cannot be read gives a message and exit status 1 |
+| `text(name="-")` | the whole file as one text, or `None` |
+| `options("nw:")` | -> `({"n": True, "w": "12"}, other words)`; `w:` takes a value |
+| `exit(n)` | ends the program |
+| `sh` | the shell: `sh.vfs` (files), `sh.resolve(path)`, `sh.err(text)`, `sh.poll()` (lets CLEAR stop a long loop), `sh.term` |
+
+Memory: the file is compiled in pieces of about 1000 characters. A piece can only end at an empty line followed by a
+statement at the left edge, so put empty lines between functions and between the steps of a long program, and keep one
+function below about 2000 characters.

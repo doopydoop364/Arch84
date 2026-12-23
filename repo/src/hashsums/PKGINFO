@@ -1,0 +1,5 @@
+version = 1.0
+desc = base64 cksum md5sum sha256sum
+groups = base-extra
+needs = 22000
+depends = arch84>=0.0.8

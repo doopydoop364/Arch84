@@ -33,7 +33,7 @@ free	free	heap memory: total, used, free
 fsck	fsck [-r]	check the saved filesystem, archives, packages and system files; -r repairs what is safe
 getopts	getopts OPTIONS NAME [ARG...]	the next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet
 grep	grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]	print lines that match. Patterns: . [a-z] * ^ $ \(a\|b\); -E: + ? {2,3} ( | ) without \. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around
-head	head [-n N] [FILE...]	first N lines (default 10)
+head	head [-n N] [-c N] [FILE...]	first N lines (default 10); -n -N: all but the last N
 help	help [COMMAND]	list all commands, or show the page of one
 history	history [-c]	numbered command history; -c clears it
 hostname	hostname	show the host name (from /etc/hostname)
@@ -79,7 +79,7 @@ sort	sort [-rnu] [FILE...]	sort lines; -r reverse, -n numeric, -u drop duplicate
 source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
 sudo	sudo COMMAND	run COMMAND (you may already do everything)
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
-tail	tail [-n N] [FILE...]	last N lines (default 10)
+tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
 time	time COMMAND	how long COMMAND takes

@@ -1,0 +1,20 @@
+#!/usr/bin/python
+# shuf [-n N] [FILE] | -e WORD... | -i LO-HI: random order
+from random import getrandbits, seed
+from A84FS import now_ms
+o, r = options("n:ei:")
+if "i" in o:
+    lo, hi = o["i"].split("-")
+    a = [str(i) for i in range(int(lo), int(hi) + 1)]
+elif "e" in o:
+    a = r
+else:
+    a = list(lines(r[0] if r else "-"))
+seed(now_ms() or 1)
+n = min(int(o.get("n", len(a))), len(a))
+while n:
+    i = getrandbits(24) % len(a)
+    print(a[i])
+    a[i] = a[-1]
+    a.pop()
+    n -= 1

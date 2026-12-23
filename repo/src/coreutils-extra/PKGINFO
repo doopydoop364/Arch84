@@ -1,0 +1,5 @@
+version = 1.0
+desc = comm expand factor fold id join mktemp nproc paste realpath shuf split tac truncate tsort
+groups = base-extra
+needs = 20000
+depends = arch84>=0.0.8

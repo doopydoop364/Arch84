@@ -45,7 +45,7 @@ class ProcTests(unittest.TestCase):
 
     def test_listing_and_reading(self):
         self.assertEqual(self.r("ls /proc"), "dmesg  meminfo  modules  mounts  uptime  version\n")
-        self.assertIn("Arch84 0.0.7", self.r("cat /proc/version"))
+        self.assertIn("Arch84 0.0.8", self.r("cat /proc/version"))
         self.assertIn("rootfs / vfs rw", self.r("cat /proc/mounts"))
         self.assertIn("A84KN", self.r("cat /proc/modules"))
         self.assertEqual(self.r("ls -a /dev"), "null\n")

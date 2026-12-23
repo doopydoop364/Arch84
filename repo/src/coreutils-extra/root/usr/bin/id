@@ -1,0 +1,9 @@
+#!/usr/bin/python
+# id [-u] [-g] [-n]: who you are
+o, r = options("ungG")
+u = sh.k.env.get("USER", "evo")
+n = 0 if u == "root" else 1000
+if "u" in o or "g" in o or "G" in o:
+    print(u if "n" in o else n)
+else:
+    print("uid=%d(%s) gid=%d(%s) groups=%d(%s)" % (n, u, n, u, n, u))

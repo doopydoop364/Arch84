@@ -1,0 +1,14 @@
+#!/usr/bin/python
+# realpath PATH...: the full path
+r = options("")[1]
+if not r:
+    sh.err("realpath: missing operand")
+    exit(1)
+for p in r:
+    q = sh.resolve(p)
+    k = q[:q.rfind("/")] or "/"
+    if sh.vfs.isdir(k):
+        print(q)
+    else:
+        sh.err("realpath: " + p + ": No such file or directory")
+        _bad[0] = 1

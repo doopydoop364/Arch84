@@ -64,7 +64,7 @@ def apply(vfs, path, meta, keep):
                 mkdirs(vfs, x[:x.rfind("/")], created)
                 vfs.write(x, "")
                 writer = None
-                if int(y) >= 1024 and vfs.store is not None:
+                if int(y) >= 200 and vfs.store is not None:      # (as externalize: the heap never holds it)
                     from A84BM import BlobWriter
                     writer = BlobWriter(vfs)
                     vfs._tx.add_blob(writer.ext)

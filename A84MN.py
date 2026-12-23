@@ -48,7 +48,7 @@ PAGES = (
         'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
     ),
     (
-        'head\thead [-n N] [FILE...]\tfirst N lines (default 10)\n'
+        'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
         'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
         'history\thistory [-c]\tnumbered command history; -c clears it\n'
         'hostname\thostname\tshow the host name (from /etc/hostname)\n'
@@ -104,7 +104,7 @@ PAGES = (
         "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
         'sudo\tsudo COMMAND\trun COMMAND (you may already do everything)\n'
         'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
-        'tail\ttail [-n N] [FILE...]\tlast N lines (default 10)\n'
+        'tail\ttail [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
         'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
         'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true\n'
         'time\ttime COMMAND\thow long COMMAND takes\n'

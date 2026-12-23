@@ -1,0 +1,12 @@
+#!/usr/bin/python
+# look WORD FILE: the lines that start with WORD
+r = options("")[1]
+if len(r) != 2:
+    sh.err("usage: look WORD FILE")
+    exit(2)
+st = 1
+for ln in lines(r[1]):
+    if ln[:len(r[0])] == r[0]:
+        print(ln)
+        st = 0
+exit(st)

@@ -1,0 +1,6 @@
+#!/usr/bin/python
+# tac [FILE...]: lines from last to first
+for f in options("")[1] or ["-"]:
+    a = list(lines(f))
+    while a:
+        print(a.pop())

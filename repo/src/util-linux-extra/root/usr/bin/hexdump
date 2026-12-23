@@ -1,0 +1,27 @@
+#!/usr/bin/python
+# hexdump -C [-n N] [FILE...]: the bytes of a file
+o, r = options("Cn:")
+b = "".join([text(f) or "" for f in r or ["-"]]).encode()
+if "n" in o:
+    b = b[:int(o["n"])]
+last = None
+star = False
+for i in range(0, len(b), 16):
+    p = b[i:i + 16]
+    if p == last and len(p) == 16:
+        if not star:
+            print("*")
+        star = True
+        continue
+    star = False
+    last = p
+    if "C" in o:
+        h = " ".join(["%02x" % x for x in p[:8]])
+        h += "  " + " ".join(["%02x" % x for x in p[8:]])
+        print("%08x  %s  |%s|" % (i, h + " " * (48 - len(h)), "".join([chr(x) if 32 <= x < 127 else "." for x in p])))
+    else:
+        w = ["%04x" % (p[k] | (p[k + 1] << 8 if k + 1 < len(p) else 0)) for k in range(0, len(p), 2)]
+        h = "%07x " % i + " ".join(w)
+        print(h + " " * (47 - len(h)))
+if b:
+    print(("%08x" if "C" in o else "%07x") % len(b))

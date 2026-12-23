@@ -1060,3 +1060,9 @@ printf sleep yes time xargs watch sudo`.
   each time and the update can be continued. Found by the tests: saving while pacman still had its lock would have locked
   pacman in the updated system; the system step now runs at the next prompt, when pacman has also left the memory.
 * The bridge gets its own folder (tools/install_bridge.py).
+* First real system update on the calculator (0.0.7, build 8ed25ad). Sending much made the calculator defragment its Archive (it
+  answers "busy" for minutes): the updater now waits, holds the USB lock for the whole transfer, and was continued with --finish.
+* Everyday commands as packages: coreutils-extra (15), diffutils, hashsums, util-linux-extra, tree; compared with the real ones
+  (test_packages.py; the real `patch` accepts what our diff writes). `head`/`tail`: -c, -n -N, -n +N.
+* `python` compiles a program piece by piece (docs/APPS.md): diff (4.5 KB) went from out of memory to working at 155,000 bytes.
+  The installer writes files of 200 characters and more straight into lists: a 9 KB package installs at 155,000.

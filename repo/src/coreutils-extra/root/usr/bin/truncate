@@ -1,0 +1,12 @@
+#!/usr/bin/python
+# truncate -s N FILE...: cut a file to N characters, or fill it up
+o, r = options("s:")
+if "s" not in o or not r:
+    sh.err("usage: truncate -s N FILE...")
+    exit(1)
+n = int(o["s"])
+for f in r:
+    p = sh.resolve(f)
+    t = text(f) if sh.vfs.exists(p) else ""
+    if t is not None:
+        sh.vfs.write(p, t[:n] + "\0" * (n - len(t)))

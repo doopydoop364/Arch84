@@ -1,0 +1,5 @@
+version = 1.0
+desc = tree: folders and files as a tree
+groups = base-extra
+needs = 18000
+depends = arch84>=0.0.8

@@ -1,0 +1,25 @@
+#!/usr/bin/python
+# comm [-123] FILE1 FILE2: sorted files: only in 1, only in 2, in both
+o, r = options("123")
+if len(r) != 2:
+    sh.err("usage: comm [-123] FILE1 FILE2")
+    exit(1)
+a = list(lines(r[0]))
+b = list(lines(r[1]))
+t2 = "" if "1" in o else "\t"
+t3 = t2 + ("" if "2" in o else "\t")
+i = j = 0
+while i < len(a) or j < len(b):
+    if j >= len(b) or i < len(a) and a[i] < b[j]:
+        if "1" not in o:
+            print(a[i])
+        i += 1
+    elif i >= len(a) or b[j] < a[i]:
+        if "2" not in o:
+            print(t2 + b[j])
+        j += 1
+    else:
+        if "3" not in o:
+            print(t3 + a[i])
+        i += 1
+        j += 1

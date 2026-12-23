@@ -154,6 +154,27 @@ sed '/^$/d' f
 sed 's/[/]/_/g' h
 printf 'a' | sed 's/a/b/'
 printf '' | sed 's/a/b/'
+head -n 3 g
+head -n3 g
+head -2 f g
+head -n -7 g
+head -n -50 g
+head -n 0 g
+head -c 10 f
+head -c 0 f
+tail -n 3 g
+tail -n3 g
+tail -n +8 g
+tail -n +1 g
+tail -n +0 g
+tail -n +99 g
+tail -c 9 f
+tail -c +60 f
+tail -n 1 nosuch f
+seq 100 | tail -n +98
+seq 100 | head -n -97
+seq 100 | tail -n 2
+head -n x f
 '''.strip("\n").split("\n")
 
 

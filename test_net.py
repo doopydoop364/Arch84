@@ -533,7 +533,7 @@ class PackageTests(unittest.TestCase):
         f = self.rig.server.files
         f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"arch84>=0.0.7\tgames", b"arch84>=9.0\tgames")
         self.rig.run("pacman -Sy")
-        self.assertIn("needs arch84>=9.0, this is 0.0.7 (update the system)", self.rig.run("pacman -S snake"))
+        self.assertIn("needs arch84>=9.0, this is 0.0.8 (update the system)", self.rig.run("pacman -S snake"))
 
     def test_a_local_copy_wins_at_the_same_version(self):
         self.rig.run("pacman -Sy")

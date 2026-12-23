@@ -76,7 +76,7 @@ BEFORE = ["seq 60 > n", "grep '^4' n | tail -n 1", "sed -n 's/^5/x/p' n | tail -
 def one(heap):
     out = []
     # (commands before, the command, what must be on the screen after it)
-    for cmd, want in (("pacman -Sy", "synchronized 7 packages"), ("pacman -Sy --noconfirm snake", "installed snake")):
+    for cmd, want in (("pacman -Sy", "synchronized %d packages" % sum(n.endswith(".ar84") for n in os.listdir(PKGS))), ("pacman -Sy --noconfirm snake", "installed snake")):
         net = Net()
         e = Emu(heap=heap, cpu_s=60)
         try:

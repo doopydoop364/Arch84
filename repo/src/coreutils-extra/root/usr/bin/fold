@@ -1,0 +1,22 @@
+#!/usr/bin/python
+# fold [-s] [-w N] [FILE...]: long lines in pieces (-s: at spaces)
+o, r = options("sw:")
+n = int(o.get("w", 80))
+for f in r or ["-"]:
+    for ln in lines(f):
+        while True:
+            k = n
+            if "\t" in ln[:n + 1]:           # a tab goes to the next column of 8
+                k = c = 0
+                while k < len(ln):
+                    c = c + 8 - c % 8 if ln[k] == "\t" else c + 1
+                    if c > n and k:
+                        break
+                    k += 1
+            if len(ln) <= k:
+                break
+            if "s" in o:
+                k = ln.rfind(" ", 0, k) + 1 or k
+            print(ln[:k])
+            ln = ln[k:]
+        print(ln)

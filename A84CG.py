@@ -206,53 +206,70 @@ def cmd_mv(sh, args):
 
 
 def head_tail(sh, name, args):
-    n = 10
+    # -n N, -nN, -N; "-c N" characters; head -n -N: all but the last N; tail -n +N: from line N on
+    w = "10"
+    unit = "n"
     files = []
-    i = 0
-    while i < len(args):
-        a = args[i]
-        if a == "-n" and i + 1 < len(args):
-            try:
-                n = int(args[i + 1])
-            except ValueError:
-                sh.err(name + ": invalid number of lines: " + args[i + 1])
-                return 1
-            i += 1
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a[:2] in ("-n", "-c") and (len(a) > 2 or args):
+            unit = a[1]
+            w = a[2:] or args.pop(0)
         elif len(a) > 1 and a[0] == "-" and a[1:].strip("0123456789") == "":
-            n = int(a[1:])                  # head -5
+            w = a[1:]                       # head -5
         else:
             files.append(a)
-        i += 1
+    try:
+        n = int(w)
+    except ValueError:
+        sh.err(name + ": invalid number of " + ("lines" if unit == "n" else "bytes") + ": '" + w + "'")
+        return 1
     if not files and sh.stdin is not None:
         files = ["-"]
     if not need(sh, name, files):
         return 1
+    head = name == "head"
+    # skip: tail +N; keep: how many of the last ones are held back (printed by tail, left out by head)
+    skip = max(0, n - 1) if not head and w[0] == "+" else -1
+    keep = abs(n) if not head or n < 0 else 0
     st = 0
-    if n < 0:
-        n = 0
+    more = ""
     for a in files:
         try:
             it = sh.lines(a)
+            if unit == "c":
+                t = "".join([ln + "\n" for ln in it])[:sh.fsize(a)]
         except VFSError as e:
             st = fail(sh, name, a, e)
             continue
-        lines = []
-        if n > 0:
-            for line in it:
-                lines.append(line)
-                if name == "head":
-                    if len(lines) >= n:
-                        break
-                elif len(lines) > 2 * n + 32:
-                    lines = lines[-n:]       # rolling window: tail never holds the file
-        if name == "tail":
-            lines = lines[-n:] if n > 0 else []
         if len(files) > 1:
-            if a == "-":
-                a = "standard input"
-            sh.out("==> " + a + " <==\n")
-        for line in lines:
-            sh.out(line + "\n")
+            sh.out(more + "==> " + ("standard input" if a == "-" else a) + " <==\n")
+            more = "\n"
+        if unit == "c":
+            sh.out(t[:n] if head else t[skip if skip > 0 else 0:] if skip >= -1 and w[0] == "+" else t[-keep:] if keep else "")
+            continue
+        held = []
+        i = 0
+        if keep or skip >= 0 or n:
+            for line in it:
+                i += 1
+                if skip >= 0:
+                    if i > skip:
+                        sh.out(line + "\n")
+                elif not keep:
+                    sh.out(line + "\n")
+                    if i >= n:
+                        break
+                else:
+                    held.append(line)
+                    if head and i > keep:
+                        sh.out(held.pop(0) + "\n")
+                    elif len(held) > 2 * keep + 32:
+                        held = held[-keep:]      # a rolling window: tail never holds the file
+        if not head and keep and skip < 0:
+            for line in held[-keep:]:
+                sh.out(line + "\n")
     return st
 
 

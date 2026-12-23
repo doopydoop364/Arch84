@@ -1,0 +1,31 @@
+#!/usr/bin/python
+# factor [N...]: prime factors
+def show(w):
+    try:
+        n = int(w)
+        if n < 0:
+            raise ValueError()
+    except ValueError:
+        sh.err("factor: '" + w + "' is not a valid positive integer")
+        _bad[0] = 1
+        return
+    t = str(n) + ":"
+    p = 2
+    while p * p <= n:
+        while n % p == 0:
+            t += " " + str(p)
+            n //= p
+        p += 1 if p == 2 else 2
+        if p & 1023 == 1:
+            sh.poll()
+    print(t + (" " + str(n) if n > 1 else ""))
+
+
+a = options("")[1]
+if a:
+    for w in a:
+        show(w)
+else:
+    for ln in lines():
+        for w in ln.split():
+            show(w)

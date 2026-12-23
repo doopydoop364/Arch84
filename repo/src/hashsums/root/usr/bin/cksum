@@ -1,0 +1,23 @@
+#!/usr/bin/python
+# cksum [FILE...]: checksum (CRC) and size
+T = []
+for i in range(256):
+    c = i << 24
+    for k in range(8):
+        c = (c << 1 ^ 0x04C11DB7 if c & 0x80000000 else c << 1) & 0xFFFFFFFF
+    T.append(c)
+r = options("")[1]
+for f in r or ["-"]:
+    t = text(f)
+    if t is None:
+        continue
+    b = t.encode()
+    n = len(b)
+    c = 0
+    for x in b:
+        c = (c << 8 & 0xFFFFFFFF) ^ T[c >> 24 ^ x]
+    k = n
+    while k:
+        c = (c << 8 & 0xFFFFFFFF) ^ T[c >> 24 ^ k & 255]
+        k >>= 8
+    print(c ^ 0xFFFFFFFF, n, *([f] if r else []))

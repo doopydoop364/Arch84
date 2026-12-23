@@ -1,5 +1,6 @@
 """System updates (tools/a84update.py, tools/a84release.py, A84PU): signatures, the order things are sent in, going back.
 Run: python3 test_update.py. The emulated calculator's part is emu/updtest.py."""
+import contextlib
 import os
 import subprocess
 import sys
@@ -54,6 +55,9 @@ class Fake:
             raise U.UpdateError("cable")
         self.log.append(name)
         self.files[name] = text
+
+    def lock(self):
+        return contextlib.nullcontext()
 
     def leave(self):
         self.at = "home"

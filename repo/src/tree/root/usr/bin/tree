@@ -1,0 +1,30 @@
+#!/usr/bin/python
+# tree [-a] [-d] [-L N] [DIR...]: folders as a tree
+o, r = options("adL:")
+v = sh.vfs
+n = [0, 0]
+top = int(o.get("L", 99))
+
+
+def walk(p, pre, k):
+    a = [x for x in v.listdir(p) if ("a" in o or x[0] != ".") and ("d" not in o or v.isdir(p.rstrip("/") + "/" + x))]
+    for i in range(len(a)):
+        q = p.rstrip("/") + "/" + a[i]
+        d = v.isdir(q)
+        n[d] += 1
+        end = i == len(a) - 1
+        print(pre + ("`-- " if end else "|-- ") + a[i])
+        if d and k < top:
+            sh.poll()
+            walk(q, pre + ("    " if end else "|   "), k + 1)
+
+
+for d in r or ["."]:
+    q = sh.resolve(d)
+    if not v.isdir(q):
+        print(d + "  [error opening dir]")
+        _bad[0] = 2
+        continue
+    print(d)
+    walk(q, "", 1)
+print("\n%d director%s" % (n[1], "y" if n[1] == 1 else "ies") + ("" if "d" in o else ", %d file%s" % (n[0], "" if n[0] == 1 else "s")))

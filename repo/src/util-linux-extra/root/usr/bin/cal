@@ -1,0 +1,51 @@
+#!/usr/bin/python
+# cal [[MONTH] YEAR]: a calendar (without arguments: this month, once `date` is set)
+from A84C5 import civil_from_days, clock_now, days_from_civil
+o, r = options("my")
+N = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+y = m = 0
+today = clock_now(sh)
+if today[0] is not None:
+    y, m = civil_from_days(today[0])[:2]
+try:
+    if r:
+        y = int(r[-1])
+        m = 0
+        if len(r) > 1:
+            m = int(r[0])
+            if not 1 <= m <= 12:
+                raise ValueError()
+    if not 1 <= y <= 9999:
+        raise ValueError()
+except ValueError:
+    sh.err("usage: cal [[MONTH] YEAR]   (or set the date: date -s ...)")
+    exit(1)
+if "y" in o:
+    m = 0
+
+
+def mid(t, n):
+    k = (n - len(t) + 1) // 2
+    return " " * k + t + " " * (n - len(t) - k)
+
+
+def month(m, head):
+    a = days_from_civil(y, m, 1)
+    n = days_from_civil(y + m // 12, m % 12 + 1, 1) - a
+    d = (a + (3 if "m" in o else 4)) % 7
+    c = ["  "] * d + ["%2d" % (i + 1) for i in range(n)]
+    c += ["  "] * (42 - len(c))
+    out = [mid(head, 20), "Mo Tu We Th Fr Sa Su" if "m" in o else "Su Mo Tu We Th Fr Sa"]
+    return out + [" ".join(c[i:i + 7]) for i in range(0, 42, 7)]
+
+
+if m:
+    for ln in month(m, N[m - 1] + " " + str(y)):
+        print(ln)
+else:
+    print(mid(str(y), 20))
+    for i in range(12):
+        for ln in month(i + 1, N[i]):
+            if ln.strip():
+                print(ln)
+        print()

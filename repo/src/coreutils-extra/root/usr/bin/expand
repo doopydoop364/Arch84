@@ -1,0 +1,11 @@
+#!/usr/bin/python
+# expand [-t N] [FILE...]: tabs become spaces
+o, r = options("t:")
+n = int(o.get("t", 8))
+for f in r or ["-"]:
+    for ln in lines(f):
+        w = ln.split("\t")
+        t = w.pop(0)
+        for p in w:
+            t += " " * (n - len(t) % n) + p
+        print(t)
