@@ -81,6 +81,10 @@ def cmd_exit(sh, args):
     if sh._depth:
         sh._jump = "exit"       # in a script: ends that script
         return st
+    if getattr(sh, "su", None):
+        from A84US import leave
+        leave(sh, sh.su.pop(), True)            # back to who it was before su
+        return st
     try:
         if not sh.shutdown("exit"):
             return 1

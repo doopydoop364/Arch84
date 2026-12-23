@@ -18,7 +18,7 @@ PAGES = (
         'break\tbreak [N]\tleave the loop (N: that many loops)\n'
         'cat\tcat [FILE...]\tprint files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
         'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
-        'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They are kept and shown, nothing is forbidden by them yet\n'
+        'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)\n'
         'chown\tchown [-R] USER FILE...\tchange the owner (evo or root); -R for all below\n'
     ),
     (
@@ -54,10 +54,12 @@ PAGES = (
     ),
     (
         'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
+        'groups\tgroups [USER]\tthe groups of a user\n'
         'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
         'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
         'history\thistory [-c]\tnumbered command history; -c clears it\n'
         'hostname\thostname\tshow the host name (from /etc/hostname)\n'
+        'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
         'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
     ),
     (
@@ -115,7 +117,8 @@ PAGES = (
         'sort\tsort [-rnu] [FILE...]\tsort lines; -r reverse, -n numeric, -u drop duplicates\n'
         "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
         'stat\tstat FILE...\tsize, mode, owner and date of files\n'
-        'sudo\tsudo COMMAND\trun COMMAND (you may already do everything)\n'
+        'su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. No passwords here\n'
+        'sudo\tsudo [-u USER] COMMAND | -i\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)\n'
         'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
         'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
     ),
@@ -137,12 +140,15 @@ PAGES = (
         'unset\tunset NAME...\tremove variables from this session only\n'
         'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
         'uptime\tuptime\ttime since Arch84 started and the calculator tick counter\n'
+        'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
+        'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
+    ),
+    (
         'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
         'wc\twc [-lwc] [FILE...]\tlines, words, characters\n'
         'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
-    ),
-    (
         'which\twhich NAME...\twhat a command name refers to (alias, built-in, or a file on PATH)\n'
+        'who\twho\twho is logged in\n'
         'whoami\twhoami\tshow the user name\n'
         'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
         'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'

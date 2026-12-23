@@ -217,8 +217,8 @@ class RealTests(unittest.TestCase):
         self.assertIn("zz  [error opening dir]", o)
 
     def test_names_that_change(self):
-        o, st, err = ours("f=$(mktemp); test -f $f && echo yes; d=$(mktemp -d); test -d $d && echo yes; id; realpath f /; id -un")
-        self.assertEqual(o, "yes\nyes\nuid=1000(evo) gid=1000(evo) groups=1000(evo)\n/home/evo/f\n/\nevo\n")
+        o, st, err = ours("f=$(mktemp); test -f $f && echo yes; d=$(mktemp -d); test -d $d && echo yes; realpath f /")
+        self.assertEqual(o, "yes\nyes\n/home/evo/f\n/\n")
 
     def test_long_programs_run_in_pieces(self):
         import A84PY

@@ -1,5 +1,5 @@
-# A84MD: ls with options, and how dates, modes and owners are shown (Arch84 module, lazily loaded). They are kept
-# and shown, nothing is forbidden by them yet. See Node and usual() in A84FS, and A84MO for chmod, stat ...
+# A84MD: ls with options, and how dates, modes and owners are shown (Arch84 module, lazily loaded). They count
+# once there are users (A84US). See Node and usual() in A84FS, and A84MO for chmod, stat ...
 from A84FS import LINK, dlen, usual
 from A84CD import pad
 
@@ -15,7 +15,14 @@ def attrs(path, node):
 
 
 def user_name(sh, n):
-    return "root" if n == 0 else sh.k.env.get("USER", "evo") if n == 1000 else str(n)
+    if n == 0:
+        return "root"
+    if sh.vfs.isfile("/etc/passwd"):
+        for ln in sh.vfs.lines("/etc/passwd"):
+            f = ln.split(":")
+            if f[2:3] == [str(n)]:
+                return f[0]
+    return "evo" if n == 1000 else str(n)
 
 
 def letters(mode, is_dir):

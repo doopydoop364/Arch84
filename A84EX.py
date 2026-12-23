@@ -420,7 +420,11 @@ class Runner:
         self._out = []
         self._outn = 0
         try:
-            self.status = fn(self, words[1:]) or 0
+            try:
+                self.status = fn(self, words[1:]) or 0
+            except VFSError as e:             # (no permission, for example)
+                self.err(words[0] + ": " + str(e))
+                self.status = 1
         finally:
             if old is not None:
                 for n in asg:

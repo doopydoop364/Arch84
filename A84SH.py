@@ -88,7 +88,7 @@ class Shell(Runner):
             p = "~"
         elif p.startswith(home + "/"):
             p = "~" + p[len(home):]
-        return "[" + self.k.env.get("USER", "evo") + "@" + self.k.hostname() + " " + p + "]$ "
+        return "[" + self.k.env.get("USER", "evo") + "@" + self.k.hostname() + " " + p + ("]# " if self.k.env.get("USER") == "root" else "]$ ")
 
     def new_editor(self):
         return LineEditor(self.k.history, self.complete)

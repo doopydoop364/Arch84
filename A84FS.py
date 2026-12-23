@@ -279,6 +279,8 @@ class VFS:
     _tx = None
     bad = None          # what was wrong with the save, when it could be read all the same
     clk = None          # seconds since 2020 when the counter of mono_s was 0
+    uid = 0             # who asks (A84US). Not 0: A84UA says what they may do
+    own = None          # owner (* 4096) of what is being made, when it is not the usual one
 
     def __init__(self):
         self.root = Node(True)
@@ -289,6 +291,10 @@ class VFS:
         t = 0 if self.clk is None else (self.clk + mono_s()) // 60
         if t != node.t:
             node.t = t
+        if self.own is not None:
+            if node.m is None:
+                node.m = self.own + (0o755 if node.is_dir else 0o644)
+            self.own = None
         self.dirty = True
 
     # paths passed in must already be normalized and absolute
@@ -356,6 +362,9 @@ class VFS:
             # the saved format limits a name to 255 UTF-8 bytes; accepting a
             # longer one made every later sync fail
             raise VFSError("File name too long")
+        if self.uid:
+            from A84UA import may
+            may(self, path, node, name, last)
         return node, name
 
     def begin_transaction(self, limit=600):
@@ -434,6 +443,9 @@ class VFS:
             raise VFSError("No such file or directory")
         if node.is_dir:
             raise VFSError("Is a directory")
+        if self.uid:
+            from A84UA import look
+            look(self, path, node)
         return node
 
     def read(self, path):
@@ -471,6 +483,9 @@ class VFS:
             raise VFSError("No such file or directory")
         if not node.is_dir:
             raise VFSError("Not a directory")
+        if self.uid:
+            from A84UA import look
+            look(self, path, node)
         names = list(node.children.keys())
         if self.proc is not None and (path == "/proc" or path == "/dev"):
             names = self.proc(path)

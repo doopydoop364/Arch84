@@ -738,7 +738,7 @@ class TiTermTests(unittest.TestCase):
     def test_tab_key_completes(self):
         out, *_ = self.line([31, LET_CODES[16], 22, 105])     # 'q' + tab: nothing
         self.assertEqual(out, "q")
-        out, *_ = self.line([31, 85, 31, 55, 31, 72, 22, 105])   # w h o + tab
+        out, *_ = self.line([31, 85, 31, 55, 31, 72, 31, 41, 22, 105])   # w h o a + tab
         self.assertEqual(out, "whoami")
 
     def test_unknown_key_hint_and_redraw_cache(self):
@@ -1615,7 +1615,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 235)
+        self.assertEqual(total, 237)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

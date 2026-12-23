@@ -31,8 +31,17 @@ def stamp(sh):
 
 
 def note(sh, who, text):
-    # lines for the journal; its oldest ones go
+    # lines for the journal; its oldest ones go. Everybody may write there
     v = sh.vfs
+    uid = v.uid
+    v.uid = 0
+    try:
+        add(sh, v, who, text)
+    finally:
+        v.uid = uid
+
+
+def add(sh, v, who, text):
     old = v.read(JOURNAL) if v.isfile(JOURNAL) else ""
     at = stamp(sh) + " " + who + ": "
     for ln in text.split("\n"):

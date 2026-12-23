@@ -206,6 +206,12 @@ def run_startup(self):
     # the user out (there is no editor on the device yet).
     t = self.term
     load_environment(self)
+    uid = 0
+    if self.vfs.isfile("/etc/passwd"):          # (A84US)
+        for line in self.vfs.lines("/etc/passwd"):
+            f = line.split(":")
+            if f[0] == self.k.env["USER"] and len(f) > 2 and f[2].isdigit():
+                uid = int(f[2])
     home = self.k.env.get("HOME", HOME)
     for path in ("/etc/profile", home + "/.profile", home + "/.ashrc"):
         if not self.vfs.isfile(path):
@@ -234,6 +240,7 @@ def run_startup(self):
         except KeyboardInterrupt:
             self.stopped()
         unload("systemctl", "A84SY")
+    self.vfs.uid = uid
 
 
 def greet(self):

@@ -205,13 +205,5 @@ def cmd_watch(sh, args):
         pause(sh, wait)
 
 
-def cmd_sudo(sh, args):
-    # there is one user, who may already do everything
-    if not args:
-        sh.err("usage: sudo COMMAND")
-        return 1
-    return sh.call(args)
-
-
 COMMANDS.update({"printf": cmd_printf, "sleep": cmd_sleep, "yes": cmd_yes, "time": cmd_time, "xargs": cmd_xargs,
-                 "watch": cmd_watch, "sudo": cmd_sudo})
+                 "watch": cmd_watch})

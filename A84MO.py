@@ -7,7 +7,14 @@ DAY0 = 18262            # 2020-01-01, in days since 1970
 
 
 def set_attrs(vfs, path, node, mode, user):
-    parent, name = vfs._parent(path, True)
+    uid = vfs.uid
+    if uid and (user != attrs(path, node)[1] or uid != user):
+        raise VFSError("Operation not permitted")       # chown is for root, chmod for the owner
+    vfs.uid = 0
+    try:
+        parent, name = vfs._parent(path, True)
+    finally:
+        vfs.uid = uid
     vfs._record(parent, name)
     m = mode + 4096 * user
     if m != usual(path, node.is_dir):
@@ -20,8 +27,12 @@ def set_attrs(vfs, path, node, mode, user):
 def user_number(sh, s):
     if s == "root":
         return 0
-    if s == sh.k.env.get("USER", "evo") or s == "evo":
+    if s == "evo":
         return 1000
+    if sh.vfs.isfile("/etc/passwd"):
+        for ln in sh.vfs.lines("/etc/passwd"):
+            if ln.startswith(s + ":"):
+                return int(ln.split(":")[2])
     return int(s) if s.isdigit() and int(s) < 60000 else None
 
 

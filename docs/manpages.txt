@@ -9,7 +9,7 @@ bc	bc [-l] [FILE...]	a calculator with any number of digits: scale=20; 1/3. + - 
 break	break [N]	leave the loop (N: that many loops)
 cat	cat [FILE...]	print files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it
 cd	cd [DIR | -]	change directory (default: home; -: the one before)
-chmod	chmod [-R] MODE FILE...	change modes: 644, u+x, go-w, a=r; -R for all below. They are kept and shown, nothing is forbidden by them yet
+chmod	chmod [-R] MODE FILE...	change modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)
 chown	chown [-R] USER FILE...	change the owner (evo or root); -R for all below
 clear	clear	clear the screen and the scrollback
 command	command [-v] NAME [ARG...]	run NAME, not a function of that name; -v tells what NAME is
@@ -36,11 +36,13 @@ find	find [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]
 free	free	heap memory: total, used, free
 fsck	fsck [-r]	check the saved filesystem, archives, packages and system files; -r repairs what is safe
 getopts	getopts OPTIONS NAME [ARG...]	the next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet
+groups	groups [USER]	the groups of a user
 grep	grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]	print lines that match. Patterns: . [a-z] * ^ $ \(a\|b\); -E: + ? {2,3} ( | ) without \. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around
 head	head [-n N] [-c N] [FILE...]	first N lines (default 10); -n -N: all but the last N
 help	help [COMMAND]	list all commands, or show the page of one
 history	history [-c]	numbered command history; -c clears it
 hostname	hostname	show the host name (from /etc/hostname)
+id	id [-u | -un] [USER]	the number, name and groups of a user
 journalctl	journalctl [-b] [-r] [-n N] [-u UNIT]	the journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it
 keys	keys	how to type symbols on the calculator keys
 less	less FILE... | COMMAND | less	look through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit
@@ -86,7 +88,8 @@ sleep	sleep SECONDS	wait (1.5, 2m); hold CLEAR to stop
 sort	sort [-rnu] [FILE...]	sort lines; -r reverse, -n numeric, -u drop duplicates
 source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
 stat	stat FILE...	size, mode, owner and date of files
-sudo	sudo COMMAND	run COMMAND (you may already do everything)
+su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. No passwords here
+sudo	sudo [-u USER] COMMAND | -i	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 systemctl	systemctl [--now] VERB [UNIT...]	services: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active
 tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
@@ -104,10 +107,13 @@ uniq	uniq [-cd] [FILE]	collapse repeated neighbouring lines; -c counts, -d only 
 unset	unset NAME...	remove variables from this session only
 unsetenv	unsetenv NAME...	remove variables from /etc/environment and this session
 uptime	uptime	time since Arch84 started and the calculator tick counter
+useradd	useradd [-G wheel] NAME	add a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo
+userdel	userdel [-r] NAME	remove a user; -r: their home too. Without other users, modes stop to count
 watch	watch [-n SECONDS] COMMAND	run COMMAND again and again; hold CLEAR to stop
 wc	wc [-lwc] [FILE...]	lines, words, characters
 wget	wget [-q] [-O FILE] URL	download a web page or file through the PC bridge (see net); -O names the file, -q is quiet
 which	which NAME...	what a command name refers to (alias, built-in, or a file on PATH)
+who	who	who is logged in
 whoami	whoami	show the user name
 xargs	xargs [-n COUNT] [-I MARK] [COMMAND...]	run COMMAND with the words read from the input
 yes	yes [WORD...]	print a line for ever; hold CLEAR to stop

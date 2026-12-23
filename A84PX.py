@@ -201,6 +201,8 @@ def run_pacman(sh, args):
         if op == "R" and "arch84" in rest:
             raise PkgError("arch84 is the system itself")
         if op == "U" or op == "S" or op == "R":
+            if sh.vfs.uid:
+                raise PkgError("you cannot perform this operation unless you are root.")
             return transaction(sh, op, mods, rest)
     except PkgError as e:
         sh.err("error: " + str(e))

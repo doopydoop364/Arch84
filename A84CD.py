@@ -204,6 +204,7 @@ MODS = ("C2 true false \n"
         "CB printenv setenv unsetenv \n"
         "CG rm rmdir cp mv head tail \n"
         "NF neofetch \n"
+        "US su sudo id groups who useradd userdel \n"
         "SY systemctl journalctl logger \n"
         "NC wget curl ping net ntpdate \n"
         "SB : . source read local return break continue shift set eval let sh type command \n"
@@ -212,7 +213,7 @@ MODS = ("C2 true false \n"
         "LN ln readlink \n"
         "MO stat chmod chown \n"
         "GO getopts pushd popd dirs \n"
-        "SP printf sleep yes time xargs watch sudo \n")
+        "SP printf sleep yes time xargs watch \n")
 RUN = []                    # a program that is running and must not be taken apart (awk)
 BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so
 
