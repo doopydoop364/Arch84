@@ -34,7 +34,7 @@ class BundleTests(unittest.TestCase):
         # compiling takes 4 bytes of free heap per byte: what is compiled at once must stay small
         for prog, text in bundle.build():
             if prog[:3] == "A84" and prog != "A84BO":
-                for p in bundle.pieces(text) if text[:4] not in ("for ", "T = ") else ():
+                for p in bundle.pieces(text) if text[:4] != "_T =" else ():
                     self.assertLess(len(p), 10000, prog)
         for prog, label, mods in bundle.BUNDLES:
             for p in bundle.pieces(bundle.merge(prog, mods, bundle.read_root)):
@@ -45,9 +45,33 @@ class BundleTests(unittest.TestCase):
                + "".join("    def m%d(self, a=%d):\n        return self.x + a  # %s\n        y = '%s'\n" % (i, i, i, "q\\n" * 90) for i in range(20))
                + "def f(k):\n    return A().m7() + k\nR = [f(1), A.n, A().m19()]\n")
         self.assertGreater(len(bundle.pieces(src)), 2)
-        g = {}
-        exec(bundle.chop(src), g)
-        self.assertEqual(g["R"], [9, 3, 20])
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "A84ZZ.py"), "w") as f:
+                f.write(bundle.chop(src))
+            with open(os.path.join(d, "A84ZY.py"), "w") as f:
+                f.write(bundle.chop(src + "raise MemoryError()\n"))
+            code = ("import sys; sys.path[:0] = [%r]\n" + bundle.hook()
+                    + "from A84ZZ import R\nprint(R, sys.modules['A84ZZ']._T)\n"
+                    "try:\n import A84ZY\nexcept MemoryError: print('A84ZY' in sys.modules)\n") % d
+            out = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60)
+            self.assertEqual(out.stdout, "[9, 3, 20] None\nFalse\n", out.stderr)
+
+    def test_short_names_and_long_lines_change_nothing(self):
+        src = ("K = 1\n\ndef f(alpha, beta=2, *rest):\n    import sys\n    total = alpha + beta\n    for value in rest:\n"
+               "        total += value\n    if total:\n        pass\n    def inner(gamma):\n        nonlocal total\n"
+               "        total += gamma + K\n        return [item * total for item in rest]\n    try:\n        raise ValueError(3)\n"
+               "    except ValueError as error:\n        total += error.args[0]\n    return inner(alpha), sys.maxsize > 0\n"
+               "\ndef g():\n    global K\n    K = 5\n    a = K\n    return a\n")
+        out = bundle.compact(bundle.shorten(src))
+        old, new = {}, {}
+        exec(src, old)
+        exec(out, new)
+        for call in ("f(1, 2, 3, 4)", "f(1, beta=5)", "g()", "K"):
+            self.assertEqual(eval(call, old), eval(call, new))
+        self.assertIn("beta=2", out)            # (it can be given by name)
+        for n in ("alpha", "total", "value", "gamma", "item", "error)"):
+            self.assertNotIn(n, out)
+        self.assertLess(out.count("\n"), src.count("\n") - 5)
 
     def test_boots_from_bundles(self):
         self.assertIn("LOADED ['A84B1', 'A84B2', 'A84B3', 'A84B4']", self.boot())
@@ -69,8 +93,7 @@ class BundleTests(unittest.TestCase):
             for prog, text in bundle.build():
                 with open(os.path.join(d, prog + ".py"), "w") as f:
                     f.write(text)
-            code = ("import sys; sys.path[:0] = [%r, %r]\nimport A84B1, A84B2, A84B3\n"
-                    "for b in (A84B1, A84B2, A84B3):\n while b.T: exec(b.T.pop(), b.G)\n"
+            code = ("import sys; sys.path[:0] = [%r, %r]\n" + bundle.hook() + "import A84B1, A84B2, A84B3 as b\n"
                     "import A84CD\n"
                     "assert hasattr(b, 'cmd_neofetch') and hasattr(b, 'LOGO')\n"
                     "A84CD.unload('neofetch', 'A84NF')\n"
@@ -96,7 +119,7 @@ class BundleTests(unittest.TestCase):
                     f.write(text)
             for mods, progs in bundle.GROUPS:
                 for prog in progs:
-                    code = ("import sys; sys.path[:0] = [%r]\nimport A84B7, %s\n"
+                    code = ("import sys; sys.path[:0] = [%r]\n" + bundle.hook() + "import A84B7, %s\n"
                             "assert all(sys.modules[m] is %s for m in %r)") % (d, prog, prog, mods)
                     p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60, cwd=d)
                     self.assertEqual(p.returncode, 0, p.stderr)

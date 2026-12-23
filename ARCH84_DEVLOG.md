@@ -1131,3 +1131,10 @@ printf sleep yes time xargs watch sudo`.
   `drawString(text, x, y)` with y the top of the letters, `fillRect(x, y, w, h)`, y from the top of the screen (status bar 30).
   Other times: a stored program 5.1-5.6 s to find, one that is not there 15.5 s, and `import random` 15.5 s although it is built
   in, because all programs are searched first (`urandom`: 0 ms). Compiling: 1.1-1.2 s for bundles 3 and 4.
+- **Less memory while loading, smaller programs.** Programs are now `_T`, a list of their pieces, and the launcher's `import`
+  (`builtins.__import__`, which the calculator lets a program replace) compiles and frees one after another; before, a program held
+  all its text until its last line. The bundler also gives local variables one-letter names (MicroPython keeps every name for good)
+  and puts several statements on a line (each function carries a table of its lines): 516 -> 440 KB for all programs.
+  `unesc` used a list with one entry per character (4 KB in one block for a 1 KB line of a package).
+  `pacman -Syu` with the calculator's real files: needed an emulator heap of 153,000, now 147,000 (the calculator is at about 150,000:
+  the emulator's stand-ins for TI's modules take 9 KB of its heap). Not better: saving at 128,000-130,000 still runs out.

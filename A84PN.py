@@ -65,6 +65,7 @@ def refresh(sh):
     except A84NT.NetError as e:
         if "304" not in str(e):         # (304: the one that is here is the newest)
             return None, str(e)
+        vfs.externalize(REMOTEDB, 300)  # (one saved by an older version can still be in the heap)
     except VFSError as e:
         return None, str(e)
     n = 0

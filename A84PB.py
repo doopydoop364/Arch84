@@ -47,13 +47,14 @@ def flash_used(vfs):
 def sync(vfs, look=False):
     # rescans the local repository, re-reads the flash repositories and rewrites the
     # index -> (number of packages, number skipped)
-    from A84PS import scan
+    import sys
     rows = []
     bad = 0
     if vfs.isdir(REPO):
         for f in vfs.listdir(REPO):
             if not f.endswith(".ar84"):
                 continue
+            from A84PS import scan           # (3.7 KB: only when there is a package file to read)
             try:
                 m = scan(vfs, REPO + "/" + f)
             except (PkgError, VFSError):
@@ -63,6 +64,9 @@ def sync(vfs, look=False):
                 bad += 1
                 continue
             rows.append((m["name"], m["version"], REPO + "/" + f, m["depends"], m["desc"]))
+    if getattr(sys.implementation, "name", "") != "cpython":
+        m = scan = None
+        sys.modules.pop("A84PS", None)
     frows = []
     import gc
     gc.collect()                             # importing needs a contiguous read buffer
@@ -72,7 +76,6 @@ def sync(vfs, look=False):
         if not look and not flash_used(vfs):
             raise ImportError
         __import__("R84REG")                 # the registry exists: read the flash repositories
-        import sys
         sys.modules.pop("R84REG", None)
         from A84PL import flash_rows
         frows, fbad = flash_rows()
@@ -128,7 +131,7 @@ def safe(vfs, files):
         if p in files:
             new[n] = (v, d)
     for p in files:
-        if p[:1] == "/":                    # -U: the file may be anywhere; its header is enough
+        if p[:1] == "/" and p[:len(REPO)] != REPO:      # -U: the file may be anywhere; its header is enough
             from A84PS import records
             h = {}
             for kind, x, y, z in records(vfs, p):

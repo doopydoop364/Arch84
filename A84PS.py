@@ -79,87 +79,105 @@ def records(vfs, path):
         raise PkgError("truncated package (no END)")
 
 
-def scan(vfs, path):
-    # validates the whole package; returns meta
-    meta = {"name": None, "version": None, "desc": "", "depends": [], "dirs": [], "files": []}
-    paths = {}
-    cur = None          # [path, size, sum, Sum, got]
-    entries = 0
-    for kind, x, y, z in records(vfs, path):
-        if kind == "H":
-            if entries:
-                raise PkgError("header after entries")
-            if x == "desc":
-                meta["desc"] = unesc(y)
-            elif x == "depends":
-                meta["depends"] = y.split()
-            elif x == "name" or x == "version" or x == "groups" or x == "needs":
-                meta[x] = y
-            continue
-        if kind in "DF" or kind == "E":
-            if cur is not None:
-                if cur[4] != cur[1]:
-                    raise PkgError("size mismatch: " + cur[0])
-                if cur[3].hex() != cur[2]:
-                    raise PkgError("file checksum mismatch: " + cur[0])
-                meta["files"].append((cur[0], cur[1], cur[2]))
-                cur = None
-        if kind == "D" or kind == "F":
-            if meta["name"] is None or meta["version"] is None:
-                raise PkgError("missing name/version")
-            if not ok_name(meta["name"]):
-                raise PkgError("bad package name")
-            if not ok_ver(meta["version"]):
-                raise PkgError("bad package version")
-            entries += 1
-            if entries > MAXENTRIES:
-                raise PkgError("too many entries")
-            if not ok_path(x):
-                raise PkgError("path not allowed: " + x[:40])
-            if x in paths:
-                raise PkgError("duplicate path: " + x[:40])
-            if x == path:
-                raise PkgError("package contains itself")
-            paths[x] = kind
-            par = x[:x.rfind("/")]
-            while par != "":
-                if paths.get(par) == "F":
-                    raise PkgError("file used as directory: " + par[:40])
-                par = par[:par.rfind("/")]
-            if kind == "D":
-                meta["dirs"].append(x)
-            else:
-                try:
-                    size = int(y)
-                except ValueError:
-                    raise PkgError("bad size for " + x[:40])
-                if size < 0 or size > MAXFILE:
-                    raise PkgError("file too large: " + x[:40])
-                cur = [x, size, z, Sum(), 0]
-        elif kind == "+":
-            if cur is None:
-                raise PkgError("data without a file")
-            try:
-                text = unesc(x)
-            except ValueError:
-                raise PkgError("bad escape in data")
-            cur[3].add(text)
-            cur[4] += len(text)
-            if cur[4] > cur[1]:
-                raise PkgError("size mismatch: " + cur[0])
-        elif kind == "E":
-            try:
-                n = int(x)
-            except ValueError:
-                raise PkgError("bad END record")
-            if n != entries:
-                raise PkgError("entry count mismatch")
-            meta["_archive_sum"] = z
-    for p in meta["files"]:
-        paths[p[0]] = "F"
+def close(meta, cur):
+    # the file that just ended: all there, and undamaged?
+    if cur is not None:
+        if cur[4] != cur[1]:
+            raise PkgError("size mismatch: " + cur[0])
+        if cur[3].hex() != cur[2]:
+            raise PkgError("file checksum mismatch: " + cur[0])
+        meta["files"].append((cur[0], cur[1], cur[2]))
+
+
+def header(meta, x, y):
+    if x == "desc":
+        meta["desc"] = unesc(y)
+    elif x == "depends":
+        meta["depends"] = y.split()
+    elif x == "name" or x == "version" or x == "groups" or x == "needs":
+        meta[x] = y
+
+
+def headers_ok(meta):
+    if meta["name"] is None or meta["version"] is None:
+        raise PkgError("missing name/version")
+    if not ok_name(meta["name"]):
+        raise PkgError("bad package name")
+    if not ok_ver(meta["version"]):
+        raise PkgError("bad package version")
     for d in meta["depends"]:
         if not ok_dep(d):
             raise PkgError("bad dependency: " + d[:30])
-    if meta["name"] is None:
-        raise PkgError("missing name/version")
+
+
+def entry(paths, kind, x, path):
+    # may the package bring this file or directory?
+    if len(paths) >= MAXENTRIES:
+        raise PkgError("too many entries")
+    if not ok_path(x):
+        raise PkgError("path not allowed: " + x[:40])
+    if x in paths:
+        raise PkgError("duplicate path: " + x[:40])
+    if x == path:
+        raise PkgError("package contains itself")
+    paths[x] = kind
+    par = x[:x.rfind("/")]
+    while par != "":
+        if paths.get(par) == "F":
+            raise PkgError("file used as directory: " + par[:40])
+        par = par[:par.rfind("/")]
+
+
+def number(y, what):
+    try:
+        return int(y)
+    except ValueError:
+        raise PkgError(what)
+
+
+def data(cur, x):
+    if cur is None:
+        raise PkgError("data without a file")
+    try:
+        text = unesc(x)
+    except ValueError:
+        raise PkgError("bad escape in data")
+    cur[3].add(text)
+    cur[4] += len(text)
+    if cur[4] > cur[1]:
+        raise PkgError("size mismatch: " + cur[0])
+
+
+def scan(vfs, path):
+    # validates the whole package; returns meta. In parts: what is compiled at once needs one block of memory
+    meta = {"name": None, "version": None, "desc": "", "depends": [], "dirs": [], "files": []}
+    paths = {}
+    cur = None          # [path, size, sum, Sum, got]
+    for kind, x, y, z in records(vfs, path):
+        if kind == "+":
+            data(cur, x)
+            continue
+        if kind == "H":
+            if paths:
+                raise PkgError("header after entries")
+            header(meta, x, y)
+            continue
+        close(meta, cur)
+        cur = None
+        if kind == "E":
+            if number(x, "bad END record") != len(paths):
+                raise PkgError("entry count mismatch")
+            meta["_archive_sum"] = z
+            continue
+        if not paths:
+            headers_ok(meta)
+        entry(paths, kind, x, path)
+        if kind == "D":
+            meta["dirs"].append(x)
+        else:
+            size = number(y, "bad size for " + x[:40])
+            if size < 0 or size > MAXFILE:
+                raise PkgError("file too large: " + x[:40])
+            cur = [x, size, z, Sum(), 0]
+    headers_ok(meta)
     return meta

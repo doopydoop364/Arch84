@@ -30,13 +30,33 @@ _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds)
 # On a small heap no bundle is tried (the first asks for enough for all): single modules need less room.
 gc.collect()        # what the home screen or the last run of this left would count as used
 _ok = _BUNDLES != () and (not hasattr(gc, "mem_free") or gc.mem_free() >= _BUNDLES[0][2])
+if _BUNDLES != ():
+    # The programs are lists of small texts, _T (tools/bundle.py, chop): compiled one at a time, each freed at once.
+    # A program that compiled itself would keep all of its text until its last line.
+    import builtins
+    _imp0 = __import__
+
+    def _imp(n, *a):
+        m = _imp0(n, *a)
+        if n[:3] == "A84":
+            t = getattr(m, "_T", None)
+            if t:
+                m._T = None
+                g = t.pop(0)
+                try:
+                    while t:
+                        exec(t.pop(), g)
+                except BaseException:
+                    import sys
+                    sys.modules.pop(n, None)
+                    raise
+        return m
+    builtins.__import__ = _imp
 if _ok:
     if _d is not None:
         _d.drawString("[*     ] " + _BUNDLES[0][1] + " (" + _BUNDLES[0][0] + ")", 0, 51)
     try:
-        _m = __import__(_BUNDLES[0][0])
-        while _m.T:
-            exec(_m.T.pop(), _m.G)
+        _imp(_BUNDLES[0][0])
     except (ImportError, MemoryError):
         import sys
         sys.modules.pop(_BUNDLES[0][0], None)

@@ -128,9 +128,7 @@ def load_all(d, t0, bundles, first, build):
                 break
             _step(l + " (" + b + ")")
             try:
-                m = __import__(b)
-                while m.T:
-                    exec(m.T.pop(), m.G)
+                __import__(b)
             except (ImportError, MemoryError):
                 import sys
                 sys.modules.pop(b, None)

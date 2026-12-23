@@ -18,9 +18,11 @@ deploy.py --bundle sends them. The separate modules stay on the calculator: the 
 to them when a bundle is missing or does not fit, and the *BAK system uses only those.
 """
 import ast
+import keyword
 import os
 import symtable
 import sys
+import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -64,15 +66,123 @@ def strip(tree):
     return tree
 
 
+BLOCK = ("if ", "if(", "for ", "while ", "def ", "class ", "try:", "except", "else:", "elif ", "finally:", "with ", "@")
+
+
 def compact(code):
-    # one space per level; ast.unparse writes each statement on one line, so this is safe
-    out = []
+    # one space per level, and as many statements on a line as fit there: MicroPython keeps a table of the lines of
+    # every function. ast.unparse writes each statement on one line, so this is safe (and checked)
+    lines = []
     for ln in code.split("\n"):
-        n = len(ln) - len(ln.lstrip(" "))
-        if n % 4:
-            raise ValueError("unexpected indentation: " + ln)
-        out.append(" " * (n // 4) + ln[n:])
-    return "\n".join(out)
+        if ln:
+            n = len(ln) - len(ln.lstrip(" "))
+            lines.append((n // 4, ln[n:]))
+    out = []
+    i = 0
+    while i < len(lines):
+        n, t = lines[i]
+        i += 1
+        if t.startswith(BLOCK) and t[0] != "@":
+            # a block of plain statements only goes behind its header
+            j = i
+            while j < len(lines) and lines[j][0] == n + 1 and not lines[j][1].startswith(BLOCK):
+                j += 1
+            if j > i and (j == len(lines) or lines[j][0] <= n):
+                t += ";".join(x for _, x in lines[i:j])
+                i = j
+        elif t[0] != "@":
+            while i < len(lines) and lines[i][0] == n and not lines[i][1].startswith(BLOCK):
+                t += ";" + lines[i][1]
+                i += 1
+        out.append(" " * n + t)
+    text = "\n".join(out)
+    if ast.dump(ast.parse(text)) != ast.dump(ast.parse(code)):
+        raise ValueError("compact changed the program: " + text[:80])
+    return text
+
+
+def keywords():
+    # names used as keyword arguments anywhere: such a parameter keeps its name
+    out = set()
+    files = [os.path.join(ROOT, n) for n in os.listdir(ROOT) if n[:3] in ("A84", "ARC", "tes") and n[-3:] == ".py"]
+    for d, _, names in os.walk(os.path.join(ROOT, "repo", "src")):
+        files += [os.path.join(d, n) for n in names]
+    for p in files:
+        try:
+            with open(p) as f:
+                tree = ast.parse(f.read())
+        except (SyntaxError, ValueError):
+            continue                    # (not Python)
+        out |= {k.arg for n in ast.walk(tree) if isinstance(n, ast.Call) for k in n.keywords}
+    return out
+
+
+KEEP = []
+
+
+def shorten(text):
+    """local variables get names of one letter: MicroPython keeps every name it ever met, for good"""
+    if not KEEP:
+        KEEP.append(keywords())
+    tree = ast.parse(text)
+    tops = {}
+
+    def scopes(t, top):
+        for c in t.get_children():
+            if c.get_type() == "function":
+                tops.setdefault(top or (c.get_name(), c.get_lineno()), []).append(c)
+                scopes(c, top or (c.get_name(), c.get_lineno()))
+            else:
+                scopes(c, top)
+    scopes(symtable.symtable(text, "prog", "exec"), None)
+
+    def visit(body):
+        for f in body:
+            if isinstance(f, ast.ClassDef):
+                visit(f.body)
+            elif isinstance(f, ast.FunctionDef):
+                local(f, tops[(f.name, f.lineno)])
+    visit(tree.body)
+    return ast.unparse(tree)
+
+
+def local(f, tables):
+    nodes = [n for n in ast.walk(f) if n is not f]
+    if any(isinstance(n, (ast.ClassDef, ast.Global)) for n in nodes):
+        return
+    keep = set(KEEP[0])
+    used = {n.id for n in nodes if isinstance(n, ast.Name)}
+    for n in nodes + [f]:
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            keep |= {a.asname or a.name for a in n.names}
+        elif isinstance(n, ast.arguments):
+            a = n.posonlyargs + n.args
+            keep |= {x.arg for x in a[len(a) - len(n.defaults):] + n.kwonlyargs}
+        if isinstance(n, ast.arg):
+            used.add(n.arg)
+    names = {}
+    for t in tables:
+        for s in t.get_symbols():
+            if s.is_global():
+                keep.add(s.get_name())
+            else:
+                names[s.get_name()] = 1
+    short = [n for n in names if n in used or any(isinstance(x, ast.FunctionDef) and x.name == n for x in nodes)
+             or any(isinstance(x, ast.ExceptHandler) and x.name == n for x in nodes)]
+    short = [n for n in short if n not in keep and n[:1] != "."]
+    taken = (used | keep | set(names)) - set(short)
+    free = (c for c in list("abcdefghijklmnopqrstuvwxyz") + ["a" + c for c in "abcdefghijklmnopqrstuvwxyz"]
+            + ["b" + c for c in "abcdefghijklmnopqrstuvwxyz"] if c not in taken and not keyword.iskeyword(c))
+    new = {n: next(free) for n in sorted(short, key=lambda n: (len(n) > 1, n))}
+    for n in nodes:
+        if isinstance(n, ast.Name):
+            n.id = new.get(n.id, n.id)
+        elif isinstance(n, ast.arg):
+            n.arg = new.get(n.arg, n.arg)
+        elif isinstance(n, (ast.FunctionDef, ast.ExceptHandler)) and n.name:
+            n.name = new.get(n.name, n.name)
+        elif isinstance(n, ast.Nonlocal):
+            n.names = [new.get(x, x) for x in n.names]
 
 
 def defined(src, name):
@@ -114,13 +224,13 @@ def merge(name, mods, read):
                 continue
             body.append(node)
         tree.body = body
-        parts.append(compact(ast.unparse(tree)))
+        parts.append(ast.unparse(tree))
         done.append(m)
     parts.append("import sys\nfor _m in %r:\n sys.modules[_m] = sys.modules[__name__]\n" % (tuple(mods),))
     gone = {m: tuple(n for n in sorted(owner) if owner[n] == m) for m in mods if m in ONCE}
     if gone:
         parts.append("_once = %r\n" % gone)
-    text = "\n".join(parts)
+    text = compact(shorten("\n".join(parts)))
     compile(text, name, "exec")
     return text
 
@@ -173,15 +283,22 @@ def pieces(text):
 
 
 def chop(text):
-    # a program that compiles itself piece by piece when it is imported
+    # a program as a list of its pieces, last one first; the launcher's import compiles them one after another
     if len(text) < 1500:
         return text
-    return "for _s in (" + ",\n".join(repr(p) for p in pieces(text)) + "):\n exec(_s)\n_s = _f = None\n"
+    return "_T = [globals(),\n" + ",\n".join(repr(p) for p in reversed(pieces(text))) + "]\n"
+
+
+def hook():
+    """the launcher's import on its own, for tests that load the programs without it"""
+    src = read_root("ARCH84")
+    end = "    builtins.__import__ = _imp\n"
+    return textwrap.dedent(src[src.index("    import builtins\n"):src.index(end) + len(end)])
 
 
 def slim(name, read):
     # a module sent on its own: only the comments and docstrings go
-    text = compact(ast.unparse(strip(ast.parse(read(name))))) + "\n"
+    text = compact(shorten(ast.unparse(strip(ast.parse(read(name)))))) + "\n"
     compile(text, name, "exec")
     return text
 
@@ -212,9 +329,7 @@ def build(read=read_root, stamp=None):
     group = {p: mods for mods, progs in GROUPS for p in progs}
     out = [(m, chop(merge(m, group[m], read) if m in group else slim(m, read))) for m in deploy.MODULES]
     out += [(p, chop(merge(p, mods, read))) for mods, progs in GROUPS for p in progs if p not in deploy.MODULES]
-    # the boot bundles only hand over their pieces: the loader frees each one as soon as it is compiled
-    out += [(b, "T = [" + ",\n".join(repr(p) for p in reversed(pieces(merge(b, mods, read)))) + "]\nG = globals()\n")
-            for b, label, mods in BUNDLES]
+    out += [(b, chop(merge(b, mods, read))) for b, label, mods in BUNDLES]
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)

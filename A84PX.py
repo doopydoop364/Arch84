@@ -69,29 +69,38 @@ def agreed(sh, names, what):
     return a is not None and a.strip().lower() in ("", "y", "yes")
 
 
+def uninstall(sh, mods, rest):
+    vfs = sh.vfs
+    pi = mod("A84PR")
+    metas = pi.removal_set(vfs, rest, "s" in mods)
+    if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
+        return 1
+    for n in pi.remove_order(metas):
+        m = pi.remove(vfs, n, "n" not in mods)
+        for w in m["notes"]:
+            sh.err("warning: " + w)
+        sh.out("removed " + n + " " + m["version"] + "\n")
+    return 0
+
+
+def refresh(sh):
+    n, why = mod("A84PN").refresh(sh)
+    drop_net()
+    if n is None:
+        if why is not None:
+            sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
+    else:
+        sh.out("downloaded the package index (" + str(n) + " packages)\n")
+
+
 def change(sh, op, mods, rest):
     vfs = sh.vfs
     if op == "R":
-        pi = mod("A84PR")
-        metas = pi.removal_set(vfs, rest, "s" in mods)
-        if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
-            return 1
-        for n in pi.remove_order(metas):
-            m = pi.remove(vfs, n, "n" not in mods)
-            for w in m["notes"]:
-                sh.err("warning: " + w)
-            sh.out("removed " + n + " " + m["version"] + "\n")
-        return 0
+        return uninstall(sh, mods, rest)
     if op == "S" and "c" in mods:
         return mod("A84PQ").clean(sh, mod, "cc" in mods)
     if op == "S" and "y" in mods:         # before the planner is loaded: downloading needs the room
-        n, why = mod("A84PN").refresh(sh)
-        drop_net()
-        if n is None:
-            if why is not None:
-                sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
-        else:
-            sh.out("downloaded the package index (" + str(n) + " packages)\n")
+        refresh(sh)
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     if files:
         what = "Install"
@@ -111,6 +120,56 @@ def change(sh, op, mods, rest):
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
     return 0 if files or "y" in mods else None      # None: nothing to do
+
+
+def which(sh, cmd):
+    # which package has this command?
+    st = 1
+    for r in mod("A84PD").remote_rows(sh.vfs):
+        if cmd in r[9].split(" "):
+            sh.out(r[0] + " " + r[1] + "\n    /usr/bin/" + cmd + "\n")
+            st = 0
+    return st
+
+
+def locked(sh, op, mods, rest):
+    vfs = sh.vfs
+    take_lock(vfs)
+    try:
+        return change(sh, op, mods, rest)
+    finally:
+        pl = sys.modules.get("A84PL")
+        if pl is not None and hasattr(pl, "free_modules"):    # (a module that failed to load is half-built)
+            pl.free_modules()
+        if vfs.isfile(LOCK):
+            vfs.remove(LOCK)
+
+
+def transaction(sh, op, mods, rest):
+    if hasattr(gc, "mem_free") and gc.mem_free() < 60000:
+        # the parts of this need most of the heap: whatever other commands left loaded goes first
+        from A84CD import evict
+        evict((__name__, "A84PX" + BAK, "A84PM" + BAK, "A84PD" + BAK))
+        t = sh.term
+        if hasattr(t, "lines") and hasattr(t, "rows"):
+            t.lines = t.lines[-t.rows:]         # the scrollback can hold 4 KB
+    if op == "S" and "y" not in mods and "u" not in mods and "c" not in mods and not rest:
+        sh.err("error: no targets specified")
+        return 1
+    if op != "S" and not rest:
+        sh.err("error: no targets specified")
+        return 1
+    st = locked(sh, op, mods, rest)
+    if op == "S" and "u" in mods and not rest and not st:
+        # the system after the packages (they may need this version of it, never a newer one)
+        if sh._starting or sh._depth:
+            sh.err("error: the system can only be updated from the prompt")
+            return 1
+        mod("A84PU").follow(sh, SURE[0], st is None)
+        return 0
+    if st is None:
+        sh.out("nothing to do\n")
+    return st or 0
 
 
 def run_pacman(sh, args):
@@ -136,45 +195,11 @@ def run_pacman(sh, args):
         if op == "S" and ("l" in mods or "s" in mods or "i" in mods):
             return mod("A84PQ").search(sh, mod, mods, rest)
         if op == "F" and rest:
-            # which package has this command?
-            st = 1
-            for r in mod("A84PD").remote_rows(vfs):
-                if rest[0] in r[9].split(" "):
-                    sh.out(r[0] + " " + r[1] + "\n    /usr/bin/" + rest[0] + "\n")
-                    st = 0
-            return st
+            return which(sh, rest[0])
         if op == "R" and "arch84" in rest:
             raise PkgError("arch84 is the system itself")
         if op == "U" or op == "S" or op == "R":
-            if hasattr(gc, "mem_free") and gc.mem_free() < 60000:
-                # the parts of this need most of the heap: whatever other commands left loaded goes first
-                from A84CD import evict
-                evict((__name__, "A84PX" + BAK, "A84PM" + BAK, "A84PD" + BAK))
-            if op == "S" and "y" not in mods and "u" not in mods and "c" not in mods and not rest:
-                sh.err("error: no targets specified")
-                return 1
-            if op != "S" and not rest:
-                sh.err("error: no targets specified")
-                return 1
-            take_lock(vfs)
-            try:
-                st = change(sh, op, mods, rest)
-            finally:
-                pl = sys.modules.get("A84PL")
-                if pl is not None and hasattr(pl, "free_modules"):    # (a module that failed to load is half-built)
-                    pl.free_modules()
-                if vfs.isfile(LOCK):
-                    vfs.remove(LOCK)
-            if op == "S" and "u" in mods and not rest and not st:
-                # the system after the packages (they may need this version of it, never a newer one)
-                if sh._starting or sh._depth:
-                    sh.err("error: the system can only be updated from the prompt")
-                    return 1
-                mod("A84PU").follow(sh, SURE[0], st is None)
-                return 0
-            if st is None:
-                sh.out("nothing to do\n")
-            return st or 0
+            return transaction(sh, op, mods, rest)
     except PkgError as e:
         sh.err("error: " + str(e))
         return 1

@@ -156,27 +156,19 @@ def vkey(v):
 
 
 def unesc(s):
+    # by whole stretches: a list with one entry for each character took four times the room of the text, in one block
     out = []
     i = 0
-    n = len(s)
-    while i < n:
-        c = s[i]
-        if c == "\\":
-            i += 1
-            if i >= n:
-                raise ValueError("bad escape at end")
-            d = s[i]
-            if d == "n":
-                out.append("\n")
-            elif d == "t":
-                out.append("\t")
-            elif d == "r":
-                out.append("\r")
-            elif d == "\\":
-                out.append("\\")
-            else:
-                raise ValueError("bad escape")
-        else:
-            out.append(c)
-        i += 1
+    while True:
+        j = s.find("\\", i)
+        if j < 0:
+            out.append(s[i:])
+            break
+        if j + 1 >= len(s):
+            raise ValueError("bad escape at end")
+        k = "ntr\\".find(s[j + 1])
+        if k < 0:
+            raise ValueError("bad escape")
+        out.append(s[i:j] + "\n\t\r\\"[k])
+        i = j + 2
     return "".join(out)

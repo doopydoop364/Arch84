@@ -33,16 +33,20 @@ def adler(a, b, data):
     return a, b
 
 
-def pack5(bs):
+def pack5(bs, head=()):
     # bytes (length a multiple of 5) -> list of 40-bit values + 0.5.
     # Built from two 20-bit halves with float arithmetic (exact below 2^46):
     # a 40-bit int is a big integer on a 32-bit MicroPython, and the old
     # shift/multiply loop allocated dozens of them per element.
-    out = []
+    # head: numbers that go in front (one list of the right size: growing one needs a second block)
+    n = len(head)
+    out = [0.5] * (n + len(bs) // ELEM_BYTES)
+    out[:n] = head
     for i in range(0, len(bs), ELEM_BYTES):
         hi = (bs[i] << 12) | (bs[i + 1] << 4) | (bs[i + 2] >> 4)
         lo = ((bs[i + 2] & 15) << 16) | (bs[i + 3] << 8) | bs[i + 4]
-        out.append(hi * 1048576.0 + lo + 0.5)
+        out[n] = hi * 1048576.0 + lo + 0.5
+        n += 1
     return out
 
 

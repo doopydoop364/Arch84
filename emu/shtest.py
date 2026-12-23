@@ -22,10 +22,9 @@ PROGRAM = r'''
 import sys, gc
 gc.threshold(8192)
 sys.path.insert(0, %r)
+HOOK
 for b in ("A84B1", "A84B2", "A84B3"):
-    b = __import__(b)
-    while b.T:
-        exec(b.T.pop(), b.G)
+    __import__(b)
 from A84KN import Kernel
 from A84SH import Shell
 from A84ST import MemStorage
@@ -67,7 +66,7 @@ def main():
         with open(cf, "w") as f:
             f.write("".join(json.dumps(c) + "\n" for c in cases))
         with open(pf, "w") as f:
-            f.write(PROGRAM % (d, cf))
+            f.write(PROGRAM.replace("HOOK\n", bundle.hook()) % (d, cf))
         p = subprocess.run([find_mp(), "-X", "heapsize=%d" % heap, pf], capture_output=True, text=True, timeout=300)
     got = [json.loads(x) for x in p.stdout.splitlines()]
     for (c, files), g in zip(cases, got):

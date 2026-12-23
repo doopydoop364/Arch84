@@ -28,7 +28,7 @@ def free_id(st, busy, i):
 def write_list(st, busy, ids, data, i):
     i = free_id(st, busy, i)
     pad = (5 - len(data) % 5) % 5
-    st._put(lname(i), [MAGIC + 0.5, i + 0.5, len(data) + 0.5] + pack5(data + bytes(pad)))
+    st._put(lname(i), pack5(data + bytes(pad), (MAGIC + 0.5, i + 0.5, len(data) + 0.5)))
     busy.add(i)
     ids.append(i)
     return i + 1
