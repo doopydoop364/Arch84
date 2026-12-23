@@ -540,5 +540,32 @@ class CalculatorModeTests(unittest.TestCase):
             sys.modules["A84BL"] = old_module
 
 
+class WriterTests(unittest.TestCase):
+    """A84BM.BlobWriter fills one buffer again and again"""
+    def test_any_pieces_give_the_same_text_in_the_same_lists(self):
+        import random
+        from A84BL import PER
+        from A84BM import BlobWriter
+        rnd = random.Random(5)
+        for text in ("", "a", "x" * PER, "x" * (PER * 2), "x" * (PER - 1) + "\u00e9" + "y" * 700, "\u20ac" * 900, "ab\U0001f600" * 400):
+            lists = []
+            for sizes in ((10 ** 6,), (1,), (7, 484, 485, 486), (rnd.randint(1, 900) for _ in range(9999))):
+                sh = T.mk(MemStorage())[0]
+                sizes = list(sizes)
+                w = BlobWriter(sh.vfs)
+                at = k = 0
+                while at < len(text):
+                    n = sizes[k % len(sizes)]
+                    w.feed(text[at:at + n])
+                    at += n
+                    k += 1
+                ext = w.finish()
+                self.assertEqual("".join(ext.pieces()), text)
+                self.assertEqual(ext.n, len(text))
+                from A84BL import lname
+                lists.append([list(sh.vfs.store._recall(lname(i))) for i in ext.ids])
+            self.assertEqual([x for x in lists if x != lists[0]], [])
+
+
 if __name__ == "__main__":
     unittest.main()

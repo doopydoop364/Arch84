@@ -96,7 +96,7 @@ def uninstall(sh, mods, rest):
     if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
         return 1
     for n in pi.remove_order(metas):
-        m = pi.remove(vfs, n, "n" not in mods)
+        m = pi.remove(vfs, n, "n" not in mods, metas.pop(n))
         for w in m["notes"]:
             sh.err("warning: " + w)
         sh.out("removed " + n + " " + m["version"] + "\n")

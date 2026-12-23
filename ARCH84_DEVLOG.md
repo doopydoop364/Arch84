@@ -1296,3 +1296,8 @@ printf sleep yes time xargs watch sudo`.
 - `test_*` and the emulator checks that compare the list of added packages use `pacman -Qm` now; `-Q` also lists the system.
 - An installation that runs out of memory is undone and tried once more on the spot, with everything still loaded (`A84PG.install`). `pacman -S calc` at 32 heap sizes
   from 134,000 to 141,750: at the first command 28 (every one from 135,000 up), before 25-26 with gaps in between. The memory was there (12-15 KB), in small pieces.
+- The full gate still failed at 137,500, only inside `run_all.py`: it sets one more environment variable, which shifts the emulator's memory. Measuring with 8-16 sizes
+  of the environment (instead of one layout) showed that step 1 had made `pacman -S coreutils-extra` worse: 15 of 16 before, 0 of 16 after, from a function that moved.
+  At the moment it failed 5.6 KB were free, and 13 KB right after: copies of the block being written. Now `BlobWriter` fills one 485-byte buffer again and
+  again, `pack5` reads from it directly, and `pacman -R` reads a package's file list once instead of twice. At 137,500 8 of 8 install and are removed at the first try, at 136,000
+  4 of 8 install (0 before) and 8 of 8 are removed (0 before). Compare memory changes with several layouts from now on.

@@ -85,8 +85,10 @@ def remove_order(metas):
     return order
 
 
-def remove(vfs, name, save=True):
-    meta = db_read(vfs, name)
+def remove(vfs, name, save=True, meta=None):
+    # meta: its database entry, if the caller has it (two of them take 4 KB when a package has many files)
+    if meta is None:
+        meta = db_read(vfs, name)
     if meta is None:
         raise PkgError("target not found: " + name)
     meta["notes"] = []

@@ -25,10 +25,14 @@ def free_id(st, busy, i):
     raise VFSError("No space left on device")
 
 
-def write_list(st, busy, ids, data, i):
+def write_list(st, busy, ids, buf, n, i):
+    # the first n bytes of buf; those up to the next multiple of 5 are set to 0
     i = free_id(st, busy, i)
-    pad = (5 - len(data) % 5) % 5
-    st._put(lname(i), pack5(data + bytes(pad), (MAGIC + 0.5, i + 0.5, len(data) + 0.5)))
+    size = n
+    while size % 5:
+        buf[size] = 0
+        size += 1
+    st._put(lname(i), pack5(buf, (MAGIC + 0.5, i + 0.5, n + 0.5), size))
     busy.add(i)
     ids.append(i)
     return i + 1
@@ -50,23 +54,33 @@ class BlobWriter:
         self.ids = []
         self.n = 0
         self.nxt = 0
-        self.buf = bytearray()
+        self.buf = bytearray(PER)       # one block, filled and written again and again: copies of it cost 2 KB at the
+        self.fill = 0                   # moment when an installation has the least memory
         self.ext = Ext(self.st, self.ids, 0)
 
     def feed(self, text):
         self.n += len(text)
-        self.buf.extend(text.encode())
-        while len(self.buf) >= PER:
-            cut = utf8_cut(bytes(self.buf[:PER]))
-            if cut <= 0:
-                cut = PER
-            self.nxt = write_list(self.st, self.busy, self.ids, bytes(self.buf[:cut]), self.nxt)
-            self.buf = self.buf[cut:]
+        text = memoryview(text.encode())
+        buf = self.buf
+        fill = self.fill
+        at = 0
+        while at < len(text):
+            n = min(PER - fill, len(text) - at)
+            buf[fill:fill + n] = text[at:at + n]
+            fill += n
+            at += n
+            if fill == PER:
+                cut = utf8_cut(buf) or PER
+                rest = bytes(buf[cut:])         # (the start of a character, 3 bytes at most)
+                self.nxt = write_list(self.st, self.busy, self.ids, buf, cut, self.nxt)
+                fill = len(rest)
+                buf[:fill] = rest
+        self.fill = fill
 
     def finish(self):
-        if self.buf:
-            self.nxt = write_list(self.st, self.busy, self.ids, bytes(self.buf), self.nxt)
-            self.buf = bytearray()
+        if self.fill:
+            self.nxt = write_list(self.st, self.busy, self.ids, self.buf, self.fill, self.nxt)
+            self.fill = 0
         self.ext.n = self.n
         return self.ext
 
