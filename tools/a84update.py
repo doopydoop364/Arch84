@@ -260,7 +260,7 @@ class Calculator:
         time.sleep(1)
         self.wait(("home",), 5)
 
-    def start(self, limit=180):
+    def start(self, limit=300):
         """from the home screen into Arch84; True when its greeting is there"""
         self.wait(("home",), 10)
         self.keys(0x1F, 0x01, 0x09, 0x09)

@@ -213,6 +213,57 @@ class SaveTests(unittest.TestCase):
         self.k.vfs.externalize("/home/evo/f")
         self.assertTrue(set(old) & set(self.k.vfs._file("/home/evo/f").data.ids))
 
+    def full(self):
+        d = self.k.storage
+        return [i for i in range(200) if len(d._recall(A84BL.lname(i)) or ()) > 3]
+
+    def test_a_save_empties_the_lists_nothing_uses_any_more(self):
+        self.k.sync()
+        self.k.vfs.write("/home/evo/g", "q" * 900)
+        self.k.vfs.externalize("/home/evo/g")
+        self.k.vfs.remove("/home/evo/f")
+        self.k.sync()
+        self.assertEqual(self.full(), sorted(self.k.vfs._file("/home/evo/g").data.ids))
+        self.assertEqual(Kernel(ti_store(self.ti)).vfs.read("/home/evo/g"), "q" * 900)
+
+    def test_a_failed_save_empties_nothing(self):
+        self.k.sync()
+        self.k.vfs.remove("/home/evo/f")
+        before = self.full()
+        self.k.verify = lambda w: 1 / 0
+        self.assertRaises(ZeroDivisionError, self.k.sync)
+        self.assertEqual(self.full(), before)
+        self.assertEqual(Kernel(ti_store(self.ti)).vfs.read("/home/evo/f"), TEXT)
+
+    def fsck(self, k, *args):
+        from A84FK import check_leftovers
+
+        class Sh:
+            pass
+        sh = Sh()
+        sh.k, sh.vfs = k, k.vfs
+        out = []
+        return check_leftovers(sh, out, bool(args)), out
+
+    def test_fsck_empties_what_a_session_without_a_save_left(self):
+        self.k.sync()
+        self.k.vfs.write("/home/evo/g", "q" * 900)
+        self.k.vfs.externalize("/home/evo/g")
+        k2 = Kernel(ti_store(self.ti))                               # restarted without saving
+        self.assertEqual(self.fsck(k2)[0], 2)
+        self.assertIn("2 emptied", self.fsck(k2, "-r")[1][0])
+        self.assertEqual(self.fsck(k2), (0, []))
+        self.assertEqual(k2.vfs.read("/home/evo/f"), TEXT)
+
+    def test_fsck_leaves_the_lists_of_a_save_that_did_not_load(self):
+        self.k.sync()
+        before = self.full()
+        k2 = Kernel(ti_store(self.ti))
+        k2.sync_ok = False
+        k2.vfs.reset_default()
+        self.assertEqual(self.fsck(k2, "-r"), (0, []))
+        self.assertEqual(self.full(), before)
+
     def test_foreign_lists_are_not_overwritten(self):
         st = self.k.storage
         st.put("X0000", [7.5, 8.5, 9.5])

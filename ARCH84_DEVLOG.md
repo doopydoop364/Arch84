@@ -1112,3 +1112,7 @@ printf sleep yes time xargs watch sudo`.
 - About one key press in 800 gets lost, and with it everything after it in the batch. The calculator shows a missing chunk
   at once now (STATUS with round 0), the bridge goes back to it, and chunks are 220 bytes (300 before). Modelled time for
   two files (6.9 KB) at that loss: 1,273 s with yesterday's bridge, 365 s now.
+- A full list costs 1.2 KB of user RAM, and the Python heap is sized from what is left of that. Files kept in lists that
+  were replaced or removed stayed full for good: after two updates 72 lists held 86 KB, 35 of them unused, and the heap was
+  124 KB instead of 150 (bundles refused, module by module start, save on exit out of memory). A verified save now empties
+  the lists nothing refers to; `fsck -r` finds strays of sessions that ended without saving. `a84update` waits 300 s.

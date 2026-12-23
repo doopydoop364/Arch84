@@ -2,7 +2,7 @@
 # (Arch84 module, lazily loaded). Registers itself into COMMANDS.
 #   fsck       report problems (exit status 1 if there are any): the saved copy, files kept in
 #              lists, archives, packages
-#   fsck -r    also repair what is safe: leftover archive lists, missing system files
+#   fsck -r    also repair what is safe: leftover archive and file lists, missing system files
 from A84FS import DEFAULT_DIRS, StorageError, VFSError
 from A84CD import COMMANDS, unload
 from A84AI import read_index, store_for
@@ -91,6 +91,32 @@ def check_archives(sh, out, repair):
     return bad
 
 
+def check_leftovers(sh, out, repair):
+    # file lists neither the tree nor the last save uses (a session that ended without saving leaves them full)
+    st = sh.vfs.store
+    if st is None or sh.vfs._tx is not None or not sh.k.sync_ok:
+        return 0                    # (a save that did not load may need any of them)
+    from A84BL import MAGIC, lname, shrink, used_ids
+    keep = used_ids(sh.vfs)
+    for i in getattr(st, "blob_saved", None) or ():
+        keep.add(i)
+    n = miss = i = 0
+    while miss < 16 and i < 9999:
+        e = None
+        if i not in keep:
+            e = st._recall(lname(i))
+            miss = miss + 1 if e is None else 0
+        if e is not None and len(e) > 3 and int(e[0]) == MAGIC and int(e[1]) == i:
+            e = None
+            if not repair or shrink(st, i):
+                n += 1
+        i += 1
+    if n:
+        out.append("leftover file lists: " + str(n) + (" emptied, " if repair else ", ") + str(n * 6 // 5) + " KB of RAM"
+                   + (" (more memory after the next start)" if repair else ""))
+    return 0 if repair else n
+
+
 def check_packages(sh, out, repair):
     bad = 0
     vfs = sh.vfs
@@ -175,6 +201,7 @@ def run(sh, args):
             bad += check_blobs(sh, out)
         except MemoryError:
             out.append("files in lists: not enough memory to check them")
+        bad += check_leftovers(sh, out, repair)
         bad += check_archives(sh, out, repair)
         bad += check_packages(sh, out, repair)
     except (VFSError, StorageError) as e:

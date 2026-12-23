@@ -72,5 +72,25 @@ def used_ids(vfs):
 
 def mark_saved(vfs):
     # the tree that was just saved (or loaded) is the one a restart will come back to
-    vfs.store.blob_saved = used_ids(vfs)
+    st = vfs.store
+    now = used_ids(vfs)
+    if vfs._tx is None:             # (a rollback could still want the old ones)
+        for s in (getattr(st, "blob_saved", None), getattr(vfs, "blob_busy", None)):
+            for i in s or ():
+                if i not in now:
+                    shrink(st, i)
+    st.blob_saved = now
     vfs.blob_busy = None            # recomputed by the next make(): numbers freed since are usable again
+
+
+def shrink(st, i):
+    # empties list i when it is ours. A full one takes 1.2 KB of the RAM the next start sizes the Python heap from.
+    try:
+        e = st._recall(lname(i))
+        if e is None or len(e) < 4 or int(e[0]) != MAGIC or int(e[1]) != i:
+            return False
+        e = None
+        st._put(lname(i), [MAGIC + 0.5, i + 0.5, 0.5])
+        return True
+    except (StorageError, MemoryError):
+        return False                # best effort: it stays reusable
