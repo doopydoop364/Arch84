@@ -813,3 +813,23 @@ per-package cost is tree NODES (a directory about 250 bytes, a file about 150), 
   A84PX / A84FK" with 54 KB free, largest block 2.5 KB). Each module loaded into the released block keeps its code
   there, so the block does not come back. No gain for 5 KB of idle heap: reverted. Only the diagnostic stays.
 * Practical rule stays: reboot (relaunch) after `selftest`.
+
+## 2026-12-22: boot 86 s -> 54 s (bundles), largest free block 3 KB -> 27 KB (gc.threshold)
+
+All numbers from the TI-84 Evo (OS 7.0), launch key to the login greeting, modules in the Archive.
+
+* **Where the time went.** Importing a module that does not exist takes 7.4 s (15.4 s the first time); a real one takes
+  3.6-5.3 s almost whatever its size (A84CE 2.9 KB: 3.6 s, A84FS 14 KB: 4.1 s). So finding the file is most of the cost, and
+  boot did 12 imports (A84CE also loads A84PE, A84SH loads A84CP and A84SD): 57 s of the 86 s. The search probably goes
+  through the whole file directory, so fewer files on the calculator should help too; that part is not tested.
+* **tools/bundle.py, `deploy.py --archive-modules --bundle`.** The 13 boot modules are merged into A84B1-A84B4 (71 KB, one shared
+  namespace each, comments dropped) and registered in sys.modules under their own names. Module loading 57 -> 21 s, boot 53-54 s
+  (three runs). The separate modules stay on the calculator: the launcher falls back to them when a bundle is missing or does not
+  fit, and the *BAK system uses only those.
+* **`gc.threshold(8192)` first in the launcher** (written 2026-10-18, never measured until now): largest free block at the prompt
+  2,445 -> 26,889 and 26,943 B (two boots), total free unchanged (about 61 KB), boot time unchanged.
+* Tried and rejected: three bundles (48 s, but largest block 4.2 KB, one run); the whole system as precompiled .mpy (about 140 s,
+  largest block 5.2 KB): bytecode saves the compile but loads at about 1 s per KB.
+* `selftest 2` on the device: 50/50, 0 lowmem, also before these changes. Desktop: every test file passes, also with the bundles
+  standing in for the modules. The emulator gate was not run (its MicroPython 1.20 build is not installed).
+* Left: about 24 s pass between the launch key and the splash (Python app start, finding ARCH84), before any of our code runs.

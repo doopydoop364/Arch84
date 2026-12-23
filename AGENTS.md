@@ -18,7 +18,7 @@ Desktop tests use `unittest` classes and `test_` methods. Add focused regression
 
 ## Calculator and USB Operations
 
-Use the shared USB lock through `tools/evo`, `tools/type.py`, or `deploy.py`; never call `evo_usb.py` directly. Check screenshots between key sequences. Deploy experimental builds with `python3 deploy.py --archive-modules --no-bak`, then verify on the calculator. Keep Archive `*BAK` copies and refresh them with a plain `--archive-modules` deploy only after verification. USB transfers close a running Python app, so exit it before deploying.
+Use the shared USB lock through `tools/evo`, `tools/type.py`, or `deploy.py`; never call `evo_usb.py` directly. Check screenshots between key sequences. Deploy experimental builds with `python3 deploy.py --archive-modules --bundle --no-bak` (`--bundle` merges the boot modules, see `tools/bundle.py`; without it boot takes 30 s longer), then verify on the calculator. Keep Archive `*BAK` copies and refresh them with a plain `--archive-modules` deploy only after verification. USB transfers close a running Python app, so exit it before deploying.
 
 ## Commits & Pull Requests
 

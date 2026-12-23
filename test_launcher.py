@@ -308,5 +308,13 @@ class NoDisplayTests(unittest.TestCase):
         self.assertEqual(p.stdout.count("booting"), 1)
 
 
+class HeapTests(unittest.TestCase):
+    def test_gc_threshold_is_set_before_any_module_loads(self):
+        with open(os.path.join(HERE, "ARCH84.py")) as f:
+            src = f.read()
+        self.assertLess(src.index("gc.threshold(8192)"), src.index("import ti_draw"))
+        self.assertLess(src.index("gc.threshold(8192)"), src.index("import A84FS"))
+
+
 if __name__ == "__main__":
     unittest.main()

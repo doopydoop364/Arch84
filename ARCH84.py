@@ -13,6 +13,14 @@
 # name); the real terminal then replays those lines.
 import gc
 
+# Collect after every 8 KB allocated. Otherwise nothing collects until the heap is full, and
+# long-lived objects land scattered among the garbage: at the prompt the largest free block was
+# 2.4 KB of 61 KB free, with this it is 26.9 KB (TI-84 Evo, 2026-12-22; no change in boot time).
+try:
+    gc.threshold(8192)
+except (AttributeError, TypeError):
+    pass        # desktop Python has other thresholds
+
 try:
     import ti_draw as _d
 except ImportError:
@@ -122,6 +130,19 @@ _paint()
 if _ms is not None:
     _t0[0] = _ms()
     _last[0] = _t0[0]
+
+_BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds), see tools/bundle.py
+for _b, _l in _BUNDLES:
+    # one program holding several modules: each import costs seconds just to find the
+    # file. If it is missing or does not fit, the imports below load its modules one by one.
+    _step(_l + " (" + _b + ")")
+    try:
+        __import__(_b)
+    except (ImportError, MemoryError):
+        import sys
+        sys.modules.pop(_b, None)
+        _cur[0] += " skipped"
+        gc.collect()
 
 try:
     _step("Filesystem (A84FS)")

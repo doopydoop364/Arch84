@@ -5,6 +5,8 @@
   python3 deploy.py --no-bak    RAM copies only
   python3 deploy.py --bak-only  Archive backups only
   python3 deploy.py --dry-run   show what would be sent
+  python3 deploy.py --archive-modules --bundle   also merge the boot modules into a few programs
+                                (tools/bundle.py) and send the launcher that loads those: faster boot
   python3 deploy.py --archive-modules   modules go to the Archive, only the launcher to RAM
 
 --archive-modules: the Python heap is sized from the calculator's FREE RAM
@@ -70,6 +72,12 @@ def _main(argv):
     bak_only = "--bak-only" in argv
     dry = "--dry-run" in argv
     arch_mods = "--archive-modules" in argv
+    bundle = []
+    if "--bundle" in argv and not bak_only:
+        if not arch_mods:
+            sys.exit("--bundle needs --archive-modules (bundles in RAM would shrink the Python heap)")
+        import bundle as b
+        bundle = b.build()      # merges and checks everything before anything is sent
     names = MODULES + [LAUNCHER]
     for n in names:
         if not os.path.isfile(os.path.join(HERE, n + ".py")):
@@ -81,6 +89,8 @@ def _main(argv):
                 where = "ARC* "
             print((where if not bak_only else "-    ") + n + "  ->  "
                   + ("-" if no_bak else "ARC  " + bak_name(n)))
+        for n, text in bundle:
+            print(("RAM   " if n == LAUNCHER else "ARC*  ") + n + "  (%d B, bundle)" % len(text))
         return
     import evo_usb as e
     for n in names:
@@ -99,7 +109,7 @@ def _main(argv):
                     src = f.read()
                 p = e.build_payload(n, src)
                 e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=True)
-            else:
+            elif not bundle:
                 e.send_file(path, n)
         if no_bak:
             continue
@@ -117,6 +127,9 @@ def _main(argv):
         state[bn] = h
         with open(STATE, "w") as f:
             json.dump(state, f, indent=1, sort_keys=True)
+    for n, text in bundle:      # the launcher is last: it never points at bundles not sent yet
+        p = e.build_payload(n, text)
+        e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=n != LAUNCHER)
 
 
 if __name__ == "__main__":
