@@ -30,92 +30,94 @@ PAGES = (
         'du\tdu [-s] [PATH...]\tcharacters used by files; -s only totals\n'
         'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
         'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace\n'
+        'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
         'env\tenv [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
         'eval\teval WORD...\trun the words as a command line\n'
         'exit\texit\tsave and leave Arch84\n'
         'export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them)\n'
-        'expr\texpr A OP B\tinteger arithmetic: + - * / %\n'
     ),
     (
+        'expr\texpr A OP B\tinteger arithmetic: + - * / %\n'
         'false\tfalse\tdo nothing, unsuccessfully\n'
+        'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
         'find\tfind [PATH] [-name PATTERN] [-type f|d]\tlist files below PATH; PATTERN may use * and ?\n'
         'free\tfree\theap memory: total, used, free\n'
         'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
-        'grep\tgrep [-ivncrl] PATTERN [FILE...]\tprint lines containing PATTERN (text, not a regex); -i ignore case, -v invert, -n numbers, -c count, -l names only, -r recurse into directories (. by default)\n'
+        'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
         'head\thead [-n N] [FILE...]\tfirst N lines (default 10)\n'
         'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
+    ),
+    (
         'history\thistory [-c]\tnumbered command history; -c clears it\n'
         'hostname\thostname\tshow the host name (from /etc/hostname)\n'
         'keys\tkeys\thow to type symbols on the calculator keys\n'
-    ),
-    (
         'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
         'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
         'ls\tls [-a] [-l] [PATH...]\tlist a directory; -a shows dot files, -l shows sizes (directories end in /)\n'
         'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
         'man\tman [COMMAND | -k WORD]\tmanual page of a command; -k lists pages mentioning WORD\n'
         'mkdir\tmkdir [-p] DIR...\tmake directories; -p makes parents too and accepts existing ones\n'
+    ),
+    (
         'mount\tmount\tshow the root filesystem and where it is stored\n'
         'mv\tmv SRC... DEST\tmove or rename\n'
         'neofetch\tneofetch\tshow the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)\n'
-    ),
-    (
         'net\tnet\tshow the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from\n'
         'nl\tnl [FILE...]\tnumber lines\n'
         "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
         "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror index, see net), -Su upgrade, -Sc clean the cache (-Scc all), -R remove, -Rs/-Rns also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qt unrequired -Qdt orphans) -Qi/-Ql/-Qk/-Qo/-Qp/-Qu. Quote 'a>=1'\n"
+    ),
+    (
         'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
         'poweroff\tpoweroff\tsave and leave Arch84\n'
         'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'
-    ),
-    (
         'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
         'pwd\tpwd\tprint the current directory\n'
         'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
         'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
         'reboot\treboot\tsave and restart Arch84\n'
         'return\treturn [N]\tleave a function with status N\n'
+    ),
+    (
         'rev\trev [FILE...]\treverse each line\n'
         'rm\trm [-rf] PATH...\tremove files; -r directories too, -f ignores missing names\n'
         'rmdir\trmdir DIR...\tremove empty directories\n'
-        "sed\tsed [-n] 'COMMAND[;COMMAND...]' [FILE...]\tedit lines of standard input or files. Addresses: N, N,M, N,$, $ (last line), /text/. Commands: s/old/new/[g][p] (plain text, & = the match), d delete, p print; -n prints only what p says. Quote the script: ; also separates shell commands\n"
-    ),
-    (
+        "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
         'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
         'seq\tseq [FIRST [STEP]] LAST\tprint numbers (at most 2000)\n'
         'set\tset [-eux] [--] [ARG...]\t-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
         'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
+    ),
+    (
         'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
         'shift\tshift [N]\tdrop the first N arguments\n'
         'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
-    ),
-    (
         'sort\tsort [-rnu] [FILE...]\tsort lines; -r reverse, -n numeric, -u drop duplicates\n'
         "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
         'sudo\tsudo COMMAND\trun COMMAND (you may already do everything)\n'
         'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
         'tail\ttail [-n N] [FILE...]\tlast N lines (default 10)\n'
         'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
+    ),
+    (
         'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true\n'
         'time\ttime COMMAND\thow long COMMAND takes\n'
         'touch\ttouch FILE...\tcreate empty files\n'
         'tr\ttr SET1 SET2   or   tr -d SET\ttranslate or delete characters read from standard input; sets may use ranges a-z and \\n\n'
-    ),
-    (
         'true\ttrue\tdo nothing, successfully\n'
         'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
         'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
         'unalias\tunalias NAME...\tremove aliases\n'
         'uname\tuname [-a|-s|-n|-r]\tsystem name, host, version\n'
         'uniq\tuniq [-cd] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones\n'
+    ),
+    (
         'unset\tunset NAME...\tremove variables from this session only\n'
         'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
         'uptime\tuptime\ttime since Arch84 started and the calculator tick counter\n'
         'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
         'wc\twc [-lwc] [FILE...]\tlines, words, characters\n'
         'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
-    ),
-    (
         'which\twhich NAME...\twhat a command name refers to (alias, built-in, or a file on PATH)\n'
         'whoami\twhoami\tshow the user name\n'
         'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'

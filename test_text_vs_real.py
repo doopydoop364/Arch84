@@ -1,0 +1,205 @@
+"""Text commands compared with the real ones on this PC: same output, same status."""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from test_pipes import mk
+
+FILES = {
+    "f": "apple pie\nbanana\nCherry 12\n\napple 3 apple\nfoo.bar\nend of file\n",
+    "g": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+    "h": "a:b:c\n  indented  \ntab\there\nx=1; y=2\npath/to/file\n(paren) [br] {cu}\n",
+    "d/k": "apple\nin d\n",
+    "s": "s/a/X/\n2d\n",
+}
+CASES = r'''
+grep apple f
+grep -n apple f
+grep -c a f g
+grep -v a f
+grep -i CHERRY f
+grep -in cherry f g
+grep -l apple f g h
+grep -L apple f g h
+grep -o 'a[a-z]*' f
+grep -on 'p\+' f
+grep '^a' f
+grep 'e$' f
+grep '^$' f
+grep -c '^$' f
+grep -E 'apple|foo' f
+egrep '(an)+a' f
+grep 'an\{1,2\}' f
+grep -E '[0-9]{2}' f
+grep '[[:digit:]]' f
+grep '[^a-z]' f
+grep 'foo.bar' f
+grep -F 'foo.bar' f
+fgrep '.' f
+grep -w 'apple' f
+grep -w 'app' f
+grep -x 'banana' f
+grep -xc 'ban' f
+grep -A1 two g
+grep -B1 five g
+grep -C1 five g
+grep -A1 -n -E 'two|eight' g
+grep -A 2 -B 1 e g
+grep -m 2 e g
+grep -m1 -A1 e g
+grep -q apple f
+grep -q nosuch f
+grep nosuch f
+grep -e apple -e foo f
+grep -h apple f d/k
+grep -H apple f
+grep -r apple d
+grep -rl apple d
+grep '\bend\b' f
+grep '\<of\>' f
+grep '\(a\)p\1*' f
+grep -E '(.)\1' f
+grep '(paren)' h
+grep '\[br\]' h
+grep -E '\{cu\}' h
+grep -e '-x' f
+grep -- 'a' g
+grep -ow 'a\w*' f
+grep -vn e g
+grep -vc e g
+grep -s x nosuch
+grep '[' f
+grep -E 'a(' f
+grep 'a\(' f
+grep '*' f
+grep -E 'a|' f
+grep '.*' g
+grep 'o.*e' f
+grep -E '^(one|two)$' g
+grep -E 'x?' g
+sed 's/a/A/' f
+sed 's/a/A/g' f
+sed 's/a/A/2' f
+sed 's/a/A/2g' f
+sed -n 's/apple/pear/p' f
+sed 's/[aeiou]//g' f
+sed 's/^/> /' g
+sed 's/$/./' g
+sed 's/.*/[&]/' g
+sed 's/\(a\)\(p\)/\2\1/' f
+sed -E 's/(a)(p)/\2\1/g' f
+sed 's/x*/-/g' g
+sed 's/e*/-/g' g
+sed 's|/|:|g' h
+sed 's/\//:/g' h
+sed 's/A/x/i' f
+sed 's/a.b/&\&/' f
+sed 2d g
+sed '2,4d' g
+sed '$d' g
+sed '2,$d' g
+sed -n '2p' g
+sed -n '$p' g
+sed -n '2,4p' g
+sed -n '/two/,/four/p' g
+sed -n '/two/,3p' g
+sed -n '/two/,1p' g
+sed -n '4,2p' g
+sed -n '/t/,/e/p' g
+sed -n '2,+2p' g
+sed -n '1~3p' g
+sed -n '0~4p' g
+sed '/e/d' g
+sed '/e/!d' g
+sed '2!d' g
+sed '3q' g
+sed -n '3{p' g
+sed '/two/q' g
+sed '2i\INS' g
+sed '2a\APP' g
+sed '2a APP two' g
+sed '2c\CHG' g
+sed '2,4c\CHG' g
+sed '$a end' g
+sed = g
+sed -n '$=' g
+sed 'y/abc/xyz/' f
+sed 's/a/x/;s/x/y/' f
+sed -e 's/a/x/' -e 's/b/y/' f
+sed -f s f
+sed 'n;d' g
+sed '$!d' g
+sed 'G' g
+sed -n 'H;x;p' g
+sed '1h;3G' g
+sed 's/\t/TAB/' h
+sed 's/a/\n/' h
+sed 's/^[ \t]*//;s/[ \t]*$//' h
+sed 's/.*/\U&/' g
+sed 's/^./\u&/' g
+sed 's/\([a-z]*\) \([a-z]*\)/\2 \1/' f
+sed -i 's/a/ZZ/' f; cat f
+sed 's/a/b' f
+sed 'k' f
+sed 's/a/b/k' f
+sed 's/\(a/b/' f
+sed 's/a/\1/' f
+sed '' f
+cat f | sed 1d | grep -c a
+sed 1d f g
+sed -n '$p' f g
+sed '/^$/d' f
+sed 's/[/]/_/g' h
+printf 'a' | sed 's/a/b/'
+printf '' | sed 's/a/b/'
+'''.strip("\n").split("\n")
+
+
+def real(code):
+    d = tempfile.mkdtemp()
+    try:
+        for n, t in FILES.items():
+            os.makedirs(os.path.dirname(os.path.join(d, n)), exist_ok=True)
+            with open(os.path.join(d, n), "w") as f:
+                f.write(t)
+        p = subprocess.run(["bash", "--norc", "-c", code], cwd=d, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                           env={"PATH": os.environ["PATH"], "HOME": d, "LC_ALL": "C"}, timeout=10)
+        return p.stdout, p.returncode
+    finally:
+        shutil.rmtree(d)
+
+
+def ours(code):
+    sh, t = mk()
+    for n in sh.vfs.listdir(sh.cwd):
+        sh.vfs.remove(sh.cwd + "/" + n)
+    sh.vfs.mkdir(sh.cwd + "/d")
+    for n, x in FILES.items():
+        sh.vfs.write(sh.cwd + "/" + n, x)
+    sh._sink = box = [""]
+    sh.stdin = None
+    sh.execute(code)
+    sh.flush_out()
+    d = box[0]
+    return (d if isinstance(d, str) else "".join(d)), sh.status, t.text
+
+
+@unittest.skipUnless(shutil.which("grep") and shutil.which("sed"), "needs grep and sed")
+class RealTests(unittest.TestCase):
+    def test_same_output_and_status(self):
+        bad = []
+        for c in CASES:
+            want = real(c)
+            got = ours(c)
+            out = want[0]
+            if out and not out.endswith("\n"):
+                out += "\n"             # a last line without its newline: Arch84 always ends lines
+            if out != got[0] or bool(want[1]) != bool(got[1]):
+                bad.append("%s\n   real: %r\n   ours: %r" % (c, want, got))
+        self.assertEqual(bad, [], "\n" + "\n".join(bad))
+
+
+if __name__ == "__main__":
+    unittest.main()

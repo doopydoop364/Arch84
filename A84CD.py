@@ -192,7 +192,7 @@ COMMANDS = {
 # Commands that live in lazily loaded modules: known by name only, loaded on first use,
 # so they cost nothing until you run one. One string per module instead of a dict entry
 # (and an interned name) per command.
-MODS = (("A84C2", "true false grep find"), ("A84C3", "sort wc basename dirname"),
+MODS = (("A84C2", "true false find"), ("A84GP", "grep egrep fgrep"), ("A84C3", "sort wc basename dirname"),
         ("A84C4", "du df free mount umount uptime"), ("A84C5", "date reboot poweroff"),
         ("A84C6", "uniq tee"), ("A84EV", "edit"), ("A84PX", "pacman makepkg"),
         ("A84AX", "archive"), ("A84FK", "fsck"),
@@ -242,7 +242,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = ("A84SX", "A84SM", "A84SV", "A84SG", "A84SL", "A84SR", "A84CP", "A84CY", "A84CM", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
+HELPERS = ("A84RE", "A84SX", "A84SM", "A84SV", "A84SG", "A84SL", "A84SR", "A84CP", "A84CY", "A84CM", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
 
 
 def unload(command, *mods):

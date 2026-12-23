@@ -214,7 +214,7 @@ class SedTests(unittest.TestCase):
         self.assertEqual(self.r("sed '$s/four/4/' f"), "one\ntwo\nthree two\n4\n")
         self.assertEqual(self.r("echo x | sed -n '$p'"), "x\n")
         self.assertEqual(self.r("echo -n | sed -n '$p'"), "")
-        self.assertIn("unknown command", self.r("sed -n '$,3p' f"))
+        self.assertEqual(self.r("sed -n '$,3p' f"), "four\n")           # as the real sed
 
     def test_substitute(self):
         self.assertEqual(self.r("sed 's/two/2/' f"), "one\n2\nthree 2\nfour\n")
@@ -236,13 +236,13 @@ class SedTests(unittest.TestCase):
         self.assertEqual(self.r("sed 2p f").count("two"), 3)             # printed twice + the other line
         self.assertEqual(self.r("sed -n 's/two/2/p' f"), "2\nthree 2\n")
         self.assertEqual(self.r("sed '2,3s/e/E/g' f"), "one\ntwo\nthrEE two\nfour\n")
-        self.assertIn("unknown command", self.r("sed '$,2d' f"))
+        self.assertEqual(self.r("sed '$,2d' f"), "one\ntwo\nthree two\n")
         self.assertEqual(self.r("sed '/one/s/o/0/;3d' f"), "0ne\ntwo\nfour\n")
 
     def test_errors(self):
-        for bad, msg in (("sed", "usage"), ("sed 'x' f", "unknown command"), ("sed 's/a/b' f", "unterminated"),
-                         ("sed 's//b/' f", "empty pattern"), ("sed 's/a/b/q' f", "unknown flag"),
-                         ("sed '2,d' f", "bad address"), ("sed 'd d' f", "extra characters"), ("sed 2 f", "missing command"),
+        for bad, msg in (("sed", "usage"), ("sed 'k' f", "unknown command"), ("sed 's/a/b' f", "unterminated"),
+                         ("sed 's//b/' f", "no previous regular expression"), ("sed 's/a/b/q' f", "unknown option to"),
+                         ("sed '2,d' f", "unexpected `,'"), ("sed 'd d' f", "extra characters"), ("sed 2 f", "missing command"),
                          ("sed d nosuch", "No such file")):
             self.assertIn(msg, self.r(bad), bad)
 

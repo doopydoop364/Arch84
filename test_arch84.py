@@ -1224,6 +1224,8 @@ class LazyCommandTests(unittest.TestCase):
             sh, t = mk()
             out = run(sh, t, "echo hello > f")
             self.assertEqual(run(sh, t, "grep hell f"), "hello\n")
+            self.assertNotIn("find", COMMANDS)
+            run(sh, t, "true")
             for n in ("true", "false", "grep", "find"):
                 self.assertIn(n, COMMANDS)             # the whole module registered
             self.assertNotIn("wc", COMMANDS)           # other pieces still unloaded
@@ -1251,14 +1253,14 @@ class LazyCommandTests(unittest.TestCase):
         saved, mod = self.unload()
         real = builtins.__import__
         def boom(name, *a, **k):
-            if name == "A84C2":
+            if name == "A84GP":
                 raise MemoryError()
             return real(name, *a, **k)
         builtins.__import__ = boom
         try:
             sh, t = mk()
             out = run(sh, t, "grep x f")
-            self.assertIn("out of memory loading A84C2", out)
+            self.assertIn("out of memory loading A84GP", out)
             self.assertEqual(sh.status, 1)
             self.assertTrue(sh.running)
             self.assertEqual(run(sh, t, "echo still works"), "still works\n")
@@ -1568,7 +1570,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 222)
+        self.assertEqual(total, 225)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

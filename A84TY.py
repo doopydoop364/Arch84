@@ -85,5 +85,8 @@ CASES2 = [
     ("sleep time", ["sleep 0; time true 2> /tmp/t; grep -c real /tmp/t"], "1\n"),
     ("python -c", ["python -c 'print(6*7, argv)' a"], "42 ['-c', 'a']\n"),
     ("python file", ["echo '#!/usr/bin/python' > /tmp/p; echo 'print(sum(range(5)))' >> /tmp/p; /tmp/p"], "10\n"),
+    ("grep pattern", ["printf 'ab\\nb1\\n' > r", "grep '^b[0-9]$' r", "grep -E 'a|1' r"], "ab\nb1\n"),
+    ("egrep fgrep", ["echo a.b | egrep 'a.?b'", "echo a.b | fgrep ."], "a.b\n"),
+    ("sed groups", ["echo ab | sed 's/\\(a\\)\\(b\\)/\\2\\1/'"], "ba\n"),
     ("watch usage", ["watch"], "~usage"),
 ]
