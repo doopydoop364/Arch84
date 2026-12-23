@@ -1,0 +1,7 @@
+N='Again and again'
+T='for i in 1 2 3; do COMMAND; done
+runs a command for each word.
+seq 9 counts from 1 to 9.
+Make the folders day1 to day9.'
+H='for i in $(seq 9); do mkdir day$i; done'
+C='test -d day1 && test -d day4 && test -d day9 && test ! -e day10'

@@ -1,0 +1,6 @@
+N='Build'
+T='mkdir makes a folder, mkdir -p
+all folders of a path at once.
+Build castle/tower/top'
+H='mkdir -p castle/tower/top'
+C='test -d castle/tower/top'

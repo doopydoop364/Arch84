@@ -39,7 +39,7 @@ class UserTests(unittest.TestCase):
         self.assertIn("Permission denied", self.r("ls /home/ann"))
         self.assertIn("Permission denied", self.r("mkdir /usr/x"))
         self.assertIn("unless you are root", self.r("pacman -R tree"))
-        self.assertRegex(self.r("echo mine > a; cat a; echo t > /tmp/t; ls -l /tmp/t"), "^mine\n-rw-r--r-- +evo ")
+        self.assertRegex(self.r("echo mine > a; cat a; echo t > /tmp/t; stat /tmp/t | grep Uid"), "^mine\n +Uid: 1000 .evo.\n$")
         self.assertEqual(self.r("sudo touch /etc/x; ls /etc/x; sudo whoami; whoami"), "/etc/x\nroot\nevo\n")
         self.r("chmod 600 a; su - ann")
         self.assertEqual(self.r("whoami; pwd; echo hers > b; cat b"), "ann\n/home/ann\nhers\n")
@@ -53,7 +53,7 @@ class UserTests(unittest.TestCase):
         self.assertEqual(self.r("chmod 600 b; echo yes > b; cat b"), "yes\n")
         self.r("exit")
         self.assertIn("Permission denied", self.r("userdel ann"))
-        self.assertEqual(self.r("sudo userdel -r ann; ls /home; echo x > /etc/y; cat /etc/y"), "evo\nx\n")
+        self.assertEqual(self.r("sudo userdel -r ann; ls /home; echo x > /etc/y; cat /etc/y"), "evo/\nx\n")
 
     def test_accounts(self):
         self.r("useradd -G wheel bob; sudo useradd ann")

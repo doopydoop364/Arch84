@@ -1,0 +1,9 @@
+N='Where am I?'
+T='Go to the folder: cd ~/quest
+pwd prints where you are.
+COMMAND > FILE writes what a
+command prints into a file.
+Write where you are into: here'
+H='cd ~/quest
+pwd > here'
+C='test "$(cat here)" = "$(pwd)"'

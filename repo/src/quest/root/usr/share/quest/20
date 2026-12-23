@@ -1,0 +1,9 @@
+N='The maze'
+T='find FOLDER -name '\''*.txt'\'' looks
+in all folders below.
+Somewhere in maze is a .gem.
+Move it here: ~/quest/x.gem'
+H='find maze -name '\''*.gem'\''
+mv maze/2/3/x.gem .'
+S='mkdir -p maze/1/1 maze/1/2 maze/2/1 maze/2/3 maze/3/1 maze/3/2; echo emerald > maze/2/3/x.gem'
+C='test -f x.gem && test ! -e maze/2/3/x.gem'

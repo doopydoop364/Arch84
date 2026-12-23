@@ -1,0 +1,8 @@
+N='Remove'
+T='rm removes a file, rm -r a
+folder with all in it. There is
+no way back: look twice!
+Remove the folder web.'
+H='rm -r web'
+S='mkdir -p web/deep; touch web/spider web/deep/spider'
+C='test ! -e web'

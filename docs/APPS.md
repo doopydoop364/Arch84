@@ -21,6 +21,9 @@ function below about 2000 characters.
 
 A program over 2000 characters gets the memory of the commands used before it (about 20 KB more; they load again when needed).
 
+A shell script needs far less than a Python program, but `if`, `for`, `!` and functions load the block interpreter (25 KB)
+and `grep` with a pattern the regex engine (22 KB). `quest` gets by with `test ... && ...` and runs in half the memory.
+
 ## Full-screen programs: `A84TK`
 
 ```python

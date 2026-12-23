@@ -1,0 +1,7 @@
+N='Move'
+T='mv FROM TO moves a file, or
+gives it another name.
+Move key into castle.'
+H='mv key castle'
+S='mkdir -p castle; echo iron > key'
+C='test -f castle/key && test ! -e key'

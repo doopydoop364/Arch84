@@ -1,0 +1,8 @@
+N='Search'
+T='grep WORD FILE prints the lines
+with WORD, grep -c counts them.
+How many lines of mine have
+gold? Write it into: count'
+H='grep -c gold mine > count'
+S='printf '\''rock 1\nrock 2\ngold 3\nrock 4\nrock 5\ngold 6\nrock 7\n'\'' > mine'
+C='test "$(cat count)" = 2'

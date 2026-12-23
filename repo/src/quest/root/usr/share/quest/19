@@ -1,0 +1,9 @@
+N='Columns'
+T='awk '\''{print $2}'\'' prints the
+2nd word of a line. It can add:
+{s += $2} END {print s}
+How many coins are there in all?
+Write it into: total'
+H='awk '\''{s += $2} END {print s}'\'' coins > total'
+S='printf '\''ann 5\nbob 12\neve 30\n'\'' > coins'
+C='test "$(cat total)" = 47'

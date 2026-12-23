@@ -49,6 +49,8 @@ if _BUNDLES != ():
                 except BaseException:
                     import sys
                     sys.modules.pop(n, None)
+                    del t[:]            # a stale pointer to these would keep all of the failed program
+                    g.clear()
                     raise
         return m
     builtins.__import__ = _imp

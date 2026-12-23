@@ -1,0 +1,8 @@
+N='Change words'
+T='sed '\''s/OLD/NEW/g'\'' FILE prints a
+file with other words.
+Make every cat a dog and write
+it into: dogs'
+H='sed '\''s/cat/dog/g'\'' pets > dogs'
+S='printf '\''my cat\nyour cat and his cat\n'\'' > pets'
+C='test "$(echo $(cat dogs))" = "my dog your dog and his dog"'

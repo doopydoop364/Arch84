@@ -1,0 +1,10 @@
+N='Look around'
+T='ls FOLDER lists a folder.
+Names that begin with a dot are
+hidden: ls -a shows them too.
+Write the name of the hidden
+file in cave into: found'
+H='ls -a cave
+echo NAME > found'
+S='mkdir -p cave; echo gold > cave/.treasure; touch cave/rock cave/bat'
+C='test "$(cat found)" = .treasure'

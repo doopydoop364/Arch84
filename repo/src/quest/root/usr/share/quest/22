@@ -1,0 +1,8 @@
+N='Cut'
+T='cut -d: -f1 FILE cuts lines at
+each : and prints the 1st part.
+Write the homes (the 4th part)
+into: homes'
+H='cut -d: -f4 users > homes'
+S='printf '\''root:x:0:/root\nevo:x:1000:/home/evo\n'\'' > users'
+C='test "$(echo $(cat homes))" = "/root /home/evo"'

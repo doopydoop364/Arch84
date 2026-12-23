@@ -146,6 +146,7 @@ class Runner:
                 self.execute(line, more)
             except (RuntimeError, MemoryError) as e:
                 self.trouble(e)
+                self._jump = "exit"     # going on could run the rest of an `if` without its condition
             if self.status:
                 bad += 1
             if self._jump:

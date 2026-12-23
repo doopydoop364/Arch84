@@ -250,5 +250,27 @@ class StateTests(unittest.TestCase):
         self.assertTrue(t.text.endswith("ok\n"))
 
 
+class ShortageTests(unittest.TestCase):
+    def test_a_script_stops_when_a_block_cannot_be_read(self):
+        # going on would run the rest of the `if` without its condition
+        import test_arch84 as T
+        sh, t = T.mk()
+        sh.vfs.write("/home/evo/s", "echo one\nif false\nthen\necho BAD\nrm -r /home/evo\nfi\necho after\n")
+        real = sh.helper
+
+        def helper(name):
+            if name == "A84SR":
+                raise MemoryError
+            return real(name)
+        sh.helper = helper
+        self.assertEqual(T.run(sh, t, "sh s"), "one\nash: out of memory\n")
+        self.assertNotEqual(sh.status, 0)
+        self.assertTrue(sh.vfs.isfile("/home/evo/s"))
+        self.assertEqual(T.run(sh, t, "echo still here"), "still here\n")
+        self.assertEqual(T.run(sh, t, "source s; echo no") , "one\nash: out of memory\n")
+        sh._jump = ""
+        self.assertTrue(sh.running)
+
+
 if __name__ == "__main__":
     unittest.main()

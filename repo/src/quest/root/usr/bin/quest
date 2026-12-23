@@ -1,0 +1,24 @@
+# learn Linux: /usr/share/quest/1 ... each has N name, T text, H hint, S what prepares it, C the check.
+# No if, no !, no functions: those need 25 KB more memory.
+# The level is written down last: when memory runs out before, quest can simply be typed again
+all=24
+n=0
+new=
+test -f ~/.quest && read n < ~/.quest || test ! -f ~/.quest || exit 1
+mkdir -p ~/quest
+cd ~/quest
+test $n -gt 0 && test $n -le $all && . /usr/share/quest/$n
+test "$1" = hint && echo "$H" && exit
+test "$1" = reset && new=1
+test -z "$1" && test $n = 0 && new=1 && echo -e "Welcome! You learn Linux by using it.\nEverything happens in ~/quest.\n"
+test -z "$1$new" && test $n -le $all && eval "$C" && new=$((n + 1)) && echo -e "\e[1;32mSolved!\e[0m\n"
+test -z "$1$new" && test $n -le $all && echo -e "Not solved yet.\n"
+test -n "$1" && test "$1" -ge 1 2> /dev/null && test $1 -le $n && test $1 -le $all && new=$1
+test -n "$1" && test -z "$new" && echo "usage: quest [hint | LEVEL | reset]" >&2 && exit 1
+S=
+test -n "$new" && n=$new && test $n -le $all && . /usr/share/quest/$n && eval "$S"
+test -n "$new" && echo $n > ~/.quest
+test $n -gt $all && echo -e "You finished all $all levels.\nYou know Linux now. Really:\nthese commands work everywhere." && exit
+echo -e "\e[1;36mLevel $n/$all: $N\e[0m"
+echo "$T"
+echo "(solved? type quest. Stuck? quest hint)"

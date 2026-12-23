@@ -1,0 +1,8 @@
+N='Read and copy'
+T='cat FILE prints a file.
+cp FROM TO copies it.
+Read scroll, then copy it to
+backup.'
+H='cp scroll backup'
+S='echo '\''The dragon sleeps at noon.'\'' > scroll'
+C='test "$(cat backup)" = "$(cat scroll)"'

@@ -1,0 +1,9 @@
+N='The secret'
+T='tr '\''a-c'\'' '\''x-z'\'' swaps letters.
+secret is in ROT13: every letter
+moved by 13. Turn it back with
+tr '\''A-Za-z'\'' '\''N-ZA-Mn-za-m'\''
+and write it into: answer'
+H='tr '\''A-Za-z'\'' '\''N-ZA-Mn-za-m'\'' < secret > answer'
+S='echo '\''Yvahk vf sha'\'' > secret'
+C='test "$(cat answer)" = "Linux is fun"'

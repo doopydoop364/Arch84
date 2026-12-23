@@ -1,0 +1,5 @@
+version = 1.0
+desc = learn Linux: 24 levels, each solved with real commands
+groups = education
+needs = 12000
+depends = arch84>=0.0.8
