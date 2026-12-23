@@ -25,7 +25,7 @@ import sys, gc
 gc.threshold(8192)
 sys.path.insert(0, %r)
 HOOK
-for b in ("A84B1", "A84B2", "A84B3"):
+for b in ("A84B1", "A84B2"):
     __import__(b)
 from A84KN import Kernel
 from A84SH import Shell

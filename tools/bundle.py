@@ -9,7 +9,7 @@ Why: on the TI-84 Evo an import costs 3.6-5.3 s almost whatever the module's siz
 How: the modules of one bundle share one namespace (top-level names must not clash: checked here),
 comments and docstrings are dropped, and the last lines register the bundle in sys.modules under
 every module's name, so `from A84FS import x` anywhere finds it without a search. Measured 2026-12-22:
-no bundles 86 s to the prompt; these four 53 s.
+no bundles 86 s to the prompt; four 53 s.
 
 In pieces: compiling needs about 4x the source in free heap, all at once, and what stays then lies
 scattered over that room. So every program is a list of short texts, compiled one after
@@ -33,11 +33,12 @@ sys.path.insert(0, ROOT)
 # fills the heap leaves what survives all over it. Largest free block of 53 KB at the prompt, 153-160 KB heap:
 # these 10-17 KB; (FS CZ KN BT / ST CD PE PW LE CE NF / UI EX SH / GX) 3-5 KB, and saving then failed after a
 # few commands. Check with several heap sizes before changing it: some layouts are good at only one.
+# Two since 2026-12-23: with the programs compiled in pieces the size of a bundle matters less, and finding each costs the
+# calculator 5 s. Largest free block at a heap of 133, 139, 159 KB: four bundles 20.9, 26.6, 46.3; FS..PW / ST..SH (these)
+# 19.7, 25.6, 45.1; FS..BO / UI..SH 10.8, 16.7, 36.3; all in one 7.2, 13.1, 32.7.
 BUNDLES = (
-    ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN", "A84BT", "A84BO")),
-    ("A84B2", "Display, parser", ("A84UI", "A84GX", "A84PE", "A84PW")),
-    ("A84B3", "Storage, cmds", ("A84ST", "A84CD", "A84LE", "A84EN", "A84CE", "A84NF")),
-    ("A84B4", "Shell", ("A84EX", "A84SH")),
+    ("A84B1", "System, display", ("A84FS", "A84CZ", "A84KN", "A84BT", "A84BO", "A84UI", "A84GX", "A84PE", "A84PW")),
+    ("A84B2", "Storage, shell", ("A84ST", "A84CD", "A84LE", "A84EN", "A84CE", "A84NF", "A84EX", "A84SH")),
 )
 # Loaded on demand, but always together: (modules in dependency order, program). A84KN.together tries
 # these when there is room: compiling takes about 4 bytes of free heap per byte of source, so all of

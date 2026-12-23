@@ -85,7 +85,7 @@ class BundleTests(unittest.TestCase):
                         self.assertTrue(i[:3] != "A84" or i in have, m + " imports " + i + " too early")
 
     def test_boots_from_bundles(self):
-        self.assertIn("LOADED ['A84B1', 'A84B2', 'A84B3', 'A84B4']", self.boot())
+        self.assertIn("LOADED " + repr([b[0] for b in bundle.BUNDLES]), self.boot())
 
     def test_missing_or_too_big_bundle_falls_back(self):
         for prog, label, mods in bundle.BUNDLES:
@@ -110,7 +110,7 @@ class BundleTests(unittest.TestCase):
             for prog, text in bundle.build():
                 with open(os.path.join(d, prog + ".py"), "w") as f:
                     f.write(text)
-            code = ("import sys; sys.path[:0] = [%r, %r]\n" + bundle.hook() + "import A84B1, A84B2, A84B3 as b\n"
+            code = ("import sys; sys.path[:0] = [%r, %r]\n" + bundle.hook() + "import A84B1, A84B2 as b\n"
                     "import A84CD\n"
                     "assert hasattr(b, 'cmd_neofetch') and b._once['A84NF']\n"
                     "A84CD.unload('neofetch', 'A84NF')\n"
