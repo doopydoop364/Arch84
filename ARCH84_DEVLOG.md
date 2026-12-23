@@ -1282,3 +1282,6 @@ printf sleep yes time xargs watch sudo`.
   instead of 60-62 s. After a session that ended without saving, 26 leftover lists (31 KB) had the same effect until `fsck -r`.
 - Ideas for it: files of packages that came with the system stay in A84K0.. (Archive) and are read from there, with only a reference in the tree; leftover
   lists are emptied at the start (19 ms for each number).
+- The missing memory was the package cache: `calc-1.2.ar84`, `snake-1.1.ar84` and `cmatrix-1.1.ar84`, 24 of the 56 lists, copies that failed installations had left.
+  Without them: start 64 s instead of 90, 137,856 bytes in all, 40,512 free, 27,337 in one piece. Now a copy of what came with the system never stays, a
+  half-written one neither, and a download that is kept for the next try (mode 444) goes once it is installed (`A84PG.install`).

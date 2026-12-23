@@ -676,6 +676,38 @@ class PackageTests(unittest.TestCase):
         finally:
             A84PM.SHIPPED = ""
 
+    def test_a_failed_installation_leaves_no_copy_of_what_came_with_the_system(self):
+        import A84PG
+        import A84PI
+        import A84PM
+        import types
+        self.rig.run("pacman -Sy")
+        text = self.rig.server.files["/pkgs/snake-1.4.ar84"].decode()
+        A84PM.SHIPPED = "snake-1.4.ar84 1\n"
+        vfs = self.rig.sh.vfs
+        cached = "/var/cache/pacman/pkg/snake-1.4.ar84"
+        try:
+            with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text,)})}):
+                with mock.patch.object(A84PI, "install", side_effect=MemoryError):
+                    self.assertIn("out of memory", self.rig.run("pacman -S --noconfirm snake"))
+                self.assertFalse(vfs.exists(cached))
+                with mock.patch.object(A84PG, "drop", wraps=A84PG.drop), mock.patch("A84BM.BlobWriter.finish", side_effect=MemoryError):
+                    self.rig.run("pacman -S --noconfirm snake")
+                self.assertFalse(vfs.exists(cached))
+        finally:
+            A84PM.SHIPPED = ""
+
+    def test_a_kept_download_goes_once_it_is_installed(self):
+        import A84PI
+        self.rig.run("pacman -Sy")
+        vfs = self.rig.sh.vfs
+        cached = "/var/cache/pacman/pkg/snake-1.4.ar84"
+        with mock.patch.object(A84PI, "install", side_effect=MemoryError):
+            self.rig.run("pacman -S --noconfirm snake")
+        self.assertTrue(vfs.isfile(cached))                     # (100 s of key presses)
+        self.assertIn("installed snake 1.4", self.rig.run("pacman -S --noconfirm snake"))
+        self.assertFalse(vfs.exists(cached))
+
     def test_the_system_goes_first_when_it_brings_the_packages(self):
         f = self.rig.server.files
         self.rig.run("pacman -Sy")

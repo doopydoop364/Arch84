@@ -6,6 +6,9 @@ from A84KN import together
 from A84PX import drop_net, lighten, mod, net
 
 
+KEPT = 0o444        # the mode of a downloaded package file whose installation failed (one that the user put there stays)
+
+
 def show(sh, meta, old):
     for n in meta["notes"]:
         sh.err("warning: " + n)
@@ -64,24 +67,37 @@ def shipped(sh, file):
     if vfs.store is not None:
         from A84BM import BlobWriter
         w = BlobWriter(vfs)
-    vfs.write(path, "")
-    for t in text:
-        w.feed(t) if w else vfs.append(path, t)
-    if w:
-        vfs.put(path, w.finish())
-        vfs.ext = True
+    try:
+        vfs.write(path, "")
+        for t in text:
+            w.feed(t) if w else vfs.append(path, t)
+        if w:
+            vfs.put(path, w.finish())
+            vfs.ext = True
+    except BaseException:
+        drop(vfs, path)             # (half a file would be taken for the package the next time)
+        raise
     return path
+
+
+def drop(vfs, path):
+    if vfs.isfile(path):
+        vfs.remove(path)
 
 
 def install(sh, files, asdep, down):
     vfs = sh.vfs
+    paths = []
+    came = []           # copies of what came with Arch84: they cost 1.2 KB of memory for 485 characters, so they never stay
     try:
         # download first, while the network code is loaded, then drop it: the installer needs the room
-        paths = []
         for f in files:
             if f[:4] == "net:":
                 gc.collect()
-                paths.append(shipped(sh, f[4:]) or (sys.modules.get("A84PN") or net()).fetch(sh, f[4:]))
+                p = shipped(sh, f[4:])
+                if p:
+                    came.append(p)
+                paths.append(p or (sys.modules.get("A84PN") or net()).fetch(sh, f[4:]))
             else:
                 paths.append(f)
         if down:
@@ -102,8 +118,13 @@ def install(sh, files, asdep, down):
             gc.collect()
             meta, old = put(vfs, paths[k], "dep" if files[k] in asdep else None)
             keep_in_lists(vfs, meta)
-            if files[k][:4] == "net:":
+            if files[k][:4] == "net:" or vfs.isfile(paths[k]) and vfs._file(paths[k]).m == KEPT:
                 vfs.remove(paths[k])            # the mirror has it again: no cached copy needed
             show(sh, meta, old)
     finally:
+        for k in range(len(paths)):
+            if paths[k] in came:
+                drop(vfs, paths[k])
+            elif files[k][:4] == "net:" and vfs.isfile(paths[k]):
+                vfs._file(paths[k]).m = KEPT        # it took minutes: kept for the next try, which removes it
         gc.collect()
