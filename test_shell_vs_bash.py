@@ -9,6 +9,8 @@ from test_pipes import mk
 
 # each runs in an empty home folder; commands are limited to what both have
 CASES = r'''
+echo a > f; test x = x -a -f f; echo $?; test -f no -o 1 -lt 2; echo $?; test ! -f no -a x; echo $?; test a = b -o a = a -a 1 -eq 2; echo $?
+echo a > f; test f -nt no; echo $?; test no -nt f; echo $?; test no -ot f; echo $?; test f -ot f; echo $?; test -r f -a -w f; echo $?
 echo a   b "c  d" 'e $X'
 X=5; echo $X "$X" '$X' ${X}y
 X="a  b"; echo $X "$X"

@@ -1,7 +1,10 @@
 # A84C9: test [ expr (Arch84 module, lazily loaded). Registers itself into COMMANDS.
-# Conditions for scripts:  test -e|-f|-d PATH   test -z|-n STR   test A = B | != | -eq -ne -lt -le -gt -ge
+# Conditions for scripts:  test -e|-f|-d PATH   test -z|-n STR   test A = B | != | -eq -ne -lt -le -gt -ge;  A -nt B  A -ot B (newer, older)
 # with ! in front; `[ ... ]` is the same with a closing ]. expr A + B (also - * / %).
 from A84CD import COMMANDS
+
+
+OPS = ("=", "==", "!=", "-eq", "-ne", "-lt", "-le", "-gt", "-ge", "-nt", "-ot")
 
 
 def num(s):
@@ -12,13 +15,21 @@ def num(s):
 
 
 def evaluate(sh, a):
-    if a and a[0] == "!":
-        return not evaluate(sh, a[1:])
     n = len(a)
     if n == 0:
         return False
     if n == 1:
         return a[0] != ""
+    if n > 3 or n == 3 and a[1] in ("-a", "-o"):
+        for op in ("-o", "-a"):         # -a binds tighter
+            for i in range(1, n - 1):
+                # (not the A or B of a comparison)
+                if a[i] == op and a[i - 1] not in OPS and a[i + 1] not in OPS:
+                    x = evaluate(sh, a[:i])
+                    y = evaluate(sh, a[i + 1:])
+                    return (x or y) if op == "-o" else (x and y)
+    if n > 1 and a[0] == "!":
+        return not evaluate(sh, a[1:])
     if n == 2:
         op = a[0]
         if op == "-z":
@@ -36,8 +47,12 @@ def evaluate(sh, a):
             return sh.vfs.islink(p)
         if op == "-s":
             return sh.vfs.isdir(p) or sh.vfs.isfile(p) and sh.vfs.size(p) > 0
-        if op == "-r" or op == "-w":
-            return sh.vfs.exists(p)
+        if op == "-r" or op == "-w" or op == "-x" and sh.vfs.uid:
+            node = sh.vfs.get(p)
+            if node is None or not sh.vfs.uid:
+                return node is not None
+            from A84UA import allow
+            return allow(sh.vfs, p, node, 4 if op == "-r" else 2 if op == "-w" else 1) != 0
         if op == "-x":
             from A84FS import usual
             node = sh.vfs.get(p)
@@ -49,6 +64,12 @@ def evaluate(sh, a):
             return x == y
         if op == "!=":
             return x != y
+        if op == "-nt" or op == "-ot":
+            if op == "-ot":
+                x, y = y, x
+            x = sh.vfs.get(sh.resolve(x))
+            y = sh.vfs.get(sh.resolve(y))
+            return x is not None and (y is None or x.t > y.t)
         x = num(x)
         y = num(y)
         if op == "-eq":

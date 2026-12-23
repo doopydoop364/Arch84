@@ -95,7 +95,7 @@ sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 systemctl	systemctl [--now] VERB [UNIT...]	services: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active
 tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
-test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
+test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true
 time	time COMMAND	how long COMMAND takes
 touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...	create empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing
 tr	tr SET1 SET2   or   tr -d SET	translate or delete characters read from standard input; sets may use ranges a-z and \n

@@ -78,6 +78,12 @@ class UserTests(unittest.TestCase):
         self.sh.k.vfs.uid = 1000
         self.assertEqual(self.r("logger hi; journalctl | grep -c hi"), "1\n")
 
+    def test_test_knows_what_is_allowed(self):
+        self.r("useradd ann; echo x > f; chmod 400 f")
+        self.assertEqual(self.r("s=; for o in r w x; do for f in f /etc/profile /etc /root /home/ann nosuch; do test -$o $f; s=$s$?; done; done; echo $s"),
+                         "000111" + "111111" + "110111\n")
+        self.assertEqual(self.r("sudo test -w /etc/profile; echo $?"), "0\n")
+
     def test_failing_never_changes_anything(self):
         # as ann: whatever she tries, nothing of evo's or the system's changes
         self.r("echo x > /home/evo/a; useradd ann; sudo cp /home/evo/a /etc/a; su - ann")
