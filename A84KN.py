@@ -258,7 +258,7 @@ class Kernel:
     def sync_run(self, stats, first=True):
         try:
             if first:
-                together("A84B5", 40000, "A84CM", "A84CY", "A84SW")
+                together("A84B5", 22000, "A84CM", "A84CY", "A84SW")
             w = self.storage.writer()
             for fr in fs_stream(self.vfs, stats):
                 w.feed(fr)

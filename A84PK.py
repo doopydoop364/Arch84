@@ -3,7 +3,7 @@
 import gc
 import sys
 from A84KN import together
-together("A84B7", 38000, "A84PM", "A84PD")
+together("A84B7", 21000, "A84PM", "A84PD")
 from A84FS import VFSError, dlen, dpieces
 from A84CD import COMMANDS
 from A84PM import CHUNK, MAGIC, REPO, SYNCDB, PkgError, Sum, esc, ok_dep, ok_name, ok_path, ok_ver

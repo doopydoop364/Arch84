@@ -21,7 +21,7 @@ def show(sh, meta, old):
 def installer():
     if getattr(gc, "mem_free", int)() > 40000:
         sys.modules.pop("A84PS", None)      # (the planner's copy: the merged program has it too)
-    together("A84B6", 42000, "A84PS", "A84PI")
+    together("A84B6", 22000, "A84PS", "A84PI")
 
 
 def keep_in_lists(vfs, meta):

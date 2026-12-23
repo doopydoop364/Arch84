@@ -34,7 +34,9 @@ if _ok:
     if _d is not None:
         _d.draw_text(0, 38, "[*     ] " + _BUNDLES[0][1] + " (" + _BUNDLES[0][0] + ")")
     try:
-        __import__(_BUNDLES[0][0])
+        _m = __import__(_BUNDLES[0][0])
+        while _m.T:
+            exec(_m.T.pop(), _m.G)
     except (ImportError, MemoryError):
         import sys
         sys.modules.pop(_BUNDLES[0][0], None)

@@ -30,8 +30,37 @@ def again(heap=158500):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+LIVED_IN = (130000, 134000, 138600, 142000, 146000, 150000)   # with packages the lists take RAM, so the heap is smaller
+
+
+def lived_in():
+    # A calculator that is used: eight programs kept in lists, package lists in the heap, 40 lines of history. An empty
+    # one started and saved at every size here while the real one could do neither at 134-140 KB (2026-12-23).
+    e = emu.Emu(cpu_s=60)
+    e.run(["python -c 'for i in range(8): p=\"/usr/bin/p%d\"%i; sh.vfs.write(p,\"x = 1 # text %d\\n\"%i*150); sh.vfs.externalize(p)'",
+           "python -c 'for i in range(2): sh.vfs.write(\"/var/lib/pacman/sync/x%d\"%i,\"name\\t1.0\\tdescription %d\\n\"%i*90)'",
+           "seq 1000 1012"] + ["echo command number %d" % i for i in range(36)], fresh=True, heap=170000)
+    lists = {n: open(os.path.join(e.listdir, n), "rb").read() for n in os.listdir(e.listdir)}
+
+    def one(heap):
+        e = emu.Emu(cpu_s=60)
+        for n in lists:
+            with open(os.path.join(e.listdir, n), "wb") as f:
+                f.write(lists[n])
+        r = e.run(["touch t1", "clear", "free -l"], heap=heap)
+        m = re.search(r"Mem:\s+\d+\s+\d+\s+(\d+)\s+largest block: (\d+)", r["stdout"])
+        kept = "t1" in e.run(["ls"], heap=170000)["stdout"].split()
+        return heap, r.get("error"), (int(m.group(1)), int(m.group(2))) if m else None, kept
+    with ThreadPoolExecutor(6) as p:
+        return list(p.map(one, LIVED_IN))
+
+
 def main():
     bad = 0
+    for heap, err, mem, kept in lived_in():
+        ok = not err and kept and mem is not None and mem[1] >= 5000
+        bad += not ok
+        print("in use, heap %d: free/largest %s, saved %s: %s" % (heap, mem, kept, "ok" if ok else "FAILED " + str(err or "")))
     mem = again()
     if mem is None or mem[0] < 48000:
         bad += 1

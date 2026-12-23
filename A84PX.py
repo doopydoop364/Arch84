@@ -12,7 +12,7 @@ import sys
 from A84FS import VFSError
 from A84CD import BAK, COMMANDS
 from A84KN import together
-together("A84B7", 38000, "A84PM", "A84PD")
+together("A84B7", 21000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, LOCK, PkgError, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
@@ -146,6 +146,10 @@ def run_pacman(sh, args):
         if op == "R" and "arch84" in rest:
             raise PkgError("arch84 is the system itself")
         if op == "U" or op == "S" or op == "R":
+            if hasattr(gc, "mem_free") and gc.mem_free() < 60000:
+                # the parts of this need most of the heap: whatever other commands left loaded goes first
+                from A84CD import evict
+                evict((__name__, "A84PX" + BAK, "A84PM" + BAK, "A84PD" + BAK))
             if op == "S" and "y" not in mods and "u" not in mods and "c" not in mods and not rest:
                 sh.err("error: no targets specified")
                 return 1

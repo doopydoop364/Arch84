@@ -67,7 +67,7 @@ class Runner:
         import sys
         if name == "A84RE":
             from A84KN import together
-            together("A84B9", 42000, "A84RM", "A84RE")
+            together("A84B9", 22000, "A84RM", "A84RE")
         try:
             return __import__(name)
         except MemoryError:
@@ -89,7 +89,7 @@ class Runner:
             except Compound:
                 try:
                     from A84KN import together          # (here: the boot loads this module before the kernel)
-                    together("A84B8", 46000, "A84SL", "A84SR")
+                    together("A84B8", 31000, "A84SL", "A84SR")
                     return self.helper("A84SR").run(self, line, more)
                 except ImportError:
                     msg = "module A84SL or A84SR is not installed"

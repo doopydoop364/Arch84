@@ -30,6 +30,25 @@ class BundleTests(unittest.TestCase):
             self.assertIn("Reached target Shutdown", p.stdout)
             return p.stdout
 
+    def test_no_piece_is_large(self):
+        # compiling takes 4 bytes of free heap per byte: what is compiled at once must stay small
+        for prog, text in bundle.build():
+            if prog[:3] == "A84" and prog != "A84BO":
+                for p in bundle.pieces(text) if text[:4] not in ("for ", "T = ") else ():
+                    self.assertLess(len(p), 10000, prog)
+        for prog, label, mods in bundle.BUNDLES:
+            for p in bundle.pieces(bundle.merge(prog, mods, bundle.read_root)):
+                self.assertLess(len(p), 5500, prog)
+
+    def test_pieces_are_the_same_program(self):
+        src = ("import sys\nclass A:\n    n = 3\n    def __init__(self):\n        self.x = 1\n"
+               + "".join("    def m%d(self, a=%d):\n        return self.x + a  # %s\n        y = '%s'\n" % (i, i, i, "q\\n" * 90) for i in range(20))
+               + "def f(k):\n    return A().m7() + k\nR = [f(1), A.n, A().m19()]\n")
+        self.assertGreater(len(bundle.pieces(src)), 2)
+        g = {}
+        exec(bundle.chop(src), g)
+        self.assertEqual(g["R"], [9, 3, 20])
+
     def test_boots_from_bundles(self):
         self.assertIn("LOADED ['A84B1', 'A84B2', 'A84B3', 'A84B4']", self.boot())
 
@@ -50,7 +69,9 @@ class BundleTests(unittest.TestCase):
             for prog, text in bundle.build():
                 with open(os.path.join(d, prog + ".py"), "w") as f:
                     f.write(text)
-            code = ("import sys; sys.path[:0] = [%r, %r]\nimport A84B1, A84B2, A84B3, A84CD\nb = A84B3\n"
+            code = ("import sys; sys.path[:0] = [%r, %r]\nimport A84B1, A84B2, A84B3\n"
+                    "for b in (A84B1, A84B2, A84B3):\n while b.T: exec(b.T.pop(), b.G)\n"
+                    "import A84CD\n"
                     "assert hasattr(b, 'cmd_neofetch') and hasattr(b, 'LOGO')\n"
                     "A84CD.unload('neofetch', 'A84NF')\n"
                     "assert not hasattr(b, 'cmd_neofetch') and not hasattr(b, 'LOGO')\n"

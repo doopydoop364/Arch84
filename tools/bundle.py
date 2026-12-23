@@ -8,10 +8,12 @@ Why: on the TI-84 Evo an import costs 3.6-5.3 s almost whatever the module's siz
 
 How: the modules of one bundle share one namespace (top-level names must not clash: checked here),
 comments and docstrings are dropped, and the last lines register the bundle in sys.modules under
-every module's name, so `from A84FS import x` anywhere finds it without a search. Compiling needs
-about 4x the source in free heap, so bundles get smaller as the heap fills. Measured 2026-12-22:
-no bundles 86 s to the prompt; these four 53 s, largest free block 26.9 KB; three bundles 48 s, but
-4.2 KB: the late, bigger compile scatters what stays, and lazy commands need that room.
+every module's name, so `from A84FS import x` anywhere finds it without a search. Measured 2026-12-22:
+no bundles 86 s to the prompt; these four 53 s.
+
+In pieces: compiling needs about 4x the source in free heap, all at once, and what stays then lies
+scattered over that room. So every program is a list of short texts, compiled one after
+another (pieces(), chop()). Largest free block at the prompt, emulator: 46 KB instead of 10.
 deploy.py --bundle sends them. The separate modules stay on the calculator: the launcher falls back
 to them when a bundle is missing or does not fit, and the *BAK system uses only those.
 """
@@ -46,8 +48,7 @@ GROUPS = (
 )
 MARK = "_BUNDLES = ()"
 STAMP = '_BUILD = ""'
-PER_BYTE = 3.6      # free heap needed to compile one byte of merged source
-FIRST = 120000      # free heap to try any bundle at all (the calculator starts with about 139,000)
+FIRST = 80000      # free heap to try any bundle at all (the calculator starts with about 139,000)
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
 # the shared namespace, which frees the code (popping it from sys.modules alone would free nothing).
 ONCE = ("A84NF", "A84BT", "A84BO", "A84CE")
@@ -124,6 +125,60 @@ def merge(name, mods, read):
     return text
 
 
+# Characters compiled at once. The shell snippets (emu/shtest.py) that ran out of memory in one long session with a
+# heap of 142, 146, 150.5, 153 KB: whole programs 162, 83, 7, 2; pieces of 2000: -, 69, 2, 1; 600: 33, 1, 1, 2; 400: 3, 4, 0, 0
+PIECE = 400
+
+
+def split_class(node):
+    # class X with all methods -> class X with the first ones, then the others put in one at a time
+    names = {f.name for f in node.body if isinstance(f, ast.FunctionDef)}
+    first, rest, size = [], [], 0
+    for n in node.body:
+        uses = {x.id for x in ast.walk(n) if isinstance(x, ast.Name)} & names
+        if isinstance(n, ast.FunctionDef):
+            if any(isinstance(x, ast.Name) and x.id == "super" for x in ast.walk(n)) or n.decorator_list:
+                raise ValueError(node.name + "." + n.name + ": super() and decorators cannot be split")
+            size += len(ast.unparse(n))
+            if size < PIECE // 2 or n.name.startswith("__"):
+                first.append(n)
+                continue
+            f = ast.parse(ast.unparse(n)).body[0]
+            f.name = "_f"
+            rest.append(ast.unparse(f) + "\n%s.%s = _f" % (node.name, n.name))
+        elif uses:
+            raise ValueError(node.name + ": a class variable uses the method " + min(uses))
+        else:
+            first.append(n)
+    node.body = first or [ast.Pass()]
+    return [ast.unparse(node)] + rest
+
+
+def pieces(text):
+    """the program in parts that are compiled one after another. Compiling takes about 4 bytes of free heap per byte
+    of source, all at once: a 14 KB program needed 50 KB and left what stays scattered all over them."""
+    units = []
+    for n in ast.parse(text).body:
+        s = ast.unparse(n)
+        units += split_class(n) if isinstance(n, ast.ClassDef) and len(s) > PIECE else [s]
+    out = [""]
+    for u in units:
+        u = compact(u) + "\n"
+        if out[-1] and len(out[-1]) + len(u) > PIECE:
+            out.append("")
+        out[-1] += u
+    for p in out:
+        compile(p, "piece", "exec")
+    return out
+
+
+def chop(text):
+    # a program that compiles itself piece by piece when it is imported
+    if len(text) < 1500:
+        return text
+    return "for _s in (" + ",\n".join(repr(p) for p in pieces(text)) + "):\n exec(_s)\n_s = _f = None\n"
+
+
 def slim(name, read):
     # a module sent on its own: only the comments and docstrings go
     text = compact(ast.unparse(strip(ast.parse(read(name))))) + "\n"
@@ -155,16 +210,18 @@ def build(read=read_root, stamp=None):
     """[(program, source)]: the modules (merged or on their own), the boot bundles, then the launcher."""
     import deploy
     group = {p: mods for mods, progs in GROUPS for p in progs}
-    out = [(m, merge(m, group[m], read) if m in group else slim(m, read)) for m in deploy.MODULES]
-    out += [(p, merge(p, mods, read)) for mods, progs in GROUPS for p in progs if p not in deploy.MODULES]
-    out += [(b, merge(b, mods, read)) for b, label, mods in BUNDLES]
+    out = [(m, chop(merge(m, group[m], read) if m in group else slim(m, read))) for m in deploy.MODULES]
+    out += [(p, chop(merge(p, mods, read))) for mods, progs in GROUPS for p in progs if p not in deploy.MODULES]
+    # the boot bundles only hand over their pieces: the loader frees each one as soon as it is compiled
+    out += [(b, "T = [" + ",\n".join(repr(p) for p in reversed(pieces(merge(b, mods, read)))) + "]\nG = globals()\n")
+            for b, label, mods in BUNDLES]
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)
     if src.count(STAMP) != 1:
         raise ValueError("ARCH84.py: expected one line " + STAMP)
     src = src.replace(STAMP, '_BUILD = "%s"' % (build_id() if stamp is None else stamp))
-    out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l, FIRST if b == BUNDLES[0][0] else int(len(dict(out)[b]) * PER_BYTE)) for b, l, m in BUNDLES),))))
+    out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l, FIRST if b == BUNDLES[0][0] else len(dict(out)[b]) + 16000) for b, l, m in BUNDLES),))))
     return out
 
 

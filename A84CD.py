@@ -285,13 +285,15 @@ def unload(command, *gone):
     gc.collect()
 
 
-def evict():
+def evict(keep=()):
     # Lazy command modules stay resident once loaded. When the heap is too full to
-    # compile the next one, drop them all (they reload on demand) and collect.
+    # compile the next one, drop them all (they reload on demand) and collect. keep: modules in use
     import sys
     import gc
     gone = 0
     for m, names in mods():
+        if m in keep:
+            continue
         for n in names:
             COMMANDS.pop(n, None)
         if m in sys.modules:
@@ -299,7 +301,7 @@ def evict():
             gone += 1
     for m in HELPERS.split(" "):
         m = "A84" + m + BAK
-        if m in sys.modules:
+        if m in sys.modules and m not in keep:
             del sys.modules[m]
             gone += 1
     gc.collect()
@@ -309,14 +311,15 @@ def evict():
 def load_command(name):
     # the command function, importing its module first if needed (None if unknown)
     if name not in COMMANDS and name in LAZY:
-        if name == "pacman" or name == "makepkg":
-            # its parts need most of the heap: the other commands go first (they load again when used)
+        need = 52000 if name == "pacman" or name == "makepkg" else 30000 if name == "sed" else 0
+        if need:
+            # large: the other commands go first (they load again when used). A failed try leaves crumbs, and costs seconds
             import gc
-            if hasattr(gc, "mem_free") and gc.mem_free() < 52000:
+            if hasattr(gc, "mem_free") and gc.mem_free() < need:
                 evict()
         if name == "sed":
             from A84KN import together
-            together("A84BA", 48000, "A84CS", "A84CA")
+            together("A84BA", 26000, "A84CS", "A84CA")
         try:
             __import__(LAZY[name])
         except MemoryError:

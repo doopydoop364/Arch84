@@ -23,7 +23,9 @@ import sys, gc
 gc.threshold(8192)
 sys.path.insert(0, %r)
 for b in ("A84B1", "A84B2", "A84B3"):
-    __import__(b)
+    b = __import__(b)
+    while b.T:
+        exec(b.T.pop(), b.G)
 from A84KN import Kernel
 from A84SH import Shell
 from A84ST import MemStorage

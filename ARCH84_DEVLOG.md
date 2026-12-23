@@ -1116,3 +1116,12 @@ printf sleep yes time xargs watch sudo`.
   were replaced or removed stayed full for good: after two updates 72 lists held 86 KB, 35 of them unused, and the heap was
   124 KB instead of 150 (bundles refused, module by module start, save on exit out of memory). A verified save now empties
   the lists nothing refers to; `fsck -r` finds strays of sessions that ended without saving. `a84update` waits 300 s.
+- Programs are sent as lists of short texts now and compiled one after another (`tools/bundle.py`, `pieces`). Compiling a whole
+  program took 4 bytes of free heap per byte at once and left its results scattered over that room. Emulator, largest free
+  block at the prompt: 43-46 KB instead of 10; with the calculator's own files and a 134-140 KB heap the save could not even
+  be read at start before (a 1.4 KB request failed with 24 KB free), and `sync` was "out of memory".
+- Correction to the entry above about leftover lists: they explain 11 of the 26 KB the heap had lost. The other 15 are the
+  lists in use: 485 characters of a file take 1.26 KB of RAM, which is about 400 bytes of heap at the next start. Files in
+  lists are not free. Measured on the way: an archived list cannot be read from Python (the OS closes the app with "ERROR:
+  ARCHIVED"); 46 bits per number come back wrong, 40 do not; importing a 4 KB program from the Archive takes 10 s.
+- Known limit: `pacman -Syu` with the calculator's packages needs a heap of about 154 KB. With less it stops, unchanged.
