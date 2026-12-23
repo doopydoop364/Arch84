@@ -158,6 +158,20 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(p.stdout.splitlines(), ["ARC* A84SH  ->  -", "ARC* A84CP  ->  -"])
 
+    def test_help_and_unknown_options_send_nothing(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for a in (["--help"], ["-h"], ["--no-bak", "--help"]):
+                with self.assertRaises(SystemExit) as e:
+                    deploy.check_options(a)
+                self.assertEqual(e.exception.code, 0)
+        self.assertIn("--archive-modules", out.getvalue())
+        for a in (["--hlep"], ["--no-bk"], ["A84CG"], ["--only", "A84CG", "A84SH"]):
+            with self.assertRaises(SystemExit) as e:
+                deploy.check_options(a)
+            self.assertIn("nothing was sent", str(e.exception.code))
+        self.assertIsNone(deploy.check_options(["--archive-modules", "--bundle", "--no-bak", "--only", "A84CG,A84SH"]))
+
     def test_selective_dry_run_rejects_unknown_name(self):
         p = subprocess.run([sys.executable, os.path.join(HERE, "deploy.py"),
                             "--dry-run", "--only", "X0002"],

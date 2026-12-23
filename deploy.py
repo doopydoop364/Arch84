@@ -76,7 +76,21 @@ def put_archived(e, n, text):
     return True
 
 
+OPTIONS = ("--no-bak", "--bak-only", "--dry-run", "--archive-modules", "--bundle", "--separate", "--only")
+
+
+def check_options(argv):
+    # before the calculator is touched: `deploy.py --help` once sent 70 programs to its RAM
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        sys.exit(0)
+    for i, a in enumerate(argv):
+        if a not in OPTIONS and not (i and argv[i - 1] == "--only"):
+            sys.exit("unknown option " + a + ", nothing was sent (see deploy.py --help)")
+
+
 def main(argv):
+    check_options(argv)
     # one USB conversation at a time: the network bridge (tools/a84bridge.py) polls the same link
     sys.path.insert(0, os.path.join(HERE, "tools"))
     from usblock import usb_lock
@@ -85,6 +99,7 @@ def main(argv):
 
 
 def _main(argv):
+    check_options(argv)
     no_bak = "--no-bak" in argv
     bak_only = "--bak-only" in argv
     dry = "--dry-run" in argv
