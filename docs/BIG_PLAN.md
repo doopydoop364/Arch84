@@ -114,11 +114,11 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] Shell tabs (riskiest for memory)
 
 ## B5. A real system
-- [ ] Shell gaps found by trying them (2026-12-22): `*.txt`, `$(...)`, `$((2+3))`, `X=5`, `read`, `source`, `2>`, `<<`, `>` without a space,
+- [x] Shell gaps found by trying them (2026-12-22): `*.txt`, `$(...)`, `$((2+3))`, `X=5`, `read`, `source`, `2>`, `<<`, `>` without a space,
   `{a,b}`, `&`; also no `ln`, `chmod` or `su`, and `ls -l` shows no date or owner
-- [ ] Shell language: if, for, while, case, functions, `$(...)`
-- [ ] `systemctl` (things that run at boot) and `journalctl`
-- [ ] Users and permissions: chmod chown su sudo (mostly for the feel)
+- [x] Shell language: if, for, while, case, functions, `$(...)`
+- [x] `systemctl` (things that run at boot) and `journalctl`
+- [x] Users and permissions: chmod chown su sudo (mostly for the feel)
 - [ ] Your own AUR, built with `makepkg`
 - [ ] Mini `git`: init add commit log diff checkout. No GitHub cloning
 
@@ -130,7 +130,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] `cards`: flashcards with decks from the PC
 
 ## B8. Desktop
-- [ ] `startx`: a simple desktop as a package: launcher, file manager, settings, terminal, small apps. Loaded only when started, and
+- [x] `startx`: a simple desktop as a package: launcher, file manager, settings, terminal, small apps. Loaded only when started, and
   leaving it gives the memory back
 
 ## B9. Doom port (its own project, after the shell and updates)

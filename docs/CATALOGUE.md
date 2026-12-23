@@ -196,8 +196,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 8. A real system: services, users, logs, clock
 
-- [ ] **systemctl** _(plan)_ - status, start, stop, enable, list-units. Steps that run at boot, at exit or between prompts, not in the background. `value 4 | M | built in` Needs: shell language.
-- [ ] **journalctl and logger** _(plan)_ - A small log of boots, errors, saves and installs. `value 4 | M | built in` Needs: its own list, so logging does not force a full save.
+- [x] **systemctl** _(plan)_ - status, start, stop, enable, list-units. Steps that run at boot, at exit or between prompts, not in the background. `value 4 | M | built in` Needs: shell language.
+- [x] **journalctl and logger** _(plan)_ - A small log of boots, errors, saves and installs. `value 4 | M | built in` Needs: its own list, so logging does not force a full save.
 - [ ] **Guest mode** - A session that never saves, for letting friends try it. `value 4 | S | built in` Needs: nothing.
 - [ ] **Clock that remembers** - Start from the last known time, marked "approximate", instead of "clock lost". `value 4 | S | built in` Needs: nothing.
 - [ ] **Big read-only packs** - Wiki, word lists and decks stay in the Archive as program files and use no RAM until read. `value 4 | M | built in` Needs: mount; the way of storing it is proven by the package repositories.
@@ -206,7 +206,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [ ] **Boot menu** - Hold a key: normal, rescue, no startup files, backup system. `value 3 | S | built in` Needs: nothing.
 - [ ] **systemd-analyze blame** - Which boot step took how long. `value 3 | S | built in` Needs: nothing; helps plan item A9.
 - [ ] **Real accounts** _(plan)_ - /etc/passwd and group, id, groups, who, w, users, logname. Today export USER=root is enough to "be" root. `value 3 | S | built in` Needs: nothing.
-- [ ] **su and sudo** _(plan)_ - Change user, sudo !!, sudoers. For the feel, not real protection. A first sudo can just run the command. `value 3 | M | built in` Needs: accounts, rights.
+- [x] **su and sudo** _(plan)_ - Change user, sudo !!, sudoers. For the feel, not real protection. A first sudo can just run the command. `value 3 | M | built in` Needs: accounts, rights.
 - [ ] **Login screen and lock** - PIN and clock. Leaving Python always goes around it. `value 3 | S | built in` Needs: accounts.
 - [ ] **Set the clock at boot by itself** - Runs ntpdate when the PC is there (timesyncd). `value 3 | S | built in` Needs: a quick "is the bridge there?" check.
 - [ ] **Empty /tmp and /run at start** - They keep their files now. `value 3 | S | built in` Needs: nothing.
@@ -253,11 +253,11 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 11. Desktop (startx)
 
-- [ ] **startx** _(plan)_ - Starts the desktop, runs one full-screen app at a time and gives the memory back. `value 5 | L | package` Needs: app toolkit, program packages; in parts.
-- [ ] **Launcher** _(plan)_ - Icons or a list, opened with arrows or a number, with search. `value 5 | S | package` Needs: startx.
-- [ ] **Terminal in the desktop** _(plan)_ - The normal shell; exit returns. `value 5 | S | package` Needs: startx.
+- [x] **startx** _(plan)_ - Starts the desktop, runs one full-screen app at a time and gives the memory back. `value 5 | L | package` Needs: app toolkit, program packages; in parts.
+- [x] **Launcher** _(plan)_ - Icons or a list, opened with arrows or a number, with search. `value 5 | S | package` Needs: startx.
+- [x] **Terminal in the desktop** _(plan)_ - The normal shell; exit returns. `value 5 | S | package` Needs: startx.
 - [ ] **Apps appear by themselves** - A package adds its name, icon and command, as on Linux. `value 4 | S | built in` Needs: nothing.
-- [ ] **Status bar** - Clock, free memory, unsaved mark, 2nd/alpha, PC link. `value 4 | S | package` Needs: startx.
+- [x] **Status bar** - Clock, free memory, unsaved mark, 2nd/alpha, PC link. `value 4 | S | package` Needs: startx.
 - [ ] **File manager and editor in the desktop** _(plan)_ - The same files and edit, with menus and "Open with". `value 4 | S | package` Needs: files, startx.
 - [ ] **Software centre** - pacman with menus. `value 3 | M | package` Needs: memory: pacman is already large.
 - [ ] **Two tiles side by side (i3 style)** - Only the focused one runs; the other is a still picture. `value 3 | M | package` Needs: memory test.
@@ -291,7 +291,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 ## 13. Games (original or generic)
 
 - [ ] **Script games kit** - Commands to place text and read a key, so games can be written on the calculator. `value 4 | S | built in` Needs: shell language.
-- [ ] **Learn-Linux quest** - Each level is solved with real commands. The best match for Arch84. `value 4 | M | package` Needs: shell language.
+- [x] **Learn-Linux quest** - Each level is solved with real commands. The best match for Arch84. `value 4 | M | package` Needs: shell language.
 - [ ] **Snake** - Fast, only two or three draws per move. `value 4 | S | package` Needs: program packages; a good first test package.
 - [ ] **Mine-finding puzzle** - About 16x10 cells. `value 4 | S | package` Needs: program packages.
 - [ ] **Sudoku, nonogram, sliding puzzles** - Puzzles made on the PC. `value 4 | M | package` Needs: program packages.

@@ -1167,3 +1167,21 @@ printf sleep yes time xargs watch sudo`.
   137,000 up (62d288c: some skipped it up to 140,000 with fewer commands). `pacman -Syu` works from 144,000, as before.
   Tried without gain: `MemStorage` in a module of its own. `micropython.opt_level` cannot be used: no such module.
 - `selftest 2` on e41965c on the calculator: 53/57, 4 lowmem (big wc, grep, tail, head), 0 failed; it took between 5 and 9 minutes.
+
+## 2026-12-23, morning: awk, bc, services, users, a desktop
+- **The table of names.** MicroPython keeps every name it has met; at about 1,260 the table doubles and needs 5,136 bytes in one piece (the
+  message says "allocating 1280 bytes"). Without it no program loads until a restart. `tools/bundle.py` now shares private names
+  between programs (`private()`): 832 -> 731 at the prompt. `test_built.py` runs 22 suites on the generated programs, since the renaming can break them.
+- `awk` (compared with gawk) and `bc` (compared with GNU bc). A program marked with `OWN` is emptied by hand when it ends: the collector keeps
+  anything an old stack slot still points at.
+- **Services**: `/etc/systemd/system/NAME.service`, `systemctl enable` links it into `multi-user.target.wants`, boot runs those. The journal is a file.
+- **Users**: the first `useradd` writes `/etc/passwd`; from then on modes and owners count (`A84UA`, asked by `VFS._parent`, `_file`, `listdir` when
+  `vfs.uid` is not 0). Without it nothing is forbidden, as before. `su` keeps what `exit` goes back to in `sh.su`. No passwords.
+  `test_users.py` lets a second user try 400 random commands on other people's files: nothing may change.
+- **Desktop**: `startx` (A84XS) loads the launcher (A84XD), drops it, runs the program, loads it again. "Console" is the ordinary prompt with
+  `sh.desktop` set; `exit` then returns. Programs are `.desktop` files in the packages; an icon is a colour and boxes of five characters.
+- `quest`, 24 levels. As a Python program it ran out of memory at level 2. As a shell script without `if`, `!`, functions and `grep` patterns it can
+  be played from 146,000 on (the calculator is at about 152,000).
+- That found: **a script that ran out of memory while reading an `if` went on with the lines inside it, without the condition**. It stops now. A program
+  that did not fit gives back its text at once, and a command is tried once more after the failed try has unwound.
+- **Doom** (games/doom84): the real E1M1 drawn on the PC with the work counted, plus the calculator timed: 2-3 frames a second are possible.
