@@ -14,73 +14,74 @@ PAGES = (
     ),
     (
         'basename\tbasename PATH [SUFFIX]\tlast part of a path, minus SUFFIX\n'
+        'bc\tbc [-l] [FILE...]\ta calculator with any number of digits: scale=20; 1/3. + - * / % ^ sqrt(), names, a[i], if while for, define f(x) {return x^2}, ibase obase, last or . is the result before. -l: s c a l e (sine, cosine, atan, ln, e^x). quit or CLEAR leaves\n'
         'break\tbreak [N]\tleave the loop (N: that many loops)\n'
         'cat\tcat [FILE...]\tprint files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
         'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
         'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They are kept and shown, nothing is forbidden by them yet\n'
         'chown\tchown [-R] USER FILE...\tchange the owner (evo or root); -R for all below\n'
+    ),
+    (
         'clear\tclear\tclear the screen and the scrollback\n'
         'command\tcommand [-v] NAME [ARG...]\trun NAME, not a function of that name; -v tells what NAME is\n'
         'continue\tcontinue [N]\tgo on with the next round of the loop\n'
-    ),
-    (
         'cp\tcp [-r] SRC... DEST\tcopy files; -r copies directories (files share their text, so copies are cheap)\n'
         'curl\tcurl [-s] URL\tprint a web page through the PC bridge\n'
         'cut\tcut -d C -f LIST | -c LIST [FILE...]\tprint chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-\n'
         "date\tdate [-s 'YYYY-MM-DD HH:MM[:SS]']\tshow or set the date; the calculator has no clock, so it is kept from the moment you set it\n"
         'df\tdf\traw and stored size of the filesystem and how many lists it uses\n'
         'dirname\tdirname PATH\teverything but the last part of a path\n'
+    ),
+    (
         'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
         'du\tdu [-s] [PATH...]\tcharacters used by files; -s only totals\n'
         'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
-    ),
-    (
         'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace\n'
         'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
         'env\tenv [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
         'eval\teval WORD...\trun the words as a command line\n'
         'exit\texit\tsave and leave Arch84\n'
+    ),
+    (
         'export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them)\n'
         'expr\texpr A OP B\tinteger arithmetic: + - * / %\n'
         'false\tfalse\tdo nothing, unsuccessfully\n'
         'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
-    ),
-    (
         'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
         'free\tfree\theap memory: total, used, free\n'
         'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
         'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
-        'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
     ),
     (
+        'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
         'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
         'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
         'history\thistory [-c]\tnumbered command history; -c clears it\n'
         'hostname\thostname\tshow the host name (from /etc/hostname)\n'
         'keys\tkeys\thow to type symbols on the calculator keys\n'
         'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'
-        'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
-        'ln\tln -s [-fnv] TARGET... [LINK | DIR]\tmake a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to\n'
     ),
     (
+        'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
+        'ln\tln -s [-fnv] TARGET... [LINK | DIR]\tmake a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to\n'
         'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
         'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below\n'
         'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
         'man\tman [COMMAND | -k WORD]\tmanual page of a command; -k lists pages mentioning WORD\n'
+    ),
+    (
         'mkdir\tmkdir [-p] DIR...\tmake directories; -p makes parents too and accepts existing ones\n'
         'more\tmore FILE...\tthe same as less\n'
         'mount\tmount\tshow the root filesystem and where it is stored\n'
         'mv\tmv SRC... DEST\tmove or rename\n'
-    ),
-    (
         'neofetch\tneofetch\tshow the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)\n'
         'net\tnet\tshow the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from\n'
         'nl\tnl [FILE...]\tnumber lines\n'
         "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
         "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror), -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qdt orphans) -Qi -Ql -Qk -Qo -Qp -Qu. -F COMMAND: which package has it. --noconfirm Quote 'a>=1'\n"
-        'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
     ),
     (
+        'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
         'popd\tpopd\tback to the directory pushd remembered\n'
         'poweroff\tpoweroff\tsave and leave Arch84\n'
         'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'

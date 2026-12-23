@@ -111,6 +111,7 @@ CASES = [
     ("find -name", ["mkdir d", "touch d/a.txt", "touch d/b.py", "find d -name *.txt"], "d/a.txt\n"),
     ("find -type d", ["mkdir d", "touch d/f", "find d -type d"], "d\n"),
     ("find -exec", ["mkdir d", "echo hi > d/f", "find d -type f -exec cat {} \\;"], "hi\n"),
+    ("bc", ["echo 'scale=5; 2^70/3; define f(x) {return x*x} f(12)' | bc"], "393530540239137101141.33333\n144\n"),
     ("awk", ["printf '3 a\\n4 b\\n' | awk '{s += $1} /b/ {print $2} END {print s}'"], "b\n7\n"),
     ("find missing", ["find /nope"], "find: '/nope': No such file or directory\n"),
     ("sort", ["echo b > f", "echo a >> f", "sort f"], "a\nb\n"),

@@ -184,6 +184,7 @@ COMMANDS = {
 MODS = ("C2 true false \n"
         "FD find \n"
         "AK awk \n"
+        "BC bc \n"
         "CE history env export unset alias unalias \n"
         "GP grep egrep fgrep \n"
         "C3 sort wc basename dirname \n"
@@ -258,7 +259,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG BX"
 
 
 def unload(command, *gone):
@@ -296,11 +297,10 @@ def evict(keep=()):
     for m in HELPERS.split(" "):
         m = "A84" + m + BAK
         if m in sys.modules and m not in keep:
+            if RUN and hasattr(sys.modules[m], "OWN"):
+                continue                # a part of the program that is running
             gone += 1
-            if RUN:
-                del sys.modules[m]
-            else:
-                empty(m)
+            empty(m)
     scrub()
     gc.collect()
     return gone
