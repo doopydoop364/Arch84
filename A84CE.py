@@ -99,8 +99,21 @@ def cmd_sync(sh, args):
 
 
 def cmd_exit(sh, args):
+    st = sh.status
+    if args:
+        if args[0] == "--help":
+            sh.out("usage: exit [STATUS]\n")
+            return 0
+        if len(args) > 1 or not args[0].isdigit():
+            sh.err("exit: bad argument: " + args[-1])
+            return 1
+        st = int(args[0]) & 255
+    if sh._depth:
+        sh._leave = True        # in a script: ends that script
+        return st
     try:
-        sh.shutdown("exit")
+        if not sh.shutdown("exit"):
+            return 1
     except MemoryError:
         # too full to even show progress: drop the lazy command modules and retry
         from A84CD import evict

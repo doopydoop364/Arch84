@@ -126,13 +126,24 @@ def cmd_date(sh, args):
            + ":" + ("0" + str(secs % 60))[-2:] + " " + str(y) + "\n")
 
 
-def cmd_reboot(sh, args):
-    if not sh.shutdown("reboot"):
+def down(sh, args, kind):
+    if args:
+        if args[0] == "--help":
+            sh.out("usage: " + kind + "\n")
+            return 0
+        sh.err(kind + ": unknown argument: " + args[0])
+        return 1
+    if not sh.shutdown(kind):
         return 1
 
 
+def cmd_reboot(sh, args):
+    return down(sh, args, "reboot")
+
+
 def cmd_poweroff(sh, args):
-    sh.shutdown("poweroff")
+    return down(sh, args, "poweroff")
+
 
 COMMANDS.update({
     "date": cmd_date, "reboot": cmd_reboot, "poweroff": cmd_poweroff,

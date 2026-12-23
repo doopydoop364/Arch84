@@ -3,7 +3,6 @@
 from A84FS import ERR, HOME, StorageError, VFSError
 from A84PE import isname
 
-NOSTARTUP = ("exit", "reboot", "poweroff")
 # the factory /etc/profile exports the defaults that /etc/environment now owns
 LEGACY = ("export PATH=/usr/local/bin:/usr/bin:/bin", "export SHELL=/bin/ash")
 
@@ -32,6 +31,13 @@ class Lifecycle:
         return n
 
     def startup(self):
+        self._starting = True
+        try:
+            self.run_startup()
+        finally:
+            self._starting = False
+
+    def run_startup(self):
         # /etc/profile, ~/.profile, ~/.ashrc: one command per line.
         # exit/reboot/poweroff are refused here so a bad file cannot lock
         # the user out (there is no editor on the device yet).
@@ -49,10 +55,6 @@ class Lifecycle:
                     continue
                 if line in LEGACY:
                     continue
-                if line.split(" ")[0] in NOSTARTUP:
-                    errs += 1
-                    t.write(ERR + path + ": '" + line.split(" ")[0] + "' not allowed\n")
-                    continue
                 self.k.tick()
                 self.execute(line)
                 if self.status != 0:
@@ -65,8 +67,12 @@ class Lifecycle:
 
     def shutdown(self, kind):
         # kind: "exit", "poweroff" or "reboot". Shows each real task like
-        # the boot does. Returns False only if a reboot was aborted.
+        # the boot does. Returns False if a reboot was aborted, or from a startup
+        # file or script: a bad file must not lock the user out of the shell.
         t = self.term
+        if self._starting or self._depth:
+            self.err("ash: '" + kind + "' not allowed in " + ("startup files" if self._starting else "scripts"))
+            return False
         ok = "[  OK  ] "
         errs = 0
         self.k.spin("Saving command history")

@@ -1,8 +1,7 @@
 # A84SC: running script files (Arch84 module, loaded the first time a command is
 # not built in). A file on PATH, or named with a "/", runs its lines as commands
-# with $0..$9 and $#; exit/reboot/poweroff are refused; scripts nest 4 deep.
+# with $0..$9 and $#; exit ends the script, reboot/poweroff are refused; scripts nest 4 deep.
 from A84FS import dpieces
-from A84SD import NOSTARTUP
 
 NAMES = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "#"]
 
@@ -42,12 +41,11 @@ def run_script(sh, path, argv):
             line = line.strip()
             if line == "" or line[:1] == "#":
                 continue
-            if line.split(" ")[0] in NOSTARTUP:
-                sh.err(path + ": '" + line.split(" ")[0] + "' not allowed in scripts")
-                status = 1
-                continue
             sh.execute(line)
             status = sh.status
+            if sh._leave:           # `exit [N]`: ends this script only
+                sh._leave = False
+                break
     finally:
         out = sh._tee
         sh._depth -= 1

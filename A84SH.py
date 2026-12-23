@@ -32,12 +32,16 @@ class Shell(Completer, Lifecycle):
         self._cap = None        # canonical data collecting the output of a non-final stage
         self._tee = None        # canonical data collecting terminal output while a script runs
         self._depth = 0         # nesting of scripts
+        self._starting = False  # running the startup files: nothing there may shut down
+        self._leave = False     # `exit` in a script: stop running its lines
+        self._nothing = False   # a usage error, or nothing to read: see run_stage
 
     # -- helpers used by commands
     def lines(self, arg):
         # lines of FILE, or of standard input for "-"
         if arg == "-":
             if self.stdin is None:
+                self._nothing = True
                 return iter_lines("")
             return iter_lines(self.stdin)
         return self.vfs.lines(self.resolve(arg))
@@ -45,6 +49,7 @@ class Shell(Completer, Lifecycle):
     def fsize(self, arg):
         if arg == "-":
             if self.stdin is None:
+                self._nothing = True
                 return 0
             return dlen(self.stdin)
         return self.vfs.size(self.resolve(arg))
@@ -77,6 +82,8 @@ class Shell(Completer, Lifecycle):
                 self.term.write(text)
 
     def err(self, text):
+        if text.startswith("usage") or text.endswith("missing operand"):
+            self._nothing = True
         self.term.write(ERR + text + "\n")
 
     def resolve(self, path):
@@ -121,6 +128,8 @@ class Shell(Completer, Lifecycle):
             self.execute_one(segs[0][0])
             return
         for text, conn in segs:
+            if self._leave:
+                return
             if conn == "&&" and self.status != 0:
                 continue
             if conn == "||" and self.status == 0:
@@ -204,6 +213,8 @@ class Shell(Completer, Lifecycle):
         self._outn = 0
         self._rpath = None
         self._rfail = False
+        self._nothing = False
+        old = None
         if redir is not None:
             # like a real shell: the target is opened (and a '>' target
             # truncated) before the command runs, and a bad target stops it
@@ -213,6 +224,9 @@ class Shell(Completer, Lifecycle):
                 if mode == ">>":
                     self.vfs.append(path, "")
                 else:
+                    node = self.vfs.get(path)
+                    if node is not None and not node.is_dir:
+                        old = node.data
                     self.vfs.write(path, "")
             except VFSError as e:
                 self.err("ash: " + target + ": " + str(e))
@@ -225,6 +239,10 @@ class Shell(Completer, Lifecycle):
         self.status = 0
         if st:
             self.status = st
+        if self._nothing and old is not None and self.vfs.size(path) == 0:
+            self.vfs.put(path, old)     # `cat > f` cannot read the keyboard yet: keep f
+            self.err("ash: nothing to read: " + target + " kept")
+            self.status = 1
         if self._rfail:
             self.status = 1
         self._rpath = None

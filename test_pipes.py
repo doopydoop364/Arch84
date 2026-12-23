@@ -232,11 +232,9 @@ class ScriptTests(unittest.TestCase):
         self.sh.vfs.write("/usr/bin/rec", "rec\n")
         self.assertIn("nested too deeply", self.r("rec"))
 
-    def test_exit_is_refused_inside_scripts(self):
-        self.sh.vfs.write("/usr/bin/bad", "exit\necho after\n")
-        out = self.r("bad")
-        self.assertIn("not allowed in scripts", out)
-        self.assertIn("after\n", out)
+    def test_exit_inside_a_script_ends_the_script_not_arch84(self):
+        self.sh.vfs.write("/usr/bin/bad", "echo before\nexit\necho after\n")
+        self.assertEqual(self.r("bad"), "before\n")
         self.assertTrue(self.sh.running)
 
     def test_status_of_last_command(self):
