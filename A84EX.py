@@ -388,7 +388,7 @@ class Runner:
             self._nothing = self._wfail = False
             fn(arg)
             self.flush_out()
-            if self._nothing and old is not None and self._sink and self.vfs.size(self._sink) == 0:
+            if self._nothing and old and self._sink and self.vfs.size(self._sink) == 0:
                 self.vfs.put(self._sink, old)       # a mistyped command must not empty the file
                 self.err("ash: nothing to read: " + name + " kept")
                 self.status = 1
