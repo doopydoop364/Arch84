@@ -7,6 +7,7 @@ from A84V1 import checksum1, decode_fs, encode_fs, esc, sanitize
 from A84CZ import *
 from A84CY import *
 from A84ST import *
+from A84MS import *
 from A84KN import *
 
 

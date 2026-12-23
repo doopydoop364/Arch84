@@ -141,7 +141,7 @@ class TypoTests(unittest.TestCase):
     def test_a_mistyped_command_loads_nothing(self):
         import subprocess
         code = ("import sys; sys.path.insert(0, %r)\nfrom testutil import *\nfrom A84KN import Kernel\nfrom A84SH import Shell\n"
-                "from A84ST import MemStorage\n"
+                "from A84MS import MemStorage\n"
                 "class T:\n def __getattr__(self, n): return lambda *a, **k: None\n"
                 "sh = Shell(Kernel(MemStorage()), T())\n"
                 "for c in ('nosuch', './nosuch', '/etc', '/etc/none/x'):\n sh.execute(c); assert sh.status == 127, c\n"

@@ -10,8 +10,8 @@ class LazyCompletionTests(unittest.TestCase):
 import A84SH
 assert 'A84CP' not in sys.modules
 from A84KN import Kernel
-from A84ST import MemStorage
-from A84UI import PlainTerm
+from A84MS import MemStorage
+from A84PT import PlainTerm
 sh = A84SH.Shell(Kernel(MemStorage()), PlainTerm())
 assert 'A84CP' not in sys.modules
 assert sh.complete('mkd')[1] == ['mkdir']
@@ -26,8 +26,8 @@ assert sh.complete('cat ')[0] == 4
         source = """import builtins
 import A84SH
 from A84KN import Kernel
-from A84ST import MemStorage
-from A84UI import PlainTerm
+from A84MS import MemStorage
+from A84PT import PlainTerm
 sh = A84SH.Shell(Kernel(MemStorage()), PlainTerm())
 original = builtins.__import__
 def fail_completion(name, *args, **kwargs):
@@ -51,8 +51,8 @@ assert sh.complete('mkd')[1] == ['mkdir']
 import A84SH
 from A84CD import evict
 from A84KN import Kernel
-from A84ST import MemStorage
-from A84UI import PlainTerm
+from A84MS import MemStorage
+from A84PT import PlainTerm
 sh = A84SH.Shell(Kernel(MemStorage()), PlainTerm())
 assert sh.complete('mkd')[1] == ['mkdir']
 assert 'A84CP' in sys.modules

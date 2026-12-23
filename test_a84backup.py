@@ -14,7 +14,7 @@ import a84backup as B
 import evo_usb
 from A84KN import Kernel
 from A84SH import Shell
-from A84ST import MemStorage
+from A84MS import MemStorage
 
 # a list read from the calculator on 2026-12-22 (the meta list of a small save)
 REAL = [8484.5, 2.5, 0.5, 1.5, 197.5, 1993686326.5]

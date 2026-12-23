@@ -97,7 +97,8 @@ class BundleTests(unittest.TestCase):
                            input="", capture_output=True, text=True, timeout=60, cwd=HERE)
         have = {m for b in bundle.BUNDLES for m in b[2]}
         loaded = set(p.stdout.split("LOADED")[1].split())
-        self.assertEqual(loaded - have - {"A84CM", "A84CY", "A84SW"}, set())      # those: saving on exit
+        # those: saving on exit; and what stands in for the calculator on a PC
+        self.assertEqual(loaded - have - {"A84CM", "A84CY", "A84SW"} - {"A84MS", "A84PT"}, set())
 
     def test_the_greeting_is_dropped_after_login_and_comes_back_on_demand(self):
         with tempfile.TemporaryDirectory() as d:

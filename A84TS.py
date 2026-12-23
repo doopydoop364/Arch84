@@ -1,7 +1,7 @@
 # A84TS: self test (Arch84 module 10/10, loaded only by the selftest command)
 # Runs every command in a throwaway shell (MemStorage, fresh VFS per case);
 # the real filesystem and saved storage are never touched.
-from A84ST import MemStorage
+from A84MS import MemStorage
 from A84KN import Kernel
 from A84SH import Shell
 from A84CD import all_commands

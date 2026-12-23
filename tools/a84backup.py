@@ -64,7 +64,7 @@ def load(lists):
     """-> the filesystem in {name: numbers}, read by Arch84 itself (raises when damaged)"""
     from A84BT import load_fs
     from A84KN import Kernel
-    from A84ST import MemStorage
+    from A84MS import MemStorage
     st = MemStorage()
     st.d = lists
     k = Kernel(st)

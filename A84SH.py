@@ -2,7 +2,6 @@
 
 from A84FS import ERR, HOME, VFSError, dappend, dlen, iter_lines, normalize
 from A84LE import LineEditor
-from A84UI import PlainTerm
 from A84CD import evict, unload
 from A84EN import shutdown
 from A84EX import Runner
@@ -170,11 +169,22 @@ class Shell(Runner):
         self.k.hold_spare()
         memerr = 0
         eofs = 0
+        names = 42              # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
+        try:
+            seen = _seen
+        except NameError:
+            seen = [""]         # (not started by ARCH84, or not as bundles)
         while self.running:
             self.vfs = self.k.vfs
             prompt = ""
             try:
-                self.k.room_for_names()
+                if len(seen[0]) >= names:
+                    names = len(seen[0]) + 6        # (does not even that program fit: later again)
+                    evict()
+                    from A84NM import grow
+                    names = grow(self.k)
+                    grow = None
+                    unload("", "A84NM")
                 prompt = self.prompt()
                 line = t.readline(prompt, self.new_editor())
             except EOFError:
@@ -197,10 +207,18 @@ class Shell(Runner):
             except Exception as e:
                 # key/display API mismatch: degrade to input() instead of dying
                 print("terminal error:", repr(e))
-                if isinstance(t, PlainTerm):
+                if hasattr(t, "plain"):
                     self.running = False   # nothing left to fall back to
                     continue
                 print("falling back to plain input() shell")
+                try:
+                    from A84PT import PlainTerm
+                except (ImportError, MemoryError):
+                    evict()
+                    eofs += 1
+                    if eofs > 5:
+                        break
+                    continue
                 self.term = t = PlainTerm()
                 self.k.log = t.post
                 continue

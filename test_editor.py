@@ -8,7 +8,7 @@ from A84UI import TiTerm
 from A84GX import GfxTerm
 from A84SH import Shell
 from A84KN import Kernel
-from A84ST import MemStorage
+from A84MS import MemStorage
 import A84EV
 
 
@@ -304,7 +304,7 @@ class DriverTests(unittest.TestCase):
         self.assertIn("usage", errs[0])
 
     def test_plain_terminal_refused(self):
-        from A84UI import PlainTerm
+        from A84PT import PlainTerm
         sh = Shell(Kernel(MemStorage()), PlainTerm())
         errs = []
         sh.err = errs.append

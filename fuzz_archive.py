@@ -8,7 +8,7 @@ extracted files identical).
 import sys
 sys.path.insert(0, ".")
 from A84FS import dtext
-from A84ST import MemStorage
+from A84MS import MemStorage
 from A84KN import Kernel
 from A84SH import Shell
 

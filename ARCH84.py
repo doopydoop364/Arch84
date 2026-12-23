@@ -35,7 +35,7 @@ if _BUNDLES != ():
     # A program that compiled itself would keep all of its text until its last line.
     import builtins
     _imp0 = __import__
-    builtins._seen = _seen = [""]           # the programs loaded so far (A84KN.room_for_names)
+    builtins._seen = _seen = [""]           # the programs loaded so far (A84SH.run, A84NM)
 
     def _imp(n, *a):
         try:

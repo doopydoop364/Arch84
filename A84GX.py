@@ -6,7 +6,7 @@
 # fill_rect(x, y, w, h), draw_text(x, y_baseline, text), set_color(r, g, b);
 # draw calls show immediately (paint_buffer/show_draw are not usable).
 from A84FS import BLK, CLR, ERR, TD, TI
-from A84UI import PlainTerm, TiTerm, strip
+from A84UI import TiTerm, strip
 
 GX_COLS = 32
 GX_ROWS = 11      # 9 log/input rows + hint row + mode indicator row
@@ -394,6 +394,7 @@ def pick_term(ti, td, banner):
             return t
         except Exception as e:
             print("terminal failed:", repr(e))
+    from A84PT import PlainTerm
     t = PlainTerm()
     t.post(banner)
     return t

@@ -27,7 +27,7 @@ for b in ("A84B1", "A84B2", "A84B3"):
     __import__(b)
 from A84KN import Kernel
 from A84SH import Shell
-from A84ST import MemStorage
+from A84MS import MemStorage
 class Term:
     def write(self, s): self.e = (self.e + s)[-300:]
     def post(self, s, pending=False): pass

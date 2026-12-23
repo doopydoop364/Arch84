@@ -4,7 +4,7 @@ import unittest
 import A84CY
 import A84FS
 from A84KN import Kernel
-from A84ST import MemStorage
+from A84MS import MemStorage
 from test_arch84 import mk, run
 
 NOW = 3665034           # minutes since 2020: 2026-12-20 03:54

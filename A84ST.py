@@ -159,23 +159,8 @@ class ListStore:
         return 2, self._stream(m[2], m[3], m[4], m[5])
 
 
-class MemStorage(ListStore):
-    # same packing/meta code, but the lists live in a dict: used off the
-    # calculator, in tests and by the on-device self test
-    def __init__(self):
-        self.d = {}
-        ListStore.__init__(self, self._mput, self._mget, "memory")
-
-    def _mput(self, name, elems):
-        if len(elems) > BLOCK_ELEMS:
-            raise ValueError("List length > 100.")
-        self.d[name] = list(elems)
-
-    def _mget(self, name):
-        return list(self.d[name])
-
-
 def make_storage():
     if TI is not None and hasattr(TI, "store_list") and hasattr(TI, "recall_list"):
         return ListStore(TI.store_list, TI.recall_list, "ti-lists")
+    from A84MS import MemStorage
     return MemStorage()

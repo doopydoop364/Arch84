@@ -7,7 +7,7 @@ from A84PE import ParseError
 from A84PW import parse
 from A84SH import Shell
 from A84KN import Kernel
-from A84ST import MemStorage
+from A84MS import MemStorage
 
 
 class T:

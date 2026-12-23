@@ -5,7 +5,7 @@ import unittest
 from testutil import *
 from A84SH import Shell
 from A84KN import Kernel
-from A84ST import MemStorage
+from A84MS import MemStorage
 from A84PM import PkgError, Sum, esc, ok_path, ok_name, ok_ver, vkey, MAGIC
 import A84PI
 import A84PR

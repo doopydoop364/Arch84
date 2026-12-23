@@ -29,37 +29,6 @@ def wrap(s, cols):
     return out
 
 
-class PlainTerm:
-    # print()/input() fallback: works anywhere, no editing features
-    def write(self, text):
-        text = strip(text)
-        if text != "" and not text.endswith("\n"):
-            text += "\n"
-        print(text, end="")
-
-    def echo(self, text):
-        pass
-
-    def post(self, text, pending=False):
-        if not pending:
-            self.write(text)
-
-    def busy(self):
-        pass
-
-    def safe_key(self, tick=None):
-        return False
-
-    def readline(self, prompt, ed):
-        return input(prompt)
-
-    def clear(self):
-        print("\n" * 12)
-
-    def close(self):
-        pass
-
-
 # key code -> char. Letters live on the green alpha layer.
 LET_CODES = (41, 42, 43, 51, 52, 53, 54, 55, 61, 62, 63, 64, 65, 71, 72,
              73, 74, 75, 81, 82, 83, 84, 85, 91, 92, 93)

@@ -13,7 +13,7 @@ import A84GX
 from A84GX import GfxTerm, COL, CW, CH, CURH, TEXT_DY, POST_STEP
 from testutil import FakeTI
 import A84KN
-from A84ST import MemStorage
+from A84MS import MemStorage
 from A84SH import Shell
 
 COLS_PX = 320

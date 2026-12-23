@@ -7,7 +7,7 @@ sys.path.insert(0, ".")
 import test_arch84 as T
 from A84FS import VFS, VFSError, dlen, dpieces, dtext, StorageError
 from A84KN import Kernel
-from A84ST import MemStorage
+from A84MS import MemStorage
 from testutil import FakeTI, ti_store
 import A84BL
 

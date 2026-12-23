@@ -9,7 +9,7 @@ state (checked by `pacman -Qk` and a tree comparison after a failed step).
 import sys
 sys.path.insert(0, ".")
 from A84FS import dtext
-from A84ST import MemStorage
+from A84MS import MemStorage
 from A84KN import Kernel
 from A84SH import Shell
 from A84PM import MAGIC, Sum, esc, PkgError
