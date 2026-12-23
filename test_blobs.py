@@ -332,7 +332,7 @@ class PackageTests(unittest.TestCase):
         self.assertIsInstance(v._file("/var/lib/pacman/local/big").data, (A84BL.Ext, str))
         self.assertEqual(r("wc -l /usr/bin/numbers"), "200 /usr/bin/numbers\n")
         self.assertEqual(r("pacman -Qk big"), "big: 2 total files, 0 altered files\n")
-        self.assertIn("big 1.0", r("pacman -Q"))
+        self.assertIn("big 1.0", r("pacman -Qm"))
         r("pacman -R big")
         self.assertFalse(v.exists("/usr/bin/numbers"))
 
@@ -359,7 +359,7 @@ class DbFormatTests(unittest.TestCase):
         text = v.read("/var/lib/pacman/local/tool")
         self.assertIn("name tool\nversion 1.0\n", text)
         self.assertIn("depends other\n%files\n", text)
-        self.assertEqual(self.r("pacman -Q"), "other 2.0\ntool 1.0\n")
+        self.assertEqual(self.r("pacman -Qm"), "other 2.0\ntool 1.0\n")
         self.assertIn("/usr/share/x/data", self.r("pacman -Ql tool"))
         self.assertEqual(self.r("pacman -Qo /usr/bin/tool"), "/usr/bin/tool is owned by tool 1.0\n")
         self.assertEqual(self.r("pacman -Qk tool"), "tool: 2 total files, 0 altered files\n")
@@ -380,13 +380,13 @@ class DbFormatTests(unittest.TestCase):
         v.mkdir("/var/lib/pacman/local/other")
         v.write("/var/lib/pacman/local/other/desc", head)
         v.write("/var/lib/pacman/local/other/files", files)
-        self.assertEqual(self.r("pacman -Q"), "other 2.0\n")
+        self.assertEqual(self.r("pacman -Qm"), "other 2.0\n")
         self.assertIn("/usr/bin/other", self.r("pacman -Ql other"))
         self.assertEqual(self.r("pacman -Qo /usr/bin/other"), "/usr/bin/other is owned by other 2.0\n")
         self.assertIn("no problems found", self.r("fsck"))
         self.r("pacman -U /var/cache/pacman/pkg/other-2.0.ar84")           # a reinstall writes the new layout
         self.assertTrue(v.isfile("/var/lib/pacman/local/other"))
-        self.assertEqual(self.r("pacman -Q"), "other 2.0\n")
+        self.assertEqual(self.r("pacman -Qm"), "other 2.0\n")
         self.r("mkdir /var/lib/pacman/local/zz")                            # an empty directory entry: reported
         self.assertIn("database entry incomplete", self.r("fsck"))
         self.r("rmdir /var/lib/pacman/local/zz")
@@ -510,7 +510,7 @@ class CalculatorModeTests(unittest.TestCase):
         self.assertNotIn("makepkg", __import__("A84CD").COMMANDS)
         r("pacman -U /var/cache/pacman/pkg/demo-1.0.ar84")
         self.assertNotIn("A84PB", sys.modules)
-        self.assertEqual(r("pacman -Q"), "demo 1.0\n")                # loads everything again
+        self.assertEqual(r("pacman -Qm"), "demo 1.0\n")                # loads everything again
         self.assertEqual(r("wc -l /usr/bin/nums"), "150 /usr/bin/nums\n")
         k.sync()
         self.assertNotIn("A84CY", sys.modules)                         # the codec writer left again
@@ -522,7 +522,7 @@ class CalculatorModeTests(unittest.TestCase):
         k.sync()
         k2 = Kernel(ti_store(ti))
         sh2 = T.Shell(k2, T.CaptureTerm())
-        self.assertEqual(T.run(sh2, sh2.term, "pacman -Q"), "demo 1.1\n")
+        self.assertEqual(T.run(sh2, sh2.term, "pacman -Qm"), "demo 1.1\n")
         self.assertEqual(T.run(sh2, sh2.term, "wc -l /usr/bin/nums"), "150 /usr/bin/nums\n")
 
     def test_the_blob_module_is_never_unloaded_and_old_nodes_still_count(self):

@@ -55,7 +55,7 @@ def main():
                  ("bigone | wc", ["150"]),
                  ("pacman -Qdt", []),
                  ("pacman -Rns --noconfirm app", ["removed app 2.0", "removed lib 1.0"]),
-                 ("pacman -Q", ["bigone 1"])]
+                 ("pacman -Qm", ["bigone 1"])]
         ok = True
         first = True
         for cmd, want in steps:

@@ -81,7 +81,8 @@ def install(e, heap, pkg):
         finally:
             net.close()
         text = "\n".join(r.get("screen", [])) + r["stderr"]
-        good = "installed " + pkg in text and r["error"] is None
+        # (it can run out right after the installation: then the next one finds it done, and what is tried with it shows it)
+        good = ("installed " + pkg in text or n > 1 and pkg + " is up to date" in text) and r["error"] is None
         if good:
             break
     return good, text, n

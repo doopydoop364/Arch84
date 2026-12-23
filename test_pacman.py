@@ -137,7 +137,7 @@ class InstallTests(unittest.TestCase):
         meta, old = install_text(self.sh, pkg_text("demo", "1.0", BASIC, desc="demo pkg"))
         self.assertIsNone(old)
         self.assertEqual(self.sh.vfs.read("/opt/hi/data"), "d\ta\\b\n\x01é€")
-        self.assertEqual(self.r("pacman -Q"), "demo 1.0\n")
+        self.assertEqual(self.r("pacman -Qm"), "demo 1.0\n")
         self.assertIn("Description : demo pkg", self.r("pacman -Qi demo"))
         self.assertEqual(self.r("pacman -Ql demo"), "demo /usr/bin/hi\ndemo /opt/hi/data\n")
         self.assertEqual(self.r("pacman -Qk demo"), "demo: 2 total files, 0 altered files\n")
@@ -173,7 +173,7 @@ class InstallTests(unittest.TestCase):
         self.assertFalse(self.sh.vfs.exists("/opt/hi/data"))
         self.assertFalse(self.sh.vfs.exists("/opt/hi"))
         self.assertEqual(self.r("hi"), "v2\n")
-        self.assertEqual(self.r("pacman -Q"), "demo 2.0\n")
+        self.assertEqual(self.r("pacman -Qm"), "demo 2.0\n")
         self.assertEqual(self.r("pacman -Qk demo"), "demo: 2 total files, 0 altered files\n")
         meta, old = install_text(self.sh, pkg_text("demo", "1.0", BASIC))      # downgrade
         self.assertEqual(old, "2.0")
@@ -196,7 +196,7 @@ class InstallTests(unittest.TestCase):
         self.sh.vfs.write("/opt/f", "x")
         with self.assertRaises(PkgError):
             install_text(self.sh, pkg_text("o3", "1", [("F", "/opt/f/inner", "x")]))
-        self.assertEqual(self.r("pacman -Q"), "demo 1.0\n")
+        self.assertEqual(self.r("pacman -Qm"), "demo 1.0\n")
 
     def test_dependencies(self):
         with self.assertRaises(PkgError) as c:
@@ -307,7 +307,7 @@ class InstallTests(unittest.TestCase):
             self.sh.vfs.store.put = real
         self.assertEqual(walk(self.sh.vfs), before)
         self.assertEqual(self.sh.vfs.blob_busy, busy_before)
-        self.assertEqual(run(self.sh, self.t, "pacman -Q"), "demo 1\n")
+        self.assertEqual(run(self.sh, self.t, "pacman -Qm"), "demo 1\n")
 
 
 class RejectTests(unittest.TestCase):
@@ -692,12 +692,12 @@ class RepoTests(unittest.TestCase):
         self.assertIn("rm /var/lib/pacman/pacman.lock", out)
         self.assertTrue(self.v.exists("/var/lib/pacman/pacman.lock"))     # not ours: left alone
         self.assertFalse(self.v.exists("/usr/bin/aa"))
-        self.assertEqual(self.r("pacman -Q"), "")                         # queries ignore the lock
+        self.assertEqual(self.r("pacman -Qm"), "")                         # queries ignore the lock
         self.r("rm /var/lib/pacman/pacman.lock")
         self.assertIn("installed aa", self.r("pacman -S aa"))
 
     def test_fsck_clears_stale_lock(self):
-        self.r("pacman -Q")
+        self.r("pacman -Qm")
         self.v.mkdir("/var/lib/pacman") if not self.v.isdir("/var/lib/pacman") else None
         self.v.write("/var/lib/pacman/pacman.lock", "pacman\n")
         self.assertIn("stale pacman lock\n", self.r("fsck"))
@@ -726,7 +726,7 @@ class RepoTests(unittest.TestCase):
         self.assertEqual(self.r("pacman -Sl"), "aa 1\nbb 2\n")
         self.assertIn("(1 skipped)", self.r("pacman -Sy"))
         self.assertIn("installed aa 1", self.r("pacman -S bb").replace("installed bb 2", ""))
-        self.assertEqual(self.r("pacman -Q"), "aa 1\nbb 2\n")
+        self.assertEqual(self.r("pacman -Qm"), "aa 1\nbb 2\n")
         self.v.remove("/var/lib/pacman/sync/repo.db")                     # missing index: rebuilt
         self.assertEqual(self.r("pacman -Sl"), "aa 1\nbb 2\n")
 
@@ -788,7 +788,7 @@ class DependencyTests(unittest.TestCase):
         self.r("pacman -S app")
         self.assertIn("lib is required by app", self.r("pacman -R lib"))
         self.assertIn("core is required by lib", self.r("pacman -R core"))
-        self.assertEqual(self.r("pacman -Q"), "app 1\ncore 1\nlib 1\n")
+        self.assertEqual(self.r("pacman -Qm"), "app 1\ncore 1\nlib 1\n")
         self.assertEqual(self.r("pacman -R app lib"), "removed app 1\nremoved lib 1\n")     # dependents first
         self.assertEqual(self.r("pacman -Qdt"), "core 1\n")                                 # now an orphan
         self.assertEqual(self.r("pacman -R core"), "removed core 1\n")
@@ -802,7 +802,7 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(out, "removed app 1\n")                  # lib is still needed by app2
         out = self.r("pacman -Rns app2")
         self.assertEqual(out, "removed app2 1\nremoved lib 1\nremoved core 1\nremoved shared 1\n")
-        self.assertEqual(self.r("pacman -Q"), "tool 1\n")
+        self.assertEqual(self.r("pacman -Qm"), "tool 1\n")
         self.assertFalse(self.v.exists("/usr/bin/core"))
 
     def test_rns_keeps_explicit_dependencies(self):
@@ -816,16 +816,16 @@ class DependencyTests(unittest.TestCase):
     def test_naming_a_dependency_makes_it_explicit(self):
         self.chain()
         self.r("pacman -S app")
-        self.assertEqual(self.r("pacman -S lib"), "nothing to do\n")
+        self.assertEqual(self.r("pacman -S lib"), "lib is up to date\nnothing to do\n")
         self.assertEqual(self.r("pacman -Qe"), "app 1\nlib 1\n")
         self.assertEqual(self.r("pacman -Rns app"), "removed app 1\n")
-        self.assertEqual(self.r("pacman -Q"), "core 1\nlib 1\n")
+        self.assertEqual(self.r("pacman -Qm"), "core 1\nlib 1\n")
 
     def test_rn_flag_alone_is_accepted(self):
         self.chain()
         self.r("pacman -S lib")
         self.assertEqual(self.r("pacman -Rn lib"), "removed lib 1\n")
-        self.assertEqual(self.r("pacman -Q"), "core 1\n")        # -Rn does not take dependencies along
+        self.assertEqual(self.r("pacman -Qm"), "core 1\n")        # -Rn does not take dependencies along
 
     def test_missing_dependencies_are_all_reported(self):
         self.chain()
@@ -833,7 +833,7 @@ class DependencyTests(unittest.TestCase):
         self.make("multi", "2", ["core", "lib", "tool"])
         out = self.r("pacman -U /var/cache/pacman/pkg/multi-1.ar84")
         self.assertIn("missing dependency: core, lib, tool", out)
-        self.assertEqual(self.r("pacman -Q"), "")
+        self.assertEqual(self.r("pacman -Qm"), "")
         self.assertEqual(self.r("pacman -S multi").count("installed"), 4)
 
     def test_version_constraints(self):
@@ -869,7 +869,7 @@ class DependencyTests(unittest.TestCase):
         self.make("aa", "1", ["bb"])
         self.make("bb", "1", ["aa"])
         self.assertIn("dependency loop", self.r("pacman -S aa"))
-        self.assertEqual(self.r("pacman -Q"), "")
+        self.assertEqual(self.r("pacman -Qm"), "")
         self.assertFalse(self.v.exists("/var/lib/pacman/pacman.lock"))
 
 
@@ -885,7 +885,7 @@ class DependencyTests(unittest.TestCase):
         for cmd in ("pacman -Su", "pacman -Syu", "pacman -U /var/cache/pacman/pkg/lib-2.0.ar84"):
             out = self.r(cmd)
             self.assertIn("installing lib 2.0 breaks dependency 'lib<2.0' required by old", out, cmd)
-            self.assertEqual(self.r("pacman -Q"), "lib 1.0\nold 1\ntool 1\n", cmd)
+            self.assertEqual(self.r("pacman -Qm"), "lib 1.0\nold 1\ntool 1\n", cmd)
         self.assertFalse(self.v.exists("/var/lib/pacman/pacman.lock"))
 
     def test_moving_both_at_once_is_fine(self):
@@ -895,7 +895,7 @@ class DependencyTests(unittest.TestCase):
         self.make("lib", "2.0")
         self.make("old", "2", ["lib>=2.0"])
         self.assertNotIn("E:", self.r("pacman -Su"))
-        self.assertEqual(self.r("pacman -Q"), "lib 2.0\nold 2\n")
+        self.assertEqual(self.r("pacman -Qm"), "lib 2.0\nold 2\n")
 
     def test_upgrade_installs_dependencies_first_and_new_ones_too(self):
         self.make("lib", "1")
@@ -905,7 +905,7 @@ class DependencyTests(unittest.TestCase):
         self.make("extra", "1")
         self.make("app", "2", ["lib>=2", "extra"])      # app sorts before lib
         self.assertNotIn("E:", self.r("pacman -Su"))
-        self.assertEqual(self.r("pacman -Q"), "app 2\nextra 1\nlib 2\n")
+        self.assertEqual(self.r("pacman -Qm"), "app 2\nextra 1\nlib 2\n")
         self.assertEqual(self.r("pacman -Qd"), "extra 1\nlib 2\n")
         self.assertEqual(self.r("app"), "app 2\n")
 
@@ -1036,7 +1036,7 @@ class CleanTests(unittest.TestCase):
         self.r("pacman -S aa")
         self.assertIn("cache cleaned: 1 packages", self.r("pacman -Scc"))
         self.assertEqual(self.cache(), [])
-        self.assertEqual(self.r("pacman -Q"), "aa 1\n")
+        self.assertEqual(self.r("pacman -Qm"), "aa 1\n")
         self.assertEqual(self.r("aa"), "aa 1\n")
         self.assertEqual(self.r("pacman -Sc"), "cache cleaned: 0 packages, 0 chars\n")
 

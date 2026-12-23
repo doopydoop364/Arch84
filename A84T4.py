@@ -12,7 +12,7 @@ CASES = [
     "list: date -s, date\x1f^Thu Oct  8 12:00:0\x1fdate -s '2026-10-08 12:00'\x1fdate",
     "list: makepkg\x1fbuilt /var/cache/pacman/pkg/hello-1.0.ar84 (1 files, 20 chars)\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo",
     "list: pacman -U, run\x1ffrom a package\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fhello",
-    "list: pacman -Q\x1fhello 1.0\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -Q",
+    "list: pacman -Qm\x1fhello 1.0\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -Qm",
     "list: pacman -Qi\x1f~Name        : hello\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -Qi hello",
     "list: pacman -Ql\x1fhello /usr/bin/hello\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -Ql hello",
     "list: pacman -Qk\x1fhello: 1 total files, 0 altered files\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -Qk hello",

@@ -167,7 +167,8 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
     if best is None and have is not None:
         raise PkgError("needs " + token + ", this is " + have["version"] + " (update the system)")
     if best is None:
-        raise PkgError("target not found: " + name)
+        import A84YS
+        raise PkgError(A84YS.missing(name))
     if not dep_ok(token, best[0]):
         raise PkgError("cannot satisfy " + token + " (repository has " + best[0] + ")")
     seen.append(name)

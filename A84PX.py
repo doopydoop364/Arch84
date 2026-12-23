@@ -9,7 +9,7 @@
 #   pacman -Qk [NAME]   verify files      -Qo PATH owner   -Qp FILE  inspect a file
 import gc
 import sys
-from A84FS import VFSError
+from A84FS import StorageError, VFSError
 from A84CD import BAK, COMMANDS
 from A84KN import together
 together("A84B7", 21000, "A84PM", "A84PD")
@@ -147,17 +147,9 @@ def change(sh, op, mods, rest):
     if op == "S":
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
+            if not files:
+                sh.out(n + " is up to date\n")
     return 0 if files or "y" in mods else None      # None: nothing to do
-
-
-def which(sh, cmd):
-    # which package has this command?
-    st = 1
-    for r in mod("A84PD").remote_rows(sh.vfs):
-        if cmd in r[9].split(" "):
-            sh.out(r[0] + " " + r[1] + "\n    /usr/bin/" + cmd + "\n")
-            st = 0
-    return st
 
 
 def locked(sh, op, mods, rest):
@@ -213,8 +205,6 @@ def run_pacman(sh, args):
     mods = args[0][2:]
     rest = args[1:]
     vfs = sh.vfs
-    if op != "F":
-        lighten("which")
     if op != "R":
         lighten("uninstall")
     if op != "S" or "y" not in mods:
@@ -231,26 +221,23 @@ def run_pacman(sh, args):
         if op == "S" and ("l" in mods or "s" in mods or "i" in mods):
             return mod("A84PQ").search(sh, mod, mods, rest)
         if op == "F" and rest:
-            return which(sh, rest[0])
+            return mod("A84YS").which(sh, rest[0])
         if op == "R" and "arch84" in rest:
             raise PkgError("arch84 is the system itself")
         if op == "U" or op == "S" or op == "R":
             if sh.vfs.uid:
                 raise PkgError("you cannot perform this operation unless you are root.")
             return transaction(sh, op, mods, rest)
-    except PkgError as e:
+    except (PkgError, VFSError, StorageError) as e:
         if "memory" in str(e):
             sh.tight = 2 if len(rest) < 2 else 1    # (the prompt makes room, and tries again)
-        sh.err("error: " + str(e))
-        return 1
-    except VFSError as e:
         sh.err("error: " + str(e))
         return 1
     sh.err(USAGE)
     return 1
 
 
-PKG_MODULES = ("A84PX", "A84PB", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PC", "A84PN", "A84BM")
+PKG_MODULES = ("A84PX", "A84PB", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PC", "A84PN", "A84YS", "A84BM")
 
 
 def unload_pacman():

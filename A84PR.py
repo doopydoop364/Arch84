@@ -39,7 +39,8 @@ def removal_set(vfs, names, recurse):
     for n in names:
         m = db_read(vfs, n)
         if m is None:
-            raise PkgError("target not found: " + n)
+            import A84YS
+            raise PkgError(A84YS.missing(n))
         out[n] = m
     if recurse:
         more = True

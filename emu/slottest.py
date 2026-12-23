@@ -33,7 +33,7 @@ def one(job):
                 break
         out.append("%d %-20s %s" % (heap, pkg, ("ok" if n == 1 else "ok, try %d" % n) if ok else "FAIL\n" + text[-500:]))
         r = e.run(["pacman -R --noconfirm " + pkg])
-        if os.path.basename(pkg) + " " in e.run(["clear", "pacman -Q"], heap=170000)["stdout"]:
+        if os.path.basename(pkg) + " " in e.run(["clear", "pacman -Qm"], heap=170000)["stdout"]:
             out.append("%d %-20s FAIL: still there after pacman -R and one exit\n%s" % (heap, pkg, r["stdout"][-500:]))
     return out
 
@@ -48,10 +48,10 @@ def in_a_row(heap):
         e.run(["pacman -Sy"], net=net.dir)
     finally:
         net.close()
-    r = e.run(["pacman -S --noconfirm " + p for p in ("calc", "tree", "fortune", "notes")] + ["clear", "pacman -Q", "reboot", "echo it is up"],
+    r = e.run(["pacman -S --noconfirm " + p for p in ("calc", "tree", "fortune", "notes")] + ["clear", "pacman -Qm", "reboot", "echo it is up"],
               exit_at_end=False)
     up = "\nit is up" in r["stdout"].replace("\r", "")
-    there = e.run(["clear", "pacman -Q"], heap=170000)["stdout"]
+    there = e.run(["clear", "pacman -Qm"], heap=170000)["stdout"]
     missing = [p for p in ("calc", "tree", "fortune", "notes") if p + " " not in there]
     ok = up and not missing and r["error"] is None
     return "%d %-20s %s" % (heap, "four in a row", "ok" if ok else "FAIL up: %s missing: %s\n%s" % (up, missing, r["stdout"][-400:]))

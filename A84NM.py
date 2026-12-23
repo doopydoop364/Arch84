@@ -57,7 +57,10 @@ def tidy(d):
 def make_room(sh, line):
     # -> the line, if it is to be tried again: its only command could not even be loaded (sh.tight 2), so nothing of it ran
     if sh.vfs._tx is None:
-        tidy(sh.vfs.root)
+        try:
+            tidy(sh.vfs.root)
+        except MemoryError:             # (as far as it got: every step leaves a whole tree)
+            pass
     sh.k.release_spare()
     sh.k.hold_spare()
     if sh.tight != 2 or line == getattr(sh, "redone", None):

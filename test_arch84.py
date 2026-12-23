@@ -1262,6 +1262,20 @@ class MakeRoomTests(unittest.TestCase):
         for line in ("rm a; df", "rm a && df", "seq 9 | wc", "df > f", "echo $(df)", "echo `df`", "rm a\ndf"):
             self.assertEqual(self.again(line, 2), "", line)
 
+    def test_a_tidying_that_runs_out_does_not_cancel_the_next_try(self):
+        import A84NM
+        with mock.patch.object(A84NM, "tidy", side_effect=MemoryError):
+            self.assertEqual(self.again("reboot", 2), "reboot")
+
+    def test_a_shortage_that_storage_reports_asks_for_room(self):
+        import A84PX
+        from A84FS import StorageError
+        run(self.sh, self.t, "pacman -Q")
+        self.sh.tight = 0
+        with mock.patch.object(A84PX, "transaction", side_effect=StorageError("save failed: memory")):
+            A84PX.run_pacman(self.sh, ["-S", "x"])
+        self.assertEqual(self.sh.tight, 2)
+
     def test_what_does_not_load_asks_for_room(self):
         import A84EX
         with mock.patch.object(A84EX, "load_command", side_effect=MemoryError), mock.patch.dict(COMMANDS):

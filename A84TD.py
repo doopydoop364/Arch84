@@ -164,7 +164,7 @@ CASES = [
     ("makepkg usage", ["makepkg"], "usage: makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION...]\n"),
     ("pacman usage", ["pacman"], "~usage: pacman"),
     ("pacman roundtrip", ["mkdir /tmp/s", "mkdir /tmp/s/usr", "echo hi > /tmp/s/usr/t", "makepkg /tmp/s t 1",
-                          "pacman -U /var/cache/pacman/pkg/t-1.ar84", "pacman -Q"], "t 1\n"),
+                          "pacman -U /var/cache/pacman/pkg/t-1.ar84", "pacman -Qm"], "t 1\n"),
     ("archive roundtrip", ["mkdir /tmp/d", "echo hi > /tmp/d/f", "archive create t /tmp/d", "archive extract t",
                            "cat /tmp/d/f"], "hi\n"),
     ("fsck", ["fsck"], "~no problems found"),

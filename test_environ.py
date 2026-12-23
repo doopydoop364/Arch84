@@ -137,7 +137,7 @@ class EnvironmentTests(unittest.TestCase):
     def test_pacman_protects_the_configured_home(self):
         sh, t = boot(MemStorage())
         sh.k.env["HOME"] = "/home/bob"
-        self.r(sh, t, "pacman -Q")
+        self.r(sh, t, "pacman -Qm")
         import A84PM
         self.assertFalse(A84PM.ok_path("/home/bob/.profile"))
         self.assertFalse(A84PM.ok_path("/home/evo/.profile"))

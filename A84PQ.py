@@ -50,7 +50,13 @@ def query(sh, mods, args):
         for a in args:
             p = sh.resolve(a)
             o = owner(vfs, p)
-            if o is None:
+            own = None
+            if o is None and p[:9] == "/usr/bin/":
+                import A84YS
+                own = A84YS.having(p[9:])
+            if own:
+                sh.out(p + " is owned by " + own + " " + A84YS.VERSION + "\n")
+            elif o is None:
                 sh.err("error: No package owns " + a)
                 st = 1
             else:
@@ -69,7 +75,11 @@ def query(sh, mods, args):
     names = args
     if not names:
         names = db_names(vfs)
-        if not names and ("i" in mods or "l" in mods or "k" in mods):
+        if not mods:
+            # everything, like the real one; -Qe -Qd -Qt -Qk are about what was installed on top of the system
+            import A84YS
+            names = sorted(names + [r[0] for r in A84YS.rows()])
+        elif not names:
             return 0
     st = 0
     for n in names:
@@ -77,7 +87,12 @@ def query(sh, mods, args):
         if m is not None and (("e" in mods and m["reason"] == "dep") or ("d" in mods and m["reason"] != "dep")
                               or ("t" in mods and requirers(vfs, n))):
             continue
-        if m is None:
+        if m is None or n == "arch84":
+            import A84YS
+            m = A84YS.find(n)
+            if m is not None:
+                A84YS.show(sh, m, mods)
+                continue
             sh.err("error: package '" + n + "' was not found")
             st = 1
         elif "i" in mods:
@@ -105,11 +120,15 @@ def search(sh, mod, mods, rest):
     if not rest:
         sh.err("error: no targets specified")
         return 1
+    ys = mod("A84YS")
     st = 0
     if "i" in mods:
         for t in rest:
             b = newest(sh.vfs, t)
-            if b is None:
+            m = ys.find(t) if b is None else None
+            if m:
+                ys.show(sh, m, "i")
+            elif b is None:
                 sh.err("error: package '" + t + "' was not found")
                 st = 1
             else:
@@ -118,7 +137,8 @@ def search(sh, mod, mods, rest):
                        + (b[1].split(":")[1] if b[1][:4] == "mod:" else ("net" if b[1][:4] == "net:" else "local")) + "\n")
         return st
     w = rest[0].lower()
-    for r in sorted([r[0] + " " + r[1] + "\n    " + r[4] + "\n" for r in pb.repo(sh.vfs) if w in r[0] or w in r[4].lower()]):
+    for r in sorted([r[0] + " " + r[1] + "\n    " + r[4] + "\n" for r in pb.repo(sh.vfs) if w in r[0] or w in r[4].lower()]
+                    + [r[0] + " " + ys.VERSION + " [installed]\n    " + r[3] + "\n" for r in ys.rows() if w in r[0] or w in r[3].lower()]):
         sh.out(r)
     return 0
 

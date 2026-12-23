@@ -107,7 +107,7 @@ class FlashTests(Base):
         self.r("pacman -Syy")
         out = self.r("pacman -S bb")
         self.assertIn("target not found: nothere", out)
-        self.assertEqual(self.r("pacman -Q"), "")
+        self.assertEqual(self.r("pacman -Qm"), "")
         self.assertFalse(self.v.exists("/usr/bin/bb"))
         self.assertFalse(self.v.exists("/var/lib/pacman/pacman.lock"))
 
@@ -131,7 +131,7 @@ class FlashTests(Base):
         importlib.invalidate_caches()
         out = self.r("pacman -S big")
         self.assertIn("is not on the calculator", out)
-        self.assertEqual(self.r("pacman -Q"), "")
+        self.assertEqual(self.r("pacman -Qm"), "")
         os.rename(os.path.join(self.mods, parts[2] + ".gone"), os.path.join(self.mods, parts[2]))
         importlib.invalidate_caches()
         path = os.path.join(self.mods, parts[1])
@@ -142,7 +142,7 @@ class FlashTests(Base):
         purge()
         out = self.r("pacman -S big")
         self.assertIn("error:", out)
-        self.assertEqual(self.r("pacman -Q"), "")
+        self.assertEqual(self.r("pacman -Qm"), "")
         self.assertFalse(self.v.exists("/usr/bin/big"))
         self.assertEqual([n for n in sys.modules if is_part(n)], [])
 

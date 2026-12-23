@@ -1285,3 +1285,12 @@ printf sleep yes time xargs watch sudo`.
 - The missing memory was the package cache: `calc-1.2.ar84`, `snake-1.1.ar84` and `cmatrix-1.1.ar84`, 24 of the 56 lists, copies that failed installations had left.
   Without them: start 64 s instead of 90, 137,856 bytes in all, 40,512 free, 27,337 in one piece. Now a copy of what came with the system never stays, a
   half-written one neither, and a download that is kept for the next try (mode 444) goes once it is installed (`A84PG.install`).
+
+## 2026-12-23, afternoon: Arch84 as packages, step 1
+- Build 1c8323a on the calculator: `calc` installed at the first try (under 2 minutes) and removed, the package cache stayed empty, the next start 61 s with
+  36 KB free (137,920 bytes in all before it). The failed-installation path itself is covered by `test_net`, it did not come up on the calculator.
+- `A84YS.py` says which modules make which package; pacman shows them. Nothing else changed in what is loaded: the boot programs are 3 bytes larger, A84PX is smaller.
+- Found with it, at a heap of 139,000: about 1 in 10 installations runs out of memory. (1) Tidying before the automatic second try could itself run out
+  and then cancelled that try. (2) When it ran out just after installing, asking again printed nothing: now "calc is up to date". (3) A
+  `StorageError` inside pacman was shown as an internal error. `emu/pkgtest.py 139000`: 12 of 12 afterwards, 10 of 12 before.
+- `test_*` and the emulator checks that compare the list of added packages use `pacman -Qm` now; `-Q` also lists the system.

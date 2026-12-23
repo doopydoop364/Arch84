@@ -19,7 +19,7 @@ CASES = [
     'edit (no terminal)\x1fedit: needs the calculator terminal\n\x1fedit f',
     'makepkg usage\x1fusage: makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION...]\n\x1fmakepkg',
     'pacman usage\x1f~usage: pacman\x1fpacman',
-    'pacman roundtrip\x1ft 1\n\x1fmkdir /tmp/s\x1fmkdir /tmp/s/usr\x1fecho hi > /tmp/s/usr/t\x1fmakepkg /tmp/s t 1\x1fpacman -U /var/cache/pacman/pkg/t-1.ar84\x1fpacman -Q',
+    'pacman roundtrip\x1ft 1\n\x1fmkdir /tmp/s\x1fmkdir /tmp/s/usr\x1fecho hi > /tmp/s/usr/t\x1fmakepkg /tmp/s t 1\x1fpacman -U /var/cache/pacman/pkg/t-1.ar84\x1fpacman -Qm',
     'archive roundtrip\x1fhi\n\x1fmkdir /tmp/d\x1fecho hi > /tmp/d/f\x1farchive create t /tmp/d\x1farchive extract t\x1fcat /tmp/d/f',
     'fsck\x1f~no problems found\x1ffsck',
     'list ;\x1fa\nb\n\x1fecho a; echo b',

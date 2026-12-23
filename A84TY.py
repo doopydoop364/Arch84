@@ -46,7 +46,7 @@ CASES2 = [
     ("list: date -s, date", ["date -s '2026-10-08 12:00'", "date"], "^Thu Oct  8 12:00:0"),
     ("list: makepkg", _PKG[:3], "built /var/cache/pacman/pkg/hello-1.0.ar84 (1 files, 20 chars)\n"),
     ("list: pacman -U, run", _PKG + ["hello"], "from a package\n"),
-    ("list: pacman -Q", _PKG + ["pacman -Q"], "hello 1.0\n"),
+    ("list: pacman -Qm", _PKG + ["pacman -Qm"], "hello 1.0\n"),
     ("list: pacman -Qi", _PKG + ["pacman -Qi hello"], "~Name        : hello"),
     ("list: pacman -Ql", _PKG + ["pacman -Ql hello"], "hello /usr/bin/hello\n"),
     ("list: pacman -Qk", _PKG + ["pacman -Qk hello"], "hello: 1 total files, 0 altered files\n"),

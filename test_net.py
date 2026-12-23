@@ -554,7 +554,7 @@ class PackageTests(unittest.TestCase):
         self.assertIn("installed cowsay 1.0", out)
         self.assertIn("installed fortune 1.0", out)
         self.assertIn("installed cowfortune 1.0", out)
-        self.assertEqual(self.rig.run("pacman -Q"), "cowfortune 1.0\ncowsay 1.0\nfortune 1.0\n")
+        self.assertEqual(self.rig.run("pacman -Qm"), "cowfortune 1.0\ncowsay 1.0\nfortune 1.0\n")
         out = self.rig.run("cowfortune")
         self.assertIn("very patient computer", out)         # fortune 2 ...
         self.assertIn("< moo >", out)                       # ... and the cow
@@ -585,7 +585,7 @@ class PackageTests(unittest.TestCase):
         out = self.rig.run("pacman -S hello")
         self.assertIn("corrupted download", out)
         self.assertNotIn("hello-1.0.ar84", self.rig.run("ls /var/cache/pacman/pkg"))
-        self.assertEqual(self.rig.run("pacman -Q"), "")
+        self.assertEqual(self.rig.run("pacman -Qm"), "")
 
     def test_a_missing_package_file_is_a_clear_error(self):
         self.rig.run("pacman -Sy")
@@ -751,7 +751,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(self.rig.run("pacman -Qe").split(), ["snake", "1.4"])
         self.assertIn("pacman -Syu", self.rig.run("pacman -S arch84"))
         self.assertIn("the system itself", self.rig.run("pacman -R arch84"))
-        self.assertEqual(self.rig.run("pacman -Q").split(), ["snake", "1.4"])       # (not listed as a package)
+        self.assertEqual(self.rig.run("pacman -Qm").split(), ["snake", "1.4"])       # (not listed as a package)
 
     def test_a_package_for_a_newer_system_is_refused(self):
         f = self.rig.server.files

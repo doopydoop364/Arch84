@@ -122,6 +122,16 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] Your own AUR, built with `makepkg`
 - [ ] Mini `git`: init add commit log diff checkout. No GitHub cloning
 
+## B5a. Arch84 as packages (the owner's wish, 2026-12-23: "almost everything is a package"), before `archinstall`
+- [x] The table `A84YS.py`: 15 packages (`arch84` is the core; `gawk`, `grep`, `sed`, `less`, `man-db`, `edit`, `desktop`, ...), what each needs;
+      `pacman -Q -Qi -Ql -Qo -Si -Ss -F` know them, `-Qm` lists only what was added. `test_syspkgs.py` checks that nothing uses a part it does not depend on
+- [ ] A part can be left out: the launcher says which ones are missing (sent last, so it is always true), a command of one says
+      "not installed: pacman -S gawk" at once (looking for a missing program takes 21-33 s)
+- [ ] `pacman -S gawk` / `-R gawk`: the computer sends the whole build with the new choice; updates never bring back what was left out
+- [ ] `arch84` can never be removed, and is enough to start, save, update and repair
+Limits: all parts are always of the same build (names are shortened across all of them), so `pacman -Syu` updates them together and sends only the
+files that changed. Removing one does not free its Archive space: Python cannot delete programs.
+
 ## B5b. `archinstall` (the owner's idea, 2026-12-23): next after the packages that come with the system
 What one downloads and sends first is a very small Arch84, like the Arch USB stick; the rest is installed from inside it.
 - [ ] A starter: a launcher and a few programs, a bare `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`
