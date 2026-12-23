@@ -5,11 +5,17 @@ import sys
 from A84CD import COMMANDS, roomy
 
 
+def say(t, text):
+    t.reset()
+    t.lines = [text + " ..."]
+    t.busy()
+    t.lines = []
+
+
 def show(sh, cmd):
     # a program with the normal screen; what it printed stays until a key is pressed
     t = sh.term
-    t.lines = []
-    t.reset()
+    say(t, "opening " + cmd.split(" ")[0].strip(";"))       # (a game takes 15 seconds to load)
     try:
         sh.execute(cmd)
         sh.flush_out()
@@ -21,6 +27,8 @@ def show(sh, cmd):
     if t.lines and sh.running:
         t.busy()
         t.read_key()
+    if sh.running:
+        say(t, "back to the desktop")
 
 
 def cmd_startx(sh, args):

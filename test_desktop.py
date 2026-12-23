@@ -62,6 +62,14 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(sh.ran[1:2], ["calc"], keys)
             self.assertTrue(sh.running)
 
+    def test_says_what_it_is_doing(self):
+        # the calculator needs seconds to load a program; and none of it stays on the screen or in the output
+        sh, t = start("startx", "2", CLEAR, CLEAR, CLEAR)
+        self.assertIn("opening calc ...", t.texts)
+        self.assertLess(t.texts.index("opening calc ..."), t.texts.index("back to the desktop ..."))
+        self.assertNotIn("...", "".join(t.lines))
+        self.assertEqual(sh.errors, [""])
+
     def test_edges(self):
         for keys in ((LEFT, UP), (DOWN,) * 9, (RIGHT,) * 30, (DOWN, RIGHT, DOWN, UP, UP, UP)):
             sh, t = start("startx", *keys, CLEAR)
