@@ -136,7 +136,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 ## B9. Doom port (its own project, after the shell and updates)
 The real engine cannot run: no known way to run compiled programs on the Evo. So this is a port rewritten in Python that uses Doom's real
 map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
-- [ ] **PC test first**: a converter for the shareware file plus a walkable E1M1 that counts drawing steps per frame. Under about
+- [x] Result: just possible, 2-3 frames a second, see games/doom84/README.md. **PC test first**: a converter for the shareware file plus a walkable E1M1 that counts drawing steps per frame. Under about
   2 frames a second (at 5-7 ms per draw): cut more or stop. Getting the shareware file is a download, so ask the user first
 - [ ] Cut: sound, music, multiplayer, demos, menus, all levels but E1M1, wall and floor textures (one color per wall, darker with distance)
 - [ ] Keep small: 2-3 monsters with few poses, pre-shrunk on the PC to near, middle and far; pistol and shotgun
