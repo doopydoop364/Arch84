@@ -1,0 +1,109 @@
+# A84IN: archinstall, pacstrap (Arch84 module, lazily loaded): choose what Arch84 consists of, once and as a whole.
+# pacman -S and -R change single parts; the way there is the same (A84YS.setup, A84PU).
+from A84CD import COMMANDS
+from A84FS import VFSError
+from A84PM import PkgError
+from A84YS import closed, here, rows, setup
+
+STANDARD = "curl edit findutils grep less man-db sed"
+
+
+def parts():
+    return [r[0] for r in rows() if r[0] != "arch84"]
+
+
+def good_host(name):
+    # letters, digits and - (not at the ends), as hostnamectl wants it
+    for c in name:
+        if not (c == "-" or "0" <= c <= "9" or "a" <= c <= "z" or "A" <= c <= "Z"):
+            return False
+    return 0 < len(name) < 25 and name[0] != "-" and name[-1] != "-"
+
+
+def pick(ui, want):
+    # a list to tick; None: CLEAR
+    names = parts()
+    i = 0
+    while True:
+        k, i = ui.choose([("[x] " if n in want else "[ ] ") + n for n in names] + ["Done"], i, "ENTER ticks  CLEAR back")
+        if k != "enter":
+            return None
+        if i == len(names):
+            return want
+        want = [n for n in want if n != names[i]] if names[i] in want else want + [names[i]]
+
+
+def cmd_archinstall(sh, args):
+    if args or sh._sink is not None or not hasattr(sh.term, "translate"):
+        sh.err("usage: archinstall (on the calculator's screen)")
+        return 2
+    from A84TK import App
+    ui = App(sh, "archinstall")
+    host = was = sh.k.hostname()
+    want = [n for n in parts() if here(n)]
+    kind = "As it is"
+    i = 0
+    while True:
+        k, i = ui.choose(["Host name: " + host, "Packages: " + kind, "Install", "Abort"], i, "Your files are kept")
+        if k != "enter" or i == 3:
+            ui.close()
+            return 1
+        if i == 0:
+            a = ui.ask("Host name: ", host)
+            if a is not None and good_host(a.strip()):
+                host = a.strip()
+            elif a is not None:
+                ui.msg = "Letters, digits and - only"
+        elif i == 1:
+            k, j = ui.choose(["Minimal: only the core", "Standard: + usual tools", "Full: everything", "Pick"], 0, "CLEAR back")
+            if k == "enter":
+                new = [], STANDARD.split(), parts(), pick(ui, want) if j == 3 else None
+                if new[j] is not None:
+                    want = new[j]
+                    kind = ("Minimal", "Standard", "Full", str(len(want)) + " picked")[j]
+        else:
+            all = closed(sh.vfs, want)
+            off = [n for n in parts() if n not in all]
+            more = [n for n in all if n not in want]
+            body = ["Host name: " + host, "", "With: arch84 " + " ".join(all)]
+            if more:
+                body.append("(needed: " + " ".join(more) + ")")
+            body.append("Without: " + (" ".join(off) or "nothing"))
+            ui.close()
+            sh.out("\n".join(body) + "\n")
+            a = sh.ask("Install? [y/N] ")
+            if a is None or a.strip().lower() not in ("y", "yes"):
+                return 1
+            break
+    try:
+        if host != was:
+            sh.vfs.write("/etc/hostname", host + "\n")
+        if not setup(sh, want, True):
+            sh.out("The packages are as you want them.\n")
+    except (PkgError, VFSError) as e:
+        sh.err("error: " + str(e))
+        return 1
+    return 0
+
+
+def cmd_pacstrap(sh, args):
+    # pacstrap [/mnt] base [PART...]: exactly these. There is one system, so /mnt means nothing here
+    names = [a for a in args if a != "/mnt"]
+    if names[:1] != ["base"]:
+        sh.err("usage: pacstrap [/mnt] base [PART...]")
+        return 2
+    known = parts()
+    for n in names[1:]:
+        if n not in known:
+            sh.err("error: target not found: " + n)
+            return 1
+    try:
+        if not setup(sh, names[1:], False):
+            sh.out("there is nothing to do\n")
+    except PkgError as e:
+        sh.err("error: " + str(e))
+        return 1
+    return 0
+
+
+COMMANDS.update({"archinstall": cmd_archinstall, "pacstrap": cmd_pacstrap})

@@ -1,51 +1,51 @@
 # Arch84: the big plan
 
 Goal: the fastest, lightest and most Arch-like system that fits on a TI-84 Evo. Written 2026-12-22 from three audits, one review
-that tried to knock their ideas down, and our feature talk. **Nothing here has been started.**
+that tried to knock their ideas down, and our feature talk. Boxes brought up to date 2026-12-23: a tick means done, "Partly" says what is there or missing.
 
 How sure we are: **device** = timed on the calculator, **emulator** = seen on the PC, **estimate** = worked out, not timed.
 
 ## Where we are
 
-| | Morning of Dec 22 | Now (`main`, 4ca3af4) |
-|---|---|---|
-| Launch to prompt (device) | 86 s | 54 s |
-| Largest free memory block (device) | about 3 KB | about 27 KB |
-| `selftest 2` (device) | 50/50 | 50/50 |
-| Real coreutils commands covered | 35 of 102 | 35 of 102 |
+| | Morning of Dec 22 | Evening of Dec 22 (4ca3af4) | Dec 23 (2dc6045) |
+|---|---|---|---|
+| Launch to prompt (device) | 86 s | 54 s | about 60 s, with far more in it |
+| Largest free memory block (device) | about 3 KB | about 27 KB | not measured (35 KB free in all) |
+| `selftest 2` (device) | 50/50 | 50/50 | 53 of 57, 4 out of memory (e41965c) |
+| Real coreutils commands covered | 35 of 102 | 35 of 102 | not counted again |
 
-Where the 54 s goes: about 24 s before any of our code runs, 21 s loading modules, about 9 s for files, startup scripts and greeting.
+Where the 54 s went: about 24 s before any of our code runs, 21 s loading modules, about 9 s for files, startup scripts and greeting.
 
 ---
 
 # Part A: fast, light, and safe
 
 ## Phase 1: make it safe first
-- [ ] **A1. Fix a real save bug.** When memory runs out while the save code loads, a half-loaded copy can stay behind, and the next
+- [x] **A1. Fix a real save bug.** When memory runs out while the save code loads, a half-loaded copy can stay behind, and the next
   `sync` or `exit` fails. Emulator: 4 of 24 random sessions failed at exit, 0 of 24 with the fix. In the failures looked at, the shell
   survived and a second `exit` saved. The code is older than the boot work.
-- [ ] **A2. Repair the emulator tests** so they test the version we ship. The current runner cannot load the bundles at all. The review
+- [x] **A2. Repair the emulator tests** so they test the version we ship. The current runner cannot load the bundles at all. The review
   got a MicroPython 1.13 build working, so nothing needs downloading. Two checks are red today (`archtest`, `powercut`); the
   second is probably a fault in the check.
 
 ## Phase 2: stop doing useless work
-- [ ] **A3. pacman and typos.** `pacman -Q` loads 5 modules each time and needs fewer; a mistyped command loads a whole module just to say
+- [x] **A3. pacman and typos.** `pacman -Q` loads 5 modules each time and needs fewer; a mistyped command loads a whole module just to say
   "not found". Estimate: 4 s off most pacman commands, 7 s off repeated searches with no index, 4 s off the first typo.
 
 ## Phase 3: merge what loads together
-- [ ] **A4. pacman core in one file.** With A3, `pacman -Q` goes from 5 loads to 3. Estimate: 8-9 s.
-- [ ] **A5. Save code in one file.** Estimate: 4 s off every save. Only after A1.
+- [x] **A4. pacman core in one file.** With A3, `pacman -Q` goes from 5 loads to 3. Estimate: 8-9 s.
+- [x] **A5. Save code in one file.** Estimate: 4 s off every save. Only after A1.
 - [ ] **A6. Big-file reader in the boot bundle.** Estimate: 4 s off boot once you have a package with a larger file installed.
 
 ## Phase 4: measuring session on the calculator (together)
-- [ ] **A7.** Time an empty program (how much of the 24 s is TI's app?), what file searches cost, a full save, and phases 1-3 for real.
+- [x] **A7.** Time an empty program (how much of the 24 s is TI's app?), what file searches cost, a full save, and phases 1-3 for real.
 - [ ] **A8. Do more files on the calculator slow everything down?** Likely but unproven. If so, packing Bal84's ~400 images is the biggest win left.
-- [ ] **A9. The last ~9 s of boot.** Nobody has profiled it.
-- [ ] **A10. Memory with real data.** Every measurement so far had an almost empty filesystem.
+- [x] **A9. The last ~9 s of boot.** Nobody has profiled it.
+- [x] **A10. Memory with real data.** Every measurement so far had an almost empty filesystem.
 
 ## Phase 5: approved
-- [ ] **A11. Merge the October reliability branch.** A failed package install undoes itself. Costs about 1 KB of memory.
-- [ ] **A12. Keep command history in its own list.** `exit` skips the full save when no file changed. Estimate: 7-10 s. New save format.
+- [x] **A11. Merge the October reliability branch.** A failed package install undoes itself. Costs about 1 KB of memory.
+- [x] **A12. Keep command history in its own list.** `exit` skips the full save when no file changed. Estimate: 7-10 s. New save format.
 
 ---
 
@@ -65,16 +65,20 @@ Two facts shape this. Packages today can only hold **shell scripts and text**: A
 a package. And Python on the calculator cannot write programs; only a USB transfer can, and that closes Arch84.
 - [ ] **Program packages.** A package may carry calculator modules. pacman records them, the PC bridge installs them over USB.
   Test first (phase 4): does `exec()` work on the calculator? If so, small programs could live inside normal packages instead.
+  **Partly:** Python programs live inside normal packages and run with `python` (snake, calc, files ...). Real calculator modules in packages: no.
 - [ ] **Repositories on GitHub**: `core` (the system), `extra` (our packages), `aur` (homemade), each with versions, sizes and checksums.
-- [ ] **`pacman -Syu`** updates the system and packages: show the list, ask, save, close Arch84, the PC sends only what changed
+  **Partly:** one repository; versions, sizes and checksums are there.
+- [x] **`pacman -Syu`** updates the system and packages: show the list, ask, save, close Arch84, the PC sends only what changed
   (the whole system takes about 12 s), start again. Never interrupts before the save is confirmed.
-- [ ] **Way back**: the PC keeps the previous version; `pacman -U` or one PC command returns to it.
+- [x] **Way back**: the PC keeps the previous version; `pacman -U` or one PC command returns to it.
 - [ ] **Two channels**: `testing` (what `main` builds) and `stable` (tried on the calculator).
-- [ ] **Signed releases**, because an update is code that runs. Checked on the PC before sending.
+  **Partly:** `testing` works; `stable` waits for its first release (the owner decides).
+- [x] **Signed releases**, because an update is code that runs. Checked on the PC before sending.
 - [ ] Program packages add files, and files may slow every load (A8), so measure before splitting into many small ones.
 
 ## B1. Don't lose anything
 - [ ] `backup` / `restore`: the whole filesystem to and from the PC, with a tested restore
+  **Partly:** `tools/a84backup.py` does both from the PC; not from the calculator.
 - [ ] After a RAM clear without the PC: Python cannot read lists in the Archive (it stops with ERROR: ARCHIVED). To try: the PC stores a
   backup as program files there, which Arch84 can load
 - [ ] One agreed way to refresh the `*BAK` copies, and a test that the backup system really boots
@@ -82,35 +86,44 @@ a package. And Python on the calculator cannot write programs; only a USB transf
 ## B2. Everyday Arch commands (each checked against the real command on your PC)
 - [ ] `coreutils-extra`: sleep yes tac shuf paste join comm split sum cksum md5sum sha256sum base64 stat factor realpath fold fmt expand
   nproc id who users numfmt truncate mktemp tsort od
-- [ ] `diffutils`: diff cmp
+  **Partly:** 15 of them, plus hashsums, sleep, yes, id, who, stat; missing: sum numfmt fmt od users.
+- [x] `diffutils`: diff cmp
 - [ ] `findutils`: xargs, more of `find`
-- [ ] `gawk`: a useful part of awk
-- [ ] `less`: scroll and search
-- [ ] `bc`: calculator language
+  **Partly:** xargs and most of find; missing -print0.
+- [x] `gawk`: a useful part of awk
+- [x] `less`: scroll and search
+- [x] `bc`: calculator language
 - [ ] `util-linux-extra`: cal hexdump column look more whereis rev-style tools
+  **Partly:** cal hexdump column look; missing whereis.
 - [ ] `procps`: top watch ps
 - [ ] `tree`, `file`, `tar`, `gzip` (the last two need a size check first)
+  **Partly:** tree.
 - [ ] More options for the commands that already exist, by the same comparison
 
 Not possible: real Arch packages. They are compiled for PC processors and need the Linux kernel. Skipped: disk, partition and CPU tools.
 
 ## B2b. The wider package list
 - [ ] Built in: shell language, systemctl, journalctl, sudo, chmod, less, backup, `pacman -Syu`
+  **Partly:** all of it but `backup`.
 - [ ] `extra`: vim (small), tmux, htop, git, jq, fzf, ranger, prompt styles
-- [ ] `python`: a prompt inside Arch84, if the calculator allows it
+- [x] `python`: a prompt inside Arch84, if the calculator allows it
 - [ ] Fun: cmatrix figlet lolcat sl pipes
+  **Partly:** cmatrix.
 - [ ] Arch touches: yay, pacman.conf, /etc/motd, `archinstall` (see B5b)
+  **Partly:** pacman.conf (channel only) and `archinstall`.
 
 ## B3. Good in class, unplugged
-- [ ] `files`: file manager on the arrow keys
-- [ ] `calc`: variables, fractions, history
+- [x] `files`: file manager on the arrow keys
+- [x] `calc`: variables, fractions, history
 - [ ] `units`, `const`, `notes`, `todo`
+  **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do
 - [ ] `plot`: functions and data files
 - [ ] Themes and prompt styles
 - [ ] Screensavers, `draw`
 - [ ] Original small games
+  **Partly:** snake.
 - [ ] Shell tabs (riskiest for memory)
 
 ## B5. A real system
@@ -120,6 +133,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] `systemctl` (things that run at boot) and `journalctl`
 - [x] Users and permissions: chmod chown su sudo (mostly for the feel)
 - [ ] Your own AUR, built with `makepkg`
+  **Partly:** `makepkg` builds packages; there is no AUR.
 - [ ] Mini `git`: init add commit log diff checkout. No GitHub cloning
 
 ## B5a. Arch84 as packages (the owner's wish, 2026-12-23: "almost everything is a package"), before `archinstall`
@@ -130,7 +144,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] `pacman -S gawk` / `-R gawk`: the computer sends the whole build with the new choice; updates never bring back what was left out
 - [x] `arch84` can never be removed, and is enough to start and save (`emu/parttest.py`): 407 KB of 546 KB
 - [x] The core alone updates itself, adds a part and takes it away again (`emu/parttest.py`, with the real bridge code)
-- [ ] The same on the calculator
+- [ ] The same on the calculator, from the core alone (removing and adding single parts there works, 2026-12-23)
 Limits: all parts are always of the same build (names are shortened across all of them), so `pacman -Syu` updates them together and sends only the
 files that changed. Removing one does not free its Archive space: Python cannot delete programs.
 
@@ -138,12 +152,14 @@ files that changed. Removing one does not free its Archive space: Python cannot 
 What one downloads and sends first is a very small Arch84, like the Arch USB stick; the rest is installed from inside it.
 - [ ] A starter: programs of the same release (names are shortened across all of them) and a launcher that says so, with a bare
       `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`. First `archinstall` from the core alone, then this smaller one
-- [ ] `archinstall` and `pacstrap` only choose the parts and use the way of `pacman -S` (`A84PU.follow`); the answers go into the files before it saves
+- [x] `archinstall` and `pacstrap` only choose the parts and use the way of `pacman -S` (`A84PU.follow`); the answers go into the files before it saves
 - [ ] `archinstall` asks: host name, user name, time zone, theme, packages (Minimal: the core; Standard: also edit less man-db grep sed findutils curl; Full: everything; or pick), then shows it all once more
-- [ ] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
+  **Partly:** host name and packages, then the summary. User name, time zone and theme: Arch84 has no way to set them yet (a second user switches on permissions).
+- [x] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
       last, continues after a pulled cable), and Arch84 starts into the finished system with the answers applied
 - [ ] Parts that were not chosen never go on the calculator (fewer programs, and each one seems to slow every import); `pacman -S` adds them later
-- [ ] An Arch84 that is already there is found and kept: never set up over existing files without asking
+  **Partly:** updates never send them; programs that are there already stay until the owner deletes them.
+- [x] An Arch84 that is already there is found and kept: never set up over existing files without asking
 Limits: Python on the calculator cannot write programs, so this step needs the cable and the PC bridge.
 
 ## B6. Extras when plugged in

@@ -114,6 +114,34 @@ def change(sh, op, names):
     return True
 
 
+def closed(vfs, want):
+    # these parts, what they need, and what installed packages need: in the order of the table
+    from A84PD import requirers
+    want = list(want)
+    for n, needs, mods, desc in rows():
+        if n != "arch84" and n not in want and requirers(vfs, n):
+            want.append(n)
+    for i in range(3):              # (a part that needs one that needs one)
+        for n, needs, mods, desc in rows():
+            if n in want:
+                want += [d for d in needs if d not in want]
+    return [r[0] for r in rows() if r[0] in want]
+
+
+def setup(sh, want, sure):
+    # archinstall, pacstrap: the core and exactly these. -> False when that is what there is
+    from A84PM import PkgError
+    want = closed(sh.vfs, want)
+    left = [r[0] for r in rows() if r[0] != "arch84" and r[0] not in want]
+    if left == [r[0] for r in rows() if not here(r[0])]:
+        return False
+    if sh._starting or sh._depth:
+        raise PkgError("the system can only be changed from the prompt")
+    import A84PU
+    A84PU.follow(sh, sure, False, left)
+    return True
+
+
 def which(sh, cmd):
     # pacman -F: which packages have this command?
     from A84PD import remote_rows

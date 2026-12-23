@@ -30,6 +30,7 @@ CASES = [
     'find -type d\x1fd\n\x1fmkdir d\x1ftouch d/f\x1ffind d -type d',
     'find -exec\x1fhi\n\x1fmkdir d\x1fecho hi > d/f\x1ffind d -type f -exec cat {} \\;',
     'useradd su sudo id\x1fevo/\nuid=1000(evo) gid=1000(evo) groups=1000(evo),998(wheel)\n\x1fuseradd ann\x1fsu ann\x1fid; cat /etc/profile > /dev/null; echo no > /etc/x; sudo true; exit\x1fsudo userdel -r ann; ls /home; id',
+    "archinstall pacstrap\x1fusage: archinstall (on the calculator's screen)\nerror: target not found: nope\n\x1farchinstall 2>&1 | cat; pacstrap base nope 2>&1 | cat",
     "startx\x1fstartx: needs the calculator's colour screen\n\x1fstartx 2>&1 | cat",
     'groups who userdel\x1fevo wheel\nevo  tty1\n\x1fgroups; who',
     "systemctl journalctl logger\x1f~ hi\n\x1fmkdir -p /etc/systemd/system\x1fecho 'ExecStart=echo up' > /etc/systemd/system/a.service\x1fsystemctl start a; logger -t me hi; journalctl | cut -d: -f2- | tail -n 3",

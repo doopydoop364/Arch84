@@ -216,6 +216,71 @@ class LeftOutTests(unittest.TestCase):
             self.assertIn("only be changed from the prompt", self.r("sh /tmp/x"))
         self.assertFalse(f.called)
 
+    def test_pacstrap_is_exactly_what_it_says(self):
+        import A84PU
+        from A84PD import db_write
+        from unittest import mock
+        every = sorted(n for n in (r[0] for r in A84YS.rows()) if n != "arch84")
+        for line, there in (("base", []), ("/mnt base gawk", ["gawk"]), ("base bc bc", ["bc"]), ("base selftest", [n for n in every if n not in ("curl", "desktop")])):
+            with mock.patch.object(A84PU, "follow") as f:
+                self.r("pacstrap " + line)
+            self.assertEqual(sorted(f.call_args[0][3]), [n for n in every if n not in there], line)
+        with mock.patch.object(A84PU, "follow") as f:
+            self.assertIn("nothing to do", self.r("pacstrap base " + " ".join(n for n in every if A84YS.here(n))))
+            self.assertIn("target not found: nope", self.r("pacstrap base nope"))
+            self.assertIn("usage", self.r("pacstrap gawk"))
+            self.assertIn("usage", self.r("archinstall | cat"))
+        self.assertFalse(f.called)
+        db_write(self.sh.vfs, {"name": "notes", "version": "1.3", "desc": "", "depends": ["arch84>=0.0.8", "edit", "less"], "dirs": [],
+                               "files": [], "reason": "explicit"})
+        self.assertEqual(A84YS.closed(self.sh.vfs, []), ["edit", "less"])
+
+    def test_the_menus(self):
+        import A84IN
+        import A84PU
+        import A84TK
+        from unittest import mock
+
+        class Menus(A84TK.App):
+            def __init__(self, sh, title):
+                self.sh, self.msg = sh, ""
+
+            def close(self):
+                pass
+
+            def choose(self, rows, i=0, foot="", keys="clear"):
+                return steps.pop(0)
+
+            def ask(self, prompt, text=""):
+                return steps.pop(0)
+
+        ent = lambda i: ("enter", i)
+        out = ("clear", 0)
+        names = [r[0] for r in A84YS.rows() if r[0] != "arch84"]
+        full = len(names)
+        # (what is chosen, the answer at the end, the host name then, the parts without; None: nothing is asked of the computer)
+        for steps, answer, host, left in (
+                ([ent(0), "my-evo", ent(1), ent(0), ent(2)], "y", "my-evo", names),
+                ([ent(1), ent(1), ent(2)], "y", "arch84", [n for n in names if n not in A84IN.STANDARD.split()]),
+                ([ent(1), ent(2), ent(2)], "y", "arch84", []),
+                ([ent(1), ent(3), ent(names.index("gawk")), ent(names.index("bc")), ent(full), ent(2)], "y", "arch84",
+                 ["bc", "man-db", "selftest", "vm"]),
+                ([ent(1), ent(3), ent(0), out, ent(2)], "y", "arch84", None),       # CLEAR forgets the ticks
+                ([ent(0), "no good", ent(0), "-x", ent(2)], "y", "arch84", None),
+                ([ent(0), "other", ent(1), ent(0), ent(2)], "", "arch84", None),
+                ([ent(0), "other", ent(3)], "y", "arch84", None), ([out], "y", "arch84", None)):
+            self.sh.vfs.write("/etc/hostname", "arch84\n")
+            with mock.patch.object(A84PU, "follow") as f, mock.patch.object(A84TK, "App", Menus), \
+                    mock.patch.object(self.sh, "ask", lambda q: answer), \
+                    mock.patch.object(self.sh.term, "translate", None, create=True):
+                A84IN.cmd_archinstall(self.sh, [])
+            self.assertEqual(steps, [])
+            self.assertEqual(self.sh.k.hostname(), host)
+            self.assertEqual(f.called, left is not None)
+            if f.called:
+                self.assertEqual(f.call_args[0][3], left)
+                self.assertIs(f.call_args[0][1], True)
+
 
 if __name__ == "__main__":
     unittest.main()

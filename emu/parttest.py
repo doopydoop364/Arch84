@@ -14,6 +14,7 @@ sys.path[:0] = [HERE, ROOT, os.path.join(ROOT, "tools")]
 os.chdir(ROOT)
 import a84release
 import a84update as U
+import emu
 import updtest
 
 BUILD = "1700000001.aaaaaaa"
@@ -54,6 +55,11 @@ def check(rel, left, heap, backup=False):
     return "%-9s %-8s %-6s %s" % (heap or "full", "%d left" % len(left), "backup" if backup else "", "FAIL " + "\n".join(bad) if bad else "ok")
 
 
+# archinstall: the host name, then Packages: Standard, then Install, y
+MENUS = [emu.ENTER] + [emu.BS] * 6 + emu.keys_for_lines(["my-evo"]) + [emu.DOWN, emu.ENTER, emu.DOWN, emu.ENTER, emu.DOWN, emu.ENTER] \
+    + emu.keys_for_lines(["y"])
+
+
 def journey(heap):
     # only the core, and the bridge: it updates itself, then a part is added, used, and taken away again
     import subprocess
@@ -92,8 +98,11 @@ def journey(heap):
         log = []
         good = True
         for line, left, then, want in (("pacman -Syu", 14, "uname -v", "new " + new), ("pacman -S gawk", 13, "echo 2 3 | awk '{print $1*$2}'", "6\n"),
-                                       ("pacman -R gawk", 14, "awk 1", "pacman -S gawk")):
-            r = e.run(["clear", line, "y"], net=net.dir, exit_at_end=False, heap=heap)
+                                       ("pacman -R gawk", 14, "awk 1", "pacman -S gawk"),
+                                       (MENUS, 7, "hostname; echo a b | sed 's/a/c/'", "my-evo\nc b\n"),
+                                       ("pacstrap /mnt base bc", 13, "echo 2^70 | bc; sed 1", "1180591620717411303424\n")):
+            keys = None if isinstance(line, str) else emu.keys_for_lines(["clear", "archinstall"]) + line
+            r = e.run(["clear", line, "y"] if keys is None else [], keys=keys, net=net.dir, exit_at_end=False, heap=heap)
             log.append(r["stdout"] + r["stderr"][-300:])
             for i in range(100):        # (the bridge first waits whether its answer arrived)
                 if asked:

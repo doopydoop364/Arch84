@@ -1323,3 +1323,8 @@ printf sleep yes time xargs watch sudo`.
   notes, files and quest now say what they use, and `test_syspkgs.py` checks that for every package.
 - The installer checks dependencies itself and did not know the parts of the system; the planner now tells it (`A84PD.PARTS`), so the table is not in memory while installing.
   Price: coreutils-extra, the largest, still installs in 8 of 8 layouts at 137,500 and 141,000, but 3 of 8 now need the automatic second try (none before). To win back.
+- **`archinstall` and `pacstrap`** (`A84IN`, part of the core): menus for the host name and the packages (Minimal, Standard, Full, picked), a summary, "Install? [y/N]"; `pacstrap /mnt base gawk`
+  is the same without menus. Both work out the parts to leave out (`A84YS.closed`: with what the parts and the installed packages need) and go the way of `pacman -S`. Files are kept.
+  `emu/parttest.py` presses its keys from the core alone, with the real bridge code. Not there: user name, time zone, theme, and the small starter for an empty calculator.
+- On the calculator (2dc6045): `pacman -R vm selftest` sent only the launcher, without the in-between one; 35 KB free after it. `pacman -Q | tail -n 3` right after a start: 37.5 s.
+- docs/CATALOGUE.md and docs/BIG_PLAN.md: every box compared with what the commands do now.

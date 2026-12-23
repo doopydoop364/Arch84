@@ -6,6 +6,7 @@ PAGES.append(
     ':\t:\tdo nothing, successfully\n'
     '[\t[ EXPR ]\tsame as test; the last argument must be ]\n'
     'alias\talias [NAME[=VALUE]...]\tlist or define aliases (first word of a command)\n'
+    'archinstall\tarchinstall\tmenus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept\n'
     'archive\tarchive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME\tpack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.\n'
     "awk\tawk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]\tfor each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.\n"
 )
@@ -48,14 +49,4 @@ PAGES.append(
     'free\tfree\theap memory: total, used, free\n'
     'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
     'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
-)
-PAGES.append(
-    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
-    'groups\tgroups [USER]\tthe groups of a user\n'
-    'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
-    'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
-    'history\thistory [-c]\tnumbered command history; -c clears it\n'
-    'hostname\thostname\tshow the host name (from /etc/hostname)\n'
-    'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
-    'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
 )

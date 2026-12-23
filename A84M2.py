@@ -2,6 +2,16 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
+    'groups\tgroups [USER]\tthe groups of a user\n'
+    'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
+    'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
+    'history\thistory [-c]\tnumbered command history; -c clears it\n'
+    'hostname\thostname\tshow the host name (from /etc/hostname)\n'
+    'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
+    'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
+)
+PAGES.append(
     'keys\tkeys\thow to type symbols on the calculator keys\n'
     'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'
     'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
@@ -24,13 +34,14 @@ PAGES.append(
 )
 PAGES.append(
     "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'\n"
+    'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'
     'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
     'popd\tpopd\tback to the directory pushd remembered\n'
     'poweroff\tpoweroff\tsave and leave Arch84\n'
     'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'
-    'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
 )
 PAGES.append(
+    'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
     'pushd\tpushd [DIR]\tgo to DIR and remember this one; alone: swap with the last remembered one\n'
     'pwd\tpwd\tprint the current directory\n'
     'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
@@ -38,15 +49,14 @@ PAGES.append(
     'readlink\treadlink [-f] FILE...\twhere a link points; -f the full path with no links in it\n'
     'reboot\treboot\tsave and restart Arch84\n'
     'return\treturn [N]\tleave a function with status N\n'
+)
+PAGES.append(
     'rev\trev [FILE...]\treverse each line\n'
     'rm\trm [-rf] PATH...\tremove files; -r directories too, -f ignores missing names\n'
     'rmdir\trmdir DIR...\tremove empty directories\n'
-)
-PAGES.append(
     "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
     'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
     'seq\tseq [FIRST [STEP]] LAST\tprint numbers (at most 2000)\n'
     'set\tset [-eux] [--] [ARG...]\t-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
     'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
-    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
 )

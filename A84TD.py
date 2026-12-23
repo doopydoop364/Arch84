@@ -113,6 +113,8 @@ CASES = [
     ("find -exec", ["mkdir d", "echo hi > d/f", "find d -type f -exec cat {} \\;"], "hi\n"),
     ("useradd su sudo id", ["useradd ann", "su ann", "id; cat /etc/profile > /dev/null; echo no > /etc/x; sudo true; exit",
                          "sudo userdel -r ann; ls /home; id"], "evo/\nuid=1000(evo) gid=1000(evo) groups=1000(evo),998(wheel)\n"),
+    ("archinstall pacstrap", ["archinstall 2>&1 | cat; pacstrap base nope 2>&1 | cat"],
+     "usage: archinstall (on the calculator's screen)\nerror: target not found: nope\n"),
     ("startx", ["startx 2>&1 | cat"], "startx: needs the calculator's colour screen\n"),
     ("groups who userdel", ["groups; who"], "evo wheel\nevo  tty1\n"),
     ("systemctl journalctl logger", ["mkdir -p /etc/systemd/system", "echo 'ExecStart=echo up' > /etc/systemd/system/a.service",

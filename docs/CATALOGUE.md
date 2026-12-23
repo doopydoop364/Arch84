@@ -1,6 +1,6 @@
 # Arch84: everything we could add
 
-Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Nothing here has been built, and nothing was run on the calculator for it.
+Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Boxes compared with the real commands on 2026-12-23: a tick means it works, "Partly" says what is missing.
 
 335 entries (many cover several commands): 273 in the main lists, 62 in Someday. Value 5: 36. Marked plan: 82. Sizes: S 227, M 98, L 10. Where: built in 170, package 118, PC side 47.
 
@@ -20,23 +20,23 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 - [x] **Keys for ! # % @ and backtick** - No key makes these five characters, so on the calculator you cannot type a # comment, $#, $@, !!, date +%H or the editor's own %s command. Many 2nd+key combinations look free, so this may only need a few table entries plus a new line in `keys`. `value 5 | S | built in` Needs: nothing.
 - [x] **Cancel a running command** - Hold CLEAR to stop it, like Ctrl-C. Only network waits can be cancelled now. `value 5 | S | built in` Needs: nothing; build it before loops, sleep, yes and watch.
-- [ ] **One shared option reader** - One piece of code that understands -la, -n5, --, --help and options after file names, for every command. Most of the wrong answers further down come from not having it. `value 5 | S | built in` Needs: nothing.
+- [ ] **One shared option reader** - One piece of code that understands -la, -n5, --, --help and options after file names, for every command. Most of the wrong answers further down come from not having it. `value 5 | S | built in` Needs: nothing. **Partly (Dec 23):** commands still read their own options.
 - [x] **"Screen or pipe?" flag** - Lets a command know where its output goes, so ls | wc -l counts files and colours never land in a file. `value 5 | S | built in` Needs: nothing.
 - [x] **A real shell parser** _(plan)_ - Understands several lines at once and remembers what was in quotes. Loops, if, *.txt, functions and safe startup files all stand on this. `value 5 | L | built in` Needs: build it in parts and load the big half only when a script needs it.
-- [ ] **Program packages** _(plan)_ - Packages that carry real calculator programs and pictures, not only text. About two thirds of the apps below wait for this. `value 5 | L | PC side` Needs: a calculator test of exec(), and the PC sends the files.
-- [ ] **App toolkit** - One small module with menus, lists, text boxes, buttons, key repeat, borders and progress bars, so every app stays small. `value 5 | M | built in` Needs: nothing. Build it before the first app, not with the desktop.
-- [ ] **Small commands share a file** - Every load costs about 4 s whatever its size, so ten tiny commands in one file beat ten files. Also decides which commands stay loaded, so a loop does not reload one each time round. `value 5 | S | built in` Needs: nothing; it is a rule for all command packs.
+- [x] **Program packages** _(plan)_ - Packages that carry real calculator programs and pictures, not only text. About two thirds of the apps below wait for this. `value 5 | L | PC side` Needs: a calculator test of exec(), and the PC sends the files.
+- [ ] **App toolkit** - One small module with menus, lists, text boxes, buttons, key repeat, borders and progress bars, so every app stays small. `value 5 | M | built in` Needs: nothing. Build it before the first app, not with the desktop. **Partly (Dec 23):** A84TK: lists, a line to type, a question, a message; no buttons or progress bars.
+- [x] **Small commands share a file** - Every load costs about 4 s whatever its size, so ten tiny commands in one file beat ten files. Also decides which commands stay loaded, so a loop does not reload one each time round. `value 5 | S | built in` Needs: nothing; it is a rule for all command packs.
 - [ ] **One yes/no question** - A shared "Are you sure? [Y/n]" for pacman, rm -i, cp -i and restore. `value 4 | S | built in` Needs: nothing.
 - [x] **Commands that can run commands** - Lets find -exec, xargs, watch, time, sudo and env X=1 CMD start another command. `value 4 | S | built in` Needs: nothing.
-- [ ] **File dates, rights, owner and links** - Extra facts stored with each file. ls -l, chmod, ln, touch -d, find -mtime, make and cp -u all need them. `value 4 | M | built in` Needs: your yes to a new save format. Do all four in ONE format change, with a converter for old saves.
+- [x] **File dates, rights, owner and links** - Extra facts stored with each file. ls -l, chmod, ln, touch -d, find -mtime, make and cp -u all need them. `value 4 | M | built in` Needs: your yes to a new save format. Do all four in ONE format change, with a converter for old saves.
 - [ ] **Name list for program files (new)** - Calculator program names have only 8 letters. A list of who owns which name stops two packages overwriting each other. `value 4 | S | PC side` Needs: program packages design.
-- [ ] **Memory check before starting an app (new)** - Packages state how much memory they need, and Arch84 says "needs 40 KB, 31 free" instead of crashing. `value 4 | S | built in` Needs: program packages.
+- [ ] **Memory check before starting an app (new)** - Packages state how much memory they need, and Arch84 says "needs 40 KB, 31 free" instead of crashing. `value 4 | S | built in` Needs: program packages. **Partly (Dec 23):** packages say what they need; no message with numbers.
 
 ## 2. Backup and safety
 
-- [ ] **backup and restore** _(plan)_ - One PC command each way for all your files. A read-only backup tool already exists on the research branch and once saved 187 of 187 items; putting them back was never proven. `value 5 | M | PC side` Needs: finish that tool, read by exact name instead of listing files, and prove a restore.
+- [x] **backup and restore** _(plan)_ - One PC command each way for all your files. A read-only backup tool already exists on the research branch and once saved 187 of 187 items; putting them back was never proven. `value 5 | M | PC side` Needs: finish that tool, read by exact name instead of listing files, and prove a restore.
 - [ ] **Restore at school without the PC (new, untested idea)** - The PC stores your backup as program files in the Archive, which survives a RAM clear. Arch84 can load programs from there, so a restore command could bring your files back anywhere. `value 5 | M | built in` Needs: backup first, then a calculator test.
-- [ ] **"My RAM got cleared" card (new)** - A half-page of steps to get going again. The small launcher lives in RAM and is lost too, so the steps must work without a PC if possible. `value 5 | S | PC side` Needs: try the *BAK copies for real once.
+- [x] **"My RAM got cleared" card (new)** - A half-page of steps to get going again. The small launcher lives in RAM and is lost too, so the steps must work without a PC if possible. `value 5 | S | PC side` Needs: try the *BAK copies for real once.
 - [ ] **Unsaved and low-memory warning** - A note at the prompt when work has been unsaved for a while or a save might not fit. `value 5 | S | built in` Needs: nothing.
 - [ ] **Autosave** - Save by itself after some changes or idle time, with a setting. `value 4 | S | built in` Needs: the save bug fix (A1 in the plan); time one save on the calculator.
 - [ ] **Safer rm** - Ask before deleting whole folders and protect /etc and /home. rm -rf /etc runs silently today. `value 4 | S | built in` Needs: yes/no question.
@@ -64,7 +64,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [x] **Splitting $VAR into words** - cat $FILES opens each file; an empty variable disappears. `value 4 | S | built in` Needs: parser.
 - [x] **Functions, local, return** _(plan)_ - Your own commands in ~/.ashrc. `value 4 | M | built in` Needs: parser.
 - [x] **Unfinished lines** - A > prompt when a quote, if or pipe is not finished, and \ at the end of a line. `value 4 | S | built in` Needs: parser.
-- [ ] **Special variables** - $@ $* $0 $$ $_ $PWD $OLDPWD $RANDOM $SECONDS $LINENO; $! only with queued jobs. `value 4 | S | built in` Needs: nothing.
+- [ ] **Special variables** - $@ $* $0 $$ $_ $PWD $OLDPWD $RANDOM $SECONDS $LINENO; $! only with queued jobs. `value 4 | S | built in` Needs: nothing. **Partly (Dec 23):** `$_` and `$LINENO` are empty.
 - [x] **> without a space** _(plan)_ - a>f and cat<f the way everyone types it. `value 4 | S | built in` Needs: nothing.
 - [x] **Error redirects 2> 2>&1 &> >&2 |&** _(plan)_ - Send errors to a file, to nowhere or into a pipe. `value 4 | S | built in` Needs: nothing.
 - [x] **Typing into a command** - cat > notes.txt reads what you type until an end key, as on Linux. `value 4 | S | built in` Needs: pick an end key.
@@ -72,7 +72,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [x] **printf** - Formatted text and numbers. `value 4 | S | built in` Needs: the % key.
 - [x] **echo -e and colour codes** - Tabs, new lines and coloured text from scripts. `value 4 | S | built in` Needs: nothing.
 - [x] **exit N in scripts, set -e -u -x** - Stop with a result, stop on errors, trace. `value 4 | S | built in` Needs: the exit fix in the broken list.
-- [ ] **cd -, pushd, popd, dirs, CDPATH** - Jump back to earlier folders. `value 4 | S | built in` Needs: nothing.
+- [ ] **cd -, pushd, popd, dirs, CDPATH** - Jump back to earlier folders. `value 4 | S | built in` Needs: nothing. **Partly (Dec 23):** all but CDPATH.
 - [x] **sh FILE, sh -c, -n, -x** - Run or check a script, and keep its cd and variables to itself. `value 4 | S | built in` Needs: parser.
 - [x] **case** _(plan)_ - Pick by pattern. `value 3 | S | built in` Needs: parser.
 - [x] **${X:-default} and friends** - Defaults, length, trimming, replacing, slicing. All give an empty string today with no error. `value 3 | S | built in` Needs: variables.
@@ -80,13 +80,13 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [x] **! , ( ) and { }** - Reverse a result, group commands, keep a cd inside the group. `value 3 | S | built in` Needs: parser.
 - [x] **<< and <<<** _(plan)_ - Give a command several typed lines. `value 3 | S | built in` Needs: unfinished lines.
 - [x] **Output in order** - Errors appear in the right place and a script's output shows while it runs. `value 3 | S | built in` Needs: nothing.
-- [ ] **shift, getopts, more than 9 arguments** - Proper script options. `value 3 | S | built in` Needs: parser.
+- [x] **shift, getopts, more than 9 arguments** - Proper script options. `value 3 | S | built in` Needs: parser.
 - [x] **type, command -v, builtin** - Ask what a name is. `value 3 | S | built in` Needs: nothing.
 - [x] **time** - How long a command took. `value 3 | S | built in` Needs: nothing.
 
 ## 4. Typing, history, Tab and the prompt
 
-- [ ] **Search old commands (Ctrl-R)** - Find a past command by any part of it. `value 4 | S | built in` Needs: pick a free key.
+- [x] **Search old commands (Ctrl-R)** - Find a past command by any part of it. `value 4 | S | built in` Needs: pick a free key.
 - [ ] **Word jumps, cut, paste, undo** - Move and delete by word on the command line. `value 4 | S | built in` Needs: pick free keys.
 - [ ] **Tab after ; and &&, for ./script, /path and ${VAR** - Tab finds nothing there today (reported from code). `value 4 | S | built in` Needs: nothing.
 - [ ] **Tab for files in every command** - man, find, du, test, unset and scripts complete nothing today (reported from code). `value 4 | S | built in` Needs: nothing.
@@ -108,49 +108,49 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 5. The commands you already have, finished
 
-- [ ] **ls options** - -1 -R -h -d -r -t -S -F -A -i and a true ls -l. Only -a and -l exist. `value 5 | S | built in` Needs: option reader; dates and rights for some.
-- [ ] **Search patterns for grep and sed** - ^ $ . * [ ] + ? | ( ). One small shared matcher, also for awk, less and [[ ]]. `value 5 | M | built in` Needs: calculator test: is there a ready-made re module.
+- [x] **ls options** - -1 -R -h -d -r -t -S -F -A -i and a true ls -l. Only -a and -l exist. `value 5 | S | built in` Needs: option reader; dates and rights for some.
+- [x] **Search patterns for grep and sed** - ^ $ . * [ ] + ? | ( ). One small shared matcher, also for awk, less and [[ ]]. `value 5 | M | built in` Needs: calculator test: is there a ready-made re module.
 - [ ] **--help and --version everywhere** - Done once in the shell for every command. `value 4 | S | built in` Needs: option reader.
 - [ ] **cp and mv options** - -v -i -n -f -u -a -p -t -T. cp only knows -r and mv knows none. `value 4 | S | built in` Needs: option reader, yes/no question.
-- [ ] **head and tail options** - -c, -n -5, -n +3, -n5, -q. `value 4 | S | built in` Needs: option reader.
-- [ ] **grep options** - -E -F -w -x -o -q -A -B -C -m -e -f -h -H -s -L -R --color --include, egrep, fgrep. `value 4 | S | built in` Needs: search patterns for some.
-- [ ] **find, the rest** _(plan)_ - -maxdepth -iname -path -exec -delete -empty -size -newer -o ! ( ) -print0 and several folders. `value 4 | S | built in` Needs: option reader; commands that run commands.
+- [ ] **head and tail options** - -c, -n -5, -n +3, -n5, -q. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** all but -q.
+- [ ] **grep options** - -E -F -w -x -o -q -A -B -C -m -e -f -h -H -s -L -R --color --include, egrep, fgrep. `value 4 | S | built in` Needs: search patterns for some. **Partly (Dec 23):** all but -f, --color, --include.
+- [ ] **find, the rest** _(plan)_ - -maxdepth -iname -path -exec -delete -empty -size -newer -o ! ( ) -print0 and several folders. `value 4 | S | built in` Needs: option reader; commands that run commands. **Partly (Dec 23):** -maxdepth -iname -path -exec -delete -empty -size -newer -o !; not -print0.
 - [ ] **date +FORMAT, -d, -u, -I** - Dated file names and "days until". `value 4 | S | built in` Needs: the % key and a set clock.
 - [ ] **edit: finish the basics** - Line ranges, $ for the last line, delete or copy N lines, search backwards and ignoring case, visible tabs, slashes in s/ /, open at a line, several files. `value 4 | M | built in` Needs: nothing.
 - [ ] **edit: select and paste between files** - Mark several lines; the copy survives closing. `value 4 | S | built in` Needs: shared clipboard helps.
 - [ ] **rm, mkdir, rmdir options** - rm -i -I -v -d, mkdir -v -m, rmdir -p. `value 3 | S | built in` Needs: yes/no question.
 - [ ] **cat options** - -n -b -s -A -E -T. `value 3 | S | built in` Needs: option reader.
-- [ ] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns.
+- [x] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns.
 - [ ] **sort options** - -k -t -o -c -f -h -V -R -b -s and decimals. `value 3 | S | built in` Needs: option reader.
 - [ ] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader.
-- [ ] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
+- [x] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
 - [ ] **Readable sizes** - du -h -a -c -d, df -h with total and free, free -h -m -s, uptime -p -s, uname -m -o -v -sr. `value 3 | S | built in` Needs: option reader; free storage is only an estimate.
 - [ ] **env X=1 CMD, env -i, unalias -a, which -a, alias -p** - Ignored or refused today. `value 3 | S | built in` Needs: option reader.
 - [ ] **edit: recovery copy** - Keep unsaved text if memory runs out. Cannot survive a RAM clear. `value 3 | S | built in` Needs: the save bug fix (A1).
 
 ## 6. New everyday commands
 
-- [ ] **less and more** _(plan)_ - Scroll and search any file or pipe. Old output is lost after a short scrollback now. `value 5 | M | built in` Needs: nothing.
+- [x] **less and more** _(plan)_ - Scroll and search any file or pipe. Old output is lost after a short scrollback now. `value 5 | M | built in` Needs: nothing.
 - [ ] **fzf** _(plan)_ - Pick from any list by typing a few letters: history, files, packages. `value 5 | S | built in` Needs: nothing; saves the most typing of anything here.
-- [ ] **sleep, usleep, yes, timeout** _(plan)_ - Wait, repeat, limit. `value 4 | S | package` Needs: cancel.
-- [ ] **xargs** _(plan)_ - Turn lines into arguments, -n -I -0 -r. `value 4 | S | built in` Needs: commands that run commands.
-- [ ] **tree** _(plan)_ - Draw the folder tree. `value 4 | S | package` Needs: nothing as a built-in; program packages otherwise.
-- [ ] **bc, dc** _(plan)_ - Maths with decimals and big numbers in pipes. `value 4 | M | package` Needs: program packages; share code with calc.
-- [ ] **awk** _(plan)_ - Columns, sums and patterns, a useful part only. `value 4 | L | package` Needs: search patterns; program packages; in parts.
+- [ ] **sleep, usleep, yes, timeout** _(plan)_ - Wait, repeat, limit. `value 4 | S | package` Needs: cancel. **Partly (Dec 23):** all but timeout and usleep.
+- [x] **xargs** _(plan)_ - Turn lines into arguments, -n -I -0 -r. `value 4 | S | built in` Needs: commands that run commands.
+- [x] **tree** _(plan)_ - Draw the folder tree. `value 4 | S | package` Needs: nothing as a built-in; program packages otherwise.
+- [x] **bc, dc** _(plan)_ - Maths with decimals and big numbers in pipes. `value 4 | M | package` Needs: program packages; share code with calc.
+- [x] **awk** _(plan)_ - Columns, sums and patterns, a useful part only. `value 4 | L | package` Needs: search patterns; program packages; in parts.
 - [ ] **top, htop, ps** _(plan)_ - Live memory, loaded modules and uptime. There are no processes to show. `value 4 | M | package` Needs: app toolkit, program packages.
 - [ ] **tldr / cheat** - A few examples per command, offline. `value 4 | S | package` Needs: nothing, it is text.
 - [ ] **dialog / whiptail** - Menus and yes/no boxes for shell scripts. `value 4 | M | package` Needs: app toolkit, shell language.
 - [ ] **Clipboard for everything** - Copy in one app or command, paste in another (wl-copy, wl-paste). `value 4 | S | built in` Needs: nothing.
 - [ ] **file** _(plan)_ - Guess what a file is. `value 3 | S | package` Needs: program packages.
-- [ ] **diff, cmp** _(plan)_ - Compare files, with -u and colours. `value 3 | M | package` Needs: program packages.
-- [ ] **tac, paste, join, comm, split, shuf** _(plan)_ - Reverse, merge, compare, cut up and shuffle lines. `value 3 | M | package` Needs: program packages.
-- [ ] **fold, fmt, column, expand, unexpand, pr, numfmt** _(plan)_ - Wrap and line up text. fold -s and column -t suit the small screen. `value 3 | S | package` Needs: program packages.
-- [ ] **md5sum, sha1sum, sha256sum, b2sum, cksum, sum, base64, base32** _(plan)_ - Checksums and text encoding. `value 3 | M | package` Needs: program packages; calculator speed unknown.
-- [ ] **cal** _(plan)_ - Month calendar. `value 3 | S | package` Needs: a set clock to mark today.
-- [ ] **ln, readlink, realpath** _(plan)_ - Links and full paths. `value 3 | M | built in` Needs: new save format; realpath alone needs nothing.
-- [ ] **chmod, chown, chgrp, stat, umask** _(plan)_ - See and change rights. `value 3 | M | built in` Needs: new save format.
+- [x] **diff, cmp** _(plan)_ - Compare files, with -u and colours. `value 3 | M | package` Needs: program packages.
+- [x] **tac, paste, join, comm, split, shuf** _(plan)_ - Reverse, merge, compare, cut up and shuffle lines. `value 3 | M | package` Needs: program packages.
+- [ ] **fold, fmt, column, expand, unexpand, pr, numfmt** _(plan)_ - Wrap and line up text. fold -s and column -t suit the small screen. `value 3 | S | package` Needs: program packages. **Partly (Dec 23):** fold column expand.
+- [ ] **md5sum, sha1sum, sha256sum, b2sum, cksum, sum, base64, base32** _(plan)_ - Checksums and text encoding. `value 3 | M | package` Needs: program packages; calculator speed unknown. **Partly (Dec 23):** md5sum sha256sum cksum base64.
+- [x] **cal** _(plan)_ - Month calendar. `value 3 | S | package` Needs: a set clock to mark today.
+- [x] **ln, readlink, realpath** _(plan)_ - Links and full paths. `value 3 | M | built in` Needs: new save format; realpath alone needs nothing.
+- [ ] **chmod, chown, chgrp, stat, umask** _(plan)_ - See and change rights. `value 3 | M | built in` Needs: new save format. **Partly (Dec 23):** chmod chown stat; no chgrp, umask.
 - [ ] **tar, gzip, gunzip, zcat, zip, unzip** _(plan)_ - Pack files under the usual names. `value 3 | M | package` Needs: size check; real .gz files are harder because files hold text.
-- [ ] **watch** _(plan)_ - Repeat a command every few seconds. `value 3 | S | package` Needs: cancel.
+- [x] **watch** _(plan)_ - Repeat a command every few seconds. `value 3 | S | package` Needs: cancel.
 - [ ] **ncdu and dust** - Bars that show what uses the space. `value 3 | S | package` Needs: app toolkit, program packages.
 - [ ] **dmesg, lsmod, modinfo, modprobe** - Boot messages; see, load and unload modules, for example before class. `value 3 | S | built in` Needs: nothing.
 - [ ] **vim (small)** _(plan)_ - hjkl, dd, yy, p, i, a, o, :w. nano can simply be an alias for edit. `value 3 | M | package` Needs: program packages.
@@ -163,26 +163,26 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 7. Packages and updates
 
-- [ ] **pacman -Syu for the whole system** _(plan)_ - Show the list, ask, save, close, the PC sends what changed, start again. `value 5 | L | PC side` Needs: program packages.
-- [ ] **Way back to the old version** _(plan)_ - The PC keeps earlier builds and restores one with a command. `value 5 | S | PC side` Needs: numbered releases.
-- [ ] **Update that survives being unplugged (new)** - If the cable comes out halfway, the old system must still start. `value 5 | M | PC side` Needs: part of -Syu; test by stopping it at every step.
-- [ ] **Dependency check before upgrades** - Refuse an upgrade that would break another package. `value 5 | S | built in` Needs: nothing; it is a bug fix too.
+- [x] **pacman -Syu for the whole system** _(plan)_ - Show the list, ask, save, close, the PC sends what changed, start again. `value 5 | L | PC side` Needs: program packages.
+- [x] **Way back to the old version** _(plan)_ - The PC keeps earlier builds and restores one with a command. `value 5 | S | PC side` Needs: numbered releases.
+- [x] **Update that survives being unplugged (new)** - If the cable comes out halfway, the old system must still start. `value 5 | M | PC side` Needs: part of -Syu; test by stopping it at every step.
+- [x] **Dependency check before upgrades** - Refuse an upgrade that would break another package. `value 5 | S | built in` Needs: nothing; it is a bug fix too.
 - [ ] **Removing program packages (new)** - Deleting over USB has hung the link, so pacman -R cannot simply erase programs. Mark them unused, tell the user what to delete by hand, or find a safe way. `value 4 | M | PC side` Needs: must be solved in the design of program packages.
-- [ ] **Repositories core, extra, aur, testing** _(plan)_ - Several on GitHub, with an order. `value 4 | M | built in` Needs: pacman.conf.
-- [ ] **testing and stable channels** _(plan)_ - Try new things without risking your daily system. `value 4 | S | PC side` Needs: repositories.
-- [ ] **Signed packages** _(plan)_ - The PC checks a real signature before sending; pacman-key style. `value 4 | M | PC side` Needs: a key that you make and keep.
-- [ ] **"Install 3 packages, 4 KB, about 2 min? [Y/n]"** - pacman starts at once today. `value 4 | S | built in` Needs: yes/no question.
-- [ ] **Everyday pacman switches** - --noconfirm --needed --asdeps --asexplicit --overwrite, -Qq -Qs -Qm -Qn -Rc -Rdd -Sw -Sp -Syy -V -h -Qkk -D -T and long names. `value 4 | M | built in` Needs: option reader.
-- [ ] **Keep my edited config files** - .pacnew and .pacsave instead of overwriting; later pacdiff. `value 4 | S | built in` Needs: one small package-format addition.
-- [ ] **Which package has this command?** - pacman -F and pkgfile. `value 4 | S | built in` Needs: command names in the index only, the link is slow.
-- [ ] **All-or-nothing installs** _(plan A11)_ - A failed change undoes itself. `value 4 | M | built in` Needs: merge the approved branch.
-- [ ] **School pack** - Choose packages at home that sit in the Archive, then install at school without a PC. `value 4 | S | PC side` Needs: nothing; the storage part exists, choosing does not.
+- [ ] **Repositories core, extra, aur, testing** _(plan)_ - Several on GitHub, with an order. `value 4 | M | built in` Needs: pacman.conf. **Partly (Dec 23):** one repository.
+- [ ] **testing and stable channels** _(plan)_ - Try new things without risking your daily system. `value 4 | S | PC side` Needs: repositories. **Partly (Dec 23):** testing works; stable has no release yet.
+- [x] **Signed packages** _(plan)_ - The PC checks a real signature before sending; pacman-key style. `value 4 | M | PC side` Needs: a key that you make and keep.
+- [x] **"Install 3 packages, 4 KB, about 2 min? [Y/n]"** - pacman starts at once today. `value 4 | S | built in` Needs: yes/no question.
+- [ ] **Everyday pacman switches** - --noconfirm --needed --asdeps --asexplicit --overwrite, -Qq -Qs -Qm -Qn -Rc -Rdd -Sw -Sp -Syy -V -h -Qkk -D -T and long names. `value 4 | M | built in` Needs: option reader. **Partly (Dec 23):** --noconfirm, -Qm and more; the rest of the list is open.
+- [x] **Keep my edited config files** - .pacnew and .pacsave instead of overwriting; later pacdiff. `value 4 | S | built in` Needs: one small package-format addition.
+- [x] **Which package has this command?** - pacman -F and pkgfile. `value 4 | S | built in` Needs: command names in the index only, the link is slow.
+- [x] **All-or-nothing installs** _(plan A11)_ - A failed change undoes itself. `value 4 | M | built in` Needs: merge the approved branch.
+- [x] **School pack** - Choose packages at home that sit in the Archive, then install at school without a PC. `value 4 | S | PC side` Needs: nothing; the storage part exists, choosing does not.
 - [ ] **Local test repository** - Try your own packages from a PC folder without publishing. `value 4 | S | PC side` Needs: nothing.
 - [ ] **Automatic builds on GitHub** - Test and publish packages after every merge, each in a clean simulated Arch84. `value 4 | S | PC side` Needs: working emulator tests (A2).
-- [ ] **A licence file (new)** - There is none in the repo, so friends do not know what they may do with the code. `value 4 | S | PC side` Needs: your choice of licence.
-- [ ] **/etc/pacman.conf** _(plan)_ - Repositories, IgnorePkg, NoUpgrade, Color, ILoveCandy. `value 3 | S | built in` Needs: nothing.
+- [x] **A licence file (new)** - There is none in the repo, so friends do not know what they may do with the code. `value 4 | S | PC side` Needs: your choice of licence.
+- [ ] **/etc/pacman.conf** _(plan)_ - Repositories, IgnorePkg, NoUpgrade, Color, ILoveCandy. `value 3 | S | built in` Needs: nothing. **Partly (Dec 23):** only the channel is read.
 - [ ] **pacman.log** - Dated list of every install and removal. `value 3 | S | built in` Needs: a set clock for dates.
-- [ ] **Groups, provides, conflicts, replaces, optional extras** - The missing package relations, plus sets such as base, school, games. `value 3 | M | built in` Needs: package-format change, once, together with the next two.
+- [ ] **Groups, provides, conflicts, replaces, optional extras** - The missing package relations, plus sets such as base, school, games. `value 3 | M | built in` Needs: package-format change, once, together with the next two. **Partly (Dec 23):** groups only.
 - [ ] **Versions like 1:2.0-3** - Epoch and release numbers, compared like vercmp. `value 3 | S | built in` Needs: package-format change.
 - [ ] **Install scripts and hooks** - Steps before or after installing. `value 3 | M | built in` Needs: functions; package-format change.
 - [ ] **Older versions and pinning** - Go back one version and hold it there. `value 3 | S | built in` Needs: the mirror must keep old files.
@@ -205,7 +205,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [ ] **Rescue, shell or desktop at start** - Targets, like multi-user and graphical. `value 3 | S | built in` Needs: systemctl.
 - [ ] **Boot menu** - Hold a key: normal, rescue, no startup files, backup system. `value 3 | S | built in` Needs: nothing.
 - [ ] **systemd-analyze blame** - Which boot step took how long. `value 3 | S | built in` Needs: nothing; helps plan item A9.
-- [ ] **Real accounts** _(plan)_ - /etc/passwd and group, id, groups, who, w, users, logname. Today export USER=root is enough to "be" root. `value 3 | S | built in` Needs: nothing.
+- [ ] **Real accounts** _(plan)_ - /etc/passwd and group, id, groups, who, w, users, logname. Today export USER=root is enough to "be" root. `value 3 | S | built in` Needs: nothing. **Partly (Dec 23):** users, su, sudo, id, groups, who; `export USER=root` still fools whoami.
 - [x] **su and sudo** _(plan)_ - Change user, sudo !!, sudoers. For the feel, not real protection. A first sudo can just run the command. `value 3 | M | built in` Needs: accounts, rights.
 - [ ] **Login screen and lock** - PIN and clock. Leaving Python always goes around it. `value 3 | S | built in` Needs: accounts.
 - [ ] **Set the clock at boot by itself** - Runs ntpdate when the PC is there (timesyncd). `value 3 | S | built in` Needs: a quick "is the bridge there?" check.
@@ -222,18 +222,18 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [ ] **man through less** - Read long help a screen at a time. `value 4 | S | built in` Needs: less.
 - [ ] **Better man pages** - NAME, OPTIONS, EXAMPLES, sections, and a page for if, for and the shell itself. `value 4 | M | built in` Needs: keep the text out of memory.
 - [ ] **Man pages from packages** - man cowsay should work once it is installed. `value 4 | S | built in` Needs: nothing.
-- [ ] **Welcome tour** - Short lessons on keys, files, pipes and pacman that check each step. `value 4 | M | package` Needs: shell language.
-- [ ] **First start like archinstall** _(plan)_ - Asks name, host name, time, theme and package sets. `value 4 | M | package` Needs: nothing.
+- [x] **Welcome tour** - Short lessons on keys, files, pipes and pacman that check each step. `value 4 | M | package` Needs: shell language.
+- [ ] **First start like archinstall** _(plan)_ - Asks name, host name, time, theme and package sets. `value 4 | M | package` Needs: nothing. **Partly (Dec 23):** archinstall: host name and packages; not the time, theme or a user name.
 - [ ] **Settings app** - Change theme, name, prompt, autosave and startup from a menu. `value 4 | M | package` Needs: app toolkit.
 - [ ] **Offline Arch84 wiki** - Short articles: keys, packages, recovery. `value 3 | M | package` Needs: less; best as a read-only pack.
 - [ ] **Small offline dictionary** - Look up words without a PC. `value 3 | M | package` Needs: big read-only packs.
 
 ## 10. School, unplugged
 
-- [ ] **files** _(plan)_ - File manager on the arrow keys: open, copy, move, rename, delete, preview. `value 5 | M | package` Needs: app toolkit, program packages.
-- [ ] **calc** _(plan)_ - Variables, fractions, roots, big numbers, powers, trig, history. `value 5 | M | package` Needs: program packages.
-- [ ] **notes** _(plan)_ - Quick notes with titles, tags and search. `value 5 | S | package` Needs: nothing for a simple version.
-- [ ] **todo** _(plan)_ - Tasks to add, tick and sort. `value 4 | S | package` Needs: shell language.
+- [x] **files** _(plan)_ - File manager on the arrow keys: open, copy, move, rename, delete, preview. `value 5 | M | package` Needs: app toolkit, program packages.
+- [x] **calc** _(plan)_ - Variables, fractions, roots, big numbers, powers, trig, history. `value 5 | M | package` Needs: program packages.
+- [x] **notes** _(plan)_ - Quick notes with titles, tags and search. `value 5 | S | package` Needs: nothing for a simple version.
+- [x] **todo** _(plan)_ - Tasks to add, tick and sort. `value 4 | S | package` Needs: shell language.
 - [ ] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` Needs: a set clock, program packages.
 - [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
 - [ ] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc.
@@ -256,9 +256,9 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [x] **startx** _(plan)_ - Starts the desktop, runs one full-screen app at a time and gives the memory back. `value 5 | L | package` Needs: app toolkit, program packages; in parts.
 - [x] **Launcher** _(plan)_ - Icons or a list, opened with arrows or a number, with search. `value 5 | S | package` Needs: startx.
 - [x] **Terminal in the desktop** _(plan)_ - The normal shell; exit returns. `value 5 | S | package` Needs: startx.
-- [ ] **Apps appear by themselves** - A package adds its name, icon and command, as on Linux. `value 4 | S | built in` Needs: nothing.
+- [x] **Apps appear by themselves** - A package adds its name, icon and command, as on Linux. `value 4 | S | built in` Needs: nothing.
 - [x] **Status bar** - Clock, free memory, unsaved mark, 2nd/alpha, PC link. `value 4 | S | package` Needs: startx.
-- [ ] **File manager and editor in the desktop** _(plan)_ - The same files and edit, with menus and "Open with". `value 4 | S | package` Needs: files, startx.
+- [ ] **File manager and editor in the desktop** _(plan)_ - The same files and edit, with menus and "Open with". `value 4 | S | package` Needs: files, startx. **Partly (Dec 23):** files and edit start from the desktop.
 - [ ] **Software centre** - pacman with menus. `value 3 | M | package` Needs: memory: pacman is already large.
 - [ ] **Two tiles side by side (i3 style)** - Only the focused one runs; the other is a still picture. `value 3 | M | package` Needs: memory test.
 - [ ] **Pop-up menus and message banners** - Right-click style menu and notify-send. `value 3 | S | package` Needs: app toolkit.
@@ -270,7 +270,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 ## 12. Looks, themes and showing off
 
 - [ ] **Themes** _(plan)_ - Colour sets, light and high-contrast. Colours are fixed in the code now. `value 4 | S | built in` Needs: nothing.
-- [ ] **cmatrix** _(plan)_ - Falling letters, a few moving at a time. `value 4 | S | package` Needs: program packages.
+- [x] **cmatrix** _(plan)_ - Falling letters, a few moving at a time. `value 4 | S | package` Needs: program packages.
 - [ ] **QR code maker** - Turn text or a link into a code a phone can scan. `value 4 | M | package` Needs: program packages.
 - [ ] **Fractals** - Rough blocks first, then finer. `value 4 | M | package` Needs: program packages.
 - [ ] **draw** _(plan)_ - Pixel painting, about 32x32, saved as text. `value 4 | M | package` Needs: program packages.
@@ -292,7 +292,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 - [ ] **Script games kit** - Commands to place text and read a key, so games can be written on the calculator. `value 4 | S | built in` Needs: shell language.
 - [x] **Learn-Linux quest** - Each level is solved with real commands. The best match for Arch84. `value 4 | M | package` Needs: shell language.
-- [ ] **Snake** - Fast, only two or three draws per move. `value 4 | S | package` Needs: program packages; a good first test package.
+- [x] **Snake** - Fast, only two or three draws per move. `value 4 | S | package` Needs: program packages; a good first test package.
 - [ ] **Mine-finding puzzle** - About 16x10 cells. `value 4 | S | package` Needs: program packages.
 - [ ] **Sudoku, nonogram, sliding puzzles** - Puzzles made on the PC. `value 4 | M | package` Needs: program packages.
 - [ ] **Roguelike dungeon** - Turn-based in text tiles. `value 4 | L | package` Needs: program packages; in parts.
@@ -305,8 +305,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 14. Making programs
 
-- [ ] **A test that compares with real Linux (new)** - Runs the same lines in Arch84 and in bash on the PC and lists the differences, so the broken list never grows back. `value 5 | S | PC side` Needs: nothing; run it in a safe folder.
-- [ ] **python prompt** _(plan)_ - Type Python inside Arch84. `value 4 | S | package` Needs: calculator test: do exec() and eval() work.
+- [x] **A test that compares with real Linux (new)** - Runs the same lines in Arch84 and in bash on the PC and lists the differences, so the broken list never grows back. `value 5 | S | PC side` Needs: nothing; run it in a safe folder.
+- [x] **python prompt** _(plan)_ - Type Python inside Arch84. `value 4 | S | package` Needs: calculator test: do exec() and eval() work.
 - [ ] **App starter kit** - Example app, short guide and a PC window that shows the calculator screen. `value 4 | M | PC side` Needs: app toolkit.
 - [ ] **git (small)** _(plan)_ - init add commit log diff status checkout, on the calculator only. `value 3 | L | package` Needs: diff, program packages; in parts.
 - [ ] **Script checker** - sh -n, tracing and a small shellcheck. `value 3 | S | built in` Needs: parser.
@@ -317,14 +317,14 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 - [ ] **push and pull** _(plan)_ - Send files both ways while Arch84 runs. `value 5 | M | PC side` Needs: your yes to a bridge that does more than fetch.
 - [ ] **One arch84 command on the PC** - install, update, backup, restore, screenshot, type, logs, repair. `value 4 | M | PC side` Needs: nothing.
-- [ ] **Installer for a new person** - Finds the calculator, checks space, sends everything. `value 4 | M | PC side` Needs: evo_usb.py comes from another project and is downloaded separately.
+- [ ] **Installer for a new person** - Finds the calculator, checks space, sends everything. `value 4 | M | PC side` Needs: evo_usb.py comes from another project and is downloaded separately. **Partly (Dec 23):** `archinstall` is the first half; the starter for an empty calculator is next.
 - [ ] **Health check on plug-in** - Compares installed files and *BAK copies with what should be there. `value 4 | S | PC side` Needs: read by exact name.
 - [ ] **Live screen on the PC, pictures and GIFs** - Up to about 5 pictures a second. Great for showing off. `value 4 | M | PC side` Needs: nothing; it shares the cable with the bridge.
 - [ ] **Type on the PC keyboard** - Live typing into Arch84; sending text already works. `value 4 | S | PC side` Needs: nothing.
 - [ ] **Send a picture** - Shrinks a PC picture for wallpaper, icons and the viewer. `value 4 | S | PC side` Needs: nothing.
 - [ ] **Arch84 on the PC with real files** - Same system in a PC terminal, moving your files back and forth. `value 4 | S | PC side` Needs: backup.
 - [ ] **Web pages as plain text** - The PC strips the page first, then sends a short version. `value 4 | S | PC side` Needs: allowed sites only.
-- [ ] **Faster link** - Denser screen frames and better packing; every online feature gains. `value 4 | M | PC side` Needs: calculator session.
+- [ ] **Faster link** - Denser screen frames and better packing; every online feature gains. `value 4 | M | PC side` Needs: calculator session. **Partly (Dec 23):** smaller index and downloads, no key presses for most of it.
 - [ ] **curl and wget options** - curl -o -O -I -L -d, wget -c -i -P --spider, and a time estimate. `value 3 | S | built in` Needs: new bridge requests.
 - [ ] **Drop folder and PC editor** - Files in a PC folder go to the calculator; edit there, send back. `value 3 | S | PC side` Needs: push and pull.
 - [ ] **Is the bridge there?** - A sign in the prompt or bar, so commands do not wait 40 s for nothing. `value 3 | S | built in` Needs: a cheaper check than ping.
@@ -339,26 +339,26 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 **Checked again for this list** (run on the PC version, or read directly in the code where it says so). Worst first.
 
-- [ ] **`cat > file` wipes the file.** It empties the file and then says "missing operand". This loses data.
+- [x] **`cat > file` wipes the file.** It empties the file and then says "missing operand". This loses data.
 - [ ] **A startup file can shut Arch84 on every start.** `true; exit` in `~/.profile` ends it before you ever see a prompt, `true && poweroff` does too, and `true; reboot` sets off a restart each time. Only the first word of a line is checked. Way out: hold CLEAR during start.
-- [ ] **A script can close all of Arch84.** `echo in; exit 3` in a script shuts the system down. A line that begins with `exit` is refused instead, and the script carries on. Same cause as above, so fix both inside the shutdown code.
+- [x] **A script can close all of Arch84.** `echo in; exit 3` in a script shuts the system down. A line that begins with `exit` is refused instead, and the script carries on. Same cause as above, so fix both inside the shutdown code.
 - [ ] **`poweroff --help` switches off**, and `reboot --help` restarts.
-- [ ] **`pacman -Su` breaks other packages.** An app that needs `lib<2.0` is left with lib 2.0. Real pacman refuses.
-- [ ] **`pacman -Su` overwrites a config file you edited**, with no `.pacnew` and no warning.
-- [ ] **`ls | wc -l` says 1**, and `ls | grep f` prints everything, because all names are on one line.
-- [ ] **Silent wrong answers from `tr`:** `[:lower:]` to `[:upper:]` turns foo into fpp; `tr -s` and `tr -cd` change nothing.
-- [ ] **Silent wrong answers from `grep` and `sed`:** patterns such as `^foo`, `[0-9]` or `[a-z]*` never match. The help says plain text only, but there is no warning.
-- [ ] **Wrong lines:** `tail -n +3` prints the last 3 lines, `head -n -2` prints nothing, `sed 2,1d` deletes nothing, `sed 2p f g` starts counting again for each file, and `\n` in a sed replacement becomes the letter n.
+- [x] **`pacman -Su` breaks other packages.** An app that needs `lib<2.0` is left with lib 2.0. Real pacman refuses.
+- [x] **`pacman -Su` overwrites a config file you edited**, with no `.pacnew` and no warning.
+- [x] **`ls | wc -l` says 1**, and `ls | grep f` prints everything, because all names are on one line.
+- [x] **Silent wrong answers from `tr`:** `[:lower:]` to `[:upper:]` turns foo into fpp; `tr -s` and `tr -cd` change nothing.
+- [x] **Silent wrong answers from `grep` and `sed`:** patterns such as `^foo`, `[0-9]` or `[a-z]*` never match. The help says plain text only, but there is no warning.
+- [x] **Wrong lines:** `tail -n +3` prints the last 3 lines, `head -n -2` prints nothing, `sed 2,1d` deletes nothing, `sed 2p f g` starts counting again for each file, and `\n` in a sed replacement becomes the letter n.
 - [ ] **Wrong maths:** `expr -7 / 2` gives -4 (real: -3), and `expr -7 % 3` gives 2 (real: -1).
-- [ ] **Options become files or folders:** `mkdir -v zz` makes a folder called `-v`, and `touch -c nope` makes `-c` and `nope`.
-- [ ] **Options become file names:** `cat -n`, `head -n1`, `tail -c`, `rm -v`, `rm -i`, `cut -s`, `nl -ba`, `du -h`. `rm -i` complains and then deletes without asking. `cp -v`, `cp -a`, `cp -rf` and `mv -v` do nothing but complain.
+- [ ] **Options become files or folders:** `mkdir -v zz` makes a folder called `-v`, and `touch -c nope` makes `-c` and `nope`. **Partly (Dec 23):** touch is right; `mkdir -v` still makes a folder called -v.
+- [ ] **Options become file names:** `cat -n`, `head -n1`, `tail -c`, `rm -v`, `rm -i`, `cut -s`, `nl -ba`, `du -h`. `rm -i` complains and then deletes without asking. `cp -v`, `cp -a`, `cp -rf` and `mv -v` do nothing but complain. **Partly (Dec 23):** head and tail are right; cat, rm, cut, nl and du are not.
 - [ ] **`find` accepts nonsense:** `-type x` lists everything, and a second folder is ignored.
-- [ ] **Empty and spaced variables:** `cp f $EMPTY` copies f onto itself and says OK; `cat $V` with "f g" looks for one file.
-- [ ] **`${NOPE:-x}` and `${#HOME}` give nothing**, with no error. `$@`, `$*`, `$$` and `$!` print as they are.
-- [ ] **Scripts and pipes leak:** `cd`, `export` and `alias` in a script change your shell, and so does `cd /etc | cat`.
-- [ ] **Accepted but should fail:** `cp f f`, `cp f nd/` (makes a file nd), `cat f/`, `touch ""`, `cd d s`, `cd ""`.
-- [ ] **A missing last newline is forgotten:** `echo -n ab > n; cat n > m` gives 3 characters instead of 2.
-- [ ] **An alias with `;` does not work**, and `cat f nofile` shows the error before the text.
+- [ ] **Empty and spaced variables:** `cp f $EMPTY` copies f onto itself and says OK; `cat $V` with "f g" looks for one file. **Partly (Dec 23):** `cp f $EMPTY` refuses now.
+- [x] **`${NOPE:-x}` and `${#HOME}` give nothing**, with no error. `$@`, `$*`, `$$` and `$!` print as they are.
+- [x] **Scripts and pipes leak:** `cd`, `export` and `alias` in a script change your shell, and so does `cd /etc | cat`.
+- [ ] **Accepted but should fail:** `cp f f`, `cp f nd/` (makes a file nd), `cat f/`, `touch ""`, `cd d s`, `cd ""`. **Partly (Dec 23):** `cp f f` refuses; `cp f nd/` still makes a file.
+- [x] **A missing last newline is forgotten:** `echo -n ab > n; cat n > m` gives 3 characters instead of 2.
+- [x] **An alias with `;` does not work**, and `cat f nofile` shows the error before the text.
 - [ ] **pacman ignores or misreads options:** `-Qz` is accepted, `-Qm` lists normal packages, `-Qs` does not search, `-Sw` does not download, `--needed` and `--noconfirm` are taken as package names, `-S` never reinstalls, `-Rc` and `-Rdd` are refused, and a search with no hit reports success.
 - [ ] **Version order:** 1.a10 is not offered as an update to 1.a9; real `vercmp` says it is newer. `1:3.0-1` is refused.
 - [ ] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet.
@@ -368,10 +368,10 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 - [ ] **`export USER=root` makes you root** in the prompt and in whoami.
 - [ ] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
 - [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.
-- [ ] **Smaller ones:** `find -name '[fg]'` finds nothing; `basename -s .txt a.txt` prints `-s`; `dirname a/b c/d` prints only the first; `touch -d yesterday f` makes three files; `ls l g` shows the folder before the file; `cat n n` puts pieces without a newline on separate lines; `pacman -Ss aa zzzz` ignores the second word.
+- [x] **Smaller ones:** `find -name '[fg]'` finds nothing; `basename -s .txt a.txt` prints `-s`; `dirname a/b c/d` prints only the first; `touch -d yesterday f` makes three files; `ls l g` shows the folder before the file; `cat n n` puts pieces without a newline on separate lines; `pacman -Ss aa zzzz` ignores the second word.
 - [ ] **`wc -c` counts characters, not bytes**, so an accented e counts as 1 instead of 2.
-- [ ] **A script cannot read what is piped into it:** `echo in | ./s` fails.
-- [ ] **`pacman -R` deletes a config file you edited**, with no `.pacsave`.
+- [x] **A script cannot read what is piped into it:** `echo in | ./s` fails.
+- [x] **`pacman -R` deletes a config file you edited**, with no `.pacsave`.
 
 **Reported by the reviewers, not run again:**
 
@@ -400,7 +400,7 @@ Unknown rather than impossible: battery level, screen brightness, and calculator
 
 # One calculator session that answers most questions
 
-- [ ] Do `exec()` and `eval()` work? This decides how packages and the python prompt are built.
+- [x] Do `exec()` and `eval()` work? This decides how packages and the python prompt are built.
 - [ ] Are the ready-made `re` and `hashlib` modules there? An earlier probe found that only `array` loaded out of the few it tried, so do not count on them.
 - [ ] Which keys report being held, and what does the ON key do to a running program?
 - [ ] Which 2nd+key combinations are really free for the missing symbols?
@@ -494,9 +494,9 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 - [ ] **patch, diff3** - Apply or merge changes. `value 2 | M | package` Needs: diff.
 - [ ] **jq** _(plan)_ - Pick values out of JSON. `value 2 | M | package` Needs: program packages.
-- [ ] **od, hexdump, xxd, strings** _(plan)_ - Look at raw characters. `value 2 | S | package` Needs: program packages.
-- [ ] **csplit, tsort, mktemp, truncate, install, dd, shred, factor, nproc, arch, tty, link, unlink, pathchk** _(plan, most of them)_ - The small rest of coreutils; factor also suits maths class. `value 2 | S | package` Needs: program packages.
-- [ ] **rename, whereis, look, locate, updatedb** _(plan, some)_ - Rename many files, find programs and words. `value 2 | S | package` Needs: program packages.
+- [ ] **od, hexdump, xxd, strings** _(plan)_ - Look at raw characters. `value 2 | S | package` Needs: program packages. **Partly (Dec 23):** hexdump.
+- [ ] **csplit, tsort, mktemp, truncate, install, dd, shred, factor, nproc, arch, tty, link, unlink, pathchk** _(plan, most of them)_ - The small rest of coreutils; factor also suits maths class. `value 2 | S | package` Needs: program packages. **Partly (Dec 23):** tsort mktemp truncate factor nproc.
+- [ ] **rename, whereis, look, locate, updatedb** _(plan, some)_ - Rename many files, find programs and words. `value 2 | S | package` Needs: program packages. **Partly (Dec 23):** look.
 - [ ] **bat, eza** - Prettier cat and ls. `value 2 | S | package` Needs: coloured ls and less first.
 - [ ] **shutdown, halt, logout, exit aliases** - Other names for leaving, with -r, -c and a --help that does not switch off. `value 2 | S | built in` Needs: nothing.
 - [ ] **script (record a session)** - Save what you typed and saw to a file. `value 2 | S | package` Needs: nothing.
@@ -511,7 +511,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 ### From 8. A real system: services, users, logs, clock
 
 - [ ] **hostname NAME, hostnamectl, timedatectl, localectl, hwclock** - Change name, time zone and keys by command. `value 2 | S | built in` Needs: nothing.
-- [ ] **useradd, userdel, usermod, passwd, groupadd, chsh, visudo** - Manage accounts. `value 2 | M | package` Needs: accounts.
+- [ ] **useradd, userdel, usermod, passwd, groupadd, chsh, visudo** - Manage accounts. `value 2 | M | package` Needs: accounts. **Partly (Dec 23):** useradd userdel.
 - [ ] **last, lastlog** - Login and crash history. `value 2 | S | package` Needs: journal.
 - [ ] **User services, tmpfiles.d, logout hooks** - Smaller systemd features. `value 2 | S | package` Needs: systemctl.
 - [ ] **Quiet boot, splash, logo** - Prettier start; each step adds a little to 54 s. `value 2 | S | built in` Needs: nothing.
@@ -528,7 +528,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 - [ ] **apropos, whatis, info** - The usual names for man -k. `value 2 | S | built in` Needs: nothing.
 - [ ] **Website made from the man pages** - With the package list. `value 2 | S | PC side` Needs: nothing.
-- [ ] **pacstrap, genfstab, arch-chroot walk** - The manual Arch install, for fun. `value 2 | M | package` Needs: mount.
+- [ ] **pacstrap, genfstab, arch-chroot walk** - The manual Arch install, for fun. `value 2 | M | package` Needs: mount. **Partly (Dec 23):** pacstrap.
 
 ### From 10. School, unplugged
 

@@ -2,6 +2,7 @@
 :	:	do nothing, successfully
 [	[ EXPR ]	same as test; the last argument must be ]
 alias	alias [NAME[=VALUE]...]	list or define aliases (first word of a command)
+archinstall	archinstall	menus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept
 archive	archive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME	pack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.
 awk	awk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]	for each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.
 basename	basename PATH [SUFFIX]	last part of a path, minus SUFFIX
@@ -62,6 +63,7 @@ net	net	show the PC bridge: whether it answers, its version, uptime and the host
 nl	nl [FILE...]	number lines
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'
+pacstrap	pacstrap [/mnt] base [PART...]	Arch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
 popd	popd	back to the directory pushd remembered
 poweroff	poweroff	save and leave Arch84

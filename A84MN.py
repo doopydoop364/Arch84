@@ -4,7 +4,7 @@
 from A84CD import COMMANDS, all_commands, roomy, unload
 
 PARTS = ("A84M1", "A84M2", "A84M3")
-FIRST = ('keys', 'shift')         # the first page of each part but the first
+FIRST = ('grep', 'sh')         # the first page of each part but the first
 
 
 def find(name):
