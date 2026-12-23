@@ -341,7 +341,13 @@ class Runner:
         fn = COMMANDS.get(name)
         if fn is None and name in LAZY:
             try:
-                fn = load_command(name)
+                try:
+                    fn = load_command(name)
+                except MemoryError:
+                    fn = None
+                if fn is None:              # once more from here: what the failed try held is off the stack now
+                    evict()
+                    fn = load_command(name)
             except MemoryError:
                 self.err("ash: " + name + ": out of memory loading " + LAZY[name])
                 self.status = 1
