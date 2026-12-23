@@ -319,9 +319,33 @@ class BridgeUnitTests(unittest.TestCase):
             for p in a84bridge.chunk_payloads(b"\0" + text, history=A84NT.HISTORY):
                 lossless += 8 + len(A84NT.frame_symbols(3, 1, p))
             self.assertEqual(rig.bridge.lost, 1)
-            self.assertLess(n[0], lossless + 1400)      # (the lost one, the one after it, and the ends of a few rounds)
+            self.assertLess(n[0], lossless + 700)       # (the lost one and the ends of a few rounds)
         finally:
             rig.close()
+
+    def test_a_frame_that_is_just_being_drawn_is_not_the_end(self):
+        b = a84bridge.Bridge(None, None, sleep=lambda s: None)
+
+        class Half:
+            seen = [None, None, (A84NT.T_STATUS, 7, b"\0\1\0\0\1"), None, None, None, None]
+
+            def frame(self):
+                return self.seen.pop(0)
+        b.screen = Half()
+        self.assertEqual(b.look(7)[1], 7)
+        self.assertIsNone(b.look(7))
+
+    def test_a_busy_calculator_does_not_end_the_transfer(self):
+        import types
+        import unittest.mock as mock
+
+        def busy(codes, delay=0):
+            raise RuntimeError(self.text)
+        with mock.patch.dict(sys.modules, {"evo_usb": types.SimpleNamespace(send_scancodes=busy)}), mock.patch.object(a84bridge.time, "sleep"):
+            self.text = "scancode 11: error at F packet: BZ (Error: CALCULATOR_BUSY)"
+            a84bridge.RealKeys().send([1, 2])
+            self.text = "scancode 11: error at F packet: NA"
+            self.assertRaises(RuntimeError, a84bridge.RealKeys().send, [1, 2])
 
     def test_a_download_in_smaller_pieces_from_the_middle(self):
         data = open(A84NT.__file__, "rb").read()[:3000]

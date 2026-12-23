@@ -54,6 +54,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
     need = 0
     expect = 0
     told = 0
+    bad = False                 # a damaged frame came in
     past = bytearray(HISTORY + 300)     # the last HISTORY bytes of the answer (a compressed chunk may refer to them), the new ones
     last = 0
     gc.collect()
@@ -105,6 +106,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
                 ln = (hdr[5] << 8) | hdr[6]
                 if hdr[0] != MAGIC or ln > MAXCHUNK:
                     n, need = reframe(fb, n)
+                    bad = n < 0
                     continue
                 need = ((11 + ln) * 8 + 4) // 5
             if n < need:
@@ -112,6 +114,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
             fr = parse(from_symbols(fb[:need]))
             if fr is None:
                 n, need = reframe(fb, n)
+                bad = n < 0
                 continue
             left = n - need                 # symbols of the next frame that arrived behind this one
             if left > 0:
@@ -123,10 +126,8 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
             if fr[1] == seq:
                 ft = fr[0]
                 p = fr[2]
-                if ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) == expect + 1:
-                    # one is missing: say so at once (round 0), the bridge looks between chunks
-                    told = (told + 1) & 255
-                    show(sh, T_STATUS, seq, bytes((expect >> 8, expect & 255, 0, 0, told)), banner)
+                if ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) > expect:
+                    bad = True                      # one is missing
                 elif ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) == expect:
                     ln = (p[3] << 8) | p[4]
                     try:
@@ -158,6 +159,11 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
                     fb[0:rest] = bytes(fb[j:left])
                     n = rest
                     need = 0
+        if bad:
+            # say so at once (round 0), the bridge looks between chunks
+            bad = False
+            told = (told + 1) & 255
+            show(sh, T_STATUS, seq, bytes((expect >> 8, expect & 255, 0, 0, told)), banner)
 
 
 def receive(sh, seq, sink, banner, wait=40.0, idle=20.0):

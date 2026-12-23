@@ -41,6 +41,7 @@ from A84NT import T_REQ, T_STATUS, T_DATA, T_FIN
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
 PAUSE = 0.35                # seconds after a chunk: the calculator unpacks it and may write a list, deaf to keys meanwhile
+FILL = [5] * 4              # after a chunk: a frame that lost a key takes these, not the start of the next one
 CHUNK = 220                 # raw bytes per DATA frame: about one key in 800 gets lost, and its chunk with it
 MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
@@ -270,7 +271,16 @@ class Bridge:
         return True
 
     def send_frame(self, ftype, seq, payload):
-        self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload))
+        self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload) + (FILL if ftype == T_DATA else []))
+
+    def look(self, seq):
+        """The frame of this request; None when it is really gone (one that is just being drawn cannot be read)."""
+        for i in range(4):
+            fr = self.screen.frame()
+            if fr is not None and fr[1] == seq:
+                return fr
+            self.sleep(0.4)
+        return None
 
     def deliver(self, seq, resp, history=0):
         size = CHUNK
@@ -279,7 +289,7 @@ class Bridge:
         start = 0                   # what the calculator has
         stuck = 0                   # rounds without progress
         self.sleep(PAUSE)           # it has only just drawn the request
-        window = 4                  # chunks sent before it is asked what it has: a lost key spoils all that follow
+        window = 6                  # chunks sent before it is asked what it has: a lost key spoils all that follow
         resend = True
         rounds = 0
         told, missing = b"", -1
@@ -292,16 +302,20 @@ class Bridge:
                 return False
             end = min(total, start + window)
             if resend:
-                for i in range(start, end):
+                for i in range(start, end + 1):
                     if i > start:
-                        cur = self.screen.frame()      # still waiting for us? (it gives the screen back when it quits)
-                        if cur is None or cur[1] != seq:
+                        if i == total:
+                            break
+                        cur = self.look(seq)           # still waiting for us? (it gives the screen back when it quits)
+                        if cur is None:
                             log.warning("seq %d: the calculator left the request, stopping", seq)
                             return False
                         if cur[0] == T_STATUS and cur[2][3:4] == b"\0" and cur[2] != told:
                             told = cur[2]              # a chunk got lost: the rest of the batch would be for nothing
                             missing = (told[0] << 8) | told[1]
                             break
+                    if i == end:
+                        break
                     self.send_frame(T_DATA, seq, chunks[i])
                     self.sleep(PAUSE)
             if missing >= 0:
@@ -369,7 +383,14 @@ class RealKeys:
         codes = [GK2CSC[A84NT.KEYS[s]] for s in symbols]
         for i in range(0, len(codes), 200):
             with usb_lock():
-                evo_usb.send_scancodes(codes[i:i + 200], delay=0.0)
+                try:
+                    evo_usb.send_scancodes(codes[i:i + 200], delay=0.0)
+                except RuntimeError as e:
+                    if "BZ" not in str(e):
+                        raise
+                    log.info("the calculator was busy, some keys are missing")      # as if they got lost: sent again
+                    time.sleep(1)
+                    return
 
 
 class Keepalive(threading.Thread):
