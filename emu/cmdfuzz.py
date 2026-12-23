@@ -9,7 +9,9 @@ from emu import Emu
 
 NAMES = ["a", "b", "c", "d", "d/e", "f1", "f2", "x.txt", "../a", ".", "/tmp", "/tmp/t", "~", "/usr/bin/q", "/proc/version"]
 WORDS = ["hello", "x y", "1", "2", "abc", "a-b", "-n", "-r", "0", "9"]
-CMDS = ["echo", "cat", "ls", "ls -l", "cd", "mkdir -p", "touch", "rm", "rm -rf", "cp", "cp -r", "mv", "head -n 2",
+CMDS = ["su -c id", "su ann", "sudo", "sudo -u ann", "useradd ann", "useradd", "sudo userdel ann", "userdel", "id", "groups", "systemctl status", "systemctl enable",
+        "systemctl start", "systemctl", "journalctl -n 3", "logger", "awk '{print $1}'", "awk 'NR>1{s+=$1} END{print s}'", "bc", "find . -name", "ln -s", "chmod 600",
+        "chmod -R 755", "ls -la", "stat", "startx |", "echo", "cat", "ls", "ls -l", "cd", "mkdir -p", "touch", "rm", "rm -rf", "cp", "cp -r", "mv", "head -n 2",
         "tail -n 2", "grep -n", "sort", "sort -r", "uniq -c", "wc", "du", "find", "tr a-c x", "cut -d a -f 1", "nl",
         "seq 4", "sed s/a/b/", "rev", "test -f", "expr 1 + 2", "man ls", "help cp", "man -k file", "fsck", "fsck -r",
         "archive create z1", "archive create z2", "archive extract z1", "archive extract z2", "archive list",
