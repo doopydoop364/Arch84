@@ -175,3 +175,39 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
         order.append(best[1])
         if depth > 0 and have is None:
             deps.append(best[1])
+
+
+def choose(sh, op, mods, rest):
+    # what `pacman -S / -U` has to install -> (paths in order, those that are only dependencies, the packages named,
+    # characters to download, files to download)
+    vfs = sh.vfs
+    files = []
+    named = []
+    asdep = []
+    if op == "U":
+        for a in rest:
+            files.append(sh.resolve(a))
+    else:
+        if "y" in mods:
+            n, bad = sync(vfs, "yy" in mods)
+            sh.out("synchronized " + str(n) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
+        if "u" in mods:
+            for n, o, v, p in upgrades(vfs):
+                plan(vfs, n + "=" + v, files, [], 0, asdep)
+        for n in rest:
+            if n == "arch84":
+                raise PkgError("arch84 is the system: pacman -Syu")
+            group = members(vfs, n) if newest(vfs, split_dep(n)[0]) is None else ()
+            for x in group or (n,):
+                plan(vfs, x, files, [], 0, asdep)
+            named += group or (n,)
+    size = down = 0
+    if files:
+        safe(vfs, files)
+        for f in files:
+            if f[:4] == "net:":
+                down += 1
+                for r in remote_rows(vfs):
+                    if r[2] == f[4:]:
+                        size += int(r[3])
+    return files, asdep, named, size, down

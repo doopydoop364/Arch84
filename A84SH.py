@@ -218,8 +218,7 @@ class Shell(Runner):
             except KeyboardInterrupt:
                 self.stopped()
             except MemoryError:
-                import gc
-                gc.collect()
+                evict()                 # the next try gets the room of all loaded commands
                 self.warn(ERR + "ash: out of memory\n")
                 self.status = 1
             except RuntimeError as e:

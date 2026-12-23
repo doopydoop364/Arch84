@@ -292,8 +292,13 @@ class BridgeUnitTests(unittest.TestCase):
             got = b""
             for p in a84bridge.chunk_payloads(data, size, history=A84NT.HISTORY):
                 self.assertLessEqual(len(p), 5 + size)
-                past = got[-A84NT.HISTORY:] if p[2] == 2 else b""
-                got += lz_decompress(p, (p[3] << 8) | p[4], 5, None, past) if p[2] else p[5:]
+                n = (p[3] << 8) | p[4]
+                if p[2]:
+                    out = bytearray(got[-A84NT.HISTORY:]) + bytearray(n)
+                    lz_decompress(p, n, 5, None, out, len(out) - n)
+                    got += out[len(out) - n:]
+                else:
+                    got += p[5:]
             self.assertEqual(got, data)
 
     def test_a_download_in_smaller_pieces_from_the_middle(self):

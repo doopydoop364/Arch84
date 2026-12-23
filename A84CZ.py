@@ -60,13 +60,16 @@ def factory_vfs(ver):
 # 2-byte match: 12-bit distance-1, 4-bit length-3)
 
 
-def lz_decompress(c, rawlen, i=0, n=None, before=b""):
+def lz_decompress(c, rawlen, i=0, n=None, out=None, o=0):
     # c[i:n] is the payload (offsets let a caller decompress straight out of a
-    # larger buffer without slicing a copy). before: what came earlier, matches may reach back into it
-    o = len(before)
+    # larger buffer without slicing a copy). out, o: unpack into this buffer from there on (matches may reach
+    # back into what it has before o) and return None
+    own = out is None
+    if own:
+        out = bytearray(rawlen)     # pre-sized: no growth/realloc churn on a fragmented heap
     rawlen += o
-    out = bytearray(rawlen)     # pre-sized: no growth/realloc churn on a fragmented heap
-    out[:o] = before
+    if rawlen > len(out):
+        raise ValueError("lz: too long")
     if n is None:
         n = len(c)
     while o < rawlen:
@@ -97,7 +100,7 @@ def lz_decompress(c, rawlen, i=0, n=None, before=b""):
                 for k in range(ln):
                     out[o + k] = out[s + k]
                 o += ln
-    return bytes(out[len(before):] if before else out)
+    return bytes(out) if own else None
 
 
 # ---------------------------------------------------------------- writer

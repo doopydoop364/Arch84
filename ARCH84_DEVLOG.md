@@ -1098,3 +1098,10 @@ printf sleep yes time xargs watch sudo`.
 - Downloads are 27% smaller (all packages: 42,317 -> 30,686 bytes on the wire): a chunk may refer to the 1,000 bytes before
   it (flag 2), and the bridge looks for the shortest encoding. The calculator asks for it with "+" at the end of the URL
   ("...#+"), so old and new versions of both sides work together. The bridge waits 0.35 s after each chunk (was 0.12).
+
+## 2026-12-23 -- pacman in less memory
+- On the calculator, `pacman -Su` ran out of memory after a long session (150,528 bytes in `free`: like 154,000 in the
+  emulator, not 158,500 any more). Now its planning (A84PB.choose) leaves before the download, fetching and installing are
+  A84PG, and a download unpacks into one buffer it allocates at the start. Same session in the emulator: 154,000 works
+  (before: 155,000), 152,000 still stops, rolled back. The network test runs at 154,000 too.
+- After "ash: out of memory" the loaded commands leave, so that a second try has room.

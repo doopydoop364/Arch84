@@ -264,7 +264,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PN NT NS PM PS PQ PD PI PR PB PU PL AI AR AE ED TR TK"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK"
 
 
 def unload(command, *gone):

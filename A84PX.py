@@ -13,22 +13,10 @@ from A84FS import VFSError
 from A84CD import BAK, COMMANDS
 from A84KN import together
 together("A84B7", 38000, "A84PM", "A84PD")
-from A84PM import HOMEDIR, LOCK, REPO, SYNCDB, PkgError, ok_name, split_dep
+from A84PM import HOMEDIR, LOCK, PkgError, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
 USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND")
-
-
-def show(sh, meta, old):
-    for n in meta["notes"]:
-        sh.err("warning: " + n)
-    if old is None:
-        sh.out("installed " + meta["name"] + " " + meta["version"] + " ("
-               + str(len(meta["files"])) + " files)\n")
-    elif old == meta["version"]:
-        sh.out("reinstalled " + meta["name"] + " " + old + "\n")
-    else:
-        sh.out("upgraded " + meta["name"] + " " + old + " -> " + meta["version"] + "\n")
 
 
 def mod(name):
@@ -47,19 +35,6 @@ def mod(name):
                 sys.modules.pop(m, None)
         sys.modules.pop(name, None)
         raise
-
-
-def installer():
-    if getattr(gc, "mem_free", int)() > 40000:
-        sys.modules.pop("A84PS", None)      # (the planner's copy: the merged program has it too)
-    together("A84B6", 42000, "A84PS", "A84PI")
-
-
-def keep_in_lists(vfs, meta):
-    # the package's files go into calculator lists (A84BL, its database entry already did): the heap
-    # keeps only a reference to each, and the text is read back when something reads the file
-    for p, size, s in meta["files"]:
-        vfs.externalize(p)
 
 
 def drop_net():
@@ -117,42 +92,8 @@ def change(sh, op, mods, rest):
                 sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
         else:
             sh.out("downloaded the package index (" + str(n) + " packages)\n")
-    pb = mod("A84PB")
-    plan = pb.plan
-    sync = pb.sync
-    upgrades = pb.upgrades
-    safe = pb.safe
-    files = []
-    named = []
-    asdep = []
-    if op == "U":
-        for a in rest:
-            files.append(sh.resolve(a))
-    else:
-        if "y" in mods:
-            n, bad = sync(vfs, "yy" in mods)
-            sh.out("synchronized " + str(n) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
-        if "u" in mods:
-            for n, o, v, p in upgrades(vfs):
-                plan(vfs, n + "=" + v, files, [], 0, asdep)
-        for n in rest:
-            if n == "arch84":
-                raise PkgError("arch84 is the system: pacman -Syu")
-            group = pb.members(vfs, n) if pb.newest(vfs, split_dep(n)[0]) is None else ()
-            for x in group or (n,):
-                plan(vfs, x, files, [], 0, asdep)
-            named += group or (n,)
+    files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     if files:
-        safe(vfs, files)
-    plan = sync = upgrades = safe = pb = None
-    if files:
-        size = down = 0
-        for f in files:
-            if f[:4] == "net:":
-                down += 1
-                for r in mod("A84PD").remote_rows(vfs):
-                    if r[2] == f[4:]:
-                        size += int(r[3])
         what = "Install"
         if down:
             # measured: about 15 s for each request and 30 characters a second
@@ -160,41 +101,12 @@ def change(sh, op, mods, rest):
             what = "Download " + str(size) + " characters (about " + (str(t) + " s" if t < 100 else str((t + 30) // 60) + " min") + ") and install"
         if not agreed(sh, [f.split("/")[-1].split(":")[-1].replace(".ar84", "") for f in files], what):
             return 1
-    if files:
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
         if down and getattr(sys.implementation, "name", "") != "cpython":
             sys.modules.pop("A84PS", None)
-    try:
-        # download first, while the network code is loaded, then drop it: the installer needs the room
-        paths = []
-        for f in files:
-            if f[:4] == "net:":
-                gc.collect()
-                paths.append(mod("A84PN").fetch(sh, f[4:]))
-            else:
-                paths.append(f)
-        drop_net()
-        if files:
-            # the block is held while the installer compiles, so that one is left to write files with
-            sh.k.hold_spare()
-            try:
-                installer()
-                install = mod("A84PI").install
-            except MemoryError:
-                sh.k.release_spare()
-                installer()
-                install = mod("A84PI").install
-            sh.k.release_spare()
-        for k in range(len(files)):
-            gc.collect()
-            meta, old = install(vfs, paths[k], "dep" if files[k] in asdep else None)
-            keep_in_lists(vfs, meta)
-            if files[k][:4] == "net:":
-                vfs.remove(paths[k])            # the mirror has it again: no cached copy needed
-            show(sh, meta, old)
-    finally:
-        gc.collect()
+        mod("A84PG").install(sh, files, asdep, down)
+        sys.modules.pop("A84PG", None)
     if op == "S":
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
@@ -269,7 +181,7 @@ def run_pacman(sh, args):
     return 1
 
 
-PKG_MODULES = ("A84PX", "A84PB", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PN", "A84BM")
+PKG_MODULES = ("A84PX", "A84PB", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PN", "A84BM")
 
 
 def unload_pacman():

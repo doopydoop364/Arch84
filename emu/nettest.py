@@ -101,7 +101,7 @@ def one(heap):
 
 
 if __name__ == "__main__":
-    heaps = [int(a) for a in sys.argv[1:]] or [156880, 158500, 161000]
+    heaps = [int(a) for a in sys.argv[1:]] or [154000, 156880, 158500, 161000]
     bad = 0
     with ThreadPoolExecutor(5) as p:
         for heap, out in p.map(one, heaps):

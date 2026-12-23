@@ -76,7 +76,9 @@ are rescanned for the next `SYNC`.
 2. The bridge sees the new `seq`, does the work and builds the answer: one status byte (0 ok, 1 bad request,
    2 denied, 3 fetch failed, 4 http error, 5 too big, 6 unknown op) followed by the data.
 3. The answer is cut into 300 byte pieces; each goes out as a **DATA** frame `idx(2) flag(1) rawlen(2) data`, LZSS
-   compressed (`A84CY.lz_compress` on the PC, `A84CZ.lz_decompress` on the calculator) when that is smaller.
+   compressed (`squeeze` in the bridge, `A84CZ.lz_decompress` on the calculator) when that is smaller: flag 1, or 2 when it
+   refers to the 1,000 bytes before it (only for a download whose URL ends in `#+` or `#SUM+`; SUM is the checksum of the
+   copy the calculator has, and the answer is then `http error 304` when nothing changed).
    The calculator accepts DATA in order only (go-back-N) and appends each chunk straight to the file.
 4. The bridge ends with a **FIN** frame `total(2) round(1)`. The calculator draws a **STATUS** frame
    `have(2) done(1) round(1)` and, if it has everything, takes the screen down. The bridge matches the round

@@ -53,7 +53,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
     pos = 0                     # SYNC symbols matched so far
     need = 0
     expect = 0
-    past = b""                  # the last HISTORY bytes of the answer: a compressed chunk may refer to them
+    past = bytearray(HISTORY + 300)     # the last HISTORY bytes of the answer (a compressed chunk may refer to them), the new ones
     last = 0
     gc.collect()
     t_key = now_ms()            # the last symbol key: silence for `idle` (or `wait` before the first key) is an error
@@ -123,19 +123,22 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
                 ft = fr[0]
                 p = fr[2]
                 if ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) == expect:
-                    raw = None
-                    if p[2]:
-                        from A84CZ import lz_decompress
-                        try:
-                            raw = lz_decompress(p, (p[3] << 8) | p[4], 5, None, past if p[2] == 2 else b"")
-                        except ValueError:
-                            raw = None
-                    else:
-                        raw = p[5:]
-                    if raw is not None:
-                        past = (past + raw)[-HISTORY:]
-                        sink(raw)
+                    ln = (p[3] << 8) | p[4]
+                    try:
+                        if ln > len(past) - HISTORY:
+                            raise ValueError
+                        if p[2]:
+                            from A84CZ import lz_decompress
+                            lz_decompress(p, ln, 5, None, past, HISTORY)
+                        else:
+                            past[HISTORY:HISTORY + ln] = p[5:]
+                    except ValueError:
+                        ln = -1                         # not unpacked: the bridge sends it again
+                    if ln >= 0:
+                        sink(bytes(past[HISTORY:HISTORY + ln]))
                         expect += 1
+                        for i in range(HISTORY):        # (a slice would need another 1 KB)
+                            past[i] = past[i + ln]
                 elif ft == T_FIN and len(p) >= 3:
                     total = (p[0] << 8) | p[1]
                     done = expect >= total
