@@ -19,6 +19,7 @@ CASES2 = [
     ("list: cp, mv, ls -l", _DEMO + ["cp a.txt b.txt", "mv b.txt c.txt", "ls -l"],
      "~c.txt\n"),
     ("chmod, stat", _DEMO + ["chmod u+x,go= a.txt", "stat a.txt"], "~Access: (0700/-rwx------)\n"),
+    ("ln, readlink", _DEMO + ["ln -s a.txt l", "readlink l && cat l"], "a.txt\nhello\nworld\n"),
     ("chown", _DEMO + ["chown root a.txt", "stat a.txt"], "~Uid: 0 (root)\n"),
     ("list: rm", _DEMO + ["cp a.txt c.txt", "rm c.txt", "ls"], "a.txt\n"),
     ("list: seq | sort -r", ["seq 5 | sort -r"], "5\n4\n3\n2\n1\n"),

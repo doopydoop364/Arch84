@@ -43,7 +43,7 @@ PAGES = (
         'expr\texpr A OP B\tinteger arithmetic: + - * / %\n'
         'false\tfalse\tdo nothing, unsuccessfully\n'
         'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
-        'find\tfind [PATH] [-name PATTERN] [-type f|d]\tlist files below PATH; PATTERN may use * and ?\n'
+        'find\tfind [PATH] [-name PATTERN] [-type f|d|l]\tlist files below PATH; PATTERN may use * and ?\n'
         'free\tfree\theap memory: total, used, free\n'
         'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
         'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
@@ -59,15 +59,16 @@ PAGES = (
     ),
     (
         'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
+        'ln\tln -s [-fnv] TARGET... [LINK | DIR]\tmake a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to\n'
         'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
         'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below\n'
         'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
         'man\tman [COMMAND | -k WORD]\tmanual page of a command; -k lists pages mentioning WORD\n'
+    ),
+    (
         'mkdir\tmkdir [-p] DIR...\tmake directories; -p makes parents too and accepts existing ones\n'
         'more\tmore FILE...\tthe same as less\n'
         'mount\tmount\tshow the root filesystem and where it is stored\n'
-    ),
-    (
         'mv\tmv SRC... DEST\tmove or rename\n'
         'neofetch\tneofetch\tshow the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)\n'
         'net\tnet\tshow the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from\n'
@@ -87,6 +88,7 @@ PAGES = (
         'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
     ),
     (
+        'readlink\treadlink [-f] FILE...\twhere a link points; -f the full path with no links in it\n'
         'reboot\treboot\tsave and restart Arch84\n'
         'return\treturn [N]\tleave a function with status N\n'
         'rev\trev [FILE...]\treverse each line\n'
@@ -111,15 +113,15 @@ PAGES = (
     (
         'tail\ttail [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
         'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
-        'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true\n'
+        'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true\n'
         'time\ttime COMMAND\thow long COMMAND takes\n'
-        'touch\ttouch FILE...\tcreate empty files, or set the date of files to now\n'
+        "touch\ttouch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...\tcreate empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing\n"
         'tr\ttr SET1 SET2   or   tr -d SET\ttranslate or delete characters read from standard input; sets may use ranges a-z and \\n\n'
         'true\ttrue\tdo nothing, successfully\n'
         'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
-        'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
     ),
     (
+        'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
         'unalias\tunalias NAME...\tremove aliases\n'
         'uname\tuname [-a|-s|-n|-r]\tsystem name, host, version\n'
         'uniq\tuniq [-cd] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones\n'
@@ -129,9 +131,9 @@ PAGES = (
         'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
         'wc\twc [-lwc] [FILE...]\tlines, words, characters\n'
         'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
-        'which\twhich NAME...\twhat a command name refers to (alias, built-in, or a file on PATH)\n'
     ),
     (
+        'which\twhich NAME...\twhat a command name refers to (alias, built-in, or a file on PATH)\n'
         'whoami\twhoami\tshow the user name\n'
         'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
         'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'

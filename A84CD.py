@@ -32,8 +32,7 @@ def cmd_ls(sh, args):
         if a == "-a":
             show_all = True
         elif a[:1] == "-" and len(a) > 1:
-            load_command("stat")        # (the same module: with room made for it when there is none)
-            from A84MD import ls
+            ls = roomy("A84MD").ls
             return ls(sh, args)
         else:
             paths.append(a)
@@ -41,7 +40,7 @@ def cmd_ls(sh, args):
     plain = sh._sink is not None        # into a pipe or file: one plain name per line
     for p in paths or ["."]:
         path = sh.resolve(p)
-        node = sh.vfs.get(path)
+        node = sh.vfs.get(path) or sh.vfs.get(path, False)
         if node is None:
             sh.err("ls: cannot access '" + p + "': No such file or directory")
             st = 2
@@ -119,6 +118,10 @@ def cmd_mkdir(sh, args):
 def cmd_touch(sh, args):
     if not need(sh, "touch", args):
         return 1
+    if args[0][:1] == "-":
+        load_command("stat")
+        from A84MO import touch
+        return touch(sh, args)
     st = 0
     for a in args:
         try:
@@ -202,7 +205,8 @@ MODS = ("C2 true false find \n"
         "SB : . source read local return break continue shift set eval let sh type command \n"
         "PY python \n"
         "LS less more \n"
-        "MD stat chmod chown \n"
+        "LN ln readlink \n"
+        "MO stat chmod chown \n"
         "GO getopts pushd popd dirs \n"
         "SP printf sleep yes time xargs watch sudo \n")
 BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so
@@ -251,7 +255,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD"
 
 
 def unload(command, *gone):
@@ -307,15 +311,19 @@ def load_command(name):
         if name == "sed":
             from A84KN import together
             together("A84BA", 26000, "A84CS", "A84CA")
-        try:
-            __import__(LAZY[name])
-        except MemoryError:
-            # MicroPython keeps a module that ran out of memory half-built in sys.modules:
-            # evict() drops those too, so the retry starts clean (and so does a later try)
-            evict()
-            try:
-                __import__(LAZY[name])
-            except MemoryError:
-                evict()
-                raise
+        roomy(LAZY[name])
     return COMMANDS.get(name)
+
+
+def roomy(module):
+    try:
+        return __import__(module)
+    except MemoryError:
+        # MicroPython keeps a module that ran out of memory half-built in sys.modules:
+        # evict() drops those too, so the retry starts clean (and so does a later try)
+        evict()
+        try:
+            return __import__(module)
+        except MemoryError:
+            evict()
+            raise

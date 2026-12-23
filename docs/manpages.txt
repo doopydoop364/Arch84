@@ -30,7 +30,7 @@ export	export [NAME[=VALUE]...]	set environment variables (no arguments: list th
 expr	expr A OP B	integer arithmetic: + - * / %
 false	false	do nothing, unsuccessfully
 fgrep	fgrep TEXT [FILE...]	grep -F: plain text
-find	find [PATH] [-name PATTERN] [-type f|d]	list files below PATH; PATTERN may use * and ?
+find	find [PATH] [-name PATTERN] [-type f|d|l]	list files below PATH; PATTERN may use * and ?
 free	free	heap memory: total, used, free
 fsck	fsck [-r]	check the saved filesystem, archives, packages and system files; -r repairs what is safe
 getopts	getopts OPTIONS NAME [ARG...]	the next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet
@@ -42,6 +42,7 @@ hostname	hostname	show the host name (from /etc/hostname)
 keys	keys	how to type symbols on the calculator keys
 less	less FILE... | COMMAND | less	look through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit
 let	let EXPR...	whole-number maths: let n=n+1. Same as ((n=n+1))
+ln	ln -s [-fnv] TARGET... [LINK | DIR]	make a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to
 local	local NAME[=VALUE]...	variables of this function only
 ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
@@ -64,6 +65,7 @@ pushd	pushd [DIR]	go to DIR and remember this one; alone: swap with the last rem
 pwd	pwd	print the current directory
 python	python [FILE [ARG...] | -c CODE]	run Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command
 read	read [-r] [-p PROMPT] [NAME...]	read a line into variables (typed, from a pipe or a file)
+readlink	readlink [-f] FILE...	where a link points; -f the full path with no links in it
 reboot	reboot	save and restart Arch84
 return	return [N]	leave a function with status N
 rev	rev [FILE...]	reverse each line
@@ -84,9 +86,9 @@ sudo	sudo COMMAND	run COMMAND (you may already do everything)
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
-test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
+test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
 time	time COMMAND	how long COMMAND takes
-touch	touch FILE...	create empty files, or set the date of files to now
+touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...	create empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing
 tr	tr SET1 SET2   or   tr -d SET	translate or delete characters read from standard input; sets may use ranges a-z and \n
 true	true	do nothing, successfully
 type	type NAME...	what a name is: builtin, function, alias or file

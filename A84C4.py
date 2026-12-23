@@ -35,13 +35,13 @@ def cmd_du(sh, args):
         while stack:
             p = stack.pop()
             order.append(p)
-            if sh.vfs.isdir(p):
+            if p == root and node.is_dir or sh.vfs.get(p, False).is_dir:
                 for n in sh.vfs.listdir(p):
                     stack.append(join(p, n))
         sizes = {}
         for k in range(len(order) - 1, -1, -1):
             p = order[k]
-            nd = sh.vfs.get(p)
+            nd = sh.vfs.get(p, p == root)
             own = 0
             if not nd.is_dir:
                 own = dlen(nd.data)
@@ -56,7 +56,7 @@ def cmd_du(sh, args):
         else:
             for k in range(len(order) - 1, -1, -1):
                 p = order[k]
-                if sh.vfs.isdir(p):
+                if sh.vfs.get(p, p == root).is_dir:
                     sh.out(pad(sizes[p], 6) + " " + show_path(arg, root, p) + "\n")
     return st
 
@@ -64,7 +64,7 @@ def cmd_du(sh, args):
 def cmd_df(sh, args):
     sh.k.release_spare()        # same buffers as a save: use the reserved block
     try:
-        raw, stored = whole("A84CY", "same_tree").fs_measure(sh.vfs)
+        raw, stored = whole("A84CY", "save").fs_measure(sh.vfs)
     finally:
         sh.k.hold_spare()
     per = DATA_ELEMS * ELEM_BYTES

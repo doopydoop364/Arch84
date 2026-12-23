@@ -41,6 +41,7 @@ def drop_net():
     # the network code is only needed while downloading: free it before the installer loads
     # (desktop Python keeps it: reloading would only slow the tests)
     if getattr(sys.implementation, "name", "") != "cpython":
+        sys.modules.pop("A84PC", None)
         sys.modules.pop("A84PN", None)
         sys.modules.pop("A84BM", None)
         if "A84NC" not in sys.modules:
@@ -84,7 +85,8 @@ def uninstall(sh, mods, rest):
 
 
 def refresh(sh):
-    n, why = mod("A84PN").refresh(sh)
+    mod("A84PN")                    # first: inside the import of A84PC it would be nested too deeply
+    n, why = mod("A84PC").refresh(sh)
     drop_net()
     if n is None:
         if why is not None:
@@ -210,7 +212,7 @@ def run_pacman(sh, args):
     return 1
 
 
-PKG_MODULES = ("A84PX", "A84PB", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PN", "A84BM")
+PKG_MODULES = ("A84PX", "A84PB", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PC", "A84PN", "A84BM")
 
 
 def unload_pacman():

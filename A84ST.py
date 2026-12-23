@@ -75,24 +75,6 @@ def block_name(slot, idx, prefix="S"):
 
 # ---- version 1 (old) helpers, read only
 
-def checksum1(text):
-    a = 1
-    b = 0
-    for c in text:
-        a = (a + ord(c)) % 65521
-        b = (b + a) % 65521
-    return b * 65536 + a
-
-
-def unpack_text1(nums, nchars):
-    out = []
-    for v in nums:
-        v = int(v)
-        out.append(chr(v // 256))
-        out.append(chr(v % 256))
-    return "".join(out)[:nchars]
-
-
 class ListStore:
     # put(name, list) / get(name) -> list are the only calculator calls
     def __init__(self, put, get, kind, meta=META_NAME, prefix="S"):
@@ -162,33 +144,14 @@ class ListStore:
         if ((b << 16) | a) != cs:
             raise StorageError("checksum mismatch")
 
-    def _read1(self, m):
-        slot = m[2]
-        nblocks = m[3]
-        nchars = m[4]
-        nums = []
-        for i in range(nblocks):
-            blk = self._recall(self.bname(slot, i))
-            if blk is None or int(blk[0]) != STORE_MAGIC:
-                raise StorageError("block " + str(i) + " missing/bad")
-            nums.extend(blk[1:])
-        text = unpack_text1(nums, nchars)
-        if len(text) != nchars:
-            raise StorageError("length mismatch")
-        c = checksum1(text)
-        # old saves stored this large integer as a plain int, and plain ints
-        # can read back exactly 1 too low
-        if m[5] != c and m[5] != c - 1:
-            raise StorageError("checksum mismatch")
-        return [text.encode()]
-
     def read(self):
         # None (nothing saved) or (version, iterable of bytes)
         m = self._meta()
         if m is None:
             return None
         if m[1] == 1:
-            return 1, self._read1(m)
+            from A84V1 import read1
+            return 1, read1(self, m)
         if m[1] != STORE_VER:
             raise StorageError("store version " + str(m[1]))
         if m[3] < 1 or m[3] > MAXNBLOCKS:

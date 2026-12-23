@@ -255,6 +255,9 @@ class Node:
             self.data = data
 
 
+LINK = 4096 * 65535 + 0o777     # the mode of a link: a file whose text is the path it points to
+
+
 def usual(path, is_dir):
     # mode and owner of what never got a chmod or chown
     if is_dir:
@@ -282,16 +285,6 @@ class VFS:
         self.dirty = False
         self.proc = None        # provider of the generated /proc and /dev files (set by the kernel)
 
-    def set_clock(self):
-        # from /etc/clock (date -s, ntpdate): day since 1970, second of the day, counter at that moment
-        self.clk = None
-        try:
-            d, s, m = [int(x) for x in self.read("/etc/clock").split()]
-            if mono_s() >= m:
-                self.clk = (d - 18262) * 86400 + s - m
-        except (VFSError, ValueError, TypeError):
-            pass
-
     def stamp(self, node):
         t = 0 if self.clk is None else (self.clk + mono_s()) // 60
         if t != node.t:
@@ -300,17 +293,34 @@ class VFS:
 
     # paths passed in must already be normalized and absolute
 
-    def get(self, path):
+    def get(self, path, last=True):
+        # the node, or None. last False: when it is a link the link itself (one on the way there is always followed)
         node = self.root
         for part in path.split("/"):
             if part == "":
                 continue
-            if not node.is_dir or part not in node.children:
+            if node.m == LINK or not node.is_dir or part not in node.children:
+                if node.m == LINK:
+                    break
                 if self.proc is not None and (path[:6] == "/proc/" or path[:5] == "/dev/"):
                     return self.proc(path)
                 return None
             node = node.children[part]
-        return node
+        else:
+            if node.m != LINK or not last:
+                return node
+        try:
+            return self.get(self.real(path, last), last)
+        except VFSError:
+            return None                 # links in a circle
+
+    def islink(self, path):
+        node = self.get(path, False)
+        return node is not None and node.m == LINK
+
+    def real(self, path, last=True):
+        from A84CG import real              # cold code (links), lives with cp, mv and rm
+        return real(self, path, last)
 
     def exists(self, path):
         return self.get(path) is not None
@@ -323,7 +333,8 @@ class VFS:
         node = self.get(path)
         return node is not None and not node.is_dir
 
-    def _parent(self, path):
+    def _parent(self, path, last=False):
+        # (directory node, name). last: a link of that name stands for what it points to
         parts = [p for p in path.split("/") if p != ""]
         if not parts:
             raise VFSError("Invalid argument")
@@ -335,8 +346,12 @@ class VFS:
                 raise VFSError("No such file or directory")
             node = node.children[part]
             if not node.is_dir:
+                if node.m == LINK:
+                    return self._parent(self.real(path, last), last)
                 raise VFSError("Not a directory")
         name = parts[-1]
+        if last and name in node.children and node.children[name].m == LINK:
+            return self._parent(self.real(path))
         if len(name) > 63 and len(name.encode()) > MAXNAME:
             # the saved format limits a name to 255 UTF-8 bytes; accepting a
             # longer one made every later sync fail
@@ -364,7 +379,7 @@ class VFS:
     def touch(self, path):
         if path == "/dev/null":
             return
-        parent, name = self._parent(path)
+        parent, name = self._parent(path, True)
         self._record(parent, name)
         if name not in parent.children:
             parent.children[name] = Node(False)
@@ -373,7 +388,7 @@ class VFS:
     def write(self, path, data):
         if path == "/dev/null":
             return                      # the bit bucket
-        parent, name = self._parent(path)
+        parent, name = self._parent(path, True)
         node = parent.children.get(name)
         self._record(parent, name)
         if node is None:
@@ -386,7 +401,7 @@ class VFS:
 
     def put(self, path, data):
         # replace a file's contents with data that is already canonical (dnew/dchunks)
-        parent, name = self._parent(path)
+        parent, name = self._parent(path, True)
         node = parent.children.get(name)
         self._record(parent, name)
         if node is None:
@@ -408,7 +423,7 @@ class VFS:
         elif node.is_dir:
             raise VFSError("Is a directory")
         else:
-            parent, name = self._parent(path)
+            parent, name = self._parent(path, True)
             self._record(parent, name)
             node.data = dappend(node.data, data)
             self.stamp(node)

@@ -208,14 +208,14 @@ class Rd:
                 raise ValueError("bad varint")
 
     def text_pieces(self, n):
-        # n bytes of UTF-8 as decoded str pieces (<= one frame each); a
-        # character split across frames is carried over
+        # n bytes of UTF-8 as decoded str pieces (small ones, whatever the frame: the heap is full of holes); a
+        # character split across them is carried over
         carry = b""
         left = n
         while left > 0:
             if self.rp >= len(self.raw):
                 self._frame()
-            k = left
+            k = left if left < 512 else 512
             if k > len(self.raw) - self.rp:
                 k = len(self.raw) - self.rp
             piece = carry + self.raw[self.rp:self.rp + k]
@@ -264,9 +264,9 @@ class Rd:
         return True
 
 
-def walk(vfs):
-    # every node, always in the same order
-    stack = [vfs.root]
+def walk(*stack):
+    # every node below these, always in the same order
+    stack = list(stack)
     while stack:
         n = stack.pop()
         yield n
@@ -275,7 +275,7 @@ def walk(vfs):
                 stack.append(n.children[name])
 
 
-def read_meta(rd, vfs):
+def read_meta(rd, *top):
     # "M" 1, then times and modes of the nodes that have any, in the order of walk(): nodes to skip, 1 = time + 2 = mode
     # (0 ends the list), time as the difference from the one before (doubled, odd: less), mode
     if rd.byte() != 77 or rd.byte() != 1:
@@ -283,9 +283,9 @@ def read_meta(rd, vfs):
     t = 0
     skip = rd.varint()
     flags = rd.byte()
-    for n in walk(vfs):
+    for n in walk(*top):
         if flags == 0:
-            return
+            return True
         if skip:
             skip -= 1
             continue
@@ -299,6 +299,7 @@ def read_meta(rd, vfs):
         flags = rd.byte()
     if flags:
         raise ValueError("times without files")
+    return True
 
 
 def _name(rd):
@@ -386,7 +387,7 @@ def _decode(chunks, store=None):
     # Versions before 2026-12-23 stop reading here
     try:
         if rd.more():
-            read_meta(rd, vfs)
+            read_meta(rd, vfs.root)
         for x in rd.src:            # to the end: that is where the checksum is looked at
             pass
     except StorageError as e:

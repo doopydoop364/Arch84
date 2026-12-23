@@ -1,0 +1,194 @@
+# A84MO: stat, chmod, chown, touch with options (Arch84 module, lazily loaded).
+from A84FS import LINK, VFSError, dlen, usual
+from A84CD import COMMANDS, fail
+from A84MD import MONTHS, attrs, letters, two, user_name, when
+
+DAY0 = 18262            # 2020-01-01, in days since 1970
+
+
+def set_attrs(vfs, path, node, mode, user):
+    parent, name = vfs._parent(path, True)
+    vfs._record(parent, name)
+    m = mode + 4096 * user
+    if m != usual(path, node.is_dir):
+        node.m = m
+    elif node.m is not None:
+        del node.m
+    vfs.dirty = True
+
+
+def user_number(sh, s):
+    if s == "root":
+        return 0
+    if s == sh.k.env.get("USER", "evo") or s == "evo":
+        return 1000
+    return int(s) if s.isdigit() and int(s) < 60000 else None
+
+
+def touch(sh, args):
+    # with options (without: A84CD)
+    t = None
+    make = True
+    files = []
+    i = 0
+    while i < len(args):
+        a = args[i]
+        i += 1
+        if a == "-c":
+            make = False
+        elif (a == "-d" or a == "-r") and i < len(args):
+            v = args[i]
+            i += 1
+            if a == "-r":
+                n = sh.vfs.get(sh.resolve(v))
+                if n is None:
+                    sh.err("touch: cannot access '" + v + "': No such file or directory")
+                    return 1
+                t = n.t
+            else:
+                from A84C5 import parse_stamp
+                st = parse_stamp((v if " " in v else v + " 00:00").split(" "))
+                if st is None or st[0] < DAY0:
+                    sh.err("touch: invalid date '" + v + "', use 'YYYY-MM-DD HH:MM', from 2020 on")
+                    return 1
+                t = (st[0] - DAY0) * 1440 + st[1] // 60
+        elif a[:1] == "-":
+            sh.err("touch: invalid option " + a)
+            return 1
+        else:
+            files.append(a)
+    st = 0
+    for a in files:
+        p = sh.resolve(a)
+        if make or sh.vfs.exists(p):
+            try:
+                sh.vfs.touch(p)
+                if t is not None and p != "/dev/null":
+                    sh.vfs.get(p).t = t
+            except VFSError as e:
+                st = fail(sh, "touch", "cannot touch '" + a + "'", e)
+    return st
+
+
+def cmd_stat(sh, args):
+    st = 0
+    for a in args:
+        path = sh.resolve(a)
+        node = sh.vfs.get(path, False)
+        if node is None:
+            sh.err("stat: cannot stat '" + a + "': No such file or directory")
+            st = 1
+            continue
+        mode, user = attrs(path, node)
+        kind = "directory" if node.is_dir else "regular file"
+        size = 0 if node.is_dir else dlen(node.data)
+        if not node.is_dir and not size:
+            kind = "regular empty file"
+        if node.m == LINK:
+            kind = "symbolic link"
+            a += " -> " + node.data
+        sh.out("  File: " + a + "\n  Size: " + str(size) + "  " + kind + "\nAccess: (" + oct(mode + 4096)[3:]
+               + "/" + letters(mode, node.is_dir) + ")\n   Uid: " + str(user) + " (" + user_name(sh, user) + ")\n")
+        ids = getattr(node.data, "ids", None)
+        if ids is not None:
+            sh.out(" Lists: " + str(len(ids)) + " (from X" + ("000" + str(ids[0]))[-4:] + ")\n")
+        if node.t:
+            y, m, d, h = when(node.t)
+            sh.out("Modify: " + str(y) + "-" + two(MONTHS.index(m) + 1) + "-" + two(d) + " " + h + "\n")
+        else:
+            sh.out("Modify: - (no clock then)\n")
+    if not args:
+        sh.err("stat: missing operand")
+        return 1
+    return st
+
+
+def new_mode(spec, mode, is_dir):
+    # 644, u+x, go-w, a=r, +x, u+rw,o-r ... -> mode, or None
+    if spec.isdigit():
+        if len(spec) > 4 or "8" in spec or "9" in spec:
+            return None
+        return int(spec, 8)
+    for part in spec.split(","):
+        i = 0
+        who = 0
+        while i < len(part) and part[i] in "ugoa":
+            who |= {"u": 0o700, "g": 0o070, "o": 0o007, "a": 0o777}[part[i]]
+            i += 1
+        who = who or 0o777
+        if i >= len(part) or part[i] not in "+-=":
+            return None
+        op = part[i]
+        bits = 0
+        for c in part[i + 1:]:
+            if c not in "rwxXt":
+                return None
+            if c == "t":
+                bits |= 0o1000
+                who |= 0o1000
+            elif c != "X" or is_dir or mode & 0o111:
+                bits |= {"r": 0o444, "w": 0o222, "x": 0o111, "X": 0o111}[c]
+        bits &= who
+        mode = mode | bits if op == "+" else mode & ~bits if op == "-" else mode & ~who | bits
+    return mode
+
+
+def each(sh, cmd, args, change):
+    # change(mode, user, is_dir) -> (mode, user) for every file named, and with -R for all below
+    rec = args[:1] == ["-R"]
+    st = 0
+    for a in args[2 if rec else 1:]:
+        todo = [(sh.resolve(a), sh.vfs.get(sh.resolve(a)))]
+        if todo[0][1] is None:
+            sh.err(cmd + ": cannot access '" + a + "': No such file or directory")
+            st = 1
+            continue
+        while todo:
+            p, n = todo.pop()
+            if n.m == LINK and p != sh.resolve(a):
+                continue
+            if p == "/":
+                sh.err(cmd + ": changing '/': Operation not permitted")
+                st = 1
+            else:
+                try:
+                    set_attrs(sh.vfs, p, n, *change(*(attrs(p, n) + (n.is_dir,))))
+                except VFSError as e:
+                    st = fail(sh, cmd, "changing '" + a + "'", e)
+                    continue
+            if rec and n.is_dir:
+                todo.extend([(p.rstrip("/") + "/" + c, n.children[c]) for c in n.children])
+    return st
+
+
+def operand(sh, cmd, args, what):
+    # the argument after -R, or None and a message
+    a = args[1:] if args[:1] == ["-R"] else args
+    if len(a) < 2:
+        sh.err("usage: " + cmd + " [-R] " + what + " FILE...")
+        return None
+    return a[0]
+
+
+def cmd_chmod(sh, args):
+    spec = operand(sh, "chmod", args, "MODE")
+    if spec is None:
+        return 1
+    if new_mode(spec, 0, False) is None:
+        sh.err("chmod: invalid mode: '" + spec + "'")
+        return 1
+    return each(sh, "chmod", args, lambda m, u, d: (new_mode(spec, m, d), u))
+
+
+def cmd_chown(sh, args):
+    who = operand(sh, "chown", args, "USER")
+    if who is None:
+        return 1
+    n = user_number(sh, who.split(":")[0])
+    if n is None:
+        sh.err("chown: invalid user: '" + who + "'")
+        return 1
+    return each(sh, "chown", args, lambda m, u, d: (m, n))
+
+
+COMMANDS.update({"stat": cmd_stat, "chmod": cmd_chmod, "chown": cmd_chown})

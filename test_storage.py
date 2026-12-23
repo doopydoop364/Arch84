@@ -753,14 +753,14 @@ class KernelSyncTests(unittest.TestCase):
     def test_verify_low_memory_warns_but_saves(self):
         k, ti = self.kernel()
         k.vfs.write("/home/evo/a", "x" * 100)
-        real = A84KN.decode_stream
+        real = A84CY.decode_stream
         def lowmem(chunks, store=None):
             raise ValueError("fs stream: MemoryError()")
-        A84KN.decode_stream = lowmem
+        A84CY.decode_stream = lowmem
         try:
             raw, stored, blocks, warns = k.sync()
         finally:
-            A84KN.decode_stream = real
+            A84CY.decode_stream = real
         self.assertTrue(any("low memory" in w for w in warns))
         self.assertEqual(Kernel(ti_store(ti)).vfs.read("/home/evo/a"), "x" * 100)
 
@@ -769,8 +769,8 @@ class KernelSyncTests(unittest.TestCase):
         k.vfs.write("/home/evo/a", "x" * 100)
         k.sync()
         k.vfs.write("/home/evo/a", "y" * 3000)
-        real = A84KN.decode_stream
-        A84KN.decode_stream = lambda c, store=None: (_ for _ in ()).throw(ValueError("fs stream: MemoryError()"))
+        real = A84CY.decode_stream
+        A84CY.decode_stream = lambda c, store=None: (_ for _ in ()).throw(ValueError("fs stream: MemoryError()"))
         def corrupt(name, data):
             if name != "A84" and name.startswith("S") and len(data) > 2:
                 data[1] = data[1] + 1.0
@@ -780,7 +780,7 @@ class KernelSyncTests(unittest.TestCase):
             with self.assertRaises(StorageError):
                 k.sync()
         finally:
-            A84KN.decode_stream = real
+            A84CY.decode_stream = real
             ti.hook = None
 
     def test_corrupt_save_disables_sync_and_is_not_overwritten(self):
@@ -826,16 +826,16 @@ class MemoryFailureTests(unittest.TestCase):
         k.sync()
         before = {n: list(v) for n, v in ti.lists.items()}
         k.vfs.write("/home/evo/a", "changed" * 50)
-        real = A84KN.fs_stream
+        real = A84CY.fs_stream
         def boom(vfs, stats=None):
             raise MemoryError()
             yield b""
-        A84KN.fs_stream = boom
+        A84CY.fs_stream = boom
         try:
             with self.assertRaises(StorageError) as cm:
                 k.sync()
         finally:
-            A84KN.fs_stream = real
+            A84CY.fs_stream = real
         self.assertIn("out of memory", str(cm.exception))
         self.assertEqual(ti.lists["A84"], before["A84"])
         self.assertEqual(Kernel(ti_store(ti)).vfs.read("/home/evo/a"), "good")

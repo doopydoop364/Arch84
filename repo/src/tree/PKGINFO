@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = tree: folders and files as a tree
 groups = base-extra
 needs = 18000

@@ -80,7 +80,7 @@ class CmdTests(unittest.TestCase):
 
     def test_a_mistyped_command_into_dev_null(self):
         # there is nothing to put back there: it raised VFSError
-        self.assertEqual(self.r("rm -r > /dev/null"), "rm: missing operand\n")
+        self.assertEqual(self.r("rm -r > /dev/null"), "E:rm: missing operand\n")
         self.r("echo keep > f")
         self.assertIn("f kept", self.r("rm -r > f"))
         self.assertEqual(self.r("cat f"), "keep\n")

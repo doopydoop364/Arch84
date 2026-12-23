@@ -2,8 +2,10 @@
 # A84CZ keeps what boot needs (decoding); only `sync`, `df` and the archive packer compress,
 # so this module is imported then and not kept resident while idle.
 # See A84CZ for the record stream format.
-from A84FS import SPLIT, dlen, dpieces, whole
-from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, factory_vfs, walk
+import gc
+import sys
+from A84FS import SPLIT, StorageError, dlen, dpieces, whole
+from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, decode_stream, factory_vfs, walk
 whole("A84CM", "make_frame")    # apart from this module: each half needs less memory to load
 from A84CM import LZ_HASH, lz_compress, make_frame
 
@@ -146,16 +148,16 @@ def fs_stream(vfs, stats=None):
             stack.append(subs[k])
     out.buf.append(69)
     put_varint(out.buf, out.count)
-    write_meta(out.buf, vfs)
+    write_meta(out.buf, vfs.root)
     for fr in out.frames(True):
         yield fr
 
 
-def write_meta(buf, vfs):
+def write_meta(buf, *top):
     # see A84CZ.read_meta
     t = skip = 0
     first = True
-    for n in walk(vfs):
+    for n in walk(*top):
         flags = (1 if n.t else 0) | (0 if n.m is None else 2)
         if not flags:
             skip += 1
@@ -221,3 +223,65 @@ def same_tree(a, b):
             elif cx.t != cy.t or cx.m != cy.m or not same_data(cx.data, cy.data):
                 return False
     return True
+
+
+def verify(k, w):
+    # read the freshly written (not yet live) slot back; the caller
+    # commits only if this returns. Returns a list of warnings.
+    gen = w.readback()
+    try:
+        back = decode_stream(gen, k.storage)
+    except StorageError as e:
+        raise StorageError("verify failed: " + str(e))
+    except ValueError as e:
+        if "MemoryError" not in str(e):
+            raise StorageError("verify failed: " + str(e))
+        back = None
+    try:
+        for x in gen:       # drain: runs the stream checksum
+            pass
+    except StorageError as e:
+        raise StorageError("verify failed: " + str(e))
+    if back is not None and back.bad:
+        raise StorageError("verify failed: " + back.bad)
+    if back is None:
+        return ["verify: tree compare skipped (low memory)"]
+    try:
+        same = same_tree(back, k.vfs)
+    except MemoryError:
+        # the checksum and the decode already passed; the structural
+        # compare is the extra check, so losing it must not undo a save
+        return ["verify: tree compare skipped (low memory)"]
+    if not same:
+        raise StorageError("verify failed: saved tree differs")
+    return []
+
+
+def save(k, stats):
+    # writes the filesystem of the kernel k (A84KN.sync_run, which catches a shortage of memory)
+    w = k.storage.writer()
+    for fr in fs_stream(k.vfs, stats):
+        w.feed(fr)
+        k.tick()
+    w.finish()
+    k.tick()
+    if getattr(sys.implementation, "name", "") != "cpython" and "A84AR" not in sys.modules:
+        # all is written: without the compressor there is room to read it back and compare (A84KN.sync drops
+        # this module after every save, so nobody meets it without these)
+        for n in ("lz_compress", "make_frame", "fs_stream", "fs_measure"):
+            globals().pop(n, None)
+        sys.modules.pop("A84CM", None)
+        gc.collect()
+        if k.reclaim is not None and hasattr(gc, "mem_free") and gc.mem_free() < 18000:
+            k.reclaim()                 # the commands used before load again when they are needed
+    warnings = verify(k, w)
+    if warnings and k.reclaim is not None:
+        k.reclaim()                     # too little memory to compare: once more without the other commands
+        warnings = verify(k, w)
+    nblocks, more = w.commit()
+    k.vfs.dirty = False
+    k.sync_ok = True
+    if k.vfs.ext:
+        from A84BL import mark_saved
+        mark_saved(k.vfs)               # numbers the new save uses may not be reused before the next one
+    return stats[0], stats[1], nblocks, warnings + more

@@ -230,8 +230,13 @@ class SaveTests(unittest.TestCase):
         self.k.sync()
         self.k.vfs.remove("/home/evo/f")
         before = self.full()
-        self.k.verify = lambda w: 1 / 0
-        self.assertRaises(ZeroDivisionError, self.k.sync)
+        import A84CY
+        real = A84CY.verify
+        A84CY.verify = lambda k, w: 1 / 0
+        try:
+            self.assertRaises(ZeroDivisionError, self.k.sync)
+        finally:
+            A84CY.verify = real
         self.assertEqual(self.full(), before)
         self.assertEqual(Kernel(ti_store(self.ti)).vfs.read("/home/evo/f"), TEXT)
 

@@ -6,6 +6,9 @@ n = [0, 0]
 top = int(o.get("L", 99))
 
 
+link = getattr(v, "islink", lambda q: False)
+
+
 def walk(p, pre, k):
     a = [x for x in v.listdir(p) if ("a" in o or x[0] != ".") and ("d" not in o or v.isdir(p.rstrip("/") + "/" + x))]
     for i in range(len(a)):
@@ -13,8 +16,9 @@ def walk(p, pre, k):
         d = v.isdir(q)
         n[d] += 1
         end = i == len(a) - 1
-        print(pre + ("`-- " if end else "|-- ") + a[i])
-        if d and k < top:
+        l = link(q)
+        print(pre + ("`-- " if end else "|-- ") + a[i] + (" -> " + v.get(q, False).data if l else ""))
+        if d and not l and k < top:
             sh.poll()
             walk(q, pre + ("    " if end else "|   "), k + 1)
 

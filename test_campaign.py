@@ -380,15 +380,16 @@ class VerifyMemoryTests(unittest.TestCase):
         ms = MemStorage()
         k = Kernel(ms)
         k.vfs.write("/tmp/x", "kept")
-        real = A84KN.same_tree
+        import A84CY                    # (an earlier test may have loaded it anew)
+        real = A84CY.same_tree
 
         def boom(a, b):
             raise MemoryError()
-        A84KN.same_tree = boom
+        A84CY.same_tree = boom
         try:
             r = k.sync()
         finally:
-            A84KN.same_tree = real
+            A84CY.same_tree = real
         self.assertIn("tree compare skipped", " ".join(r[3]))
         self.assertEqual(walk(Kernel(ms).vfs)["/tmp/x"], "kept")
 

@@ -1,8 +1,35 @@
 # A84CG: rm rmdir cp mv head tail (Arch84 module, lazily loaded; split from A84CD so the
 # always-resident part stays small). Registers itself into COMMANDS.
 
-from A84FS import Node, VFSError, basename, usual
+from A84FS import LINK, Node, VFSError, basename, normalize, usual
 from A84CD import COMMANDS, fail, need
+
+
+def real(vfs, path, last=True):
+    # the path without links in it (last False: the last name may be one). What isn't there stays as it is
+    for n in range(9):
+        node = vfs.root
+        parts = normalize(path).split("/")[1:]
+        for i in range(len(parts)):
+            node = node.children.get(parts[i]) if node.is_dir else None
+            if node is None:
+                return "/" + "/".join(parts)
+            if node.m == LINK and (last or i < len(parts) - 1):
+                path = "/".join([normalize(node.data, "/" + "/".join(parts[:i]))] + parts[i + 1:])
+                break
+        else:
+            return "/" + "/".join(parts)
+    raise VFSError("Too many levels of symbolic links")
+
+
+def differ(vfs, src, dst):
+    # never put a file in its own place, or a link in the place of what it points to
+    a = vfs.get(src, False)
+    b = vfs.get(dst, False)
+    if a is not None and b is not None:
+        if a is b or a.m == LINK and vfs.get(src) is b:
+            raise VFSError("they are the same file")
+    return vfs.real(src, False), vfs.real(dst, False)
 
 
 def vfs_copyfile(vfs, src, dst):
@@ -10,9 +37,13 @@ def vfs_copyfile(vfs, src, dst):
     # costs one small list, not another 100 KB
     s = vfs._file(src)
     d = s.data
+    if s is vfs.get(dst):
+        raise VFSError("they are the same file")
+    if vfs.islink(dst) and not vfs.exists(dst):
+        raise VFSError("not writing through a link to nothing")
     if isinstance(d, list):
         d = list(d)               # (a str or an external file's data is immutable and shared)
-    parent, name = vfs._parent(dst)
+    parent, name = vfs._parent(dst, True)
     node = parent.children.get(name)
     if node is None:
         vfs._record(parent, name)
@@ -27,6 +58,9 @@ def vfs_copyfile(vfs, src, dst):
 
 
 def keep_mode(node, src, dst, old, user=None):
+    if old.m == LINK:
+        node.m = LINK
+        return
     # the usual mode depends on the path (755 in .../bin): in another place it has to be written down
     m = usual(src, old.is_dir) if old.m is None else old.m
     if user is not None:
@@ -40,8 +74,9 @@ def keep_mode(node, src, dst, old, user=None):
 def vfs_rename(vfs, src, dst):
     if src == "/":
         raise VFSError("Device or resource busy")
-    if src == dst:
-        return
+    if vfs.get(src, False) is None:
+        raise VFSError("No such file or directory")
+    src, dst = differ(vfs, src, dst)
     if dst.startswith(src + "/"):
         raise VFSError("Invalid argument")
     sparent, sname = vfs._parent(src)
@@ -73,7 +108,7 @@ def rm_tree(vfs, path):
     while stack:
         p = stack.pop()
         order.append(p)
-        if vfs.isdir(p):
+        if vfs.get(p, False).is_dir:        # (what a link points to stays)
             for n in vfs.listdir(p):
                 stack.append(p.rstrip("/") + "/" + n)
     while order:
@@ -105,13 +140,14 @@ def cmd_rm(sh, args):
     for a in files:
         path = sh.resolve(a)
         try:
-            if sh.vfs.isdir(path):
+            if sh.vfs.isdir(path) and not sh.vfs.islink(path):
                 if not rec:
                     raise VFSError("Is a directory")
-                if path == "/" or path == sh.cwd or sh.cwd.startswith(path + "/"):
+                path = sh.vfs.real(path)
+                if path == "/" or (sh.vfs.real(sh.cwd) + "/").startswith(path + "/"):
                     raise VFSError("refusing to remove cwd or /")
                 rm_tree(sh.vfs, path)
-            elif force and not sh.vfs.exists(path):
+            elif force and sh.vfs.get(path, False) is None:
                 continue
             else:
                 sh.vfs.remove(path)
@@ -127,11 +163,11 @@ def cmd_rmdir(sh, args):
     for a in args:
         path = sh.resolve(a)
         try:
-            if not sh.vfs.isdir(path):
-                if sh.vfs.exists(path):
+            if not sh.vfs.isdir(path) or sh.vfs.islink(path):
+                if sh.vfs.get(path, False) is not None:
                     raise VFSError("Not a directory")
                 raise VFSError("No such file or directory")
-            if path == sh.cwd or sh.cwd.startswith(path + "/"):
+            if (sh.vfs.real(sh.cwd) + "/").startswith(sh.vfs.real(path) + "/"):
                 raise VFSError("is the current directory")
             sh.vfs.remove(path)
         except VFSError as e:
@@ -151,8 +187,18 @@ def copy_tree(vfs, src, dst):
     stack = [(src, dst)]
     while stack:
         s, d = stack.pop()
-        if vfs.isdir(s):
-            if not vfs.exists(d):
+        node = vfs.get(s, False)
+        if node.m == LINK:
+            s, d = differ(vfs, s, d)
+            old = vfs.get(d, False)
+            if old is not None:
+                if old.is_dir:
+                    raise VFSError("Is a directory")
+                vfs.remove(d)
+            vfs.write(d, node.data)
+            vfs.get(d, False).m = LINK
+        elif node.is_dir:
+            if vfs.get(d, False) is None:
                 vfs.mkdir(d)
             elif not vfs.isdir(d):
                 raise VFSError("Not a directory")
@@ -184,11 +230,13 @@ def cmd_cp(sh, args):
         try:
             sp = sh.resolve(s)
             dp = dest_for(sh, s, dst)
-            if sh.vfs.isdir(sp):
+            if rec and sh.vfs.islink(sp):
+                copy_tree(sh.vfs, sp, dp)
+            elif sh.vfs.isdir(sp):
                 if not rec:
                     raise VFSError("omitting directory")
-                dp = sh.resolve(dp)
-                if dp == sp or dp.startswith(sp.rstrip("/") + "/"):
+                sp = sh.vfs.real(sp)
+                if (sh.vfs.real(dp) + "/").startswith(sp.rstrip("/") + "/"):
                     raise VFSError("cannot copy a directory into itself")
                 copy_tree(sh.vfs, sp, dp)
             else:
@@ -211,7 +259,7 @@ def cmd_mv(sh, args):
     for s in srcs:
         try:
             sp = sh.resolve(s)
-            if sp == sh.cwd or sh.cwd.startswith(sp + "/"):
+            if (sh.vfs.real(sh.cwd) + "/").startswith(sh.vfs.real(sp, False) + "/"):
                 raise VFSError("is the current directory")
             sh.vfs.rename(sp, dest_for(sh, s, dst))
         except VFSError as e:

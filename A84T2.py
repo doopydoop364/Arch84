@@ -59,4 +59,5 @@ CASES = [
     ('big tail', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cp b c', 'echo end >> c', 'tail -n 1 c'], 'end\n'),
     ('big head', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'head -n 1 b'], 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n'),
     ('big du', ['echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'cat b b > a', 'cat a a > b', 'du -s b'], '  3232 b\n'),
+    ('clear', ['clear'], '#clear'),
 ]

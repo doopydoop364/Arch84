@@ -1,10 +1,10 @@
 # A84AE: `archive extract` (Arch84 module, lazily loaded by A84AX).
 from A84FS import Node, StorageError, VFSError
-from A84CZ import Rd
+from A84CZ import Rd, read_meta
 from A84AI import ArError, DIR, find, read_index, store_for, write_index
 
 
-def decode(chunks):
+def decode(chunks, paths=()):
     # -> a scratch tree (root Node) holding the archived paths
     rd = Rd(chunks)
     if bytes(rd.take(2)) != b"Q1":
@@ -13,6 +13,12 @@ def decode(chunks):
     while True:
         t = rd.byte()
         if t == 69:
+            for p in paths:
+                node = find_node(root, p)
+                if node is None or not rd.more():
+                    break
+                if read_meta(rd, node):
+                    rd.byte()
             return root
         path = bytes(rd.take(rd.varint())).decode()
         if t == 68:
@@ -54,7 +60,7 @@ def extract(sh, name, keep):
     st = store_for(sh)
     k.spin("Extracting " + name)
     try:
-        tree = decode(st._stream(e["id"], e["blocks"], e["bytes"], e["sum"]))
+        tree = decode(st._stream(e["id"], e["blocks"], e["bytes"], e["sum"]), e["paths"])
     except MemoryError:
         k.stop_spin()
         raise ArError("not enough free RAM (needs about " + str(e["raw"]) + " chars plus the tree)")

@@ -18,9 +18,9 @@
 # the catalogue, so a power cut shows either the old state or the new one.
 from A84FS import StorageError, VFSError, dlen, dpieces, whole
 from A84CZ import FACTORY1_DIRS, FACTORY1_FILES
-whole("A84CY", "same_tree")     # never half-loaded (see whole)
+whole("A84CY", "save")     # never half-loaded (see whole)
 whole("A84SW", "Writer")
-from A84CY import Out, put_varint, slices
+from A84CY import Out, put_varint, slices, write_meta
 from A84SW import Writer
 from A84AI import (ArError, DIR, MAXID, ok_name, read_index, store_for, write_index)
 
@@ -79,6 +79,9 @@ def encode(vfs, paths, stats):
                 for fr in out.frames(False):
                     yield fr
     out.buf.append(69)
+    for p in paths:
+        write_meta(out.buf, vfs.get(p))     # (versions before 2026-12-23 stop at the 69)
+        out.buf.append(69)
     for fr in out.frames(True):
         yield fr
 

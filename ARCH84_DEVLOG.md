@@ -1153,3 +1153,17 @@ printf sleep yes time xargs watch sudo`.
   `chown`, `ls -lhtSr1dRF` (A84MD). On the 32 columns `ls -l` leaves out links and owner; into a pipe it is the usual line. Nothing is
   forbidden by a mode yet. A save whose checksum is wrong only at the very end now loads with a warning (it was not noticed before).
 - `sync` makes room first when less than 30 KB is free: after `ls -l` it ran out of memory at 134,000.
+- **Links** (`ln -s`, `readlink`, `find -type l`, `test -L`, `ls -l`): a small file whose text is the target, with the mode
+  `A84FS.LINK`; versions from before see that file. `VFS.get(path, False)` is the link itself, `VFS.real` (A84CG) the path without
+  links. `rm -r`, `cp -r`, `find`, `du`, `chmod -R`, `tree` never go through one. `test_links.py` runs random commands next to the real
+  ln, cp, mv, rm, mkdir (6,000 sequences compared once). That found `mv link target` and `cp -r b b` destroying the file: both are
+  refused now ("they are the same file"). No hard links: a file has one name.
+- Archives keep dates, modes and links (behind the end mark, as in a save). `touch -c -d -r`.
+- `rm -r > /dev/null` (a mistyped command into a generated file) raised VFSError; older than this branch, found by `fuzz_shell` 16.
+- **Memory.** Dates and links cost 3 KB of the memory that is always used. Won back: the check of a save (A84CY.save, verify), the
+  reader of the old store format (A84V1.read1) and resolving links (A84CG) are loaded with what uses them; the index half of A84PN is
+  A84PC. After writing, the compressor is dropped before the save is read back, text is read in pieces of 512 instead of 1,024, and the
+  compare is tried once more without the other commands. Saves with a compare, `ln; ls -l; sync` five times each: all from
+  137,000 up (62d288c: some skipped it up to 140,000 with fewer commands). `pacman -Syu` works from 144,000, as before.
+  Tried without gain: `MemStorage` in a module of its own. `micropython.opt_level` cannot be used: no such module.
+- `selftest 2` on e41965c on the calculator: 53/57, 4 lowmem (big wc, grep, tail, head), 0 failed; it took between 5 and 9 minutes.

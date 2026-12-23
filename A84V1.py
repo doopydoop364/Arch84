@@ -2,7 +2,8 @@
 # READS v1 (decode_fs below, for migration, loaded only when a v1 save is found);
 # the writer is used by the tests and the on-device self test.
 from A84PM import unesc
-from A84FS import FS_VERSION, VFS, VFSError, dtext, normalize
+from A84ST import STORE_MAGIC
+from A84FS import FS_VERSION, StorageError, VFS, VFSError, dtext, normalize
 
 
 def esc(s):
@@ -78,3 +79,44 @@ def decode_fs(text):
 def _check_path(path):
     if path == "/" or normalize(path, "/", "/") != path:
         raise ValueError("bad path " + path)
+
+
+# ---- the lists of version 1: 2 characters per number (`self`: a ListStore)
+
+def checksum1(text):
+    a = 1
+    b = 0
+    for c in text:
+        a = (a + ord(c)) % 65521
+        b = (b + a) % 65521
+    return b * 65536 + a
+
+
+def unpack_text1(nums, nchars):
+    out = []
+    for v in nums:
+        v = int(v)
+        out.append(chr(v // 256))
+        out.append(chr(v % 256))
+    return "".join(out)[:nchars]
+
+
+def read1(self, m):
+    slot = m[2]
+    nblocks = m[3]
+    nchars = m[4]
+    nums = []
+    for i in range(nblocks):
+        blk = self._recall(self.bname(slot, i))
+        if blk is None or int(blk[0]) != STORE_MAGIC:
+            raise StorageError("block " + str(i) + " missing/bad")
+        nums.extend(blk[1:])
+    text = unpack_text1(nums, nchars)
+    if len(text) != nchars:
+        raise StorageError("length mismatch")
+    c = checksum1(text)
+    # old saves stored this large integer as a plain int, and plain ints
+    # can read back exactly 1 too low
+    if m[5] != c and m[5] != c - 1:
+        raise StorageError("checksum mismatch")
+    return [text.encode()]

@@ -1,7 +1,7 @@
 # A84C2: text commands: true false grep find (Arch84 module, split from A84C2 so each lazily loaded piece
 # has a small compile-time memory peak). Registers itself into COMMANDS.
 
-from A84FS import VFSError, basename
+from A84FS import LINK, VFSError, basename
 from A84CD import COMMANDS, join
 
 
@@ -64,11 +64,11 @@ def cmd_find(sh, args):
     stack = [(start, root)]
     while stack:
         disp, ab = stack.pop()
-        node = sh.vfs.get(ab)
+        node = sh.vfs.get(ab, False)
         ok = name is None or glob_match(name, basename(ab))
         if typ == "d" and not node.is_dir:
             ok = False
-        if typ == "f" and node.is_dir:
+        if typ == "f" and (node.is_dir or node.m == LINK) or typ == "l" and node.m != LINK:
             ok = False
         if ok:
             sh.out(disp + "\n")

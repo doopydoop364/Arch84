@@ -6,6 +6,8 @@ if not r:
     exit(1)
 for p in r:
     q = sh.resolve(p)
+    if hasattr(sh.vfs, "real"):
+        q = sh.vfs.real(q)
     k = q[:q.rfind("/")] or "/"
     if sh.vfs.isdir(k):
         print(q)

@@ -32,6 +32,16 @@ def evaluate(sh, a):
             return sh.vfs.isfile(p)
         if op == "-d":
             return sh.vfs.isdir(p)
+        if op == "-L" or op == "-h":
+            return sh.vfs.islink(p)
+        if op == "-s":
+            return sh.vfs.isdir(p) or sh.vfs.isfile(p) and sh.vfs.size(p) > 0
+        if op == "-r" or op == "-w":
+            return sh.vfs.exists(p)
+        if op == "-x":
+            from A84FS import usual
+            node = sh.vfs.get(p)
+            return node is not None and (usual(p, node.is_dir) if node.m is None else node.m) & 0o111 != 0
         raise ValueError("unknown operator: " + op)
     if n == 3:
         x, op, y = a

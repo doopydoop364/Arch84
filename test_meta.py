@@ -137,6 +137,32 @@ class MetaTests(unittest.TestCase):
         self.assertIn("cannot access 'nope'", self.r("ls -l nope"))
         self.assertIn(".ash", self.r("ls -A"))
 
+    def test_touch_options(self):
+        self.r("touch -d '2024-02-29 12:30' f")
+        self.assertIn("Modify: 2024-02-29 12:30", self.r("stat f"))
+        self.r("touch g")
+        self.r("touch -r f g")
+        self.assertEqual(self.v.get("/home/evo/g").t, self.v.get("/home/evo/f").t)
+        self.r("touch -c nope")
+        self.assertFalse(self.v.exists("/home/evo/nope"))
+        self.assertIn("invalid date", self.r("touch -d 2024-02-30 f"))
+        self.assertIn("invalid option", self.r("touch -x f"))
+
+    def test_archives_keep_them(self):
+        self.r("mkdir d")
+        self.r("echo a > d/f")
+        self.r("ln -s f d/l")
+        self.r("echo b > e")
+        self.r("chmod 600 d/f e")
+        self.at(NOW + 50)
+        self.assertNotIn("E:", self.r("archive create x d e"))
+        self.assertNotIn("E:", self.r("rm -r d e"))
+        self.assertNotIn("E:", self.r("archive extract x"))
+        self.assertEqual(self.r("cat d/l"), "a\n")
+        for p in ("d/f", "e"):
+            n = self.v.get("/home/evo/" + p)
+            self.assertEqual((n.t, n.m), (NOW, 0o600 + 4096000))
+
     def test_a_damaged_checksum_still_gives_the_files_but_never_passes_a_save(self):
         self.r("echo a > f")
         self.sh.k.sync()

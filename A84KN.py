@@ -1,7 +1,6 @@
 # A84KN: kernel (Arch84 module 4/11). The boot itself is A84BT.
 
 from A84FS import HOME, StorageError, VFSError, ms_since, now_ms, whole
-from A84CZ import decode_stream
 
 HISTORY = HOME + "/.ash_history"
 
@@ -49,15 +48,7 @@ def together(prog, need, *mods):
 
 def codec():
     # the writing half of the codec (A84CY) is only needed while saving: loaded then, not at boot
-    return whole("A84CY", "same_tree")
-
-
-def fs_stream(vfs, stats=None):
-    return codec().fs_stream(vfs, stats)
-
-
-def same_tree(a, b):
-    return codec().same_tree(a, b)
+    return whole("A84CY", "save")
 
 
 def unload_codec():
@@ -238,37 +229,6 @@ class Kernel:
         if vfs.isfile(hf):
             vfs.remove(hf)          # where older versions keep it (load_history has read it)
 
-    def verify(self, w):
-        # read the freshly written (not yet live) slot back; the caller
-        # commits only if this returns. Returns a list of warnings.
-        gen = w.readback()
-        try:
-            back = decode_stream(gen, self.storage)
-        except StorageError as e:
-            raise StorageError("verify failed: " + str(e))
-        except ValueError as e:
-            if "MemoryError" not in str(e):
-                raise StorageError("verify failed: " + str(e))
-            back = None
-        try:
-            for x in gen:       # drain: runs the stream checksum
-                pass
-        except StorageError as e:
-            raise StorageError("verify failed: " + str(e))
-        if back is not None and back.bad:
-            raise StorageError("verify failed: " + back.bad)
-        if back is None:
-            return ["verify: tree compare skipped (low memory)"]
-        try:
-            same = same_tree(back, self.vfs)
-        except MemoryError:
-            # the checksum and the decode already passed; the structural
-            # compare is the extra check, so losing it must not undo a save
-            return ["verify: tree compare skipped (low memory)"]
-        if not same:
-            raise StorageError("verify failed: saved tree differs")
-        return []
-
     def sync(self, force=False):
         if not self.sync_ok and not force:
             raise StorageError("sync disabled: storage did not load cleanly "
@@ -306,22 +266,9 @@ class Kernel:
         try:
             if first:
                 together("A84B5", 22000, "A84CM", "A84CY", "A84SW")
-            w = self.storage.writer()
-            for fr in fs_stream(self.vfs, stats):
-                w.feed(fr)
-                self.tick()
-            w.finish()
-            self.tick()
-            warnings = self.verify(w)
-            nblocks, more = w.commit()
+            return codec().save(self, stats)
         except MemoryError:
             raise StorageError("out of memory (nothing was changed)")
-        self.vfs.dirty = False
-        self.sync_ok = True
-        if self.vfs.ext:
-            from A84BL import mark_saved
-            mark_saved(self.vfs)            # numbers the new save uses may not be reused before the next one
-        return stats[0], stats[1], nblocks, warnings + more
 
 
 def boot_once(term):
