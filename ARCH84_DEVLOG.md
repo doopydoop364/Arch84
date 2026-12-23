@@ -1313,3 +1313,5 @@ printf sleep yes time xargs watch sudo`.
   **Then the calculator stopped with "ERROR: UNEXPECTED ... Reset will clear all RAM".** Just before, the launcher had been read over USB while Arch84 was running, and a
   line was typed right after it without looking at the screen. USB transfers close a running Python app, so the keys probably went to another screen. Likely, not proven.
   Read programs only after `exit`, and take a screenshot before typing.
+- The "ERROR: UNEXPECTED" screen went away by itself during the USB backup, without pressing Reset: RAM, the launcher and all 36 files were still there. So on that screen: back up
+  first (`tools/a84backup.py` works there), then look again before pressing anything. `tools/type.py` now types only when it sees Arch84 on the screen.
