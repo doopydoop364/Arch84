@@ -1309,3 +1309,7 @@ printf sleep yes time xargs watch sudo`.
   refuses these modules at once, and pacman reads what is installed from it. A request without a third word means everything, so older versions keep working.
   The core alone is 94 programs, 407 KB (all: 129, 546 KB), and starts, saves and starts again (`emu/parttest.py`), as the backup system too.
   Before the installer runs, pacman now drops the functions it has finished with. 8 of 8 layouts install coreutils-extra at 137,500 at the first try, and 8 of 8 at 136,000 (0 with 1c8323a).
+- On the calculator (34ce278): `pacman -R selftest vm` and `pacman -S selftest` (which adds vm) each send only the launcher and are back at the prompt after 1 minute.
+  **Then the calculator stopped with "ERROR: UNEXPECTED ... Reset will clear all RAM".** Just before, the launcher had been read over USB while Arch84 was running, and a
+  line was typed right after it without looking at the screen. USB transfers close a running Python app, so the keys probably went to another screen. Likely, not proven.
+  Read programs only after `exit`, and take a screenshot before typing.
