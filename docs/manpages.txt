@@ -3,6 +3,7 @@
 [	[ EXPR ]	same as test; the last argument must be ]
 alias	alias [NAME[=VALUE]...]	list or define aliases (first word of a command)
 archive	archive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME	pack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.
+awk	awk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]	for each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.
 basename	basename PATH [SUFFIX]	last part of a path, minus SUFFIX
 break	break [N]	leave the loop (N: that many loops)
 cat	cat [FILE...]	print files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it

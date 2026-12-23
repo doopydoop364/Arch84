@@ -827,7 +827,7 @@ class MemoryFailureTests(unittest.TestCase):
         before = {n: list(v) for n, v in ti.lists.items()}
         k.vfs.write("/home/evo/a", "changed" * 50)
         real = A84CY.fs_stream
-        def boom(vfs, stats=None):
+        def boom(vfs, stats=None, chunk=0):
             raise MemoryError()
             yield b""
         A84CY.fs_stream = boom

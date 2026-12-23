@@ -183,6 +183,7 @@ COMMANDS = {
 # space on both sides. (One string, not a table: it is always in memory.)
 MODS = ("C2 true false \n"
         "FD find \n"
+        "AK awk \n"
         "CE history env export unset alias unalias \n"
         "GP grep egrep fgrep \n"
         "C3 sort wc basename dirname \n"
@@ -210,6 +211,7 @@ MODS = ("C2 true false \n"
         "MO stat chmod chown \n"
         "GO getopts pushd popd dirs \n"
         "SP printf sleep yes time xargs watch sudo \n")
+RUN = []                    # a program that is running and must not be taken apart (awk)
 BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so
 
 
@@ -256,7 +258,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG"
 
 
 def unload(command, *gone):
@@ -294,16 +296,49 @@ def evict(keep=()):
     for m in HELPERS.split(" "):
         m = "A84" + m + BAK
         if m in sys.modules and m not in keep:
-            del sys.modules[m]
             gone += 1
+            if RUN:
+                del sys.modules[m]
+            else:
+                empty(m)
+    scrub()
     gc.collect()
     return gone
+
+
+def scrub(n=6):
+    # The GC is conservative: a stale pointer in a dead stack slot keeps what it points at alive. Running some
+    # calls with fresh locals overwrites those slots first.
+    a = b = c = d = e = f = g = h = 0
+    if n:
+        scrub(n - 1)
+    return a + b + c + d + e + f + g + h
+
+
+def empty(*names):
+    # forget modules piece by piece, when they have a tuple OWN (their classes and globals()): one stale pointer to a
+    # class would keep all its methods in memory (7 KB for A84AV)
+    import sys
+    import gc
+    for n in names:
+        for c in getattr(sys.modules.pop(n, None), "OWN", ()):
+            if isinstance(c, dict):
+                c.clear()
+                continue
+            for k in list(getattr(c, "__dict__", ())):
+                try:
+                    delattr(c, k)
+                except (AttributeError, TypeError):
+                    pass
+    c = k = None
+    scrub()
+    gc.collect()
 
 
 def load_command(name):
     # the command function, importing its module first if needed (None if unknown)
     if name not in COMMANDS and name in LAZY:
-        need = 52000 if name == "pacman" or name == "makepkg" else 30000 if name == "sed" else 0
+        need = 52000 if name == "pacman" or name == "makepkg" else 36000 if name == "awk" else 30000 if name == "sed" else 0
         if need:
             # large: the other commands go first (they load again when used). A failed try leaves crumbs, and costs seconds
             import gc

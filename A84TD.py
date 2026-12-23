@@ -110,6 +110,8 @@ CASES = [
     ("find", ["mkdir d", "touch d/f", "find d"], "d\nd/f\n"),
     ("find -name", ["mkdir d", "touch d/a.txt", "touch d/b.py", "find d -name *.txt"], "d/a.txt\n"),
     ("find -type d", ["mkdir d", "touch d/f", "find d -type d"], "d\n"),
+    ("find -exec", ["mkdir d", "echo hi > d/f", "find d -type f -exec cat {} \\;"], "hi\n"),
+    ("awk", ["printf '3 a\\n4 b\\n' | awk '{s += $1} /b/ {print $2} END {print s}'"], "b\n7\n"),
     ("find missing", ["find /nope"], "find: '/nope': No such file or directory\n"),
     ("sort", ["echo b > f", "echo a >> f", "sort f"], "a\nb\n"),
     ("sort -r", ["echo a > f", "echo b >> f", "sort -r f"], "b\na\n"),

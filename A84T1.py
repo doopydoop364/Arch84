@@ -49,4 +49,5 @@ CASES = [
     ('unsetenv', ['setenv ZZ=1', 'unsetenv ZZ', 'printenv ZZ; echo $?'], '1\n'),
     ('unset', ['export FOO=bar', 'unset FOO', 'echo [$FOO]'], '[]\n'),
     ('export bad', ['export 1x=3'], '~not a valid identifier'),
+    ('vars', ['echo $USER $HOME $PATH'], 'evo /home/evo /usr/local/bin:/usr/bin:/bin\n'),
 ]

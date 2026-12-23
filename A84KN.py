@@ -266,7 +266,8 @@ class Kernel:
         try:
             if first:
                 together("A84B5", 22000, "A84CM", "A84CY", "A84SW")
-            return codec().save(self, stats)
+                return codec().save(self, stats)
+            return codec().save(self, stats, 512)   # smaller buffers find a place between what is scattered
         except MemoryError:
             raise StorageError("out of memory (nothing was changed)")
 
@@ -281,20 +282,10 @@ def boot_once(term):
     return sh.reboot
 
 
-def scrub(n=6):
-    # The GC is conservative: a stale pointer left in a register or a dead stack
-    # slot keeps the finished session (kernel + whole filesystem tree) alive.
-    # Running some calls with fresh locals overwrites those slots first.
-    a = b = c = d = e = f = g = h = 0
-    if n:
-        scrub(n - 1)
-    return a + b + c + d + e + f + g + h
-
-
 def session(t):
     # the launcher's last call. t: (terminal, first line for a reboot)
     import gc
-    from A84CD import evict, unload
+    from A84CD import evict, scrub, unload
     unload("", "A84BO")
     while boot_once(t[0]):
         scrub()

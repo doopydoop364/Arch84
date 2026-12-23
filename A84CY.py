@@ -73,46 +73,75 @@ def rec_file(out, parent, name, data):
     put_varint(out.buf, total)
     for sl in slices(pieces):
         out.buf.extend(sl.encode())
-        if len(out.buf) >= CHUNK:
+        if len(out.buf) >= out.chunk:
             for fr in out.frames(False):
                 yield fr
 
 
-def fs_stream(vfs, stats=None):
-    # generator of frames (bytes). stats, if given, becomes [raw, stored].
-    fac = factory_vfs(FACTORY_VER)
+def removed(out, ix, node, fnode):
+    # what the factory filesystem has in this directory and this one has not. -> its directory, or None
+    if not fnode.is_dir:
+        return None
+    names = list(fnode.children.keys())
+    names.sort()
+    for name in names:
+        ac = node.children.get(name)
+        if ac is None or ac.is_dir != fnode.children[name].is_dir:
+            rec_head(out, 88, ix, name)
+    return fnode
+
+
+def rec_small(out, ix, name, data):
+    # a file that needs no slices; False for the others
+    if isinstance(data, str):
+        if len(data) > 256:
+            return False
+        rec_head(out, 70, ix, name)
+        b = data.encode()
+        put_varint(out.buf, len(b))
+        out.buf.extend(b)
+        return True
+    if isinstance(data, list):
+        return False
+    # external data (A84BL): the list numbers, not the text
+    rec_head(out, 66, ix, name)
+    put_varint(out.buf, data.n)
+    put_varint(out.buf, len(data.ids))
+    for i in data.ids:
+        put_varint(out.buf, i)
+    return True
+
+
+def begin(stats, chunk):
     fidx = {"/": 0}
     for k in range(len(FACTORY1_DIRS)):
         fidx[FACTORY1_DIRS[k]] = k + 1
-    nxt = len(FACTORY1_DIRS) + 1
     out = Out(stats)
+    out.chunk = chunk
     out.buf.extend(b"R2")
     out.buf.append(FACTORY_VER)
+    return out, fidx
+
+
+def fs_stream(vfs, stats=None, chunk=CHUNK):
+    # generator of frames (bytes). stats, if given, becomes [raw, stored]. In short functions: loading needs an
+    # unbroken place as long as the longest, and a save must work when memory is in pieces
+    out, fidx = begin(stats, chunk)
+    fac = factory_vfs(FACTORY_VER)
+    nxt = len(FACTORY1_DIRS) + 1
     stack = [("/", vfs.root, 0)]
     while stack:
         path, node, ix = stack.pop()
         fnode = fac.get(path)
-        if fnode is not None and not fnode.is_dir:
-            fnode = None
         if fnode is not None:
-            fnames = list(fnode.children.keys())
-            fnames.sort()
-            for name in fnames:
-                ac = node.children.get(name)
-                if ac is None or ac.is_dir != fnode.children[name].is_dir:
-                    rec_head(out, 88, ix, name)
+            fnode = removed(out, ix, node, fnode)
         names = list(node.children.keys())
         names.sort()
         subs = []
         for name in names:
             ch = node.children[name]
-            if path == "/":
-                cpath = "/" + name
-            else:
-                cpath = path + "/" + name
-            fc = None
-            if fnode is not None:
-                fc = fnode.children.get(name)
+            cpath = ("" if path == "/" else path) + "/" + name
+            fc = None if fnode is None else fnode.children.get(name)
             if ch.is_dir:
                 if fc is not None and fc.is_dir:
                     cix = fidx[cpath]
@@ -121,31 +150,15 @@ def fs_stream(vfs, stats=None):
                     cix = nxt
                     nxt += 1
                 subs.append((cpath, ch, cix))
-            elif cpath == VERSION_FILE:
-                pass
-            elif fc is not None and not fc.is_dir and fc.data == ch.data:
-                pass
-            elif not isinstance(ch.data, str) and not isinstance(ch.data, list):
-                # external data (A84BL): the list numbers, not the text
-                rec_head(out, 66, ix, name)
-                put_varint(out.buf, ch.data.n)
-                put_varint(out.buf, len(ch.data.ids))
-                for i in ch.data.ids:
-                    put_varint(out.buf, i)
-            elif isinstance(ch.data, str) and len(ch.data) <= 256:
-                # small file (the common case): no generators, one encode
-                rec_head(out, 70, ix, name)
-                b = ch.data.encode()
-                put_varint(out.buf, len(b))
-                out.buf.extend(b)
-            else:
+            elif cpath != VERSION_FILE and (fc is None or fc.is_dir or fc.data != ch.data) \
+                    and not rec_small(out, ix, name, ch.data):
                 for fr in rec_file(out, ix, name, ch.data):
                     yield fr
-            if len(out.buf) >= CHUNK:
+            if len(out.buf) >= chunk:
                 for fr in out.frames(False):
                     yield fr
-        for k in range(len(subs) - 1, -1, -1):
-            stack.append(subs[k])
+        while subs:
+            stack.append(subs.pop())
     out.buf.append(69)
     put_varint(out.buf, out.count)
     write_meta(out.buf, vfs.root)
@@ -257,10 +270,10 @@ def verify(k, w):
     return []
 
 
-def save(k, stats):
+def save(k, stats, chunk=CHUNK):
     # writes the filesystem of the kernel k (A84KN.sync_run, which catches a shortage of memory)
     w = k.storage.writer()
-    for fr in fs_stream(k.vfs, stats):
+    for fr in fs_stream(k.vfs, stats, chunk):
         w.feed(fr)
         k.tick()
     w.finish()
