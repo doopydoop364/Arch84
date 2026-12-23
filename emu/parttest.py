@@ -120,6 +120,66 @@ def journey(heap):
     return "%-9d core only: update itself, add and remove a part  %s" % (heap, "ok" if good else "FAIL at %s: %r\n" % (line, [x.left for x in asked]) + "\n".join(log[-2:]))
 
 
+def starter(heap):
+    # an empty calculator: the starter, a file, archinstall (Standard) with the cable pulled now and then
+    import subprocess
+    import bundle
+    import nettest
+    log = []
+    with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as sd:
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", sd + "/key"], check=True)
+        store = U.Store(sd + "/s", sd + "/key.pub")
+        os.symlink(HERE, os.path.join(d, "emu"))
+        disk = updtest.Disk(d)
+        disk.lock = contextlib.nullcontext
+        progs = bundle.build(stamp=BUILD)
+        z = a84release.make(BUILD, "testing", progs, parts=a84release.parts_of(progs))
+        rel = store.add(z, a84release.sign(z, sd + "/key"))
+        U.begin(rel, disk, store)
+        first = len(disk.sent)
+        net = nettest.Net()
+        asked = []
+
+        class Later(U.Updater):
+            def go(self):
+                asked.append(self.rel)
+                self.rel = None
+        net.bridge.updater = Later(net.bridge.http_get, None, store, net.server.base + "/sys/")
+        e = updtest.emulator(d)
+        good = []
+
+        def step(what, r, *texts):
+            log.append(what + "\n" + r["stdout"] + r["stderr"][-300:])
+            good.append(all(t.replace(" ", "") in flat(r) for t in texts) and not r["error"])
+        step("start", e.run([], fresh=True, exit_at_end=False, heap=heap), "type archinstall", "root@archiso ~ #")
+        step("files", e.run(["echo precious > keep", "sync", "clear", "sort keep"], heap=heap), "sort is not installed: archinstall")
+        step("again", e.run(["clear", "cat keep"], heap=heap), "precious", "root@archiso")
+        keys = emu.keys_for_lines(["clear", "archinstall"]) + [emu.DOWN, emu.DOWN, emu.ENTER] + emu.keys_for_lines(["y"])
+        step("archinstall", e.run([], keys=keys, net=net.dir, exit_at_end=False, heap=heap), "Leave the cable in")
+        for i in range(100):
+            if asked:
+                break
+            time.sleep(0.05)
+        net.close()
+        if asked:
+            for n in (0, 1, 30, 60, 40):            # the cable: what is there must start, and the same again goes on
+                disk.stop = len(disk.sent) + n
+                try:
+                    U.install(asked[0], disk, store)
+                except U.UpdateError:
+                    pass
+                step("cable %d" % n, e.run(["clear", "cat keep"], heap=heap), "precious", "root@archiso")
+            disk.stop = None
+            good.append(U.run(asked[0], disk, store))
+            step("installed", e.run(["clear", "cat keep; echo ab | sed s/a/x/; awk 1"], heap=heap), "precious", "xb", "pacman -S gawk", "evo@arch84")
+            names = {f[:-3] for f in os.listdir(d) if f.endswith(".py")}
+            want = {n for n, t in asked[0].programs + asked[0].bak}
+            log.append("programs: missing %s, too many %s, left out %s" % (sorted(want - names), sorted(names - want), U.installed_left(disk)))
+            good.append(want == names and "archiso" not in U.installed_left(disk))
+    return "%-9d starter (%d programs), archinstall, pulled cable  %s" % (heap, first, "ok" if all(good) else
+                                                                         "FAIL %r\n" % good + "\n".join(log[good.index(False):][:1] + log[-1:]))
+
+
 def main():
     rel = U.Release(a84release.make(BUILD, "testing"))
     every = sorted(rel.parts)
@@ -127,6 +187,7 @@ def main():
     jobs = [(rel, every, 0), (rel, every, 139000), (rel, some, 139000), (rel, [], 139000), (rel, every, 0, True)]
     with ThreadPoolExecutor(4) as pool:
         far = [pool.submit(journey, h) for h in (139000, 141000)]
+        far += [pool.submit(starter, h) for h in (139000, 141000, 158500)]
         out = list(pool.map(lambda j: check(*j), jobs)) + [f.result() for f in far]
     print("\n".join(out))
     bad = sum("FAIL" in x for x in out)

@@ -12,6 +12,12 @@ def parts():
     return [r[0] for r in rows() if r[0] != "arch84"]
 
 
+def source(sh):
+    # the starter was made from a release of the channel "testing" (tools/a84update.py, small): stay there
+    if not here("testing") and not sh.vfs.exists("/etc/pacman.conf"):
+        sh.vfs.write("/etc/pacman.conf", "channel = testing\n")
+
+
 def good_host(name):
     # letters, digits and - (not at the ends), as hostnamectl wants it
     for c in name:
@@ -42,6 +48,9 @@ def cmd_archinstall(sh, args):
     host = was = sh.k.hostname()
     want = [n for n in parts() if here(n)]
     kind = "As it is"
+    if not here("archiso"):         # the starter
+        want = STANDARD.split()
+        kind = "Standard"
     i = 0
     while True:
         k, i = ui.choose(["Host name: " + host, "Packages: " + kind, "Install", "Abort"], i, "Your files are kept")
@@ -78,6 +87,7 @@ def cmd_archinstall(sh, args):
     try:
         if host != was:
             sh.vfs.write("/etc/hostname", host + "\n")
+        source(sh)
         if not setup(sh, want, True):
             sh.out("The packages are as you want them.\n")
     except (PkgError, VFSError) as e:
@@ -98,9 +108,10 @@ def cmd_pacstrap(sh, args):
             sh.err("error: target not found: " + n)
             return 1
     try:
+        source(sh)
         if not setup(sh, names[1:], False):
             sh.out("there is nothing to do\n")
-    except PkgError as e:
+    except (PkgError, VFSError) as e:
         sh.err("error: " + str(e))
         return 1
     return 0

@@ -150,7 +150,7 @@ files that changed. Removing one does not free its Archive space: Python cannot 
 
 ## B5b. `archinstall` (the owner's idea, 2026-12-23): next after the packages that come with the system
 What one downloads and sends first is a very small Arch84, like the Arch USB stick; the rest is installed from inside it.
-- [ ] A starter: programs of the same release (names are shortened across all of them) and a launcher that says so, with a bare
+- [x] A starter: programs of the same release (names are shortened across all of them) and a launcher that says so, with a bare
       `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`. First `archinstall` from the core alone, then this smaller one
 - [x] `archinstall` and `pacstrap` only choose the parts and use the way of `pacman -S` (`A84PU.follow`); the answers go into the files before it saves
 - [ ] `archinstall` asks: host name, user name, time zone, theme, packages (Minimal: the core; Standard: also edit less man-db grep sed findutils curl; Full: everything; or pick), then shows it all once more

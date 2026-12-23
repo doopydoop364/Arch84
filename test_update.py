@@ -229,6 +229,36 @@ class PartsTests(Base):
         with self.assertRaisesRegex(U.UpdateError, "no part"):
             self.store.add(*self.zip(B3)).without(["bc"])   # (releases before this know no parts)
 
+    def test_the_starter(self):
+        with self.assertRaisesRegex(U.UpdateError, "no starter"):
+            U.begin(self.new, Fake({}), self.store)
+        from unittest import mock
+        with mock.patch.object(a84release, "starter_of", lambda p: {"programs": ["A84B1", "A84PX"], "modules": ["C7"]}):
+            rel = self.full(B3)
+        small = rel.small()
+        self.assertEqual([n for n, t in small.programs], ["A84B1", "A84PX", "ARCH84"])
+        self.assertIn('_LEFT = " testing archiso C7 bc BC BX selftest TS "\n', small.programs[-1][1])
+        for stop in (0, 1, 2, None):            # the launcher goes last, and the same again goes on
+            calc = Fake({}, stop=stop)
+            try:
+                U.begin(rel, calc, self.store)
+            except U.UpdateError:
+                self.assertNotIn("ARCH84", calc.files)
+                calc.stop = None
+                U.begin(rel, calc, self.store)
+            self.assertEqual(calc.files, dict(small.programs))
+        some = rel.without(["selftest"])
+        self.assertTrue(U.run(some, calc, self.store))
+        self.assertEqual(calc.files, dict(some.programs + some.bak))      # with a backup, which a starter has not
+        for there in (some, self.old):
+            calc = Fake(dict(there.programs))
+            with self.assertRaisesRegex(U.UpdateError, "already"):
+                U.begin(rel, calc, self.store)
+            self.assertEqual(calc.log, [])
+        with mock.patch.object(a84release, "starter_of", lambda p: {"programs": ["A84ZZ"], "modules": []}):
+            with self.assertRaisesRegex(U.UpdateError, "bad starter"):
+                self.full(B3)
+
     def test_adding_a_part_to_the_same_build_sends_it_and_keeps_the_backup(self):
         some = self.new.without(["selftest", "bc"])
         calc = Fake(dict(some.programs + self.old.bak))

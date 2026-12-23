@@ -1330,3 +1330,6 @@ printf sleep yes time xargs watch sudo`.
 - docs/CATALOGUE.md and docs/BIG_PLAN.md: every box compared with what the commands do now.
 - On the calculator (da0d5c1): `archinstall` opens, its pages work and leaving it changes nothing, but it took over a minute to open: five programs, one after the other. They are
   one program now (`A84IN` brings TK, PM, PD and YS, 15 KB; the four also stay as they are for the others). Not timed on the calculator yet, and no installation from the menus there yet.
+- **The starter** (`tools/a84update.py --starter`, docs/UPDATES.md): the release with nearly all left out, 9 programs, about 115 KB. Prompt `root@archiso ~ #`; other commands answer
+  "sort is not installed: archinstall". `emu/parttest.py` goes from an empty calculator through the menus to a Standard system with files kept, the cable pulled five times
+  (139,000, 141,000 and 158,500). It carries its channel along. Changing the parts of a calculator without a backup now sends the backup too. Not tried on a calculator: it needs an empty one.

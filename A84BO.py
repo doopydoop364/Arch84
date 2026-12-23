@@ -125,6 +125,15 @@ def leave(cd, left):
     cd.AWAY = away
 
 
+def iso(sh, first=["Plug in the cable and type\narchinstall\n"]):
+    # the prompt of the starter (tools/a84release.py, starter_of), which has little more than archinstall. (No names of this
+    # module in here: they are dropped after the start)
+    if first:
+        sh.out(first.pop())
+        sh.flush_out()
+    return "root@archiso " + ("~" if sh.cwd == sh.k.env.get("HOME") else sh.cwd) + " # "
+
+
 def load_all(d, t0, bundles, first, build, left=""):
     # loads everything -> (terminal, its first line). first: did the launcher get the first bundle?
     global _d
@@ -206,6 +215,8 @@ def load_all(d, t0, bundles, first, build, left=""):
     _cur[0] = ""
     _done("[  OK  ] Loaded modules" + note)
     line = "Arch84 " + A84FS.VERSION + " booting\n"
+    if " archiso " in left:
+        A84SH.Shell.prompt = iso
     # with the start-up lines on screen already: carry them into the terminal
     term = A84GX.pick_term(A84FS.TI, A84FS.TD, line if _d is None else "".join([x + "\n" for x in _lines]))
     if hasattr(term, "td") and hasattr(gc, "mem_free"):

@@ -133,7 +133,7 @@ def setup(sh, want, sure):
     from A84PM import PkgError
     want = closed(sh.vfs, want)
     left = [r[0] for r in rows() if r[0] != "arch84" and r[0] not in want]
-    if left == [r[0] for r in rows() if not here(r[0])]:
+    if here("archiso") and left == [r[0] for r in rows() if not here(r[0])]:
         return False
     if sh._starting or sh._depth:
         raise PkgError("the system can only be changed from the prompt")

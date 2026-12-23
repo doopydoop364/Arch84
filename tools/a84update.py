@@ -40,6 +40,7 @@ BAK_LAUNCHER = "ARC84BAK"
 STUB = "print('Update not finished: plug in the PC,\\nthen pacman -Syu')\nfrom " + BAK_LAUNCHER + " import *\n"
 STUB_MARK = "Update not finished"
 NOTHING_LEFT = '_LEFT = ""'
+ISO = "archiso"         # in the place of a part's name: the starter
 log = logging.getLogger("arch84-update")
 
 
@@ -85,6 +86,8 @@ class Release:
             self.bak = [(n, self.text(z, "bak/", n)) for n in m["bak"]]
             self.parts = {str(p): {k: [str(x) for x in d[k]] for k in ("needs", "modules", "programs")}
                           for p, d in m.get("parts", {}).items()}
+            st = m.get("starter")
+            self.starter = {k: [str(x) for x in st[k]] for k in ("programs", "modules")} if st else None
             self.left = ()
         except (zipfile.BadZipFile, KeyError, ValueError, TypeError) as e:
             raise UpdateError("not a release: " + str(e)[:60])
@@ -103,6 +106,9 @@ class Release:
             if not re.match(r"^[a-z][a-z0-9-]*$", p) or p == "arch84" or any(not re.match(r"^[A-Z][A-Z0-9]$", x) for x in d["modules"]) \
                     or not set(d["programs"]) <= set(names[:-1]) or not set(d["needs"]) <= set(self.parts):
                 raise UpdateError("not a release: bad parts")
+        if self.starter and (not set(self.starter["programs"]) <= set(names[:-1])
+                             or any(not re.match(r"^[A-Z][A-Z0-9]$", x) for x in self.starter["modules"])):
+            raise UpdateError("not a release: bad starter")
 
     def still(self, left):
         """`left`, chosen in another version, for this one: without parts that it does not have, or that something it keeps needs now"""
@@ -118,6 +124,8 @@ class Release:
         left = sorted(set(left))
         if not left:
             return self
+        if ISO in left:
+            return self.small()
         for p in left:
             if p not in self.parts:
                 raise UpdateError("no part " + p + " in this release")
@@ -136,6 +144,18 @@ class Release:
             if text.count(NOTHING_LEFT) != 1:
                 raise UpdateError("this release has to be installed as a whole")
             progs[-1] = (name, text.replace(NOTHING_LEFT, '_LEFT = "%s"' % line))
+        return out
+
+    def small(self):
+        """the starter: what `archinstall` needs, for a calculator without Arch84. It has no backup: archinstall brings that too"""
+        if not self.starter:
+            raise UpdateError("this release has no starter")
+        out = self.without(self.parts)
+        text = out.programs[-1][1].replace('_LEFT = "', '_LEFT = " %s%s %s' % ("testing " if self.channel == "testing" else "", ISO,
+                                                                                      " ".join(self.starter["modules"])), 1)
+        out.left = [ISO] + out.left
+        out.programs = [(n, t) for n, t in out.programs if n in self.starter["programs"]] + [(LAUNCHER, text)]
+        out.bak = []
         return out
 
     @staticmethod
@@ -381,8 +401,29 @@ def install(rel, calc, store):
         calc.put(LAUNCHER, STUB, archive=False)
     for n, t in differ:
         calc.put(n, t)
+    if now == rel.build and rel.bak and calc.read(BAK_LAUNCHER) is None:
+        # installed from the starter: there is no version before this one, so this one is its own backup
+        for n, t in rel.bak:
+            if not has(calc, n, t):
+                calc.put(n, t)
     calc.put(LAUNCHER, rel.programs[-1][1], archive=False)
     return len(differ) + 1
+
+
+def begin(rel, calc, store):
+    """the starter on a calculator without Arch84, which is at its home screen"""
+    small = rel.small()
+    with calc.lock():
+        there = installed_build(calc)
+        if there is not None and there != rel.build:
+            raise UpdateError("Arch84 is on this calculator already: type archinstall there")
+        if there == rel.build and ISO not in installed_left(calc):
+            raise UpdateError("this Arch84 is installed already")
+        for n, t in small.programs:
+            if not has(calc, n, t):
+                calc.put(n, t, archive=n != LAUNCHER)
+    store.note(booted=rel.build)
+    return len(small.programs)
 
 
 def run(rel, calc, store):
@@ -453,6 +494,8 @@ def main():
     g.add_argument("--file")
     g.add_argument("--finish", action="store_true")
     g.add_argument("--back", action="store_true")
+    g.add_argument("--starter", nargs="?", const="", metavar="FOLDER",
+                   help="send the small Arch84 with archinstall to an empty calculator (or write its programs to FOLDER)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     store = Store()
@@ -465,6 +508,22 @@ def main():
         if a.file:
             with open(a.file, "rb") as f, open(a.file + ".sig", "rb") as g:
                 rel = store.add(f.read(), g.read())
+        elif a.starter is not None:
+            if not store.builds():
+                raise UpdateError("no release is kept here")
+            rel = store.load(store.builds()[-1])
+            if a.starter:
+                os.makedirs(a.starter, exist_ok=True)
+                for n, t in rel.small().programs:
+                    with open(os.path.join(a.starter, n + ".py"), "w", encoding="utf-8") as f:
+                        f.write(t)
+                store.note(booted=rel.build)
+                print("%d programs in %s: send them all, then run ARCH84" % (len(rel.small().programs), a.starter))
+                return 0
+            calc = Calculator()
+            calc.leave()
+            print("%d programs sent" % begin(rel, calc, store))
+            return 0 if calc.start() else 1
         elif a.finish:
             if not store.state.get("pending"):
                 raise UpdateError("no update is waiting")

@@ -39,6 +39,15 @@ part is added or taken away, the calculator asks for the same build again with t
 the launcher (`_LEFT`), which goes last. The backup keeps the parts that the version before had. Programs of a removed part stay in the
 Archive until they are deleted there; Arch84 no longer looks at them. `a84update.py --file`, `--back` and `deploy.py` install all parts.
 
+## An empty calculator: the starter and `archinstall`
+Like the USB stick of Arch: a very small Arch84 (9 programs, about 115 KB) that can start, save and run `archinstall`.
+1. Set up the PC side once: `python3 tools/install_bridge.py`. The PC must keep a release (`python3 tools/a84update.py --status`).
+2. Calculator plugged in, at its home screen: `python3 tools/a84update.py --starter`. (`--starter FOLDER` writes the programs to a
+   folder instead, to send them with TI Connect CE; the bridge is still needed for step 3.)
+3. At `root@archiso ~ #` type `archinstall`: host name, packages (Standard is chosen), Install. The PC sends the rest and a backup copy.
+The starter is the same release with nearly all left out, so nothing of it is wasted. A pulled cable leaves the starter working: `archinstall` again.
+It refuses a calculator that has Arch84 already: `archinstall` works there too, and keeps the files.
+
 ## Pulled cable, or a bad release
 * First the `*BAK` copies are brought to the installed version, if this PC saw that one reach its prompt.
 * Then the PC sends a small `ARCH84`: it says `Update not finished: plug in the PC, then pacman -Syu` and starts the `*BAK` copies.

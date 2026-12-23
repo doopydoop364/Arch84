@@ -263,7 +263,8 @@ def unknown(name):
     if i < 0 or " " in name:
         return "ash: command not found: " + name
     i = AWAY.rfind("\n", 0, i) + 1
-    return "ash: " + name + " is not installed: pacman -S " + AWAY[i:AWAY.find(" ", i)]
+    p = AWAY[i:AWAY.find(" ", i)]
+    return "ash: " + name + " is not installed: " + ("archinstall" if " archiso " in __import__("A84FS").LEFT else "pacman -S " + p)
 
 
 def all_commands():

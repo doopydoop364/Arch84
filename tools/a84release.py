@@ -48,6 +48,19 @@ def parts_of(programs):
     return out
 
 
+STARTER = ("A84B1", "A84B2", "A84B5", "A84IN", "A84NM", "A84NS", "A84NT", "A84PU")
+
+
+def starter_of(programs):
+    """what one sends to a calculator without Arch84: enough to start, save and run archinstall. -> its programs, and what the
+    launcher says is missing: the modules and merged programs of the core that are in none of them"""
+    if not set(STARTER) <= {n for n, t in programs}:
+        return None
+    inside = {m for mods, progs in bundle.GROUPS for p in progs if p in STARTER for m in mods} | {m for n, l, mods in bundle.BUNDLES for m in mods}
+    away = {x for d in parts_of(programs).values() for x in d["programs"]} | {"A84" + m for d in parts_of(programs).values() for m in d["modules"]}
+    return {"programs": list(STARTER), "modules": sorted(n[3:] for n, t in programs[:-1] if n not in inside | away | set(STARTER))}
+
+
 def make(build, channel, programs=None, bak=None, version=None, parts=None):
     """-> the zip's bytes; the same tree always gives the same bytes"""
     if programs is None:
@@ -63,7 +76,7 @@ def make(build, channel, programs=None, bak=None, version=None, parts=None):
 
     def add(name, text):
         z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), text.encode(), zipfile.ZIP_DEFLATED)
-    add("manifest.json", json.dumps({"version": version, "build": build, "channel": channel, "save_format": 2, "parts": parts or {},
+    add("manifest.json", json.dumps({"version": version, "build": build, "channel": channel, "save_format": 2, "parts": parts or {}, "starter": starter_of(programs) if parts else None,
                                      "programs": [n for n, t in programs], "bak": [n for n, t in bak]}))
     for n, t in programs:
         add("programs/" + n + ".py", t)
