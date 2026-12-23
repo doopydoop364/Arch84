@@ -8,7 +8,7 @@
     python3 tools/mkrepo.py --publish          also copy repo/pkgs to <site>/arch84/pkgs, commit and push
                                                (site = a clone of doopydoop364.github.io, see --site)
 
-The packages are built with the calculator's own makepkg code (A84PB.build) so they are exactly
+The packages are built with the calculator's own makepkg code (A84PK.build) so they are exactly
 what `pacman -U` expects; the index (ARCH84-REPO 1, one line per package: name, version, file,
 size in characters, checksum, depends, escaped description, tab separated) is what `pacman -Sy`
 downloads and `pacman -S` checks every download against.
@@ -22,7 +22,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from A84FS import VFS, dpieces, dlen
 from A84PM import REPO, Sum, esc
-import A84PB
+import A84PK
 
 
 def read_info(path):
@@ -59,7 +59,7 @@ def build_package(src_dir, name):
         if not vfs.isdir(d):
             vfs.mkdir(d)
     load_tree(vfs, os.path.join(src_dir, "root"), "/tmp/pk")
-    out, nfiles, nbytes = A84PB.build(vfs, "/tmp/pk", name, info["version"], info["desc"], info["depends"].split(),
+    out, nfiles, nbytes = A84PK.build(vfs, "/tmp/pk", name, info["version"], info["desc"], info["depends"].split(),
                                        [k + " " + info[k] for k in ("groups", "needs") if info.get(k)])
     data = vfs._file(out).data
     text = "".join(dpieces(data))

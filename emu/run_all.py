@@ -53,6 +53,7 @@ jobs += [("cmdfuzz %d" % s, plain("emu/cmdfuzz.py", str(s), "2", "100")) for s i
 jobs += [("flash repositories on device", plain("emu/flashtest.py")),
          ("backup system on its own", plain("emu/baktest.py")),
          ("game packages on emulated device", plain("emu/gametest.py")),
+         ("packages over the network", plain("emu/nettest.py")),
          ("editor on emulated device", plain("emu/edtest.py")),
          ("shell language on emulated device", plain("emu/shtest.py")),
          ("heap in one piece", plain("emu/heapcheck.py")),

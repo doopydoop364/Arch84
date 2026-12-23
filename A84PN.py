@@ -5,6 +5,8 @@
 from A84FS import VFSError, dlen, dpieces
 from A84PM import MIRROR, MIRRORCONF, REMOTEDB, REPO, PkgError, Sum
 from A84PD import mkdirs, remote_rows
+import gc
+gc.collect()                # (one more clean start for the compiler)
 import A84NT
 
 HEADER = "ARCH84-REPO "
@@ -41,7 +43,8 @@ def refresh(sh):
                 vfs.remove(new)
                 return None, "not a package index"
             break
-        vfs.rename(new, REMOTEDB)
+        vfs.put(REMOTEDB, vfs._file(new).data)      # (a rename would load the whole cp/mv module)
+        vfs.remove(new)
         vfs.externalize(REMOTEDB, 300)          # a big index lives in lists, not the heap
     except A84NT.NoNet:
         return None, None               # no color terminal: no network, nothing to say

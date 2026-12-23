@@ -29,6 +29,7 @@ try:
     c = os.getenv("A84_SYS")
     if c:
         sys.path.insert(0, c)       # the bundled launcher and bundles, found before the separate modules
+    ti_system.NETDIR = os.getenv("A84_NET")
     c = os.getenv("A84_CUT")
     if c:
         ti_system.CUT = int(c)

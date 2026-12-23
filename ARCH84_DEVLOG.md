@@ -1047,3 +1047,10 @@ printf sleep yes time xargs watch sudo`.
 * pacman -Sy ran out of memory after less had loaded its parts: pacman now drops the other commands' modules first when less
   than 52 KB is free. At 155,000 (3.5 KB below the calculator) A84PN + A84NT still do not fit; to split in the memory round.
 * pacman -Sy no longer looks for flash repositories (R84REG) that were never there: a missing program costs 18 s. `-Syy` looks.
+* pacman over the network in the memory there is. On the calculator `pacman -Sy` downloaded the index and then ran out of memory.
+  emu/nettest.py reproduces it: the emulated calculator draws the frames, the real bridge code answers with key presses.
+  `pacman -Sy snake` needed a heap of 170,000 (the calculator is about 158,500); it now works from 155,000. What helped:
+  A84NT in two parts (A84NS), makepkg (A84PK) and removal (A84PR) apart from pacman, no rename in -Sy (it loaded cp/mv),
+  downloads before the installer is loaded, the 3 KB reserve block for all of pacman, and no second copies of
+  shared parts after a failed import.
+* A84CD: the tables of commands and helper modules are strings: 1.1 KB more free at the prompt.

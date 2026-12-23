@@ -189,46 +189,67 @@ COMMANDS = {
 }
 
 
-# Commands that live in lazily loaded modules: known by name only, loaded on first use,
-# so they cost nothing until you run one. One string per module instead of a dict entry
-# (and an interned name) per command.
-MODS = (("A84C2", "true false find"), ("A84GP", "grep egrep fgrep"), ("A84C3", "sort wc basename dirname"),
-        ("A84C4", "du df free mount umount uptime"), ("A84C5", "date reboot poweroff"),
-        ("A84C6", "uniq tee"), ("A84EV", "edit"), ("A84PX", "pacman makepkg"),
-        ("A84AX", "archive"), ("A84FK", "fsck"),
-        ("A84C7", "uname whoami hostname which keys selftest"),
-        ("A84C8", "cut tr nl seq"), ("A84C9", "test [ expr"), ("A84MN", "man"), ("A84CA", "sed rev"),
-        ("A84CB", "printenv setenv unsetenv"),
-        ("A84CG", "rm rmdir cp mv head tail"),
-        ("A84NF", "neofetch"),
-        ("A84NC", "wget curl ping net ntpdate"),
-        ("A84SB", ": . source read local return break continue shift set eval let sh type command"),
-        ("A84PY", "python"), ("A84LS", "less more"), ("A84GO", "getopts pushd popd dirs"),
-        ("A84SP", "printf sleep yes time xargs watch sudo"))
+# Commands that live in lazily loaded modules: known by name only, loaded on first use, so they cost
+# nothing until you run one. One line per module: its name without "A84", then its commands, each with a
+# space on both sides. (One string, not a table: it is always in memory.)
+MODS = ("C2 true false find \n"
+        "GP grep egrep fgrep \n"
+        "C3 sort wc basename dirname \n"
+        "C4 du df free mount umount uptime \n"
+        "C5 date reboot poweroff \n"
+        "C6 uniq tee \n"
+        "EV edit \n"
+        "PX pacman \n"
+        "PK makepkg \n"
+        "AX archive \n"
+        "FK fsck \n"
+        "C7 uname whoami hostname which keys selftest \n"
+        "C8 cut tr nl seq \n"
+        "C9 test [ expr \n"
+        "MN man \n"
+        "CA sed rev \n"
+        "CB printenv setenv unsetenv \n"
+        "CG rm rmdir cp mv head tail \n"
+        "NF neofetch \n"
+        "NC wget curl ping net ntpdate \n"
+        "SB : . source read local return break continue shift set eval let sh type command \n"
+        "PY python \n"
+        "LS less more \n"
+        "GO getopts pushd popd dirs \n"
+        "SP printf sleep yes time xargs watch sudo \n")
+BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so
+
+
+def mods():
+    # (module, its commands) one at a time: evict() runs when there is hardly any memory
+    i = 0
+    while i < len(MODS):
+        j = MODS.find("\n", i)
+        yield "A84" + MODS[i:i + 2] + BAK, MODS[i + 3:j - 1].split(" ")
+        i = j + 1
 
 
 class Lazy:
     # dict-like view of MODS: name -> module
     def __getitem__(self, name):
-        for m, names in MODS:
-            if (" " + names + " ").find(" " + name + " ") >= 0:
-                return m
-        raise KeyError(name)
+        i = MODS.find(" " + name + " ")
+        if i < 0 or " " in name:
+            raise KeyError(name)
+        i = MODS.rfind("\n", 0, i) + 1
+        return "A84" + MODS[i:i + 2] + BAK
 
     def __contains__(self, name):
-        for m, names in MODS:
-            if (" " + names + " ").find(" " + name + " ") >= 0:
-                return True
-        return False
+        return " " not in name and MODS.find(" " + name + " ") >= 0
 
     def __iter__(self):
         return iter(self.keys())
 
     def keys(self):
         out = []
-        for m, names in MODS:
-            out.extend(names.split(" "))
+        for m, names in mods():
+            out.extend(names)
         return out
+
 
 LAZY = Lazy()
 
@@ -242,7 +263,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = ("A84RM", "A84RE", "A84CS", "A84SX", "A84SM", "A84SV", "A84SG", "A84SL", "A84SR", "A84CP", "A84CY", "A84CM", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PN NT NS PM PS PQ PD PI PR PB PL AI AR AE ED TR"
 
 
 def unload(command, *mods):
@@ -265,15 +286,14 @@ def evict():
     import sys
     import gc
     gone = 0
-    # Do not construct the complete command and module lists while recovering
-    # from MemoryError. Each split is bounded to one module's command names.
-    for m, names in MODS:
-        for n in names.split(" "):
+    for m, names in mods():
+        for n in names:
             COMMANDS.pop(n, None)
         if m in sys.modules:
             del sys.modules[m]
             gone += 1
-    for m in HELPERS:
+    for m in HELPERS.split(" "):
+        m = "A84" + m + BAK
         if m in sys.modules:
             del sys.modules[m]
             gone += 1

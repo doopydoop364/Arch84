@@ -1,6 +1,6 @@
-# A84PQ: pacman queries -Q[ilkopedt] (library for pacman, lazily loaded).
+# A84PQ: pacman queries -Q[ilkopedt], -Sl -Ss -Si, cleaning the cache (library for pacman, lazily loaded).
 from A84FS import dpieces
-from A84PM import Sum
+from A84PM import REPO, SYNCDB, Sum, ok_name, split_dep
 from A84PD import db_names, db_read, owner, requirers
 
 
@@ -93,3 +93,64 @@ def query(sh, mods, args):
         else:
             sh.out(n + " " + m["version"] + "\n")
     return st
+
+
+def search(sh, mod, mods, rest):
+    pb = mod("A84PB")
+    newest = pb.newest
+    rows = pb.repo(sh.vfs)
+    rows.sort()
+    if "l" in mods:
+        for n, v, p, d, ds in rows:
+            sh.out(n + " " + v + "\n")
+        return 0
+    if not rest:
+        sh.err("error: no targets specified")
+        return 1
+    st = 0
+    if "i" in mods:
+        for t in rest:
+            b = newest(sh.vfs, t)
+            if b is None:
+                sh.err("error: package '" + t + "' was not found")
+                st = 1
+            else:
+                sh.out("Name        : " + t + "\nVersion     : " + b[0] + "\nDescription : " + b[3]
+                       + "\nDepends On  : " + (" ".join(b[2]) or "None") + "\nRepository  : "
+                       + (b[1].split(":")[1] if b[1][:4] == "mod:" else ("net" if b[1][:4] == "net:" else "local")) + "\n")
+        return st
+    w = rest[0].lower()
+    for n, v, p, d, ds in rows:
+        if w in n or w in ds.lower():
+            sh.out(n + " " + v + "\n    " + ds + "\n")
+    return 0
+
+
+def clean(sh, mod, everything):
+    # the cache is the repository: -Sc drops every package file except the installed
+    # versions, -Scc drops them all
+    vfs = sh.vfs
+    n = 0
+    chars = 0
+    if vfs.isdir(REPO):
+        for f in list(vfs.listdir(REPO)):
+            if not f.endswith(".ar84"):
+                continue
+            k = f.rfind("-")
+            if not everything and k > 0 and ok_name(f[:k]):
+                m = db_read(vfs, f[:k], False)
+                if m is not None and m["version"] == f[k + 1:-5]:
+                    continue
+            p = REPO + "/" + f
+            chars += sh.fsize(p)
+            vfs.remove(p)
+            n += 1
+            sh.out("removed " + f + "\n")
+    if vfs.isfile(SYNCDB):
+        pb = mod("A84PB")
+        flash = pb.flash_used(vfs)
+        vfs.remove(SYNCDB)
+        if flash:
+            pb.sync(vfs, True)              # (the index is what remembers that there are flash repositories)
+    sh.out("cache cleaned: " + str(n) + " packages, " + str(chars) + " chars\n")
+    return 0

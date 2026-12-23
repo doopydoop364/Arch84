@@ -8,6 +8,7 @@ from A84KN import Kernel
 from A84ST import MemStorage
 from A84PM import PkgError, Sum, esc, ok_path, ok_name, ok_ver, vkey, MAGIC
 import A84PI
+import A84PR
 from A84PS import scan
 
 
@@ -440,13 +441,13 @@ class RollbackTests(unittest.TestCase):
         sh, t = mk()
         install_text(sh, pkg_text("demo", "1.0", BASIC))
         before = walk(sh.vfs)
-        real = A84PI.db_remove
-        A84PI.db_remove = lambda vfs, name: (_ for _ in ()).throw(MemoryError())
+        real = A84PR.db_remove
+        A84PR.db_remove = lambda vfs, name: (_ for _ in ()).throw(MemoryError())
         try:
             with self.assertRaises(PkgError) as caught:
-                A84PI.remove(sh.vfs, "demo")
+                A84PR.remove(sh.vfs, "demo")
         finally:
-            A84PI.db_remove = real
+            A84PR.db_remove = real
         self.assertIn("rolled back", str(caught.exception))
         self.assertEqual(walk(sh.vfs), before)
 
@@ -1045,7 +1046,7 @@ class TabAndHelpTests(unittest.TestCase):
     def test_commands_are_lazy_and_listed(self):
         from A84CD import LAZY, all_commands
         self.assertEqual(LAZY["pacman"], "A84PX")
-        self.assertEqual(LAZY["makepkg"], "A84PX")
+        self.assertEqual(LAZY["makepkg"], "A84PK")
         self.assertIn("pacman", all_commands())
 
 

@@ -92,7 +92,7 @@ class Emu:
                     f.write(text)
 
     def run(self, lines=None, keys=None, heap=None, fresh=False, shots=False, cut=None, meminfo=False, nodraw=False, fail=None,
-            exit_at_end=True, profile=False):
+            exit_at_end=True, profile=False, net=None):
         """Boot Arch84 and type `lines` (+ `exit` unless exit_at_end False).
         Lists persist between calls on this Emu unless fresh=True."""
         ks = list(keys or [])
@@ -126,6 +126,8 @@ class Emu:
             env = dict(os.environ)
             if self.sysdir:
                 env["A84_SYS"] = self.sysdir
+            if net is not None:
+                env["A84_NET"] = net
             if fail is not None:
                 env["A84_FAIL"] = str(fail)
             if cut is not None:

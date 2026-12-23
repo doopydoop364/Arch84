@@ -1,4 +1,4 @@
-# A84PX: the `pacman` and `makepkg` commands (Arch84 module, lazily loaded).
+# A84PX: the `pacman` command (Arch84 module, lazily loaded).
 # Registers itself into COMMANDS.
 #   pacman -U FILE...   install package files      pacman -R NAME...   remove (-Rn: also edited settings)
 #   pacman -S NAME...   install from /var/cache/pacman/pkg (with dependencies)
@@ -7,7 +7,6 @@
 #   pacman -Qu          list packages the repository has newer versions of
 #   pacman -Q [NAME]    list installed    -Qi NAME info    -Ql [NAME] files
 #   pacman -Qk [NAME]   verify files      -Qo PATH owner   -Qp FILE  inspect a file
-#   makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION...]
 import gc
 import sys
 from A84FS import VFSError
@@ -17,8 +16,7 @@ together("A84B7", 38000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, LOCK, REPO, SYNCDB, PkgError, ok_name, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
-USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND\n"
-         "       makepkg [-d DEP]... DIR NAME VERSION [DESC]\n")
+USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND")
 
 
 def show(sh, meta, old):
@@ -36,14 +34,17 @@ def show(sh, meta, old):
 def mod(name):
     # a lazily loaded helper module; collecting first gives the compiler a clean heap
     gc.collect()
+    had = list(sys.modules)
     try:
         return __import__(name)
     except BaseException:
         # MicroPython keeps a module whose import failed (out of memory) half-built, and
         # the helpers it had pulled in with it: later uses would hit "no attribute"
-        from A84CD import HELPERS
-        for m in HELPERS:
-            sys.modules.pop(m, None)
+        from A84CD import BAK, HELPERS
+        for m in HELPERS.split(" "):
+            m = "A84" + m + BAK
+            if m not in had:                # (what was there is in use: a second copy would cost its room again)
+                sys.modules.pop(m, None)
         sys.modules.pop(name, None)
         raise
 
@@ -66,8 +67,10 @@ def drop_net():
     # (desktop Python keeps it: reloading would only slow the tests)
     if getattr(sys.implementation, "name", "") != "cpython":
         sys.modules.pop("A84PN", None)
+        sys.modules.pop("A84BM", None)
         if "A84NC" not in sys.modules:
             sys.modules.pop("A84NT", None)
+            sys.modules.pop("A84NS", None)
     gc.collect()
 
 
@@ -77,67 +80,6 @@ def take_lock(vfs):
                        "if no pacman is running, remove it: rm " + LOCK)
     mkdirs(vfs, LOCK[:LOCK.rfind("/")], [])
     vfs.write(LOCK, "pacman\n")
-
-
-def search(sh, mods, rest):
-    pb = mod("A84PB")
-    newest = pb.newest
-    rows = pb.repo(sh.vfs)
-    rows.sort()
-    if "l" in mods:
-        for n, v, p, d, ds in rows:
-            sh.out(n + " " + v + "\n")
-        return 0
-    if not rest:
-        sh.err("error: no targets specified")
-        return 1
-    st = 0
-    if "i" in mods:
-        for t in rest:
-            b = newest(sh.vfs, t)
-            if b is None:
-                sh.err("error: package '" + t + "' was not found")
-                st = 1
-            else:
-                sh.out("Name        : " + t + "\nVersion     : " + b[0] + "\nDescription : " + b[3]
-                       + "\nDepends On  : " + (" ".join(b[2]) or "None") + "\nRepository  : "
-                       + (b[1].split(":")[1] if b[1][:4] == "mod:" else ("net" if b[1][:4] == "net:" else "local")) + "\n")
-        return st
-    w = rest[0].lower()
-    for n, v, p, d, ds in rows:
-        if w in n or w in ds.lower():
-            sh.out(n + " " + v + "\n    " + ds + "\n")
-    return 0
-
-
-def clean(sh, everything):
-    # the cache is the repository: -Sc drops every package file except the installed
-    # versions, -Scc drops them all
-    vfs = sh.vfs
-    n = 0
-    chars = 0
-    if vfs.isdir(REPO):
-        for f in list(vfs.listdir(REPO)):
-            if not f.endswith(".ar84"):
-                continue
-            k = f.rfind("-")
-            if not everything and k > 0 and ok_name(f[:k]):
-                m = db_read(vfs, f[:k], False)
-                if m is not None and m["version"] == f[k + 1:-5]:
-                    continue
-            p = REPO + "/" + f
-            chars += sh.fsize(p)
-            vfs.remove(p)
-            n += 1
-            sh.out("removed " + f + "\n")
-    if vfs.isfile(SYNCDB):
-        pb = mod("A84PB")
-        flash = pb.flash_used(vfs)
-        vfs.remove(SYNCDB)
-        if flash:
-            pb.sync(vfs, True)              # (the index is what remembers that there are flash repositories)
-    sh.out("cache cleaned: " + str(n) + " packages, " + str(chars) + " chars\n")
-    return 0
 
 
 SURE = [False]
@@ -155,8 +97,7 @@ def agreed(sh, names, what):
 def change(sh, op, mods, rest):
     vfs = sh.vfs
     if op == "R":
-        installer()
-        pi = mod("A84PI")
+        pi = mod("A84PR")
         metas = pi.removal_set(vfs, rest, "s" in mods)
         if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
             return 1
@@ -167,7 +108,7 @@ def change(sh, op, mods, rest):
             sh.out("removed " + n + " " + m["version"] + "\n")
         return 0
     if op == "S" and "c" in mods:
-        return clean(sh, "cc" in mods)
+        return mod("A84PQ").clean(sh, mod, "cc" in mods)
     if op == "S" and "y" in mods:         # before the planner is loaded: downloading needs the room
         n, why = mod("A84PN").refresh(sh)
         drop_net()
@@ -222,9 +163,8 @@ def change(sh, op, mods, rest):
     if files:
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
-        sh.k.release_spare()                # the reserved block is the one contiguous piece of heap left
-        installer()
-        install = mod("A84PI").install
+        if down and getattr(sys.implementation, "name", "") != "cpython":
+            sys.modules.pop("A84PS", None)
     try:
         # download first, while the network code is loaded, then drop it: the installer needs the room
         paths = []
@@ -235,6 +175,17 @@ def change(sh, op, mods, rest):
             else:
                 paths.append(f)
         drop_net()
+        if files:
+            # the block is held while the installer compiles, so that one is left to write files with
+            sh.k.hold_spare()
+            try:
+                installer()
+                install = mod("A84PI").install
+            except MemoryError:
+                sh.k.release_spare()
+                installer()
+                install = mod("A84PI").install
+            sh.k.release_spare()
         for k in range(len(files)):
             gc.collect()
             meta, old = install(vfs, paths[k], "dep" if files[k] in asdep else None)
@@ -243,8 +194,7 @@ def change(sh, op, mods, rest):
                 vfs.remove(paths[k])            # the mirror has it again: no cached copy needed
             show(sh, meta, old)
     finally:
-        if files:
-            sh.k.hold_spare()
+        gc.collect()
     if op == "S":
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
@@ -256,7 +206,7 @@ def change(sh, op, mods, rest):
 def run_pacman(sh, args):
     HOMEDIR[0] = sh.k.env.get("HOME", "/home/evo")
     if not args or args[0][:1] != "-" or len(args[0]) < 2:
-        sh.err(USAGE.rstrip())
+        sh.err(USAGE)
         return 1
     SURE[0] = "--noconfirm" in args
     args = [a for a in args if a != "--noconfirm"]
@@ -274,7 +224,7 @@ def run_pacman(sh, args):
                 return 0
             return mod("A84PQ").query(sh, mods, rest)
         if op == "S" and ("l" in mods or "s" in mods or "i" in mods):
-            return search(sh, mods, rest)
+            return mod("A84PQ").search(sh, mod, mods, rest)
         if op == "F" and rest:
             # which package has this command?
             st = 1
@@ -307,64 +257,35 @@ def run_pacman(sh, args):
     except VFSError as e:
         sh.err("error: " + str(e))
         return 1
-    sh.err(USAGE.rstrip())
+    sh.err(USAGE)
     return 1
 
 
-def run_makepkg(sh, args):
-    deps = []
-    rest = []
-    i = 0
-    while i < len(args):
-        if args[i] == "-d" and i + 1 < len(args):
-            deps.append(args[i + 1])
-            i += 2
-        else:
-            rest.append(args[i])
-            i += 1
-    if len(rest) < 3:
-        sh.err("usage: makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION...]")
-        return 1
-    try:
-        out, nf, nb = mod("A84PB").build(sh.vfs, sh.resolve(rest[0]), rest[1], rest[2], " ".join(rest[3:]), deps)
-    except (PkgError, VFSError) as e:
-        sh.err("makepkg: " + str(e))
-        return 1
-    sh.out("built " + out + " (" + str(nf) + " files, " + str(nb) + " chars)\n")
-    return 0
-
-
-PKG_MODULES = ("A84PX", "A84PB", "A84PD", "A84PI", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PN", "A84BM")
+PKG_MODULES = ("A84PX", "A84PB", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PN", "A84BM")
 
 
 def unload_pacman():
     # The package tools are about 30 KB of heap once loaded and are rarely used: on the calculator they
-    # leave again when the command ends and the next pacman/makepkg loads them afresh (desktop Python
+    # leave again when the command ends and the next pacman loads them afresh (desktop Python
     # keeps them: the tests hold references to these modules).
     if getattr(sys.implementation, "name", "") == "cpython":
         return
     COMMANDS.pop("pacman", None)
-    COMMANDS.pop("makepkg", None)
     for m in PKG_MODULES:
         sys.modules.pop(m, None)
     if "A84NC" not in sys.modules:          # (the network commands hold on to their copy of A84NT)
         sys.modules.pop("A84NT", None)
+        sys.modules.pop("A84NS", None)
     gc.collect()
 
 
 def cmd_pacman(sh, args):
+    sh.k.release_spare()                    # the reserved block is the one contiguous piece of heap left
     try:
         return run_pacman(sh, args)
     finally:
         unload_pacman()
-
-
-def cmd_makepkg(sh, args):
-    try:
-        return run_makepkg(sh, args)
-    finally:
-        unload_pacman()
+        sh.k.hold_spare()
 
 
 COMMANDS["pacman"] = cmd_pacman
-COMMANDS["makepkg"] = cmd_makepkg

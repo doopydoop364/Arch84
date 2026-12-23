@@ -57,7 +57,7 @@ a second, no shutdown). The two things that leave the app alone are screenshots 
   order at full speed, 20-70 keys/s depending on what the calculator is doing (40-70 while it only listens).
   Several keys per USB transfer are ignored by the calculator, so it is one transfer per key.
 
-## Wire format (`A84NT.py` is the reference; `tools/a84bridge.py` is the other end)
+## Wire format (`A84NT.py` with `A84NS.py` is the reference; `tools/a84bridge.py` is the other end)
 
 Both directions carry the same frame, as a stream of 5-bit symbols (`A84NT.ALPHA` characters on the
 screen, `A84NT.KEYS` keys on the keyboard):

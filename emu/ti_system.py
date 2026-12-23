@@ -21,7 +21,7 @@ def get_key(mode=None):
     if mode is None:
         raise TypeError("function takes 1 positional argument but 0 were given")
     if mode == 0:
-        return 0
+        return net_key() if NETDIR is not None else 0
     if ON_IDLE is not None:
         ON_IDLE()
     ln = KFILE.readline()
@@ -32,6 +32,35 @@ def get_key(mode=None):
 
 
 getKey = get_key
+
+# The network (emu/nettest.py): frames drawn on screen go to the file NETDIR/screen, the key presses the
+# bridge types come from NETDIR/keys (4 characters each, the host appends to it).
+NETDIR = None
+NETF = [None, "", False]        # keys file, last frame sent, a key is down
+
+
+def net_key():
+    if NETF[2]:
+        NETF[2] = False
+        return 0                # (released between two presses)
+    import ti_draw
+    ys = sorted(ti_draw.LAST)
+    if ys and ti_draw.LAST[ys[0]][1][:4] == "NET " and ti_draw.LAST[ys[1]][1] != NETF[1]:
+        NETF[1] = ti_draw.LAST[ys[1]][1]
+        f = open(NETDIR + "/new", "w")
+        for y in ys[:11]:
+            f.write(ti_draw.LAST[y][1] + "\n")
+        f.close()
+        os.rename(NETDIR + "/new", NETDIR + "/screen")
+    if NETF[0] is None:
+        NETF[0] = open(NETDIR + "/keys")
+    k = NETF[0].read(4)
+    if k == "":
+        import time
+        time.sleep_ms(1)
+        return 0
+    NETF[2] = True
+    return int(k)
 
 
 FAIL = None         # store_list raises (calculator out of list memory) at this store count

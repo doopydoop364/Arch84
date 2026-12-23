@@ -14,6 +14,7 @@ from A84KN import Kernel
 from A84SH import Shell
 from A84PM import MAGIC, Sum, esc, PkgError
 import A84PI
+import A84PR
 
 NAMES = ["aa", "bb", "cc", "d-1"]
 PATHS = ["/usr/bin/x", "/usr/bin/y", "/opt/p/a", "/opt/p/q/b", "/etc/c.conf", "/usr/share/d/e", "/home/evo/u"]
@@ -129,7 +130,7 @@ def main():
                         bad += 1
             elif op == 2:
                 try:
-                    A84PI.remove(v, name)
+                    A84PR.remove(v, name)
                     res = "removed " + name
                 except PkgError as e:
                     res = "err " + str(e)[:30]
