@@ -5,7 +5,7 @@
 **Observed:** The US Evo ran OS `7.0.0.3996` and listed 187 variables before
 the first write. The Phase 4 export verified 187/187 containers locally with
 no failed or pending entries. Its original is at
-`/home/iuselinuxbtw/Arch84Backups/evo-phase4-2026-10-11`. A non-overwriting
+`~/Arch84Backups/evo-phase4-2026-10-11`. A non-overwriting
 copy was made on the separately mounted 1 TB HDD at
 `/mnt/1TB HDD/Arch84Backups/evo-phase4-2026-10-11`; both passed
 `tools/evo_backup.py --verify` and their manifest SHA-256 was

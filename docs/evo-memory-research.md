@@ -245,7 +245,7 @@ No data write was attempted. See the [full transcribed storage output](../resear
 ## Phase 2 findings (2026-10-11)
 
 **Observed:** A compatible 32-bit MicroPython 1.20 unix binary was found at
-`/home/iuselinuxbtw/.claude/jobs/0160a791/tmp/mp/ports/unix/build-standard/micropython`.
+`~/.claude/jobs/0160a791/tmp/mp/ports/unix/build-standard/micropython`.
 The emulator now runs with `A84_MICROPYTHON` pointing there. It is a useful
 code and heap gate, but does not model Evo firmware memory partitioning,
 real display allocation, or post-boot heap fragmentation. See the

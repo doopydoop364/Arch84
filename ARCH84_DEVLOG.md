@@ -842,7 +842,7 @@ Order: (1) pager ownership, pinning, failure handling and low-cost metrics; (2) 
 
 ### Differential correction
 
-The available 32-bit MicroPython binary at `/home/iuselinuxbtw/.claude/jobs/0160a791/tmp/mp/ports/unix/build-standard/micropython` was used for a same-path, same-interpreter check. With the baseline versions of the boot modules (`A84FS`, `A84PE`, `A84CD`) temporarily restored and then restored back, the 103 KB key fuzz **also** failed during `A84GX` import (336-byte allocation); the current modules failed on a 1336-byte allocation. Both versions failed the editor create/save/cat case, with 12/12 editor fuzz runs passing. Thus the earlier label of these two cases as confirmed branch regressions was too strong; the available interpreter/build and narrow heap margin affect both. The current editor big-file run had 26,736 bytes minimum free after GC versus 27,712 for the baseline boot modules. The full gate remains non-green, and the leak-check failure has not been differentially classified.
+The available 32-bit MicroPython binary at `~/.claude/jobs/0160a791/tmp/mp/ports/unix/build-standard/micropython` was used for a same-path, same-interpreter check. With the baseline versions of the boot modules (`A84FS`, `A84PE`, `A84CD`) temporarily restored and then restored back, the 103 KB key fuzz **also** failed during `A84GX` import (336-byte allocation); the current modules failed on a 1336-byte allocation. Both versions failed the editor create/save/cat case, with 12/12 editor fuzz runs passing. Thus the earlier label of these two cases as confirmed branch regressions was too strong; the available interpreter/build and narrow heap margin affect both. The current editor big-file run had 26,736 bytes minimum free after GC versus 27,712 for the baseline boot modules. The full gate remains non-green, and the leak-check failure has not been differentially classified.
 
 ## 2026-10-11: phase 2 memory and storage research
 
@@ -905,7 +905,7 @@ The available 32-bit MicroPython binary at `/home/iuselinuxbtw/.claude/jobs/0160
 
 ## 2026-10-11: Phase 4 backup, codec, and static firmware continuation
 
-* Added a resumable read-only `tools/evo_backup.py`: one directory snapshot, private atomic desktop files, a fsynced manifest, offline verification, and retry only of failed exports. The long-read wrapper now overrides the library's explicit five-second read timeout. On the physical US Evo, all 187 directory variables exported after recognizing CBOR-array settings and header-only empty built-in lists; offline verification passed after moving the 1.5 MiB backup to `/home/iuselinuxbtw/Arch84Backups/evo-phase4-2026-10-11` (0700). A later read-only directory query matched the prior 187-entry directory exactly. Restore of these files was not attempted; `restore_verified` remains false. See `docs/evo-usb-backup-reliability.md`.
+* Added a resumable read-only `tools/evo_backup.py`: one directory snapshot, private atomic desktop files, a fsynced manifest, offline verification, and retry only of failed exports. The long-read wrapper now overrides the library's explicit five-second read timeout. On the physical US Evo, all 187 directory variables exported after recognizing CBOR-array settings and header-only empty built-in lists; offline verification passed after moving the 1.5 MiB backup to `~/Arch84Backups/evo-phase4-2026-10-11` (0700). A later read-only directory query matched the prior 187-entry directory exactly. Restore of these files was not attempted; `restore_verified` remains false. See `docs/evo-usb-backup-reliability.md`.
 * `tools/evo_cold_restore.py` now treats a send exception as indeterminate, requires readback SHA-256 after an opt-in write, and can select an `X` list only from a fully verified backup manifest. Mock tests cover send and readback failure. No Phase 4 USB write was performed.
 * The offline compressed-list candidate now uses the existing 8486 raw block as fallback and a new 8487 compressed block with a 768-byte decoded cap and Adler-32. Decoder tests reject corrupt header, payload, checksum, length and padding. Desktop corpus: `A84FS.py` 31 to 24 lists, `A84SH.py` 27 to 18, 4 KiB random 9 to 9. Whole-file CPython encoding peaks 55–73 KiB for the sources, so on-device writing remains disabled pending a streaming implementation and hardware heap measurement. See `docs/evo-compressed-storage.md`.
 * `A84CD.evict()` now includes the lazily imported `A84CP`. A matched 127,800-byte MicroPython Unix-port test recovered 1,808 B after Tab when evicted; before the change, eviction removed zero modules and recovered zero bytes. Fresh-boot idle heap is unchanged. The installed Evo `A84CD` was not replaced. The integrated emulator/desktop benchmark booted at 39,424 B free and reached a 36,816 B minimum after GC; see `research/results/evo-phase4-benchmark.json`.
@@ -956,3 +956,16 @@ Everything here is from the desktop and the emulator until the device entry that
   namespace. Emulator, before -> after: boots from 108 -> 106 KB, can save from 128 -> 122 KB, free at the prompt 56,352 -> 58,048 B.
 * **Finding: below about 122 KB of Python heap Arch84 boots but cannot save.** The calculator's heap shrinks as its RAM fills.
 * **Finding: MicroPython 1.13 use-after-free** when the name table cannot grow; see `emu/README.md`.
+
+**On the calculator (10b2422):** 63 programs sent in 14.5 s; boot to the prompt 58 s; `free -l` right after login 62,240 B free, largest
+block 26,014 B; the five keys, `cat > f`, `exit 3` in a script and `poweroff --help` behave as above; `selftest 2` 50/50, 0 lowmem;
+files saved, app closed and reopened, files back. Pushed to `main`; the 59 backups refreshed (22 had changed) and read back.
+
+## 2026-12-22 (night): pacman keeps your settings and refuses to break things
+
+* `-S`, `-Su`, `-Syu` and `-U` check the whole change first: `lib 2.0` is refused while something installed wants `lib<2.0`.
+* `-Su` plans dependencies (it upgraded in alphabetical order, so `app 2` needing `lib 2` failed; new dependencies were not fetched).
+* Files under /etc and /home that you edited survive an upgrade (the new default lands as `.pacnew`, only when it changed) and a removal
+  (`.pacsave`, unless `-Rn`). Programs are always replaced.
+* `deploy.py` no longer lists the calculator's files (that can freeze it): each backup is read by name, sent only when it differs, and
+  read back.

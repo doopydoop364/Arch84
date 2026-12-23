@@ -867,6 +867,130 @@ class DependencyTests(unittest.TestCase):
         self.assertFalse(self.v.exists("/var/lib/pacman/pacman.lock"))
 
 
+    # -Su / -U look at everything installed before they change anything
+
+    def test_upgrade_that_would_break_an_installed_package_is_refused(self):
+        self.make("lib", "1.0")
+        self.make("old", "1", ["lib<2.0"])
+        self.make("tool", "1")
+        self.r("pacman -S old tool")
+        self.make("lib", "2.0")
+        self.make("tool", "2")
+        for cmd in ("pacman -Su", "pacman -Syu", "pacman -U /var/cache/pacman/pkg/lib-2.0.ar84"):
+            out = self.r(cmd)
+            self.assertIn("installing lib 2.0 breaks dependency 'lib<2.0' required by old", out, cmd)
+            self.assertEqual(self.r("pacman -Q"), "lib 1.0\nold 1\ntool 1\n", cmd)
+        self.assertFalse(self.v.exists("/var/lib/pacman/pacman.lock"))
+
+    def test_moving_both_at_once_is_fine(self):
+        self.make("lib", "1.0")
+        self.make("old", "1", ["lib<2.0"])
+        self.r("pacman -S old")
+        self.make("lib", "2.0")
+        self.make("old", "2", ["lib>=2.0"])
+        self.assertNotIn("E:", self.r("pacman -Su"))
+        self.assertEqual(self.r("pacman -Q"), "lib 2.0\nold 2\n")
+
+    def test_upgrade_installs_dependencies_first_and_new_ones_too(self):
+        self.make("lib", "1")
+        self.make("app", "1", ["lib"])
+        self.r("pacman -S app")
+        self.make("lib", "2")
+        self.make("extra", "1")
+        self.make("app", "2", ["lib>=2", "extra"])      # app sorts before lib
+        self.assertNotIn("E:", self.r("pacman -Su"))
+        self.assertEqual(self.r("pacman -Q"), "app 2\nextra 1\nlib 2\n")
+        self.assertEqual(self.r("pacman -Qd"), "extra 1\nlib 2\n")
+        self.assertEqual(self.r("app"), "app 2\n")
+
+
+class ConfigFileTests(unittest.TestCase):
+    """edited files under /etc and /home survive upgrades and removal, as with Arch's pacman"""
+    def setUp(self):
+        self.sh, self.t = mk()
+        self.v = self.sh.vfs
+
+    def r(self, line):
+        return run(self.sh, self.t, line)
+
+    def put(self, ver, conf, name="x"):
+        ents = [("F", "/usr/bin/x", "echo " + ver + "\n")]
+        if conf is not None:
+            ents = [("D", "/etc/x"), ("F", "/etc/x/conf", conf)] + ents
+        self.v.write("/home/evo/x.ar84", pkg_text(name, ver, ents))
+        return self.r("pacman -U /home/evo/x.ar84")
+
+    def read(self, p):
+        return self.r("cat " + p)
+
+    def test_unedited_is_replaced(self):
+        self.put("1", "a=1\n")
+        self.assertNotIn("pacnew", self.put("2", "a=2\n"))
+        self.assertEqual(self.read("/etc/x/conf"), "a=2\n")
+        self.assertEqual(self.v.listdir("/etc/x"), ["conf"])
+
+    def test_edited_is_kept_and_the_new_one_lands_beside_it(self):
+        for size in (1, 900):           # small files go through the tree, big ones stream into lists
+            self.setUp()
+            self.put("1", "a=1\n" * size)
+            self.v.write("/etc/x/conf", "mine\n")
+            out = self.put("2", "a=2\n" * size)
+            self.assertIn("/etc/x/conf installed as /etc/x/conf.pacnew", out)
+            self.assertEqual(self.read("/etc/x/conf"), "mine\n")
+            self.assertEqual(self.read("/etc/x/conf.pacnew"), "a=2\n" * size)
+            self.assertEqual(self.r("x"), "2\n")
+            # the next version that does not change the default leaves both alone
+            self.assertNotIn("pacnew", self.put("3", "a=2\n" * size))
+            self.assertEqual(self.read("/etc/x/conf"), "mine\n")
+
+    def test_edited_but_default_unchanged_or_already_the_same(self):
+        self.put("1", "a=1\n")
+        self.v.write("/etc/x/conf", "a=2\n")
+        self.assertNotIn("pacnew", self.put("1.1", "a=1\n"))
+        self.assertEqual(self.read("/etc/x/conf"), "a=2\n")
+        self.assertNotIn("pacnew", self.put("2", "a=2\n"))
+        self.assertEqual(self.read("/etc/x/conf"), "a=2\n")
+        self.assertEqual(self.v.listdir("/etc/x"), ["conf"])
+
+    def test_program_files_are_always_replaced(self):
+        self.put("1", "a\n")
+        self.v.write("/usr/bin/x", "echo broken\n")
+        self.put("2", "a\n")
+        self.assertEqual(self.r("x"), "2\n")
+
+    def test_remove_saves_an_edited_one(self):
+        self.put("1", "a=1\n")
+        self.v.write("/etc/x/conf", "mine\n")
+        out = self.r("pacman -R x")
+        self.assertIn("/etc/x/conf saved as /etc/x/conf.pacsave", out)
+        self.assertEqual(self.read("/etc/x/conf.pacsave"), "mine\n")
+        self.assertFalse(self.v.exists("/etc/x/conf"))
+        self.assertFalse(self.v.exists("/usr/bin/x"))
+
+    def test_remove_unedited_or_with_n_saves_nothing(self):
+        for cmd, edit in (("-R", False), ("-Rn", True), ("-Rns", True)):
+            self.put("1", "a=1\n")
+            if edit:
+                self.v.write("/etc/x/conf", "mine\n")
+            self.assertNotIn("pacsave", self.r("pacman " + cmd + " x"))
+            self.assertFalse(self.v.exists("/etc/x"), cmd)
+
+    def test_file_dropped_by_the_new_version_is_saved_when_edited(self):
+        self.put("1", "a=1\n")
+        self.v.write("/etc/x/conf", "mine\n")
+        self.assertIn("saved as /etc/x/conf.pacsave", self.put("2", None))
+        self.assertEqual(self.read("/etc/x/conf.pacsave"), "mine\n")
+
+    def test_kept_files_survive_sync_and_reload(self):
+        st = self.sh.k.storage
+        self.put("1", "a=1\n")
+        self.v.write("/etc/x/conf", "mine\n")
+        self.put("2", "a=2\n")
+        self.r("sync")
+        sh, t = mk(st)
+        self.assertEqual(run(sh, t, "cat /etc/x/conf /etc/x/conf.pacnew"), "mine\na=2\n")
+
+
 class CleanTests(unittest.TestCase):
     def setUp(self):
         self.sh, self.t = mk()

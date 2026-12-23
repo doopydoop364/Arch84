@@ -22,11 +22,10 @@ backup is a complete second system: its imports are renamed (A84FS ->
 A84FSBAK, ...) so ARC84BAK runs on its own once the *BAK programs are
 unarchived to RAM. (ARCH84BAK would be 9 characters; names allow 8.)
 
-Backups are only rewritten when their content changed, to spare flash.
+Each backup is read first and only rewritten when it differs, to spare flash;
+what was sent is read back.
 evo_usb.py is used as a library and is not modified.
 """
-import hashlib
-import json
 import os
 import re
 import sys
@@ -38,7 +37,6 @@ MODULES = ["A84FS", "A84V1", "A84CZ", "A84CY", "A84ST", "A84SW", "A84BL", "A84BM
            "A84SH", "A84T1", "A84T2", "A84T3", "A84T4", "A84TX", "A84TS"]
 LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
-STATE = os.path.join(HERE, ".deploy_state.json")
 HEADER = "# BACKUP COPY made by deploy.py; imports point at the *BAK modules\n"
 
 
@@ -53,12 +51,27 @@ def bak_source(text):
     return HEADER + pat.sub(lambda m: m.group(1) + "BAK", text)
 
 
-def load_state():
+def read_backup(e, bn):
+    # the backup's raw bytes, asked for by its exact name (listing the calculator's files can
+    # freeze it), or None when it is not there
+    item = {"type": 15, "tokName": e.token_encode_name(bn), "name": bn}
     try:
-        with open(STATE) as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return {}
+        return e._get_request("hh01/get/hh01/xfr/" + e.variable_resource_name(item))
+    except RuntimeError:
+        return None
+
+
+def back_up(e, n, text):
+    # -> True when it had to be sent; every backup is read back, so "ok" means it is really there
+    bn = bak_name(n)
+    want = text.encode()
+    if want in (read_backup(e, bn) or b""):
+        return False
+    p = e.build_payload(bn, text)
+    e._put_var_file_to_target(bn, p + e.evo_checksum(p).to_bytes(2, "big"), archive=True)
+    if want not in (read_backup(e, bn) or b""):
+        sys.exit("backup " + bn + " did not read back correctly: send it again")
+    return True
 
 
 def main(argv):
@@ -111,11 +124,6 @@ def _main(argv):
     for n in names:
         if not e.is_valid_evo_python_name(bak_name(n)):
             sys.exit("invalid backup name: " + bak_name(n))
-    listing = {}
-    if not no_bak:
-        for f in e.list_files():
-            listing[f["name"]] = f
-    state = load_state()
     for n in names:
         path = os.path.join(HERE, n + ".py")
         if not bak_only:
@@ -130,18 +138,8 @@ def _main(argv):
             continue
         with open(path) as f:
             text = bak_source(f.read())
-        bn = bak_name(n)
-        h = hashlib.sha256(text.encode()).hexdigest()
-        have = listing.get(bn)
-        if have is not None and have.get("mem") and state.get(bn) == h:
-            print("backup " + bn + " up to date")
-            continue
-        payload = e.build_payload(bn, text)
-        data = payload + e.evo_checksum(payload).to_bytes(2, "big")
-        e._put_var_file_to_target(bn, data, archive=True)
-        state[bn] = h
-        with open(STATE, "w") as f:
-            json.dump(state, f, indent=1, sort_keys=True)
+        sent = back_up(e, n, text)
+        print("backup " + bak_name(n) + (" sent, read back ok" if sent else " up to date"))
     for n, text in bundle:      # the launcher is last: it never points at bundles not sent yet
         p = e.build_payload(n, text)
         e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=n != LAUNCHER)

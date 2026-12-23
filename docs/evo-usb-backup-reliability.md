@@ -16,7 +16,7 @@ Python app, so exit it first.
 **Observed, US Evo OS 7.0.0.3996, 2026-10-11:** A complete read-only export
 of **187/187** directory entries passed local checksum, CBOR, embedded-name, type and
 SHA-256 validation. It is stored privately at
-`/home/iuselinuxbtw/Arch84Backups/evo-phase4-2026-10-11` (directory mode
+`~/Arch84Backups/evo-phase4-2026-10-11` (directory mode
 0700, about 1.5 MiB on disk). The manifest SHA-256 is
 `806b5d8c769f2ce47bbfa2a46ddcdee03030be34df984e2b51021c6573782ec7`.
 An offline `--verify` passed after moving the directory. A subsequent

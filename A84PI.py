@@ -1,6 +1,6 @@
 # A84PI: install / remove operations for pacman (Arch84
 # module, lazily loaded). No output here: A84PX prints.
-from A84FS import VFSError, unesc
+from A84FS import VFSError, dpieces, unesc
 from A84PM import PkgError, Sum, dep_ok, split_dep
 from A84PS import records, scan
 from A84PD import db_read, db_remove, db_write, mkdirs, owner, requirers
@@ -35,6 +35,26 @@ def check(vfs, meta):
         raise PkgError("missing dependency: " + ", ".join(bad))
 
 
+def edited(vfs, p, was):
+    # the user's own version of a settings file: its sum, or None when p is not one (programs
+    # are always replaced), is gone, or is still what the package installed (sum `was`)
+    if p[:5] != "/etc/" and p[:6] != "/home/" or not vfs.isfile(p):
+        return None
+    s = Sum()
+    for piece in dpieces(vfs._file(p).data):
+        s.add(piece)
+    s = s.hex()
+    return None if s == was else s
+
+
+def retire(vfs, p, was, notes):
+    # a package's file goes away; an edited settings file stays as p.pacsave
+    if notes is not None and edited(vfs, p, was) is not None:
+        vfs.put(p + ".pacsave", vfs._file(p).data)      # (the text itself is shared, not copied)
+        notes.append(p + " saved as " + p + ".pacsave")
+    vfs.remove(p)
+
+
 def deepest_first(dirs):
     out = list(dirs)
     out.sort(key=len)
@@ -51,7 +71,8 @@ def finish(vfs, cur):
         vfs.ext = True
 
 
-def apply(vfs, path, meta):
+def apply(vfs, path, meta, keep):
+    # keep: {path: where to write it instead, or "" to only check it}
     created = []
     cur = None
     for kind, x, y, z in records(vfs, path):
@@ -63,6 +84,10 @@ def apply(vfs, path, meta):
             if kind == "E" and z != meta["_archive_sum"]:
                 raise PkgError("package changed between validation and install")
             if kind == "F":
+                x = keep.get(x, x)
+                if x == "":
+                    cur = [x, int(y), z, Sum(), 0, None]
+                    continue
                 mkdirs(vfs, x[:x.rfind("/")], created)
                 vfs.write(x, "")
                 writer = None
@@ -73,7 +98,9 @@ def apply(vfs, path, meta):
                 cur = [x, int(y), z, Sum(), 0, writer]
         elif kind == "+":
             text = unesc(x)
-            if cur[5] is None:
+            if cur[0] == "":
+                pass
+            elif cur[5] is None:
                 vfs.append(cur[0], text)
             else:
                 cur[5].feed(text)
@@ -89,9 +116,25 @@ def install(vfs, path, reason=None):
     old = db_read(vfs, meta["name"])
     check(vfs, meta)
     meta["reason"] = reason or (old["reason"] if old is not None else "explicit")
+    notes = meta["notes"] = []
+    was = {}
+    kept = {}
+    if old is not None:
+        for p, size, s in old["files"]:
+            was[p] = s
+    for p, size, s in meta["files"]:
+        # edited by the user: leave it; the package's version goes beside it if it is a new one
+        if p in was:
+            mine = edited(vfs, p, was[p])
+            if mine is not None and mine != s:
+                kept[p] = ""
+                if s != was[p]:
+                    kept[p] = p + ".pacnew"
+                    notes.append(p + " installed as " + p + ".pacnew")
+    was = None
     tx = vfs.begin_transaction()
     try:
-        created = apply(vfs, path, meta)
+        created = apply(vfs, path, meta, kept)
         keep = []
         if old is not None:
             new = {}
@@ -99,7 +142,7 @@ def install(vfs, path, reason=None):
                 new[p] = 1
             for p, size, s in old["files"]:
                 if p not in new and vfs.isfile(p):
-                    vfs.remove(p)
+                    retire(vfs, p, s, notes)
             for d in deepest_first(old["dirs"]):
                 if vfs.isdir(d):
                     if vfs.listdir(d) == [] and d not in meta["dirs"]:
@@ -169,15 +212,16 @@ def remove_order(metas):
     return order
 
 
-def remove(vfs, name):
+def remove(vfs, name, save=True):
     meta = db_read(vfs, name)
     if meta is None:
         raise PkgError("target not found: " + name)
+    meta["notes"] = []
     tx = vfs.begin_transaction()
     try:
         for p, size, s in meta["files"]:
             if vfs.isfile(p):
-                vfs.remove(p)
+                retire(vfs, p, s, meta["notes"] if save else None)
         for d in deepest_first(meta["dirs"]):
             if vfs.isdir(d) and vfs.listdir(d) == []:
                 vfs.remove(d)

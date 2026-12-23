@@ -1,4 +1,6 @@
 """Tests for deploy.py backups. Run: python3 test_deploy.py"""
+import contextlib
+import io
 import os
 import re
 import subprocess
@@ -75,6 +77,59 @@ class BackupTests(unittest.TestCase):
         arc = [r[1] for r in rows if r[0] == "ARC*"]
         self.assertEqual(ram, [deploy.LAUNCHER])
         self.assertEqual(sorted(arc), sorted(deploy.MODULES))
+
+    def test_backups_are_compared_sent_and_read_back_without_listing(self):
+        class Evo:
+            def __init__(self, lose=False):
+                self.mem = {}
+                self.sent = []
+                self.lose = lose
+
+            is_valid_evo_python_name = staticmethod(evo_usb.is_valid_evo_python_name)
+            token_encode_name = staticmethod(evo_usb.token_encode_name)
+            variable_resource_name = staticmethod(evo_usb.variable_resource_name)
+
+            def list_files(self):
+                raise AssertionError("listing can freeze the calculator")
+
+            def _get_request(self, url):
+                for n, data in self.mem.items():
+                    item = {"type": 15, "tokName": self.token_encode_name(n), "name": n}
+                    if url.endswith(self.variable_resource_name(item)):
+                        return b"head" + data
+                raise RuntimeError("not found")
+
+            def build_payload(self, n, text):
+                return text.encode()
+
+            def evo_checksum(self, p):
+                return 0
+
+            def _put_var_file_to_target(self, n, data, archive=False):
+                self.sent.append(n)
+                if not self.lose:
+                    self.mem[n] = data
+
+        e = Evo()
+        real = sys.modules["evo_usb"]
+        sys.modules["evo_usb"] = e
+        quiet = contextlib.redirect_stdout(io.StringIO())
+        quiet.__enter__()
+        try:
+            deploy._main(["--bak-only"])
+            self.assertEqual(len(e.sent), len(deploy.MODULES) + 1)
+            e.sent = []
+            deploy._main(["--bak-only"])
+            self.assertEqual(e.sent, [])                    # nothing changed, nothing written
+            e.mem["A84PXBAK"] = b"damaged"
+            deploy._main(["--bak-only"])
+            self.assertEqual(e.sent, ["A84PXBAK"])
+            sys.modules["evo_usb"] = Evo(lose=True)
+            with self.assertRaises(SystemExit):
+                deploy._main(["--bak-only"])
+        finally:
+            quiet.__exit__(None, None, None)
+            sys.modules["evo_usb"] = real
 
     def test_dry_run_lists_everything(self):
         p = subprocess.run([sys.executable, os.path.join(HERE, "deploy.py"), "--dry-run"],

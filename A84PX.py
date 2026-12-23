@@ -1,6 +1,6 @@
 # A84PX: the `pacman` and `makepkg` commands (Arch84 module, lazily loaded).
 # Registers itself into COMMANDS.
-#   pacman -U FILE...   install package files      pacman -R NAME...   remove
+#   pacman -U FILE...   install package files      pacman -R NAME...   remove (-Rn: also edited settings)
 #   pacman -S NAME...   install from /var/cache/pacman/pkg (with dependencies)
 #   pacman -Sy          rebuild the repository index   -Su  upgrade installed packages
 #   pacman -Sl          list that repository   -Ss WORD  search   -Si NAME  info
@@ -20,6 +20,8 @@ USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|
 
 
 def show(sh, meta, old):
+    for n in meta["notes"]:
+        sh.err("warning: " + n)
     if old is None:
         sh.out("installed " + meta["name"] + " " + meta["version"] + " ("
                + str(len(meta["files"])) + " files)\n")
@@ -132,7 +134,9 @@ def change(sh, op, mods, rest):
         pi = mod("A84PI")
         metas = pi.removal_set(vfs, rest, "s" in mods)
         for n in pi.remove_order(metas):
-            m = pi.remove(vfs, n)
+            m = pi.remove(vfs, n, "n" not in mods)
+            for w in m["notes"]:
+                sh.err("warning: " + w)
             sh.out("removed " + n + " " + m["version"] + "\n")
         return 0
     if op == "S" and "c" in mods:
@@ -141,6 +145,7 @@ def change(sh, op, mods, rest):
     plan = pb.plan
     sync = pb.sync
     upgrades = pb.upgrades
+    safe = pb.safe
     install = mod("A84PI").install
     pb = None
     files = []
@@ -161,10 +166,12 @@ def change(sh, op, mods, rest):
             sh.out("synchronized " + str(len(rows)) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
         if "u" in mods:
             for n, o, v, p in upgrades(vfs):
-                files.append(p)
+                plan(vfs, n + "=" + v, files, [], 0, asdep)
         for n in rest:
             plan(vfs, n, files, [], 0, asdep)
-    plan = sync = upgrades = None
+    if files:
+        safe(vfs, files)
+    plan = sync = upgrades = safe = None
     sys.modules.pop("A84PB", None)          # planning is done: its code is not needed while installing
     if files:
         sh.k.release_spare()                # the reserved block is the one contiguous piece of heap left

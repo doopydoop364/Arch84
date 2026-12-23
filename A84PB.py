@@ -3,7 +3,7 @@
 from A84FS import VFSError, dlen, dpieces, unesc
 from A84PM import (CHUNK, MAGIC, REPO, SYNCDB, PkgError, Sum, esc, dep_ok, ok_dep, ok_name, ok_path,
                    ok_ver, split_dep, vkey)
-from A84PS import scan
+from A84PS import records, scan
 from A84PD import db_names, db_read, mkdirs, remote_rows
 
 
@@ -182,6 +182,34 @@ def upgrades(vfs):
         if m is not None and b is not None and vkey(b[0]) > vkey(m["version"]):
             out.append((n, m["version"], b[0], b[1]))
     return out
+
+
+def safe(vfs, files):
+    # raises when installing `files` would leave an installed package with a dependency that no
+    # longer fits (lib 2.0 while something still wants lib<2.0); nothing has changed yet then
+    new = {}
+    for n, v, p, d, ds in repo(vfs):
+        if p in files:
+            new[n] = (v, d)
+    for p in files:
+        if p[:1] == "/":                    # -U: the file may be anywhere; its header is enough
+            h = {}
+            for kind, x, y, z in records(vfs, p):
+                if kind != "H":
+                    break
+                h[x] = y
+            if "name" in h and "version" in h:
+                new[h["name"]] = (h["version"], h.get("depends", "").split())
+    for o in db_names(vfs):
+        if o in new:
+            deps = new[o][1]
+        else:
+            m = db_read(vfs, o, False)
+            deps = m["depends"] if m is not None else ()
+        for d in deps:
+            n = split_dep(d)[0]
+            if n in new and not dep_ok(d, new[n][0]):
+                raise PkgError("installing " + n + " " + new[n][0] + " breaks dependency '" + d + "' required by " + o)
 
 
 def plan(vfs, token, order, seen, depth=0, deps=None):
