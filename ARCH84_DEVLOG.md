@@ -1105,3 +1105,8 @@ printf sleep yes time xargs watch sudo`.
   A84PG, and a download unpacks into one buffer it allocates at the start. Same session in the emulator: 154,000 works
   (before: 155,000), 152,000 still stops, rolled back. The network test runs at 154,000 too.
 - After "ash: out of memory" the loaded commands leave, so that a second try has room.
+- `reboot` gives back what the commands before it loaded: 37 -> 52 KB free (emulator). On the calculator it had come back
+  with 31 KB instead of 45, and `pacman -Syu` failed.
+- About one key press in 800 gets lost, and with it everything after it in the batch. The calculator shows a missing chunk
+  at once now (STATUS with round 0), the bridge goes back to it, and chunks are 220 bytes (300 before). Modelled time for
+  two files (6.9 KB) at that loss: 1,273 s with yesterday's bridge, 365 s now.

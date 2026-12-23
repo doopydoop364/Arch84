@@ -300,10 +300,11 @@ def scrub(n=6):
 def session(t):
     # the launcher's last call. t: (terminal, first line for a reboot)
     import gc
-    from A84CD import unload
+    from A84CD import evict, unload
     unload("", "A84BO")
     while boot_once(t[0]):
         scrub()
+        evict()             # the loaded commands
         t[0].clear()
         gc.collect()
         t[0].post(t[1])

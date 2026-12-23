@@ -22,8 +22,20 @@ def one(heap):
     return heap, r.get("error"), (int(m.group(1)), int(m.group(2))) if m else None, "Synced filesystem" in r["stdout"]
 
 
+def again(heap=158500):
+    # a reboot from inside must give back what the commands before it loaded
+    r = emu.Emu(cpu_s=60).run(["seq 60 > n", "sed -n 's/^5/x/p' n | tail -n 1", "pacman -Q", "for i in 1 2; do echo $i; done",
+                               "reboot", "clear", "free -l"], fresh=True, heap=heap)
+    m = re.search(r"Mem:\s+\d+\s+\d+\s+(\d+)\s+largest block: (\d+)", r["stdout"])
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def main():
     bad = 0
+    mem = again()
+    if mem is None or mem[0] < 48000:
+        bad += 1
+    print("after a reboot from the prompt:", mem, "FAILED" if bad else "ok")
     with ThreadPoolExecutor(4) as p:
         for heap, err, mem, saved in p.map(one, NORMAL + (BOOTS,) + SAVES):
             ok = not err

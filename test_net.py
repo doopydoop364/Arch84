@@ -273,7 +273,7 @@ class BridgeUnitTests(unittest.TestCase):
         self.assertEqual(len(p), 1)
         self.assertEqual(p[0][:5], bytes((0, 0, 0, 0, 5)))
         big = b"abcabcabc" * 100
-        p = a84bridge.chunk_payloads(big)
+        p = a84bridge.chunk_payloads(big, 300)
         self.assertEqual(len(p), 3)                                   # 300 raw bytes per chunk
         self.assertEqual(p[0][2], 1)                                  # compressed
         self.assertLess(len(p[0]), 100)
@@ -300,6 +300,28 @@ class BridgeUnitTests(unittest.TestCase):
                 else:
                     got += p[5:]
             self.assertEqual(got, data)
+
+    def test_a_lost_key_costs_one_chunk_and_not_the_batch(self):
+        text = "".join(chr(33 + (i * i * 7) % 90) for i in range(2600)).encode()
+        rig = Rig({"/f": text})
+        try:
+            n = [0]
+            push = rig.ti.push
+
+            def lossy(code):
+                n[0] += 1
+                if n[0] != 700:             # one key in the second or third chunk
+                    push(code)
+            rig.ti.push = lossy
+            rig.run("wget -q " + rig.server.base + "/f")
+            self.assertEqual(rig.sh.vfs.read("/home/evo/f").encode(), text)
+            lossless = 0
+            for p in a84bridge.chunk_payloads(b"\0" + text, history=A84NT.HISTORY):
+                lossless += 8 + len(A84NT.frame_symbols(3, 1, p))
+            self.assertEqual(rig.bridge.lost, 1)
+            self.assertLess(n[0], lossless + 1400)      # (the lost one, the one after it, and the ends of a few rounds)
+        finally:
+            rig.close()
 
     def test_a_download_in_smaller_pieces_from_the_middle(self):
         data = open(A84NT.__file__, "rb").read()[:3000]

@@ -53,6 +53,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
     pos = 0                     # SYNC symbols matched so far
     need = 0
     expect = 0
+    told = 0
     past = bytearray(HISTORY + 300)     # the last HISTORY bytes of the answer (a compressed chunk may refer to them), the new ones
     last = 0
     gc.collect()
@@ -122,7 +123,11 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
             if fr[1] == seq:
                 ft = fr[0]
                 p = fr[2]
-                if ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) == expect:
+                if ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) == expect + 1:
+                    # one is missing: say so at once (round 0), the bridge looks between chunks
+                    told = (told + 1) & 255
+                    show(sh, T_STATUS, seq, bytes((expect >> 8, expect & 255, 0, 0, told)), banner)
+                elif ft == T_DATA and len(p) >= 5 and ((p[0] << 8) | p[1]) == expect:
                     ln = (p[3] << 8) | p[4]
                     try:
                         if ln > len(past) - HISTORY:

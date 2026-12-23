@@ -41,7 +41,7 @@ from A84NT import T_REQ, T_STATUS, T_DATA, T_FIN
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
 PAUSE = 0.35                # seconds after a chunk: the calculator unpacks it and may write a list, deaf to keys meanwhile
-CHUNK = 300                 # raw bytes per DATA frame
+CHUNK = 220                 # raw bytes per DATA frame: about one key in 800 gets lost, and its chunk with it
 MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
 DEFAULT_HOSTS = ("doopydoop364.github.io",)
@@ -282,6 +282,7 @@ class Bridge:
         window = 4                  # chunks sent before it is asked what it has: a lost key spoils all that follow
         resend = True
         rounds = 0
+        told, missing = b"", -1
         while stuck < 20:
             fr = self.screen.frame()
             if fr is None or fr[1] != seq:
@@ -297,10 +298,20 @@ class Bridge:
                         if cur is None or cur[1] != seq:
                             log.warning("seq %d: the calculator left the request, stopping", seq)
                             return False
+                        if cur[0] == T_STATUS and cur[2][3:4] == b"\0" and cur[2] != told:
+                            told = cur[2]              # a chunk got lost: the rest of the batch would be for nothing
+                            missing = (told[0] << 8) | told[1]
+                            break
                     self.send_frame(T_DATA, seq, chunks[i])
                     self.sleep(PAUSE)
+            if missing >= 0:
+                self.lost += 1
+                log.info("seq %d: chunk %d of %d got lost", seq, missing, total)
+                stuck = 0 if missing > start else stuck + 1
+                start, missing, window = max(0, min(missing, total - 1)), -1, max(2, window // 2)
+                continue
             rounds += 1
-            rnd = rounds & 255                         # the status must answer THIS round
+            rnd = 1 + rounds % 255                     # the status must answer THIS round (0: see above)
             self.send_frame(T_FIN, seq, bytes((total >> 8, total & 255, rnd)))
             self.sleep(self.settle)
             st = None
