@@ -81,8 +81,8 @@ class CmdTests(unittest.TestCase):
     def test_ls_l(self):
         self.r("mkdir d; echo hello > f")
         out = self.r("ls -l")
-        self.assertIn("     - d/\n", out)
-        self.assertIn("     6 f\n", out)
+        self.assertRegex(out, "drwxr-xr-x     0 ..... d/\n")
+        self.assertRegex(out, "-rw-r--r--     6 ..... f\n")
         self.assertNotIn(".ashrc", out)
         self.assertIn(".ashrc", self.r("ls -la"))
         self.assertIn(".ashrc", self.r("ls -al"))

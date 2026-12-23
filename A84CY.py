@@ -3,7 +3,7 @@
 # so this module is imported then and not kept resident while idle.
 # See A84CZ for the record stream format.
 from A84FS import SPLIT, dlen, dpieces, whole
-from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, factory_vfs
+from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, factory_vfs, walk
 whole("A84CM", "make_frame")    # apart from this module: each half needs less memory to load
 from A84CM import LZ_HASH, lz_compress, make_frame
 
@@ -146,8 +146,34 @@ def fs_stream(vfs, stats=None):
             stack.append(subs[k])
     out.buf.append(69)
     put_varint(out.buf, out.count)
+    write_meta(out.buf, vfs)
     for fr in out.frames(True):
         yield fr
+
+
+def write_meta(buf, vfs):
+    # see A84CZ.read_meta
+    t = skip = 0
+    first = True
+    for n in walk(vfs):
+        flags = (1 if n.t else 0) | (0 if n.m is None else 2)
+        if not flags:
+            skip += 1
+            continue
+        if first:
+            buf.extend(b"M\x01")
+            first = False
+        put_varint(buf, skip)
+        buf.append(flags)
+        if flags & 1:
+            d = n.t - t
+            put_varint(buf, -2 * d - 1 if d < 0 else 2 * d)
+            t = n.t
+        if flags & 2:
+            put_varint(buf, n.m)
+        skip = 0
+    if not first:
+        buf.extend(b"\0\0")
 
 
 def fs_measure(vfs):
@@ -177,7 +203,7 @@ def same_tree(a, b):
     stack = [(a.root, b.root)]
     while stack:
         x, y = stack.pop()
-        if not x.is_dir or not y.is_dir:
+        if not x.is_dir or not y.is_dir or x.t != y.t or x.m != y.m:
             return False
         xc = x.children
         yc = y.children
@@ -192,6 +218,6 @@ def same_tree(a, b):
                 return False
             if cx.is_dir:
                 stack.append((cx, cy))
-            elif not same_data(cx.data, cy.data):
+            elif cx.t != cy.t or cx.m != cy.m or not same_data(cx.data, cy.data):
                 return False
     return True

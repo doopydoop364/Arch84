@@ -244,6 +244,8 @@ class Node:
     is_dir = False
     data = ""
     children = None
+    t = 0           # when it was last changed: minutes since 2020, 0: not known (the clock was not set)
+    m = None        # mode + 4096 * user number, None: what is usual for its path (usual() below)
 
     def __init__(self, is_dir, data=""):
         if is_dir:
@@ -251,6 +253,15 @@ class Node:
             self.children = {}
         if data != "":
             self.data = data
+
+
+def usual(path, is_dir):
+    # mode and owner of what never got a chmod or chown
+    if is_dir:
+        m = 0o1777 if path == "/tmp" else 0o700 if path == "/root" else 0o755
+    else:
+        m = 0o755 if "/bin/" in path else 0o644
+    return m + 4096 * (1000 if (path + "/").startswith(HOME + "/") else 0)
 
 
 DEFAULT_DIRS = ["/bin", "/boot", "/dev", "/etc", "/home", "/home/evo",
@@ -263,11 +274,29 @@ class VFS:
     store = None        # the list store that holds external file data (set by the kernel)
     ext = False         # some file's data is external (A84BL): saves must record it
     _tx = None
+    bad = None          # what was wrong with the save, when it could be read all the same
+    clk = None          # seconds since 2020 when the counter of mono_s was 0
 
     def __init__(self):
         self.root = Node(True)
         self.dirty = False
         self.proc = None        # provider of the generated /proc and /dev files (set by the kernel)
+
+    def set_clock(self):
+        # from /etc/clock (date -s, ntpdate): day since 1970, second of the day, counter at that moment
+        self.clk = None
+        try:
+            d, s, m = [int(x) for x in self.read("/etc/clock").split()]
+            if mono_s() >= m:
+                self.clk = (d - 18262) * 86400 + s - m
+        except (VFSError, ValueError, TypeError):
+            pass
+
+    def stamp(self, node):
+        t = 0 if self.clk is None else (self.clk + mono_s()) // 60
+        if t != node.t:
+            node.t = t
+        self.dirty = True
 
     # paths passed in must already be normalized and absolute
 
@@ -330,16 +359,16 @@ class VFS:
             raise VFSError("File exists")
         self._record(parent, name)
         parent.children[name] = Node(True)
-        self.dirty = True
+        self.stamp(parent.children[name])
 
     def touch(self, path):
         if path == "/dev/null":
             return
         parent, name = self._parent(path)
+        self._record(parent, name)
         if name not in parent.children:
-            self._record(parent, name)
             parent.children[name] = Node(False)
-            self.dirty = True
+        self.stamp(parent.children[name])
 
     def write(self, path, data):
         if path == "/dev/null":
@@ -348,12 +377,12 @@ class VFS:
         node = parent.children.get(name)
         self._record(parent, name)
         if node is None:
-            parent.children[name] = Node(False, dnew(data))
+            node = parent.children[name] = Node(False, dnew(data))
         elif node.is_dir:
             raise VFSError("Is a directory")
         else:
             node.data = dnew(data)
-        self.dirty = True
+        self.stamp(node)
 
     def put(self, path, data):
         # replace a file's contents with data that is already canonical (dnew/dchunks)
@@ -361,12 +390,12 @@ class VFS:
         node = parent.children.get(name)
         self._record(parent, name)
         if node is None:
-            parent.children[name] = Node(False, data)
+            node = parent.children[name] = Node(False, data)
         elif node.is_dir:
             raise VFSError("Is a directory")
         else:
             node.data = data
-        self.dirty = True
+        self.stamp(node)
 
     def append(self, path, data):
         if path == "/dev/null":
@@ -382,7 +411,7 @@ class VFS:
             parent, name = self._parent(path)
             self._record(parent, name)
             node.data = dappend(node.data, data)
-            self.dirty = True
+            self.stamp(node)
 
     def _file(self, path):
         node = self.get(path)

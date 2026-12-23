@@ -24,8 +24,13 @@ class Transaction:
             raise VFSError("transaction too large")
         old = parent.children.get(name)
         if old is not None and not old.is_dir:
-            data = old.data
+            now = old
+            data = now.data
             old = Node(False, list(data) if isinstance(data, list) else data)
+            if now.t:
+                old.t = now.t
+            if now.m is not None:
+                old.m = now.m
         self.undo.append((parent, name, old))
         self.seen[key] = 1
 

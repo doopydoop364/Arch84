@@ -58,12 +58,15 @@ def boot(self):
         self.say(ok + "Created new filesystem")
     else:
         self.say(ok + "Restored fs (" + str(self.vfs.count()) + " nodes)")
+        if self.vfs.bad is not None:
+            self.say("[ WARN ] Damaged: " + self.vfs.bad)
         migrated = got == 1
     if self.vfs is None:
         self.vfs = VFS()
         self.vfs.reset_default()
     self.vfs.proc = self.procfs
     self.vfs.store = self.storage       # where files kept in lists (A84BL) live
+    self.vfs.set_clock()
     if self.vfs.ext:
         from A84BL import mark_saved
         mark_saved(self.vfs)            # the loaded tree is the saved one

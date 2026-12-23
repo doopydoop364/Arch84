@@ -25,25 +25,21 @@ def cmd_pwd(sh, args):
 
 
 def cmd_ls(sh, args):
+    # ls [-a] [PATH...]; everything else is in A84MD
     show_all = False
-    long = False
     paths = []
     for a in args:
-        if a == "-a" or a == "-l" or a == "-la" or a == "-al":
-            if a != "-l":
-                show_all = True
-            if a != "-a":
-                long = True
-        elif a.startswith("-") and len(a) > 1:
-            sh.err("ls: invalid option -- '" + a[1:] + "'")
-            return 2
+        if a == "-a":
+            show_all = True
+        elif a[:1] == "-" and len(a) > 1:
+            load_command("stat")        # (the same module: with room made for it when there is none)
+            from A84MD import ls
+            return ls(sh, args)
         else:
             paths.append(a)
-    if not paths:
-        paths = ["."]
     st = 0
     plain = sh._sink is not None        # into a pipe or file: one plain name per line
-    for p in paths:
+    for p in paths or ["."]:
         path = sh.resolve(p)
         node = sh.vfs.get(path)
         if node is None:
@@ -57,22 +53,12 @@ def cmd_ls(sh, args):
             sh.out(p + ":\n")
         names = []
         for n in sh.vfs.listdir(path):
-            if n.startswith(".") and not show_all:
-                continue
-            q = path.rstrip("/") + "/" + n
-            if sh.vfs.isdir(q):
-                if not plain:
+            if n[:1] != "." or show_all:
+                if not plain and sh.vfs.isdir(path.rstrip("/") + "/" + n):
                     n += "/"
-                if long:
-                    n = "     - " + n
-            elif long:
-                n = pad(sh.vfs.size(q), 6) + " " + n
-            names.append(n)
+                names.append(n)
         if names:
-            if long or plain:
-                sh.out("\n".join(names) + "\n")
-            else:
-                sh.out("  ".join(names) + "\n")
+            sh.out(("\n" if plain else "  ").join(names) + "\n")
     return st
 
 
@@ -216,6 +202,7 @@ MODS = ("C2 true false find \n"
         "SB : . source read local return break continue shift set eval let sh type command \n"
         "PY python \n"
         "LS less more \n"
+        "MD stat chmod chown \n"
         "GO getopts pushd popd dirs \n"
         "SP printf sleep yes time xargs watch sudo \n")
 BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so

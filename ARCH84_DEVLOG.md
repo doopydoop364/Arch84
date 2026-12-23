@@ -1144,3 +1144,12 @@ printf sleep yes time xargs watch sudo`.
 - On the calculator, 2026-12-23 03:40, build 62d288c: `free -l` 137,088 total, 43,936 free, largest block 28,360 (evening before: 33,104 and
   9,923). `pacman -Syu` upgraded cmatrix and snake (from files already in the cache; the index came over the network, 2 KB in 151 s).
   A save went from 8 blocks to 2 because the package lists left the tree. In the emulator, with the download, it works from 144,000.
+- **The whole of `pacman -Syu` works on the calculator** (2026-12-23 04:04): index 2 KB in 133 s, snake 1.2 (3.6 KB) in 108 s, installed, then
+  the system itself (8 programs that differed) and a restart, all from one command.
+- **Dates, modes and owners.** `Node.t` (minutes since 2020, 0: unknown) and `Node.m` (mode + 4096 * user, None: what is usual for the
+  path, `A84FS.usual`), so a file without a chmod costs nothing: `data` and `t` share one 16 byte block. They are saved behind the end mark
+  of the record stream (`A84CY.write_meta`, `A84CZ.read_meta`), one entry for each node that has any, in the order of `walk()`. Versions from
+  before stop at the end mark: b54234d, a2489d0 and 62d288c load such a save, and drop the times when they save. New: `stat`, `chmod`,
+  `chown`, `ls -lhtSr1dRF` (A84MD). On the 32 columns `ls -l` leaves out links and owner; into a pipe it is the usual line. Nothing is
+  forbidden by a mode yet. A save whose checksum is wrong only at the very end now loads with a warning (it was not noticed before).
+- `sync` makes room first when less than 30 KB is free: after `ls -l` it ran out of memory at 134,000.

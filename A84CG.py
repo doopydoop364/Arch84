@@ -1,27 +1,40 @@
 # A84CG: rm rmdir cp mv head tail (Arch84 module, lazily loaded; split from A84CD so the
 # always-resident part stays small). Registers itself into COMMANDS.
 
-from A84FS import Node, VFSError, basename
+from A84FS import Node, VFSError, basename, usual
 from A84CD import COMMANDS, fail, need
 
 
 def vfs_copyfile(vfs, src, dst):
     # pieces are immutable strings, so a copy shares them: a 100 KB file
     # costs one small list, not another 100 KB
-    d = vfs._file(src).data
+    s = vfs._file(src)
+    d = s.data
     if isinstance(d, list):
         d = list(d)               # (a str or an external file's data is immutable and shared)
     parent, name = vfs._parent(dst)
     node = parent.children.get(name)
     if node is None:
         vfs._record(parent, name)
-        parent.children[name] = Node(False, d)
+        node = parent.children[name] = Node(False, d)
+        keep_mode(node, src, dst, s, usual(dst, False) // 4096)
     elif node.is_dir:
         raise VFSError("Is a directory")
     else:
         vfs._record(parent, name)
         node.data = d
-    vfs.dirty = True
+    vfs.stamp(node)
+
+
+def keep_mode(node, src, dst, old, user=None):
+    # the usual mode depends on the path (755 in .../bin): in another place it has to be written down
+    m = usual(src, old.is_dir) if old.m is None else old.m
+    if user is not None:
+        m = m % 4096 + 4096 * user
+    if m != usual(dst, old.is_dir):
+        node.m = m
+    elif node.m is not None:
+        del node.m
 
 
 def vfs_rename(vfs, src, dst):
@@ -47,6 +60,7 @@ def vfs_rename(vfs, src, dst):
             raise VFSError("Not a directory")
     vfs._record(sparent, sname)
     vfs._record(dparent, dname)
+    keep_mode(node, src, dst, node)
     del sparent.children[sname]
     dparent.children[dname] = node
     vfs.dirty = True

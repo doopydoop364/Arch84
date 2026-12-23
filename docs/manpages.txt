@@ -7,6 +7,8 @@ basename	basename PATH [SUFFIX]	last part of a path, minus SUFFIX
 break	break [N]	leave the loop (N: that many loops)
 cat	cat [FILE...]	print files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it
 cd	cd [DIR | -]	change directory (default: home; -: the one before)
+chmod	chmod [-R] MODE FILE...	change modes: 644, u+x, go-w, a=r; -R for all below. They are kept and shown, nothing is forbidden by them yet
+chown	chown [-R] USER FILE...	change the owner (evo or root); -R for all below
 clear	clear	clear the screen and the scrollback
 command	command [-v] NAME [ARG...]	run NAME, not a function of that name; -v tells what NAME is
 continue	continue [N]	go on with the next round of the loop
@@ -41,7 +43,7 @@ keys	keys	how to type symbols on the calculator keys
 less	less FILE... | COMMAND | less	look through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit
 let	let EXPR...	whole-number maths: let n=n+1. Same as ((n=n+1))
 local	local NAME[=VALUE]...	variables of this function only
-ls	ls [-a] [-l] [PATH...]	list a directory; -a shows dot files, -l shows sizes (directories end in /)
+ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
 mkdir	mkdir [-p] DIR...	make directories; -p makes parents too and accepts existing ones
@@ -77,13 +79,14 @@ shift	shift [N]	drop the first N arguments
 sleep	sleep SECONDS	wait (1.5, 2m); hold CLEAR to stop
 sort	sort [-rnu] [FILE...]	sort lines; -r reverse, -n numeric, -u drop duplicates
 source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
+stat	stat FILE...	size, mode, owner and date of files
 sudo	sudo COMMAND	run COMMAND (you may already do everything)
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
 time	time COMMAND	how long COMMAND takes
-touch	touch FILE...	create empty files
+touch	touch FILE...	create empty files, or set the date of files to now
 tr	tr SET1 SET2   or   tr -d SET	translate or delete characters read from standard input; sets may use ranges a-z and \n
 true	true	do nothing, successfully
 type	type NAME...	what a name is: builtin, function, alias or file

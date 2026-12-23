@@ -253,6 +253,54 @@ class Rd:
         return out
 
 
+    def more(self):
+        # is there anything behind this? (raises StorageError when the checksum over all of it is wrong)
+        while self.rp >= len(self.raw) and self.sp >= len(self.sb):
+            try:
+                self.sb = next(self.src)
+            except StopIteration:
+                return False
+            self.sp = 0
+        return True
+
+
+def walk(vfs):
+    # every node, always in the same order
+    stack = [vfs.root]
+    while stack:
+        n = stack.pop()
+        yield n
+        if n.is_dir:
+            for name in sorted(n.children, reverse=True):
+                stack.append(n.children[name])
+
+
+def read_meta(rd, vfs):
+    # "M" 1, then times and modes of the nodes that have any, in the order of walk(): nodes to skip, 1 = time + 2 = mode
+    # (0 ends the list), time as the difference from the one before (doubled, odd: less), mode
+    if rd.byte() != 77 or rd.byte() != 1:
+        return
+    t = 0
+    skip = rd.varint()
+    flags = rd.byte()
+    for n in walk(vfs):
+        if flags == 0:
+            return
+        if skip:
+            skip -= 1
+            continue
+        if flags & 1:
+            d = rd.varint()
+            t += -(d // 2) - 1 if d & 1 else d // 2
+            n.t = t
+        if flags & 2:
+            n.m = rd.varint()
+        skip = rd.varint()
+        flags = rd.byte()
+    if flags:
+        raise ValueError("times without files")
+
+
 def _name(rd):
     ln = rd.varint()
     if ln == 0 or ln > MAXNAME:
@@ -335,6 +383,14 @@ def _decode(chunks, store=None):
                 del p.children[name]
         else:
             raise ValueError("bad record type")
+    # Versions before 2026-12-23 stop reading here
+    try:
+        if rd.more():
+            read_meta(rd, vfs)
+        for x in rd.src:            # to the end: that is where the checksum is looked at
+            pass
+    except StorageError as e:
+        vfs.bad = str(e)            # every file was there: better than none, but a new save must not look like this
     vfs.dirty = False
     return vfs
 

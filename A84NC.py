@@ -144,6 +144,7 @@ def cmd_ntpdate(sh, args):
         return 1
     try:
         sh.vfs.write("/etc/clock", str(local // 86400) + " " + str(local % 86400) + " " + str(mono) + "\n")
+        sh.vfs.set_clock()
     except VFSError as e:
         fail(sh, "ntpdate", "/etc/clock", e)
         return 1

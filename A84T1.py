@@ -48,4 +48,5 @@ CASES = [
     ('setenv', ['setenv ZZ=1', 'printenv ZZ'], '1\n'),
     ('unsetenv', ['setenv ZZ=1', 'unsetenv ZZ', 'printenv ZZ; echo $?'], '1\n'),
     ('unset', ['export FOO=bar', 'unset FOO', 'echo [$FOO]'], '[]\n'),
+    ('export bad', ['export 1x=3'], '~not a valid identifier'),
 ]

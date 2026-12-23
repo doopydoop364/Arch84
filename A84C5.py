@@ -110,6 +110,7 @@ def cmd_date(sh, args):
             return 1
         try:
             sh.vfs.write(CLOCK_FILE, str(st[0]) + " " + str(st[1]) + " " + str(now) + "\n")
+            sh.vfs.set_clock()
         except VFSError as e:
             sh.err("date: cannot save clock: " + str(e))
             return 1

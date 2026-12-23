@@ -255,6 +255,8 @@ class Kernel:
                 pass
         except StorageError as e:
             raise StorageError("verify failed: " + str(e))
+        if back is not None and back.bad:
+            raise StorageError("verify failed: " + back.bad)
         if back is None:
             return ["verify: tree compare skipped (low memory)"]
         try:
@@ -277,6 +279,9 @@ class Kernel:
             pass                    # the files matter more; hist_new stays set
         stats = [0, 0]
         self.release_spare()
+        import gc
+        if self.reclaim is not None and hasattr(gc, "mem_free") and gc.mem_free() < 30000:
+            self.reclaim()          # loading the saving part into the crumbs beside other commands fails or scatters it
         try:
             try:
                 return self.sync_run(stats)
@@ -286,7 +291,6 @@ class Kernel:
             # A first attempt can fail only because the heap was full of
             # garbage / fragmented at that moment (the same save then works a
             # moment later). The inactive slot is simply rewritten.
-            import gc
             if self.reclaim is not None:
                 self.reclaim()
             gc.collect()
