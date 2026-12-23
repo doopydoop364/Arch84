@@ -70,7 +70,7 @@ def records(vfs, path):
             yield "+", f[1], None, None
         else:
             sp = line.find(" ")
-            if sp < 0 or line[:sp] not in ("name", "version", "desc", "depends"):
+            if sp < 1 or "\t" in line or not ok_name(line[:sp]):
                 raise PkgError("bad record: " + line[:20])
             yield "H", line[:sp], line[sp + 1:], None
     if first:
@@ -93,7 +93,7 @@ def scan(vfs, path):
                 meta["desc"] = unesc(y)
             elif x == "depends":
                 meta["depends"] = y.split()
-            else:
+            elif x == "name" or x == "version" or x == "groups" or x == "needs":
                 meta[x] = y
             continue
         if kind in "DF" or kind == "E":

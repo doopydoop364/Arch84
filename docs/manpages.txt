@@ -52,7 +52,7 @@ neofetch	neofetch	show the Arch84 logo and system facts (the login greeting; cre
 net	net	show the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from
 nl	nl [FILE...]	number lines
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
-pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror), -Su upgrade, -Sc clean cache (-Scc all), -R remove, -Rs also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qdt orphans) -Qi/-Ql/-Qk/-Qo/-Qp/-Qu. Asks first, --noconfirm does not. Quote 'a>=1'
+pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror), -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qdt orphans) -Qi -Ql -Qk -Qo -Qp -Qu. -F COMMAND: which package has it. --noconfirm Quote 'a>=1'
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
 popd	popd	back to the directory pushd remembered
 poweroff	poweroff	save and leave Arch84

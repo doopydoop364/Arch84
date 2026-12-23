@@ -18,20 +18,21 @@ def db_names(vfs):
 
 
 def remote_rows(vfs):
-    # yields (name, version, file, size, sum, depends list, desc) of the downloaded mirror index, one
-    # row at a time (the index can be large and lives in lists: nothing holds all the rows);
-    # lines that do not check out are skipped
+    # yields (name, version, file, size, sum, depends list, desc, groups, needs, commands) of the downloaded
+    # mirror index, one row at a time (the index can be large and lives in lists: nothing holds all the rows);
+    # lines that do not check out are skipped. Layouts 1 and 2: see A84PM
     if not vfs.isfile(REMOTEDB):
         return
     first = True
     for line in vfs.lines(REMOTEDB):
         if first:
             first = False
-            if line != "ARCH84-REPO 1":
+            if line != "ARCH84-REPO 1" and line != "ARCH84-REPO 2":
                 return
+            two = line[-1] == "2"
             continue
         f = line.split("\t")
-        if len(f) != 7 or not ok_name(f[0]) or not ok_ver(f[1]) or f[2] != f[0] + "-" + f[1] + ".ar84":
+        if (len(f) < 10 if two else len(f) != 7) or not ok_name(f[0]) or not ok_ver(f[1]) or f[2] != f[0] + "-" + f[1] + ".ar84":
             continue
         try:
             size = int(f[3])
@@ -43,7 +44,7 @@ def remote_rows(vfs):
             if not ok_dep(x):
                 ok = False
         if ok:
-            yield (f[0], f[1], f[2], size, f[4], deps, unesc(f[6]))
+            yield (f[0], f[1], f[2], size, f[4], deps) + ((unesc(f[9]), f[6], f[7], f[8]) if two else (unesc(f[6]), "", "", ""))
 
 
 def db_lines(vfs, name):
@@ -70,6 +71,9 @@ def old_lines(vfs, base):
 def db_read(vfs, name, full=True):
     # -> meta with dirs / files of the installed package, or None
     # (full=False stops at the file list: much cheaper)
+    if name == "arch84":                    # the system itself: something packages can depend on
+        from A84FS import VERSION
+        return {"name": name, "version": VERSION, "desc": "", "depends": [], "dirs": [], "files": [], "reason": "explicit"}
     lines = db_lines(vfs, name)
     if lines is None:
         return None

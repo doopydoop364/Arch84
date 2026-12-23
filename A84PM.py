@@ -5,7 +5,10 @@
 #   name <name>              lowercase letters, digits . _ + -   (<= 24 chars)
 #   version <version>        letters, digits . _ +               (<= 16 chars, no '-')
 #   desc <escaped text>      optional
-#   depends <dep> ...        optional; dep = name or name>=ver (also <= = > <)
+#   depends <dep> ...        optional; dep = name or name>=ver (also <= = > <); "arch84" is the system itself
+#   groups <name> ...        optional; pacman -S GROUP installs them all
+#   needs <bytes>            optional; free memory the program needs to run
+#   <word> <text>            other header lines are ignored (they come from newer systems)
 #   D<TAB><path>             a directory
 #   F<TAB><path><TAB><size><TAB><sum>   a file, followed by its data lines:
 #   +<TAB><escaped chunk>    <= 256 chars of the file (file = the chunks in order)
@@ -19,7 +22,8 @@
 # name, version, file, depends, desc; rebuilt by pacman -Sy and when stale). Packages that
 # only exist on the mirror have the file "net:<file>"; the mirror's own index is
 # /var/lib/pacman/sync/remote.db ("ARCH84-REPO 1", then name, version, file, size, sum,
-# depends, escaped desc per line, tab separated), see A84PN and docs/NETWORK.md.
+# depends, escaped desc per line, tab separated), see A84PN and docs/NETWORK.md. "ARCH84-REPO 2":
+# name, version, file, size, sum, depends, groups, needs, commands, escaped desc; more fields may follow.
 # Changing operations hold /var/lib/pacman/pacman.lock while they run.
 from A84FS import normalize
 

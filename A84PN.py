@@ -7,7 +7,7 @@ from A84PM import MIRROR, MIRRORCONF, REMOTEDB, REPO, PkgError, Sum
 from A84PD import mkdirs, remote_rows
 import A84NT
 
-HEADER = "ARCH84-REPO 1"
+HEADER = "ARCH84-REPO "
 
 
 def mirror(vfs):
@@ -28,11 +28,16 @@ def refresh(sh):
         mkdirs(vfs, REMOTEDB[:REMOTEDB.rfind("/")], [])
         sh.k.spin("Downloading the package index")
         try:
-            A84NT.fetch_file(sh, mirror(vfs) + "/index", new, 60000, "package index", 15.0)
+            try:
+                A84NT.fetch_file(sh, mirror(vfs) + "/index2", new, 60000, "package index", 15.0)
+            except A84NT.NetError as e:
+                if "404" not in str(e):
+                    raise
+                A84NT.fetch_file(sh, mirror(vfs) + "/index", new, 60000, "package index", 15.0)     # an older mirror
         finally:
             sh.k.stop_spin()
         for line in vfs.lines(new):
-            if line != HEADER:
+            if line[:-1] != HEADER:
                 vfs.remove(new)
                 return None, "not a package index"
             break

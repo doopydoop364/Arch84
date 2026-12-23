@@ -59,7 +59,8 @@ def build_package(src_dir, name):
         if not vfs.isdir(d):
             vfs.mkdir(d)
     load_tree(vfs, os.path.join(src_dir, "root"), "/tmp/pk")
-    out, nfiles, nbytes = A84PB.build(vfs, "/tmp/pk", name, info["version"], info["desc"], info["depends"].split())
+    out, nfiles, nbytes = A84PB.build(vfs, "/tmp/pk", name, info["version"], info["desc"], info["depends"].split(),
+                                       [k + " " + info[k] for k in ("groups", "needs") if info.get(k)])
     data = vfs._file(out).data
     text = "".join(dpieces(data))
     return info, text
@@ -68,6 +69,7 @@ def build_package(src_dir, name):
 def build_all(src, out):
     os.makedirs(out, exist_ok=True)
     rows = []
+    rows2 = []
     for name in sorted(os.listdir(src)):
         d = os.path.join(src, name)
         if not os.path.isfile(os.path.join(d, "PKGINFO")):
@@ -80,9 +82,14 @@ def build_all(src, out):
         s.add(text)
         rows.append("\t".join([name, info["version"], file, str(len(text)), s.hex(),
                                info["depends"], esc(info["desc"])]))
+        b = os.path.join(d, "root/usr/bin")
+        cmds = " ".join(sorted(os.listdir(b))) if os.path.isdir(b) else ""
+        rows2.append("\t".join(rows[-1].split("\t")[:6] + [info.get("groups", ""), info.get("needs", ""), cmds, esc(info["desc"])]))
         print("built %-28s %6d chars  %s" % (file, len(text), s.hex()))
     with open(os.path.join(out, "index"), "w", encoding="utf-8", newline="") as f:
         f.write("ARCH84-REPO 1\n" + "".join(r + "\n" for r in rows))
+    with open(os.path.join(out, "index2"), "w", encoding="utf-8", newline="") as f:
+        f.write("ARCH84-REPO 2\n" + "".join(r + "\n" for r in rows2))
     print("index: %d packages" % len(rows))
     return rows
 
@@ -99,7 +106,7 @@ def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository:
     dest = os.path.join(site, subdir)
     os.makedirs(dest, exist_ok=True)
     for f in os.listdir(dest):                      # replace the whole folder: removed packages go too
-        if f.endswith(".ar84") or f == "index":
+        if f.endswith(".ar84") or f in ("index", "index2"):
             os.remove(os.path.join(dest, f))
     for f in os.listdir(out):
         with open(os.path.join(out, f), "rb") as a, open(os.path.join(dest, f), "wb") as b:

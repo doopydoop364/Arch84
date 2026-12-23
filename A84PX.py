@@ -17,7 +17,7 @@ together("A84B7", 38000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, LOCK, REPO, SYNCDB, PkgError, ok_name, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
-USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG]\n"
+USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND\n"
          "       makepkg [-d DEP]... DIR NAME VERSION [DESC]\n")
 
 
@@ -181,8 +181,8 @@ def change(sh, op, mods, rest):
     sync = pb.sync
     upgrades = pb.upgrades
     safe = pb.safe
-    pb = None
     files = []
+    named = []
     asdep = []
     if op == "U":
         for a in rest:
@@ -195,10 +195,15 @@ def change(sh, op, mods, rest):
             for n, o, v, p in upgrades(vfs):
                 plan(vfs, n + "=" + v, files, [], 0, asdep)
         for n in rest:
-            plan(vfs, n, files, [], 0, asdep)
+            if n == "arch84":
+                raise PkgError("arch84 is the system: pacman -Syu")
+            group = pb.members(vfs, n) if pb.newest(vfs, split_dep(n)[0]) is None else ()
+            for x in group or (n,):
+                plan(vfs, x, files, [], 0, asdep)
+            named += group or (n,)
     if files:
         safe(vfs, files)
-    plan = sync = upgrades = safe = None
+    plan = sync = upgrades = safe = pb = None
     if files:
         size = down = 0
         for f in files:
@@ -241,7 +246,7 @@ def change(sh, op, mods, rest):
         if files:
             sh.k.hold_spare()
     if op == "S":
-        for n in rest:
+        for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
     if not files and "y" not in mods:
         sh.out("nothing to do\n")
@@ -270,6 +275,16 @@ def run_pacman(sh, args):
             return mod("A84PQ").query(sh, mods, rest)
         if op == "S" and ("l" in mods or "s" in mods or "i" in mods):
             return search(sh, mods, rest)
+        if op == "F" and rest:
+            # which package has this command?
+            st = 1
+            for r in mod("A84PD").remote_rows(vfs):
+                if rest[0] in r[9].split(" "):
+                    sh.out(r[0] + " " + r[1] + "\n    /usr/bin/" + rest[0] + "\n")
+                    st = 0
+            return st
+        if op == "R" and "arch84" in rest:
+            raise PkgError("arch84 is the system itself")
         if op == "U" or op == "S" or op == "R":
             if op == "S" and "y" not in mods and "u" not in mods and "c" not in mods and not rest:
                 sh.err("error: no targets specified")

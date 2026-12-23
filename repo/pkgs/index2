@@ -1,0 +1,8 @@
+ARCH84-REPO 2
+ascii	1.0	ascii-1.0.ar84	439	452b-8293				ascii	The printable ASCII table: ascii
+cmatrix	1.0	cmatrix-1.0.ar84	1583	f231-c628	arch84>=0.0.7	screensavers	20000	cmatrix	Falling green letters, any key stops them
+cowfortune	1.0	cowfortune-1.0.ar84	202	f1a9-4224	cowsay fortune			cowfortune	A cow with a saying (depends on cowsay and fortune)
+cowsay	1.0	cowsay-1.0.ar84	360	2de4-5ea1				cowsay	A talking cow: cowsay "words"
+fortune	1.0	fortune-1.0.ar84	597	9718-c693				fortune	Prints a saying: fortune, or fortune N for the Nth one
+hello	1.0	hello-1.0.ar84	267	88a5-5791				hello	Prints a greeting: the first package installed over the internet
+snake	1.0	snake-1.0.ar84	2949	e19c-2d3d	arch84>=0.0.7	games	30000	snake	Snake: arrows steer, CLEAR quits, the best score is kept

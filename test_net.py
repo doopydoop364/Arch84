@@ -509,9 +509,31 @@ class PackageTests(unittest.TestCase):
     def test_unknown_package_and_an_index_that_is_not_one(self):
         self.rig.run("pacman -Sy")
         self.assertIn("target not found: nothing", self.rig.run("pacman -S nothing"))
-        self.rig.server.files["/pkgs/index"] = b"<html>not an index</html>\n"
+        self.rig.server.files["/pkgs/index2"] = b"<html>not an index</html>\n"
         self.rig.bridge.cache.clear()
         self.assertIn("not a package index", self.rig.run("pacman -Sy"))
+
+    def test_a_mirror_with_only_the_old_index(self):
+        del self.rig.server.files["/pkgs/index2"]
+        self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
+        self.assertIn("cowsay 1.0", self.rig.run("pacman -Ss cow"))
+        self.assertIn("installed hello 1.0", self.rig.run("pacman -S hello"))
+
+    def test_a_group_a_command_and_the_system(self):
+        self.rig.run("pacman -Sy")
+        self.assertEqual(self.rig.run("pacman -F snake"), "snake 1.0\n    /usr/bin/snake\n")
+        self.assertEqual(self.rig.run("pacman -F nosuch"), "")
+        self.assertIn("installed snake 1.0", self.rig.run("pacman -S games"))
+        self.assertEqual(self.rig.run("pacman -Qe").split(), ["snake", "1.0"])
+        self.assertIn("pacman -Syu", self.rig.run("pacman -S arch84"))
+        self.assertIn("the system itself", self.rig.run("pacman -R arch84"))
+        self.assertEqual(self.rig.run("pacman -Q").split(), ["snake", "1.0"])       # (not listed as a package)
+
+    def test_a_package_for_a_newer_system_is_refused(self):
+        f = self.rig.server.files
+        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"arch84>=0.0.7\tgames", b"arch84>=9.0\tgames")
+        self.rig.run("pacman -Sy")
+        self.assertIn("needs arch84>=9.0, this is 0.0.7 (update the system)", self.rig.run("pacman -S snake"))
 
     def test_a_local_copy_wins_at_the_same_version(self):
         self.rig.run("pacman -Sy")

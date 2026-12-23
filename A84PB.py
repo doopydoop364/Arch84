@@ -7,9 +7,9 @@ from A84PM import (CHUNK, MAGIC, REPO, SYNCDB, PkgError, Sum, esc, dep_ok, ok_de
 from A84PD import db_names, db_read, mkdirs, remote_rows
 
 
-def build(vfs, src, name, version, desc, depends):
+def build(vfs, src, name, version, desc, depends, more=()):
     # packs the tree under src (whose layout is the target filesystem) into
-    # REPO/<name>-<version>.ar84; -> (path, files, bytes)
+    # REPO/<name>-<version>.ar84; -> (path, files, bytes). more: header lines "groups ..", "needs .."
     if not ok_name(name) or not ok_ver(version):
         raise PkgError("bad package name or version")
     for d in depends:
@@ -47,6 +47,7 @@ def build(vfs, src, name, version, desc, depends):
         head.append("desc " + esc(desc))
     if depends:
         head.append("depends " + " ".join(depends))
+    head += list(more)
     lines = head + ["D\t" + d for d in dirs]
     nbytes = 0
     for line in lines:
@@ -157,9 +158,9 @@ def sync(vfs, look=False):
     for r in rows + frows:
         have[r[0] + "-" + r[1]] = 1
     nrows = []
-    for n, v, f, size, s, d, ds in remote_rows(vfs):       # packages only the mirror has
-        if n + "-" + v not in have:
-            nrows.append((n, v, "net:" + f, d, ds))
+    for r in remote_rows(vfs):       # packages only the mirror has
+        if r[0] + "-" + r[1] not in have:
+            nrows.append((r[0], r[1], "net:" + r[2], r[5], r[6]))
     if not rows and not frows and not nrows and not vfs.isfile(SYNCDB):
         return rows, bad
     rows += frows
@@ -175,6 +176,11 @@ def sync(vfs, look=False):
     if buf != "":
         vfs.append(SYNCDB, buf)
     return rows, bad
+
+
+def members(vfs, group):
+    # the packages of the mirror in a group
+    return [r[0] for r in remote_rows(vfs) if group in r[7].split(" ")]
 
 
 def newest(vfs, name):
@@ -237,7 +243,9 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
     have = db_read(vfs, name, False)
     if have is not None and dep_ok(token, have["version"]):
         return
-    best = newest(vfs, name)
+    best = newest(vfs, name) if name != "arch84" else None
+    if best is None and have is not None:
+        raise PkgError("needs " + token + ", this is " + have["version"] + " (update the system)")
     if best is None:
         raise PkgError("target not found: " + name)
     if not dep_ok(token, best[0]):

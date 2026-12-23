@@ -7,9 +7,9 @@ A program is a Python file in `/usr/bin` that starts with `#!/usr/bin/python`; `
 Arch84 filesystem, so pacman installs, upgrades and removes it without USB transfers, and it is no extra program on the
 calculator (each of those seems to slow every load). The PC bridge only downloads the file.
 
-`.ar84` stays version 1. New header lines, which older versions of pacman refuse with a clear message:
-* `backup /etc/x.conf` - a settings file: an edited one is kept, the new one is written as `x.conf.pacnew`; removal leaves `.pacsave`
-* `needs 30000` - free bytes the program needs to run; pacman warns when there is less
+`.ar84` stays version 1. Settings files need no header line: edited files under /etc and /home are kept already (`.pacnew`,
+`.pacsave`). New header lines (pacman before 2026-12-23 refuses them; from then on unknown ones are ignored):
+* `needs 30000` - free bytes the program needs to run (in the index, for lists of packages)
 * `groups games` - so `pacman -S games` installs them all
 * `depends arch84>=0.0.8` - the running system counts as an installed package. Apps use its insides (`sh.term.td`), and packages
   are upgraded before the system, which may then be declined.

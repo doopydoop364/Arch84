@@ -71,7 +71,7 @@ PAGES = (
         "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
     ),
     (
-        "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror), -Su upgrade, -Sc clean cache (-Scc all), -R remove, -Rs also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qdt orphans) -Qi/-Ql/-Qk/-Qo/-Qp/-Qu. Asks first, --noconfirm does not. Quote 'a>=1'\n"
+        "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror), -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qdt orphans) -Qi -Ql -Qk -Qo -Qp -Qu. -F COMMAND: which package has it. --noconfirm Quote 'a>=1'\n"
         'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
         'popd\tpopd\tback to the directory pushd remembered\n'
         'poweroff\tpoweroff\tsave and leave Arch84\n'
