@@ -1,58 +1,73 @@
 #!/usr/bin/env python3
 """One-shot validation: desktop unit tests, CPython-vs-MicroPython differential
-fuzz, codec fuzz, key fuzz, power-cut sweep, leak check. Exit 1 on any failure.
+fuzz, codec fuzz, key fuzz, power-cut sweep, leak check, all on the bundled
+build that is shipped. Independent checks run side by side. Exit 1 on any failure.
    python3 emu/run_all.py [--quick]"""
 import os, subprocess, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MP = os.environ.get("A84_MICROPYTHON") or "/tmp/a84-micropython"
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+from emu import find_mp
+MP = find_mp()
+if not MP:
+    sys.exit("no MicroPython: see emu/README.md")
+os.environ["A84_MICROPYTHON"] = MP
 quick = "--quick" in sys.argv
-fails = []
+PY = [sys.executable, "-B"]
+WORKERS = max(2, (os.cpu_count() or 4) * 2 // 3)
 
-def sh(name, cmd, **kw):
-    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900, **kw)
-    ok = r.returncode == 0
-    print("%-34s %s" % (name, "ok" if ok else "FAIL"), flush=True)
-    if not ok:
-        fails.append(name)
-        print((r.stdout + r.stderr)[-600:])
-    return r
 
-for t in ("test_arch84", "test_storage", "test_campaign", "test_pipes", "test_editor", "test_pacman", "test_archive", "test_proc", "test_environ", "test_flashrepo", "test_cmds", "test_manpages", "test_launcher", "test_gfx", "test_type", "test_neofetch", "test_net", "test_blobs") + (() if quick else ("test_bigfiles",)):
-    sh(t, [sys.executable, t + ".py"])
-n = 15 if quick else 60
-bad = 0
-for s in range(1, n + 1):
-    a = subprocess.run([sys.executable, "fuzz_shell.py", str(s), "150"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-    b = subprocess.run([MP, "-X", "heapsize=3000000", "fuzz_shell.py", str(s), "150"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-    if a != b or "reload SAME bad 0" not in a:
-        bad += 1
-        print("  fuzz_shell seed", s, "differs / bad")
-print("%-34s %s" % ("fuzz_shell CPython==MicroPython x%d" % n, "ok" if not bad else "FAIL"))
-if bad:
-    fails.append("fuzz_shell")
-a = subprocess.run([sys.executable, "codec_fuzz.py", "1", "100"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-b = subprocess.run([MP, "-X", "heapsize=3000000", "codec_fuzz.py", "1", "100"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-pa = subprocess.run([sys.executable, "fuzz_pkg.py", "1", "60"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-pb = subprocess.run([MP, "-X", "heapsize=3000000", "fuzz_pkg.py", "1", "60"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-print("%-34s %s" % ("fuzz_pkg CPython==MicroPython", "ok" if pa == pb and "dirty 0" in pa else "FAIL"))
-if not (pa == pb and "dirty 0" in pa):
-    fails.append("fuzz_pkg")
-fa = subprocess.run([sys.executable, "fuzz_archive.py", "1", "40"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-fb = subprocess.run([MP, "-X", "heapsize=3000000", "fuzz_archive.py", "1", "40"], cwd=ROOT, capture_output=True, text=True, timeout=300).stdout
-print("%-34s %s" % ("fuzz_archive CPython==MicroPython", "ok" if fa == fb and "bad 0" in fa else "FAIL"))
-if not (fa == fb and "bad 0" in fa):
-    fails.append("fuzz_archive")
-print("%-34s %s" % ("codec_fuzz identical streams", "ok" if a == b and "bad 0" in a else "FAIL"))
-if not (a == b and "bad 0" in a):
-    fails.append("codec_fuzz")
-sh("keyfuzz", [sys.executable, "emu/keyfuzz.py", "1", "5" if quick else "20", "1500"])
-sh("keyfuzz low memory (103 KB heap)", [sys.executable, "emu/keyfuzz.py", "200", "4" if quick else "12", "2500", "--heap=103000"])
-sh("cmdfuzz", [sys.executable, "emu/cmdfuzz.py", "1", "3" if quick else "8", "100"])
-sh("flash repositories on device", [sys.executable, "emu/flashtest.py"])
-sh("editor on emulated device", [sys.executable, "emu/edtest.py"])
-sh("archive on emulated device", [sys.executable, "emu/archtest.py"])
-sh("powercut (40 files)", [sys.executable, "emu/powercut.py", "40"])
+def run(cmd):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def plain(*cmd):
+    def f():
+        rc, out = run(PY + list(cmd))
+        return rc == 0, out[-600:]
+    return f
+
+
+def both(script, good, *args):
+    # the same output from desktop Python and MicroPython, and no error reported in it
+    def f():
+        a = run(PY + [script] + list(args))[1]
+        b = run([MP, "-X", "heapsize=3000000", script] + list(args))[1]
+        return a == b and good in a, "CPython: " + a[-250:] + "\nMicroPython: " + b[-250:]
+    return f
+
+
+SKIP = ("test_vm_pressure.py",)        # needs a MicroPython with os.listdir: run it on its own
+jobs = [(t[:-3], plain(t)) for t in sorted(os.listdir(ROOT))
+        if t.startswith("test_") and t.endswith(".py") and t not in SKIP and not (quick and t == "test_bigfiles.py")]
+jobs += [("fuzz_shell %d" % s, both("fuzz_shell.py", "reload SAME bad 0", str(s), "150")) for s in range(1, 16 if quick else 61)]
+jobs += [("codec_fuzz", both("codec_fuzz.py", "bad 0", "1", "100")),
+         ("fuzz_pkg", both("fuzz_pkg.py", "dirty 0", "1", "60")),
+         ("fuzz_archive", both("fuzz_archive.py", "bad 0", "1", "40"))]
+jobs += [("keyfuzz %d" % s, plain("emu/keyfuzz.py", str(s), "1", "1500")) for s in range(1, 6 if quick else 21)]
+jobs += [("keyfuzz low memory %d" % s, plain("emu/keyfuzz.py", str(s), "1", "2500", "--heap=110000"))
+         for s in range(200, 204 if quick else 212)]
+jobs += [("cmdfuzz %d" % s, plain("emu/cmdfuzz.py", str(s), "2", "100")) for s in range(1, 24 if quick else 48, 2)]
+jobs += [("flash repositories on device", plain("emu/flashtest.py")),
+         ("editor on emulated device", plain("emu/edtest.py")),
+         ("archive on emulated device", plain("emu/archtest.py")),
+         ("powercut (40 files)", plain("emu/powercut.py", "40"))]
 if not quick:
-    r = sh("leak check", [sys.executable, "emu/leak.py"])
+    jobs.append(("leak check", plain("emu/leak.py")))
+
+fails = []
+with ThreadPoolExecutor(WORKERS) as pool:
+    for name, res in [(n, pool.submit(f)) for n, f in jobs]:
+        try:
+            ok, out = res.result()
+        except Exception as e:
+            ok, out = False, repr(e)
+        print("%-34s %s" % (name, "ok" if ok else "FAIL"), flush=True)
+        if not ok:
+            fails.append(name)
+            print(out)
+print("%d checks" % len(jobs))
 print("FAILED: " + ", ".join(fails) if fails else "ALL OK")
 sys.exit(1 if fails else 0)

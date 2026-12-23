@@ -38,7 +38,7 @@ def lines_for(seed, n):
     return out
 
 
-BAD = ("Traceback", "internal error", "terminal error", "falling back")
+BAD = ("Traceback", "internal error", "terminal error", "falling back", "[FAILED] Sync")
 
 
 def one(seed, n, heap, nodraw):

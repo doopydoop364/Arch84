@@ -33,7 +33,7 @@ def main():
         r = e.run(lines, fresh=True)
         out[name] = {k: r.get(k) for k in ("boot_free", "min_free_gc", "min_free_nogc",
                      "end_free", "stack_peak", "total_ms", "draw_calls", "draw_pixels",
-                     "stores", "recalls", "error", "crash", "free_loaded")}
+                     "stores", "recalls", "error", "crash")}
         o = out[name]
         print("%-26s %8s %8s %8s %8s %6s %7s %6s" % (name, o["boot_free"], o["min_free_gc"],
               o["end_free"], o["min_free_nogc"], o["stack_peak"], o["total_ms"], o["error"] or o["crash"] or "-"))

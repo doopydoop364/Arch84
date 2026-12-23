@@ -26,6 +26,9 @@ ti_system.KFILE = open(kf)
 ti_system.LISTDIR = lf
 try:
     import os
+    c = os.getenv("A84_SYS")
+    if c:
+        sys.path.insert(0, c)       # the bundled launcher and bundles, found before the separate modules
     c = os.getenv("A84_CUT")
     if c:
         ti_system.CUT = int(c)
@@ -34,13 +37,27 @@ try:
         ti_system.FAIL = int(c)
 except AttributeError:
     pass
-rep = {"imports": []}
+rep = {"run_entries": []}      # free heap each time the shell starts (first boot, then every reboot)
 gc.collect()
 rep["heap_total"] = gc.mem_free() + gc.mem_alloc()
 rep["free_start"] = gc.mem_free()
 mn = [rep["free_start"], rep["free_start"]]   # [min free before gc, min after gc]
 stack = [0]
 samples = [0]
+
+
+def hook(free):
+    # The launcher must load everything itself (as on the device), so the shell can only be
+    # watched from the first idle moment on: that reading stands for the first start.
+    Shell = sys.modules["A84SH"].Shell
+    orig = Shell.run
+    rep["run_entries"].append(free)
+
+    def run(self):
+        gc.collect()
+        rep["run_entries"].append(gc.mem_free())
+        return orig(self)
+    Shell.run = run
 
 
 def idle():
@@ -56,6 +73,7 @@ def idle():
     if s > stack[0]:
         stack[0] = s
     if "boot_free" not in rep:
+        hook(b)
         rep["boot_free"] = b
         rep["boot_ms"] = ticks_diff(ticks_ms(), t_start)
         rep["boot_stores"] = ti_system.STORES
@@ -80,25 +98,6 @@ def screen():
 
 ti_system.ON_IDLE = idle
 t_start = ticks_ms()
-# same order as ARCH84.py, with a heap reading after each
-for name in ("A84FS", "A84CZ", "A84ST", "A84KN", "A84CD", "A84CE", "A84UI",
-             "A84SH", "A84GX"):
-    __import__(name)
-    gc.collect()
-    rep["imports"].append((name, gc.mem_free()))
-rep["free_loaded"] = gc.mem_free()
-import A84SH
-_orig_run = A84SH.Shell.run
-rep["run_entries"] = []
-
-
-def _run(self):
-    gc.collect()
-    rep["run_entries"].append(gc.mem_free())
-    return _orig_run(self)
-
-
-A84SH.Shell.run = _run
 err = None
 try:
     import ARCH84

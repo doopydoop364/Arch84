@@ -11,18 +11,20 @@ import json
 import os
 import resource
 import subprocess
+import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-HEAP = 127800     # device-like free heap at start (device: 127,440 free)
+HEAP = 156880     # gives the heap measured on the TI-84 Evo (about 155 KB)
 
 
 def find_mp():
     p = os.environ.get("A84_MICROPYTHON")
     if p and os.access(p, os.X_OK):
         return p
-    for c in ("/tmp/a84-micropython", os.path.join(HERE, "micropython")):
+    for c in (os.path.expanduser("~/.local/share/arch84/micropython-1.13"), "/tmp/a84-micropython",
+              os.path.join(HERE, "micropython")):
         if os.access(c, os.X_OK):
             return c
     return None
@@ -37,7 +39,7 @@ NORM = {'"': 11, "'": 12, "$": 13, ">": 14, "=": 15, "~": 33, "^": 51, "/": 55,
         ",": 62, "(": 63, ")": 64, "*": 65, "7": 72, "8": 73, "9": 74, "-": 75,
         "4": 82, "5": 83, "6": 84, "+": 85, "1": 92, "2": 93, "3": 94,
         " ": 95, "0": 102, ".": 103, "_": 104, "<": 53, "|": 52, ";": 54, "\\": 61}
-SEC = {"&": 52, "{": 63, "}": 64, "[": 75, "]": 85}      # 2nd + key
+SEC = {"&": 52, "{": 63, "}": 64, "[": 75, "]": 85, "!": 92, "@": 93, "#": 94, "%": 83, "`": 12}      # 2nd + key
 
 
 def keys_for_text(text):
@@ -69,7 +71,7 @@ def keys_for_lines(lines):
 
 
 class Emu:
-    def __init__(self, mp=None, heap=HEAP, cpu_s=600, as_mb=256):
+    def __init__(self, mp=None, heap=HEAP, cpu_s=600, as_mb=256, bundled="--separate" not in sys.argv):
         self.mp = mp or find_mp()
         if not self.mp:
             raise RuntimeError("set A84_MICROPYTHON to the 32-bit unix micropython")
@@ -79,6 +81,15 @@ class Emu:
         self._tmp = tempfile.TemporaryDirectory()
         self.listdir = os.path.join(self._tmp.name, "lists")
         os.makedirs(self.listdir)
+        self.sysdir = None
+        if bundled:         # what `deploy.py --bundle` sends; the separate modules stay importable, as on the device
+            sys.path.insert(0, os.path.join(ROOT, "tools"))
+            from bundle import build
+            self.sysdir = os.path.join(self._tmp.name, "sys")
+            os.makedirs(self.sysdir)
+            for prog, text in build():
+                with open(os.path.join(self.sysdir, prog + ".py"), "w") as f:
+                    f.write(text)
 
     def run(self, lines=None, keys=None, heap=None, fresh=False, shots=False, cut=None, meminfo=False, nodraw=False, fail=None,
             exit_at_end=True):
@@ -110,6 +121,8 @@ class Emu:
                 m = self.as_mb << 20
                 resource.setrlimit(resource.RLIMIT_AS, (m, m))
             env = dict(os.environ)
+            if self.sysdir:
+                env["A84_SYS"] = self.sysdir
             if fail is not None:
                 env["A84_FAIL"] = str(fail)
             if cut is not None:
