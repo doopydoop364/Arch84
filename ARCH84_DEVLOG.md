@@ -1275,3 +1275,10 @@ printf sleep yes time xargs watch sudo`.
 - The calculator reported 133,760 bytes in all today, which is a heap of about 137,000 in the emulator, not 139,000: the files kept in lists take RAM.
 - pacman drops what a command does not need before it loads the next part (`A84PX.lighten`; A84PX alone is 8.7 KB), and the prompt tries it again once when it
   ran out. At 137,000 and 137,500 every install and removal works in `emu/slottest.py`, some at the second or third try.
+- On the calculator (build 0400ace, now on `main`): `pacman -Sy` with a changed index 7.6 s for the transfer (93 bytes; the whole index 85 s). `pacman -S calc`
+  without the bridge: out of memory after 101 s, installed at the second try. `reboot` right after it works, `exit` saves at once, the file written before is there.
+- **Installed packages make Python's heap smaller, and that is the next thing to solve.** Total by `free`: 133,632 with 5 packages, 123,136 with calc as well, 128,128 after
+  removing it (two starts later still; `fsck`: no leftover lists; where the other 5.5 KB went is not known). Below about 130,000 the start takes 88-90 s
+  instead of 60-62 s. After a session that ended without saving, 26 leftover lists (31 KB) had the same effect until `fsck -r`.
+- Ideas for it: files of packages that came with the system stay in A84K0.. (Archive) and are read from there, with only a reference in the tree; leftover
+  lists are emptied at the start (19 ms for each number).
