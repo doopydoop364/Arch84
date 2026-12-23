@@ -66,6 +66,7 @@ def cmd_keys(sh, args):
            "math or trace = >  2nd+()-+={}[]\n"
            "x^=^ /*-+ . , ( )\n"
            "sin=| cos=< tan=; x^2=\\ vars=&\n"
+           "2nd+: 1! 2@ 3# 5% window`\n"
            "2nd+up/down = scroll\n")
 
 

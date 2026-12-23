@@ -12,6 +12,7 @@ from A84CZ import *
 from A84CY import *
 from A84ST import *
 from A84KN import *
+import A84UI
 from A84UI import *
 from A84GX import *
 import A84TS
@@ -1173,6 +1174,20 @@ class KeyHelpTests(unittest.TestCase):
         self.assertEqual(term.translate(44), "&")                 # vars, no 2nd needed
         term.translate(21)
         self.assertEqual(term.translate(52), "&")                 # the old 2nd+sin still works too
+
+    def test_every_printable_character_can_be_typed(self):
+        have = set(A84UI.NORM.values()) | set(A84UI.SEC.values()) | set(A84UI.ALPHA.values())
+        have |= set(c.upper() for c in A84UI.ALPHA.values())
+        self.assertEqual([chr(c) for c in range(32, 127) if chr(c) not in have], [])
+
+    def test_shifted_digits_are_the_pc_keyboard_ones(self):
+        term = TiTerm(TiTermTests.T([]))
+        for name, code, ch in (("1", 92, "!"), ("2", 93, "@"), ("3", 94, "#"), ("5", 83, "%"), ("window", 12, "`")):
+            term.translate(21)
+            self.assertEqual(term.translate(code), ch)
+            self.assertIn(name + ch, self.keys_text())
+            term.translate(31)                                   # alpha + the key is still its letter
+            self.assertEqual(term.translate(code), A84UI.ALPHA.get(code, A84UI.NORM[code]))
 
     def test_help_lines_fit_the_screen(self):
         for line in self.keys_text().split("\n"):
