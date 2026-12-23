@@ -397,7 +397,7 @@ class VerifyMemoryTests(unittest.TestCase):
 class PropertyTests(unittest.TestCase):
     def test_glob_matches_fnmatch(self):
         import fnmatch
-        from A84C2 import glob_match
+        from A84SX import match as glob_match
         rng = random.Random(3)
         for _ in range(20000):
             p = "".join(rng.choice("ab*?") for _ in range(rng.randrange(0, 7)))

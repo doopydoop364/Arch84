@@ -18,7 +18,7 @@ from A84GX import *
 import A84TS
 import A84KN
 from testutil import FakeTI, ti_store, save_vfs, put_v1, bad_version
-import A84C2, A84C3, A84C4, A84C5, A84C6
+import A84SX, A84FD, A84C2, A84C3, A84C4, A84C5, A84C6
 from A84C5 import days_from_civil, civil_from_days
 from A84CD import *
 from A84SH import *
@@ -1154,7 +1154,7 @@ class SpinnerTests(unittest.TestCase):
         self.assertEqual(term.prev[1][1], ("  OK  ", "g"))
 
 
-LAZYMODS = ("A84C2", "A84C3", "A84C4", "A84C5", "A84C6")
+LAZYMODS = ("A84C2", "A84FD", "A84C3", "A84C4", "A84C5", "A84C6")
 
 
 class KeyHelpTests(unittest.TestCase):
@@ -1231,8 +1231,9 @@ class LazyCommandTests(unittest.TestCase):
             self.assertEqual(run(sh, t, "grep hell f"), "hello\n")
             self.assertNotIn("find", COMMANDS)
             run(sh, t, "true")
-            for n in ("true", "false", "grep", "find"):
+            for n in ("true", "false", "grep"):
                 self.assertIn(n, COMMANDS)             # the whole module registered
+            self.assertNotIn("find", COMMANDS)
             self.assertNotIn("wc", COMMANDS)           # other pieces still unloaded
             self.assertEqual(run(sh, t, "wc -l f"), "1 f\n")
             for n in ("sort", "wc", "basename", "dirname"):
@@ -1543,7 +1544,7 @@ class Phase5Tests(unittest.TestCase):
                              ("?", "a", True), ("?", "", False), ("a?c", "abc", True),
                              ("**", "x", True), ("abc", "abc", True), ("abc", "abd", False),
                              ("*a", "bbba", True), ("*a", "bbbab", False)):
-            self.assertEqual(A84C2.glob_match(pat, s), want, (pat, s))
+            self.assertEqual(A84SX.match(pat, s), want, (pat, s))
 
     def test_sort_numeric_negative_and_multi_files(self):
         self.r("echo 10 > a")
@@ -1589,7 +1590,7 @@ class Phase5Tests(unittest.TestCase):
     def test_new_commands_all_registered(self):
         for c in ("grep find sort wc basename dirname true false du df free "
                   "mount umount uptime date reboot poweroff").split():
-            self.assertIn(c, COMMANDS)
+            self.assertIsNotNone(load_command(c), c)
 
 
 def real_total():

@@ -181,7 +181,8 @@ COMMANDS = {
 # Commands that live in lazily loaded modules: known by name only, loaded on first use, so they cost
 # nothing until you run one. One line per module: its name without "A84", then its commands, each with a
 # space on both sides. (One string, not a table: it is always in memory.)
-MODS = ("C2 true false find \n"
+MODS = ("C2 true false \n"
+        "FD find \n"
         "CE history env export unset alias unalias \n"
         "GP grep egrep fgrep \n"
         "C3 sort wc basename dirname \n"
