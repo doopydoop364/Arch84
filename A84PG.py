@@ -73,6 +73,17 @@ def shipped(sh, file):
     return path
 
 
+def lighten():
+    # What is done by now makes room for the installer: pacman loads all of this again the next time (unload_pacman).
+    # Desktop Python keeps its modules, and so what is in them
+    if getattr(sys.implementation, "name", "") != "cpython":
+        for m in ("A84PX", __name__):
+            m = sys.modules.get(m)
+            for n in ("refresh", "uninstall", "which", "agreed", "net", "drop_net", "take_lock", "shipped"):
+                if hasattr(m, n):
+                    delattr(m, n)
+
+
 def install(sh, files, asdep, down):
     vfs = sh.vfs
     try:
@@ -86,6 +97,7 @@ def install(sh, files, asdep, down):
                 paths.append(f)
         if down:
             drop_net()
+        lighten()
         gc.collect()
         # the block is held while the installer compiles, so that one is left to write files with
         sh.k.hold_spare()

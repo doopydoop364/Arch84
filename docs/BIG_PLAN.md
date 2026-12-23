@@ -99,7 +99,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] `extra`: vim (small), tmux, htop, git, jq, fzf, ranger, prompt styles
 - [ ] `python`: a prompt inside Arch84, if the calculator allows it
 - [ ] Fun: cmatrix figlet lolcat sl pipes
-- [ ] Arch touches: yay, pacman.conf, /etc/motd, a first-boot installer like archinstall
+- [ ] Arch touches: yay, pacman.conf, /etc/motd, `archinstall` (see B5b)
 
 ## B3. Good in class, unplugged
 - [ ] `files`: file manager on the arrow keys
@@ -121,6 +121,16 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] Users and permissions: chmod chown su sudo (mostly for the feel)
 - [ ] Your own AUR, built with `makepkg`
 - [ ] Mini `git`: init add commit log diff checkout. No GitHub cloning
+
+## B5b. `archinstall` (the owner's idea, 2026-12-23): next after the packages that come with the system
+What one downloads and sends first is a very small Arch84, like the Arch USB stick; the rest is installed from inside it.
+- [ ] A starter: a launcher and a few programs, a bare `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`
+- [ ] `archinstall` asks: host name, user name, time zone, theme, packages ("just the basics", "everything", or pick), then shows it all once more
+- [ ] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
+      last, continues after a pulled cable), and Arch84 starts into the finished system with the answers applied
+- [ ] Parts that were not chosen never go on the calculator (fewer programs, and each one seems to slow every import); `pacman -S` adds them later
+- [ ] An Arch84 that is already there is found and kept: never set up over existing files without asking
+Limits: Python on the calculator cannot write programs, so this step needs the cable and the PC bridge.
 
 ## B6. Extras when plugged in
 - [ ] `push` / `pull` files

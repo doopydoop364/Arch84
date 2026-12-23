@@ -161,6 +161,8 @@ class Runner:
         self.err("ash: " + ("out of memory" if isinstance(e, MemoryError) else
                             "nested too deeply" if "recursion" in str(e) else repr(e)))
         self.status = 1
+        if isinstance(e, MemoryError):
+            self.tight = 1
 
     def vars(self):
         # everything a $NAME can mean for the command being read
@@ -356,6 +358,7 @@ class Runner:
             except MemoryError:
                 self.err("ash: " + name + ": out of memory loading " + LAZY[name])
                 self.status = 1
+                self.tight = 2
                 return None
             except ImportError:
                 self.err("ash: " + name + ": module " + LAZY[name] + " is not installed")

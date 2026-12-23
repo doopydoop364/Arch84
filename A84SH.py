@@ -25,6 +25,7 @@ class Shell(Runner):
         self.cwd = HOME
         self.running = True
         self.reboot = False
+        self.tight = 0          # 1: something ran out of memory, 2: a command could not be loaded (make_room)
         self.status = 0
         self._out = []
         self._outn = 0
@@ -168,6 +169,7 @@ class Shell(Runner):
         self.k.release_spare()              # allocated while they were there: move it down into their place
         self.k.hold_spare()
         memerr = 0
+        redo = ""
         eofs = 0
         names = 42              # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
         try:
@@ -186,7 +188,8 @@ class Shell(Runner):
                     grow = None
                     unload("", "A84NM")
                 prompt = self.prompt()
-                line = t.readline(prompt, self.new_editor())
+                line = redo or t.readline(prompt, self.new_editor())
+                redo = ""
             except EOFError:
                 # input ended; `exit` can fail (memory), so do not insist forever
                 eofs += 1
@@ -239,10 +242,20 @@ class Shell(Runner):
             except MemoryError:
                 evict()                 # the next try gets the room of all loaded commands
                 self.warn(ERR + "ash: out of memory\n")
-                self.status = 1
+                self.status = self.tight = 1
             except RuntimeError as e:
                 self.trouble(e)
             except Exception as e:
                 self.warn("ash: internal error: " + repr(e) + "\n")
+            if self.tight:              # (something did not fit)
+                try:
+                    evict()
+                    from A84NM import make_room
+                    redo = make_room(self, line)
+                except MemoryError:
+                    pass
+                make_room = None
+                self.tight = 0
+                unload("", "A84NM")
         if not self.reboot:
             t.close()

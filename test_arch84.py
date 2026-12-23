@@ -2,6 +2,7 @@
 These run on desktop CPython with fake ti_system objects; they do NOT prove
 calculator compatibility."""
 import unittest
+from unittest import mock
 
 import os
 import sys
@@ -1206,6 +1207,67 @@ class KeyHelpTests(unittest.TestCase):
 
     def test_no_stale_x_inverse_claims(self):
         self.assertNotIn("x^-1", self.keys_text())
+
+
+class MakeRoomTests(unittest.TestCase):
+    """a command that did not fit: the prompt copies the tree to the lowest gaps, and may try the line again"""
+    def setUp(self):
+        self.sh, self.t = mk()
+
+    def test_a_tidied_tree_is_the_same_tree(self):
+        from A84NM import tidy
+        for line in ("mkdir -p a/b/c", "echo one > a/x", "echo two > a/b/y", "chmod 600 a/x", "ln -s a/x l", "touch empty"):
+            run(self.sh, self.t, line)
+
+        def flat(d, at=""):
+            out = []
+            for k in d.children:
+                n = d.children[k]
+                out.append((at + "/" + k, n.is_dir, None if n.is_dir else n.data, n.t, n.m))
+                if n.is_dir:
+                    out += flat(n, at + "/" + k)
+            return out
+        root = self.sh.vfs.root
+        before = flat(root)
+        old = root.children["home"]
+        tidy(root)
+        self.assertEqual(flat(root), before)
+        self.assertIsNot(root.children["home"], old)
+        self.assertEqual(run(self.sh, self.t, "cat l"), "one\n")
+        self.assertEqual(run(self.sh, self.t, "echo more >> a/x; cat a/x"), "one\nmore\n")
+
+    def test_files_kept_in_lists_stay_readable(self):
+        from A84NM import tidy
+        text = "".join("line %d of a long file\n" % i for i in range(120))
+        self.sh.vfs.write("/home/evo/big", text)
+        self.sh.vfs.externalize("/home/evo/big")
+        node = self.sh.vfs.root.children["home"].children["evo"].children["big"]
+        self.assertTrue(hasattr(node.data, "ids"))
+        tidy(self.sh.vfs.root)
+        self.assertEqual(self.sh.vfs.read("/home/evo/big"), text)
+
+    def again(self, line, tight):
+        from A84NM import make_room
+        self.sh.tight = tight
+        self.sh.redone = None
+        return make_room(self.sh, line)
+
+    def test_only_a_single_command_that_never_started_is_tried_again(self):
+        self.assertEqual(self.again("reboot", 2), "reboot")
+        self.sh.tight = 2
+        from A84NM import make_room
+        self.assertEqual(make_room(self.sh, "reboot"), "")              # once
+        self.assertEqual(self.again("pacman -S calc", 2), "pacman -S calc")
+        self.assertEqual(self.again("pacman -S calc", 1), "")           # it ran out half-way
+        for line in ("rm a; df", "rm a && df", "seq 9 | wc", "df > f", "echo $(df)", "echo `df`", "rm a\ndf"):
+            self.assertEqual(self.again(line, 2), "", line)
+
+    def test_what_does_not_load_asks_for_room(self):
+        import A84EX
+        with mock.patch.object(A84EX, "load_command", side_effect=MemoryError), mock.patch.dict(COMMANDS):
+            COMMANDS.pop("df", None)
+            self.assertIn("out of memory loading", run(self.sh, self.t, "df"))
+        self.assertEqual(self.sh.tight, 2)
 
 
 class LazyCommandTests(unittest.TestCase):

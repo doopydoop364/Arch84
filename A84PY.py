@@ -80,6 +80,7 @@ def names(sh, argv):
 def problem(sh, e):
     if isinstance(e, MemoryError):
         sh.err("python: out of memory")
+        sh.tight = 1
     else:
         t = str(e)
         sh.err(type(e).__name__ + (": " + t if t else ""))

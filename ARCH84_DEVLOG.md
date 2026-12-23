@@ -1262,3 +1262,10 @@ printf sleep yes time xargs watch sudo`.
   command modules first did not help (undone). `emu/heapcheck.py` now takes the middle of five sessions.
 - A program stopped in the middle of a USB transfer leaves the calculator refusing every new one ("NAK'd"), 8 s later too. A Kermit error packet ends it
   (4 of 4); the bridge does that now.
+- On the calculator (build 5a7ee1e): `pacman -S calc` with the bridge stopped works, 128 s. None of that is a transfer: about ten programs are loaded one
+  after another, at 8-10 s each. (Finding a program: 8.2 s with the six new ones there, 8.7 s before; one that does not exist 21-33 s.)
+- After that install nothing large loaded any more, not even `reboot`: 34 KB free, 4,289 bytes in one piece. Not new: a downloaded package left
+  5-6 KB in one piece in the emulator, before this version too. The entries of the new files were made while the installer was loaded, so above it, and stayed
+  there. Now the prompt makes room when something did not fit (`A84NM.make_room`): it copies the entries of the tree, the copies go to the lowest gaps
+  (3-5 KB -> 10-13 KB in one piece), and a single command that could not even be loaded is tried again. The code for it is loaded only then: 1 KB more in
+  A84SH had made 137,500 fail.

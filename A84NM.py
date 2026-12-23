@@ -2,6 +2,7 @@
 # MicroPython 1.13 keeps every name it has met. At 1,260 its table doubles: 5,136 bytes in one piece, or no program
 # loads any more, with 40 KB free. So once a session has used some different programs, the table is made to grow
 # here, at the prompt, where everything else can go first. (The next time is at 2,500 names)
+# tidy() is for a session in which a command did not fit although there is enough free memory.
 import gc
 
 
@@ -25,3 +26,46 @@ def grow(k):
         pass
     k.hold_spare()
     return 9999 if k.grown else len(_seen[0]) + 3
+
+
+def fresh(x):
+    # a copy of a text, which goes to the lowest gap (names in MicroPython's table are no objects: id() not divisible by 4)
+    return x[:1] + x[1:] if isinstance(x, str) and len(x) > 1 and not id(x) & 3 else x
+
+
+def tidy(d):
+    # What a large command made (files, their names) was put above its code and stays there, a few bytes here and there:
+    # 34 KB free, but only 3 KB in one piece after an installation. Copies of all of it go below. Only at the prompt:
+    # nothing else may hold an entry of the tree. Each entry is changed at once, so running out of memory does no harm.
+    Node = d.__class__
+    names = {}
+    for k in d.children:
+        o = d.children[k]
+        if o.is_dir:
+            tidy(o)
+        n = Node(False)
+        for a in ("is_dir", "data", "children", "t", "m"):
+            v = getattr(o, a)
+            if v != getattr(Node, a):
+                if a == "data" and hasattr(v, "ids"):
+                    v = v.__class__(v.store, list(v.ids), v.n)
+                setattr(n, a, fresh(v))
+        names[fresh(k)] = n
+    d.children = names
+
+
+def make_room(sh, line):
+    # -> the line, if it is to be tried again: its only command could not even be loaded (sh.tight 2), so nothing of it ran
+    if sh.vfs._tx is None:
+        tidy(sh.vfs.root)
+    sh.k.release_spare()
+    sh.k.hold_spare()
+    if sh.tight != 2 or line == getattr(sh, "redone", None):
+        sh.redone = None
+        return ""
+    for c in ";|&<>$`(\n":
+        if c in line:
+            return ""
+    sh.redone = line                    # (once)
+    sh.warn("ash: made room, trying again\n")
+    return line

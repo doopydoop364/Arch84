@@ -220,6 +220,8 @@ def run_pacman(sh, args):
                 raise PkgError("you cannot perform this operation unless you are root.")
             return transaction(sh, op, mods, rest)
     except PkgError as e:
+        if "memory" in str(e):
+            sh.tight = 1                    # (the prompt makes room for the next try)
         sh.err("error: " + str(e))
         return 1
     except VFSError as e:
