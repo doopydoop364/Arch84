@@ -13,7 +13,7 @@
 # (chunks it has, done flag, the same round number) and the bridge resends from the first missing one.
 from A84FS import ms_since, now_ms
 from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
-                   MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, STATUS, NetError, NoNet,
+                   MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, STATUS, NetError, NoNet,
                    to_symbols, from_symbols, checksum, build, parse, frame_symbols, frame_rows, utf8_split, show,
                    resync, reframe)
 

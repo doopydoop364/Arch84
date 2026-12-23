@@ -42,7 +42,9 @@ VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
 CHUNK = 300                 # raw bytes per DATA frame
 MAXBODY = 2 * 1024 * 1024
+MAXRELEASE = 4000000
 DEFAULT_HOSTS = ("doopydoop364.github.io",)
+INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs/index2"      # signed
 OK, BAD_REQUEST, DENIED, FETCH_FAILED, HTTP_ERROR, TOO_BIG, UNKNOWN_OP = 0, 1, 2, 3, 4, 5, 6
 
 log = logging.getLogger("a84bridge")
@@ -91,7 +93,7 @@ def raw_length(payloads):
 
 class Bridge:
     def __init__(self, screen, keys, hosts=DEFAULT_HOSTS, clock=time.time, fetch=None, ttl=90,
-                 sleep=time.sleep, settle=0.9):
+                 sleep=time.sleep, settle=0.9, updater=None):
         self.screen = screen        # .frame() -> (type, seq, payload) or None
         self.keys = keys            # .send(symbols)
         self.hosts = set(hosts)
@@ -102,20 +104,22 @@ class Bridge:
         self.settle = settle        # seconds the calculator gets to process a batch before we look
         self.cache = {}
         self.last_seq = None
+        self.updater = updater      # a84update.Updater
         self.started = clock()
         self.served = 0
 
     # ---------------------------------------------------------------- network
-    def http_get(self, url):
+    def http_get(self, url, limit=0):
+        limit = limit or MAXBODY
         parts = urllib.parse.urlsplit(url)
         if parts.scheme not in ("http", "https") or parts.hostname not in self.hosts:
             raise Denied("host not allowed: " + str(parts.hostname))
         opener = urllib.request.build_opener(_CheckedRedirects(self.hosts))
         req = urllib.request.Request(url, headers={"User-Agent": "Arch84-bridge/" + VERSION})
         with opener.open(req, timeout=20) as r:
-            body = r.read(MAXBODY + 1)
-        if len(body) > MAXBODY:
-            raise OverflowError("body larger than %d bytes" % MAXBODY)
+            body = r.read(limit + 1)
+        if len(body) > limit:
+            raise OverflowError("body larger than %d bytes" % limit)
         return body
 
     def body(self, url):
@@ -127,6 +131,16 @@ class Bridge:
         self.cache = {k: v for k, v in self.cache.items() if now - v[0] < self.ttl}
         self.cache[url] = (now, data)
         return data
+
+    def check_index(self, url, data):
+        # our own mirror's package index is signed with the release key
+        import a84update
+        try:
+            a84update.verify(data, self.body(url + ".sig"))
+        except a84update.UpdateError as e:
+            self.cache.pop(url, None)
+            self.cache.pop(url + ".sig", None)
+            raise Denied("package index: " + str(e))
 
     # ------------------------------------------------------------------ ops
     def handle(self, op, args):
@@ -144,6 +158,8 @@ class Bridge:
                 " ".join(sorted(self.hosts)))).encode()
         if op == A84NT.OP_GET:
             return self.op_get(args)
+        if op == A84NT.OP_UPDATE:
+            return self.op_update(args)
         return bytes((UNKNOWN_OP,)) + b"unknown operation"
 
     def op_get(self, args):
@@ -152,7 +168,10 @@ class Bridge:
         except UnicodeDecodeError:
             return bytes((BAD_REQUEST,)) + b"bad URL"
         try:
-            return bytes((OK,)) + self.body(url)
+            data = self.body(url)
+            if url == INDEX_URL:
+                self.check_index(url, data)
+            return bytes((OK,)) + data
         except Denied as e:
             return bytes((DENIED,)) + str(e).encode()[:120]
         except urllib.error.HTTPError as e:
@@ -161,6 +180,21 @@ class Bridge:
         except OverflowError as e:
             return bytes((TOO_BIG,)) + str(e).encode()[:120]
         except (urllib.error.URLError, OSError, ValueError) as e:
+            return bytes((FETCH_FAILED,)) + str(e).encode("utf-8", "replace")[:120]
+
+    def op_update(self, args):
+        # `pacman -Syu`: everything is downloaded and checked before the calculator hears "ok"
+        from a84update import UpdateError
+        if self.updater is None:
+            return bytes((UNKNOWN_OP,)) + b"this bridge cannot update"
+        try:
+            return bytes((OK,)) + self.updater.prepare(args).encode()
+        except UpdateError as e:
+            return bytes((DENIED,)) + str(e).encode()[:120]
+        except urllib.error.HTTPError as e:
+            e.close()
+            return bytes((HTTP_ERROR,)) + str(e.code).encode()
+        except (Denied, urllib.error.URLError, OSError, ValueError, OverflowError) as e:
             return bytes((FETCH_FAILED,)) + str(e).encode("utf-8", "replace")[:120]
 
     # -------------------------------------------------------------- the wire
@@ -177,6 +211,11 @@ class Bridge:
         self.served += 1
         log.info("seq %d op %d -> status %d, %d bytes, %s (%.1fs)", seq, payload[0], resp[0], len(resp) - 1,
                  "delivered" if ok else "NOT delivered", time.time() - t0)
+        if self.updater is not None and self.updater.rel is not None:
+            if ok:
+                self.updater.go()           # Arch84 is saving and closing: this waits for it
+            else:
+                self.updater.rel = None     # the calculator never heard the answer: it stays as it is
         return True
 
     def send_frame(self, ftype, seq, payload):
@@ -312,6 +351,8 @@ def main(argv=None):
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow))
+    from a84update import Updater
+    bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
     log.info("arch84-bridge %s, hosts: %s", VERSION, " ".join(sorted(bridge.hosts)))
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *x: stop.set())

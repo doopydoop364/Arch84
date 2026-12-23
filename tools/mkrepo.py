@@ -15,6 +15,7 @@ downloads and `pacman -S` checks every download against.
 """
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 
@@ -98,7 +99,33 @@ def git(site, *args):
     return subprocess.run(["git", "-C", site] + list(args), check=True, capture_output=True, text=True).stdout
 
 
-def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository: update packages"):
+def system_rows(sysdir, release=None):
+    # the lines of index 2 about Arch84 itself, one for each channel: <site>/arch84/sys/rows. release:
+    # (a84update.Release, its line, its files): added there, the 5 newest of each channel stay
+    os.makedirs(sysdir, exist_ok=True)
+    path = os.path.join(sysdir, "rows")
+    rows = open(path, encoding="utf-8").read().splitlines() if os.path.isfile(path) else []
+    if release is not None:
+        rel, line, files = release
+        rows = [r for r in rows if r.split("\t")[4] != rel.channel] + [line]
+        for f in files:
+            shutil.copy(f, sysdir)
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write("".join(r + "\n" for r in sorted(rows)))
+        import a84update
+        used = {r.split("\t")[2] for r in rows}
+        have = sorted(f[7:-4] for f in os.listdir(sysdir) if f.startswith("arch84-") and f.endswith(".zip"))
+        for b in have[:-2 * a84update.KEEP]:
+            if b not in used:
+                for ext in ("", ".sig"):
+                    os.remove(os.path.join(sysdir, a84update.zip_name(b) + ext))
+    return sorted(rows)
+
+
+def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository: update packages", release=None):
+    import a84release
+    if not os.path.isfile(a84release.KEY):
+        raise SystemExit("the package index is signed: no key at " + a84release.KEY)
     if not os.path.isdir(os.path.join(site, ".git")):
         os.makedirs(os.path.dirname(site), exist_ok=True)
         subprocess.run(["git", "clone", "https://github.com/doopydoop364/doopydoop364.github.io", site], check=True)
@@ -106,13 +133,20 @@ def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository:
     dest = os.path.join(site, subdir)
     os.makedirs(dest, exist_ok=True)
     for f in os.listdir(dest):                      # replace the whole folder: removed packages go too
-        if f.endswith(".ar84") or f in ("index", "index2"):
+        if f.endswith(".ar84") or f in ("index", "index2", "index2.sig"):
             os.remove(os.path.join(dest, f))
     for f in os.listdir(out):
         with open(os.path.join(out, f), "rb") as a, open(os.path.join(dest, f), "wb") as b:
             b.write(a.read())
-    git(site, "add", subdir)
-    if not git(site, "status", "--porcelain", subdir).strip():
+    sysdir = os.path.join(site, os.path.dirname(subdir), "sys")
+    with open(os.path.join(dest, "index2"), "a", encoding="utf-8", newline="") as f:
+        f.write("".join(r + "\n" for r in system_rows(sysdir, release)))
+    with open(os.path.join(dest, "index2"), "rb") as f:
+        sig = a84release.sign(f.read())
+    with open(os.path.join(dest, "index2.sig"), "wb") as f:
+        f.write(sig)
+    git(site, "add", subdir, sysdir)
+    if not git(site, "status", "--porcelain", subdir, sysdir).strip():
         print("the site already has these packages")
         return
     git(site, "commit", "-m", message)

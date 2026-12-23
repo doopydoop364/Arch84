@@ -10,7 +10,7 @@
 import gc
 import sys
 from A84FS import VFSError
-from A84CD import COMMANDS
+from A84CD import BAK, COMMANDS
 from A84KN import together
 together("A84B7", 38000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, LOCK, REPO, SYNCDB, PkgError, ok_name, split_dep
@@ -40,7 +40,7 @@ def mod(name):
     except BaseException:
         # MicroPython keeps a module whose import failed (out of memory) half-built, and
         # the helpers it had pulled in with it: later uses would hit "no attribute"
-        from A84CD import BAK, HELPERS
+        from A84CD import HELPERS
         for m in HELPERS.split(" "):
             m = "A84" + m + BAK
             if m not in had:                # (what was there is in use: a second copy would cost its room again)
@@ -198,9 +198,7 @@ def change(sh, op, mods, rest):
     if op == "S":
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
-    if not files and "y" not in mods:
-        sh.out("nothing to do\n")
-    return 0
+    return 0 if files or "y" in mods else None      # None: nothing to do
 
 
 def run_pacman(sh, args):
@@ -244,13 +242,23 @@ def run_pacman(sh, args):
                 return 1
             take_lock(vfs)
             try:
-                return change(sh, op, mods, rest)
+                st = change(sh, op, mods, rest)
             finally:
                 pl = sys.modules.get("A84PL")
                 if pl is not None and hasattr(pl, "free_modules"):    # (a module that failed to load is half-built)
                     pl.free_modules()
                 if vfs.isfile(LOCK):
                     vfs.remove(LOCK)
+            if op == "S" and "u" in mods and not rest and not st:
+                # the system after the packages (they may need this version of it, never a newer one)
+                if sh._starting or sh._depth:
+                    sh.err("error: the system can only be updated from the prompt")
+                    return 1
+                mod("A84PU").follow(sh, SURE[0], st is None)
+                return 0
+            if st is None:
+                sh.out("nothing to do\n")
+            return st or 0
     except PkgError as e:
         sh.err("error: " + str(e))
         return 1

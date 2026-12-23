@@ -1,6 +1,6 @@
 # A84C7: uname whoami hostname which keys selftest (Arch84 module, loaded on first use;
 # split from A84CE so the always-resident part stays small). Registers itself into COMMANDS.
-from A84FS import VERSION
+from A84FS import BUILD, VERSION
 from A84CD import COMMANDS, LAZY, need
 
 
@@ -16,6 +16,8 @@ def cmd_uname(sh, args):
             break
         elif a == "-s":
             parts.append("Arch84")
+        elif a == "-v":
+            parts.append(BUILD or "development")
         elif a == "-n":
             parts.append(host)
         elif a == "-r":

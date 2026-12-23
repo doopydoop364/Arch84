@@ -36,9 +36,9 @@ def main():
                 f.write(text)
         with open(os.path.join(d, deploy.LAUNCHER + ".py"), "w") as f:
             f.write(STUB)
-        emu.ROOT = d
         os.environ["MICROPYPATH"] = "."
         e = emu.Emu(bundled=False)
+        e.root = d
         first = True
         for lines, want in STEPS:
             r = e.run(lines, fresh=first)

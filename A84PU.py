@@ -1,0 +1,98 @@
+# A84PU: pacman -Su for the system itself (Arch84 module, lazily loaded). Python here cannot write
+# programs: the computer sends them (tools/a84update.py, docs/UPDATES.md). This part looks up what the mirror
+# has, asks, saves, tells the bridge, and leaves so that the computer can take over. It runs after pacman has
+# ended (follow()): pacman itself takes 18 KB, and saving and the network need that.
+import gc
+import A84FS
+from A84FS import StorageError, VFSError
+
+REMOTEDB = "/var/lib/pacman/sync/remote.db"     # (as in A84PM, which is not loaded for this alone)
+
+def channel(vfs):
+    try:
+        for line in vfs.lines("/etc/pacman.conf"):
+            w = line.replace("=", " ").split()
+            if len(w) == 2 and w[0] == "channel":
+                return w[1]
+    except VFSError:
+        pass
+    return "stable"
+
+
+def newer(build):
+    # builds are "TIME.COMMIT"
+    try:
+        return int(build.split(".")[0]) > int((A84FS.BUILD or "0").split(".")[0])
+    except ValueError:
+        return False
+
+
+def offer(vfs, ch):
+    # the mirror's row for this channel, (version, build, size): a line of the index (see A84PM) whose name is
+    # arch84. () when it only has other channels, None when it has no releases at all
+    out = None
+    if vfs.isfile(REMOTEDB):
+        for line in vfs.lines(REMOTEDB):
+            if line[:7] == "arch84\t":
+                f = line.split("\t")
+                if len(f) >= 10 and f[4] == ch:
+                    return f[1], f[2], int(f[3])
+                out = ()
+    return out
+
+
+def update(sh, sure, idle):
+    # after pacman -Su has finished and left the memory. sure: --noconfirm; idle: it found nothing to do. -> exit status
+    ch = channel(sh.vfs)
+    o = offer(sh.vfs, ch)
+    if not o or not newer(o[1]):
+        if o is not None:
+            sh.out("Arch84 " + A84FS.VERSION + (" is up to date\n" if o else ": the " + ch + " channel has no release yet\n"))
+        elif idle:
+            sh.out("nothing to do\n")
+        return 0
+    if not sure:
+        a = sh.ask(":: Arch84 " + o[0] + ": save, close and update (" + str(o[2] // 1024) + " KB from the computer)? [Y/n] ")
+        if a is None or a.strip().lower() not in ("", "y", "yes"):
+            return 1
+    if not sh.k.sync_ok:
+        sh.err("error: this session cannot be saved: not updated")
+        return 1
+    try:
+        sh.k.save_history()
+        sh.k.sync()
+    except (StorageError, VFSError) as e:
+        sh.err("error: cannot save, not updated: " + str(e))
+        return 1
+    gc.collect()
+    import A84NT
+    try:
+        # the computer downloads and checks everything before it answers
+        st, data = A84NT.call(sh, A84NT.OP_UPDATE, (ch + " " + o[1]).encode(), 90.0)
+    except A84NT.NetError as e:
+        sh.err("error: not updated: " + str(e))
+        return 1
+    if st != 0:
+        sh.err("error: not updated: " + A84NT.explain(st, data))
+        return 1
+    sh.out(data.decode() + "\nLeave the cable in: the computer updates and starts Arch84.\n")
+    sh.shutdown("exit")
+    return 0
+
+
+def follow(sh, sure, idle):
+    # Runs update() at the next prompt, when pacman has left the memory: for that one time the shell's prompt() is
+    # this one (a line for it in the shell itself would cost every session memory).
+    def once():
+        del sh.prompt
+        try:
+            sh.status = update(sh, sure, idle)
+        except MemoryError:
+            gc.collect()
+            sh.err("error: not enough memory: not updated")
+            sh.status = 1
+        sh.flush_out()
+        if not sh.running:
+            raise MemoryError           # closed: the shell's loop goes on to look at `running`, without reading a line
+        return sh.prompt()
+    sh.prompt = once

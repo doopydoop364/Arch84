@@ -25,6 +25,7 @@ OP_TIME = 2
 OP_GET = 3
 OP_ECHO = 4
 OP_STAT = 5
+OP_UPDATE = 6
 STATUS = ("ok", "bad request", "denied", "fetch failed", "http error", "too big", "unknown operation")
 
 

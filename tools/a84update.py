@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Update Arch84 on the calculator from a signed release (docs/UPDATES.md).
+
+`pacman -Syu` on the calculator asks the network bridge for this; by hand (calculator plugged in):
+  python3 tools/a84update.py --status          what is installed and which releases are kept
+  python3 tools/a84update.py --file FILE.zip   install a release (FILE.zip.sig beside it)
+  python3 tools/a84update.py --finish          continue an update that was interrupted
+  python3 tools/a84update.py --back            put the release before the installed one back
+
+The order makes a pulled cable harmless: first the backup copies are brought to the version that works now, then
+a small ARCH84 that starts those copies, then the programs that differ, the real launcher last."""
+import argparse
+import io
+import json
+import logging
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+
+SYS_URL = "https://doopydoop364.github.io/arch84/sys/"
+STORE = os.path.expanduser("~/.local/share/arch84/releases")
+PUBKEY = os.path.join(os.path.dirname(HERE), "repo", "arch84.pub")
+KEEP = 5
+MAXZIP = 4000000
+MAXPROG = 60000
+NAMESPACE = "arch84"
+CHANNELS = ("testing", "stable")
+LAUNCHER = "ARCH84"
+BAK_LAUNCHER = "ARC84BAK"
+STUB = "print('Update not finished: plug in the PC,\\nthen pacman -Syu')\nfrom " + BAK_LAUNCHER + " import *\n"
+STUB_MARK = "Update not finished"
+log = logging.getLogger("arch84-update")
+
+
+class UpdateError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- releases
+def ok_build(b):
+    return re.match(r"^[0-9]{9,11}\.[0-9a-f]{7,12}$", b) is not None
+
+
+def zip_name(build):
+    return "arch84-" + build + ".zip"
+
+
+def verify(data, sig, pubkey=PUBKEY):
+    """raises unless `sig` is the release key's signature of `data`"""
+    try:
+        with open(pubkey) as f:
+            key = " ".join(f.read().split()[:2])
+    except OSError:
+        raise UpdateError("no release key on the computer")
+    with tempfile.TemporaryDirectory() as d:
+        with open(d + "/signers", "w") as f:
+            f.write('arch84 namespaces="%s" %s\n' % (NAMESPACE, key))
+        with open(d + "/sig", "wb") as f:
+            f.write(sig)
+        r = subprocess.run(["ssh-keygen", "-Y", "verify", "-f", d + "/signers", "-I", "arch84", "-n", NAMESPACE,
+                            "-s", d + "/sig"], input=data, capture_output=True)
+    if r.returncode != 0:
+        raise UpdateError("the signature is wrong")
+
+
+class Release:
+    """a release zip: manifest.json, programs/NAME.py and bak/NAME.py (the same version as a backup system)"""
+    def __init__(self, data):
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+            m = json.loads(z.read("manifest.json"))
+            self.version, self.build, self.channel = str(m["version"]), str(m["build"]), str(m["channel"])
+            self.programs = [(n, self.text(z, "programs/", n)) for n in m["programs"]]
+            self.bak = [(n, self.text(z, "bak/", n)) for n in m["bak"]]
+        except (zipfile.BadZipFile, KeyError, ValueError, TypeError) as e:
+            raise UpdateError("not a release: " + str(e)[:60])
+        names = [n for n, t in self.programs]
+        baks = [n for n, t in self.bak]
+        if not ok_build(self.build) or self.channel not in CHANNELS:
+            raise UpdateError("not a release: bad manifest")
+        if len(set(names)) != len(names) or len(set(baks)) != len(baks) or names[-1:] != [LAUNCHER] \
+                or baks[-1:] != [BAK_LAUNCHER] \
+                or any(not re.match(r"^A84[A-Z0-9]{2}$", n) for n in names[:-1]) \
+                or any(not re.match(r"^A84[A-Z0-9]{2}BAK$", n) for n in baks[:-1]):
+            raise UpdateError("not a release: bad program names")
+        if '_BUILD = "%s"' % self.build not in dict(self.programs)[LAUNCHER]:
+            raise UpdateError("not a release: the launcher is another build")
+
+    @staticmethod
+    def text(z, folder, name):
+        info = z.getinfo(folder + str(name) + ".py")
+        if info.file_size > MAXPROG:
+            raise UpdateError("not a release: a program is too large")
+        return z.read(info).decode("utf-8")
+
+
+class Store:
+    """the releases kept on this computer, and what is known about the calculator"""
+    def __init__(self, path=STORE, pubkey=PUBKEY):
+        self.path = path
+        self.pubkey = pubkey
+        os.makedirs(path, exist_ok=True)
+        try:
+            with open(path + "/state.json") as f:
+                self.state = json.load(f)
+        except (OSError, ValueError):
+            self.state = {}
+
+    def note(self, **kw):
+        self.state.update(kw)
+        with open(self.path + "/state.new", "w") as f:
+            json.dump(self.state, f)
+        os.replace(self.path + "/state.new", self.path + "/state.json")
+
+    def builds(self):
+        # oldest first
+        out = [f[7:-4] for f in os.listdir(self.path) if f.startswith("arch84-") and f.endswith(".zip")]
+        return sorted([b for b in out if ok_build(b)], key=lambda b: int(b.split(".")[0]))
+
+    def add(self, data, sig):
+        verify(data, sig, self.pubkey)
+        r = Release(data)
+        for name, part in ((zip_name(r.build) + ".sig", sig), (zip_name(r.build), data)):
+            with open(os.path.join(self.path, name + ".new"), "wb") as f:
+                f.write(part)
+            os.replace(os.path.join(self.path, name + ".new"), os.path.join(self.path, name))
+        return r
+
+    def load(self, build):
+        p = os.path.join(self.path, zip_name(build))
+        with open(p, "rb") as f, open(p + ".sig", "rb") as g:
+            data, sig = f.read(), g.read()
+        verify(data, sig, self.pubkey)
+        return Release(data)
+
+    def tidy(self):
+        keep = set(self.builds()[-KEEP:]) | {self.state.get(k) for k in ("booted", "pending", "backup")}
+        for b in self.builds():
+            if b not in keep:
+                for ext in ("", ".sig"):
+                    p = os.path.join(self.path, zip_name(b) + ext)
+                    if os.path.isfile(p):
+                        os.remove(p)
+
+
+# ---------------------------------------------------------------- the calculator
+class Calculator:
+    """The real one, over USB. Every key is pressed only after the screen it belongs to was recognised."""
+    def __init__(self):
+        import evo_usb
+        self.e = evo_usb
+
+    def lock(self):
+        from usblock import usb_lock
+        return usb_lock(timeout=600)
+
+    def read(self, name):
+        import deploy
+        with self.lock():
+            data = deploy.read_program(self.e, name)
+        return data
+
+    def put(self, name, text, archive=True):
+        import deploy
+        e = self.e
+        with self.lock():
+            if archive:
+                deploy.put_archived(e, name, text)
+            else:
+                p = e.build_payload(name, text)
+                e._put_var_file_to_target(name, p + e.evo_checksum(p).to_bytes(2, "big"), archive=False)
+                if text.encode() not in (deploy.read_program(e, name) or b""):
+                    raise UpdateError(name + " did not read back correctly")
+
+    def image(self):
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d, self.lock():
+            self.e.take_screenshot(d + "/s.png")
+            return Image.open(d + "/s.png").convert("RGB")
+
+    def state(self):
+        """home / menu / quit? / pyshell / arch / unknown"""
+        near = lambda p, q, t: all(abs(a - b) <= t for a, b in zip(p, q))
+        try:
+            g = self.image().getpixel
+        except Exception as e:
+            log.debug("no screenshot: %s", e)
+            return "none"
+        if near(g((40, 36)), (0, 100, 240), 60) and near(g((160, 4)), (230, 230, 230), 40):
+            return "menu"
+        if near(g((214, 130)), (0, 100, 240), 60) and near(g((160, 85)), (250, 250, 250), 25):
+            return "quit?"
+        if near(g((8, 232)), (200, 230, 250), 40) and near(g((300, 120)), (248, 252, 248), 20):
+            return "pyshell"
+        if near(g((300, 200)), (0, 0, 0), 20) and near(g((160, 120)), (0, 0, 0), 60):
+            return "arch"
+        if near(g((300, 120)), (248, 252, 248), 20) and near(g((8, 232)), (248, 252, 248), 20) \
+                and near(g((160, 20)), (75, 80, 75), 40):
+            return "home"
+        return "unknown"
+
+    def wait(self, want, limit):
+        t0 = time.time()
+        s = None
+        while time.time() - t0 < limit:
+            s = self.state()
+            if s in want:
+                return s
+            time.sleep(1)
+        raise UpdateError("the calculator shows something unexpected (%s, wanted %s)" % (s, " or ".join(want)))
+
+    def keys(self, *codes):
+        with self.lock():
+            self.e.send_scancodes(list(codes), delay=0.12)
+
+    def leave(self, limit=90):
+        """from the Python shell Arch84 just closed into, to the home screen"""
+        s = self.wait(("pyshell", "quit?", "menu", "home"), limit)
+        if s == "pyshell":
+            time.sleep(1.5)
+            self.keys(0x36, 0x37)           # 2nd, quit
+            s = self.wait(("quit?",), 10)
+        if s == "quit?":
+            self.keys(0x09)
+            self.wait(("menu", "home"), 15)
+            time.sleep(1)
+            s = self.state()
+        if s == "menu":
+            self.keys(0x09)
+            self.wait(("home",), 10)
+        time.sleep(1)
+        self.wait(("home",), 5)
+
+    def start(self, limit=180):
+        """from the home screen into Arch84; True when its greeting is there"""
+        self.wait(("home",), 10)
+        self.keys(0x1F, 0x01, 0x09, 0x09)
+        t0 = time.time()
+        while time.time() - t0 < limit:
+            time.sleep(1.5)
+            try:
+                g = self.image().getpixel
+            except Exception:
+                continue
+            pal = [g((160 + 20 * i, y)) for y in range(140, 200, 6) for i in range(7)]
+            if any(p[0] > 210 and p[1] < 80 and p[2] < 90 for p in pal) \
+                    and any(p[0] > 210 and 150 < p[1] < 210 and p[2] < 60 for p in pal):
+                return True
+            if time.time() - t0 > 20 and self.state() in ("pyshell", "home"):
+                return False
+        return False
+
+
+# ---------------------------------------------------------------- the update
+def has(calc, name, text):
+    return text.encode() in (calc.read(name) or b"")
+
+
+def installed_build(calc):
+    """the build on the calculator: its id, "stub" after an interrupted update, "" when it has none, None without ARCH84"""
+    data = calc.read(LAUNCHER)
+    if data is None:
+        return None
+    if STUB_MARK.encode() in data:
+        return "stub"
+    m = re.search(rb'_BUILD = "([^"]*)"', data)
+    return m.group(1).decode() if m else ""
+
+
+def install(rel, calc, store):
+    """sends `rel`; the calculator is at its home screen. Can be repeated after any interruption."""
+    now = installed_build(calc)
+    differ = [(n, t) for n, t in rel.programs[:-1] if not has(calc, n, t)]
+    log.info("installed: %s, new: %s, %d programs differ", now or "unknown", rel.build, len(differ))
+    if now == rel.build and not differ:
+        return 0
+    if now != "stub":
+        # what works now becomes the backup. If this computer does not have it, the copies there stay
+        if now and now == store.state.get("booted") and now in store.builds():
+            sent = 0
+            for n, t in store.load(now).bak:
+                if not has(calc, n, t):
+                    calc.put(n, t)
+                    sent += 1
+            log.info("backup copies: %d refreshed", sent)
+            store.note(backup=now)
+        elif calc.read(BAK_LAUNCHER) is None:
+            raise UpdateError("no backup copy on the calculator: python3 deploy.py --bak-only first")
+    store.note(pending=rel.build)
+    if now != "stub":
+        calc.put(LAUNCHER, STUB, archive=False)
+    for n, t in differ:
+        calc.put(n, t)
+    calc.put(LAUNCHER, rel.programs[-1][1], archive=False)
+    return len(differ) + 1
+
+
+def run(rel, calc, store):
+    """the whole update, from the Python shell or the home screen to the new prompt"""
+    calc.leave()
+    sent = install(rel, calc, store)
+    log.info("%d programs sent, starting", sent)
+    if calc.start():
+        store.note(pending=None, booted=rel.build)
+        store.tidy()
+        log.info("Arch84 %s (%s) is running", rel.version, rel.build)
+        return True
+    log.error("the new version did not get to its prompt: the backup starts next time")
+    calc.leave()
+    calc.put(LAUNCHER, STUB, archive=False)
+    store.note(failed=rel.build)
+    return False
+
+
+class Updater:
+    """what the bridge uses: prepare() while the calculator waits, go() when it has closed Arch84"""
+    def __init__(self, fetch, calc=None, store=None, url=SYS_URL):
+        self.fetch = fetch          # url -> bytes
+        self.calc = calc
+        self.store = store
+        self.url = url
+        self.rel = None
+
+    def prepare(self, args):
+        try:
+            ch, build = args.decode("ascii").split(" ")
+        except ValueError:
+            raise UpdateError("bad request")
+        if ch not in CHANNELS or not ok_build(build):
+            raise UpdateError("bad request")
+        if self.store is None:
+            self.store = Store()
+        if build in self.store.builds():
+            rel = self.store.load(build)
+        else:
+            data = self.fetch(self.url + zip_name(build))
+            rel = self.store.add(data, self.fetch(self.url + zip_name(build) + ".sig"))
+        if rel.build != build or rel.channel != ch:
+            raise UpdateError("the release is not what was asked for")
+        self.rel = rel
+        return "Arch84 %s, %d programs, checked." % (rel.version, len(rel.programs))
+
+    def go(self):
+        rel, self.rel = self.rel, None
+        try:
+            return run(rel, self.calc or Calculator(), self.store)
+        except (UpdateError, RuntimeError, OSError, TimeoutError, SystemExit) as e:
+            log.error("update stopped: %s", e)
+            return False
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--status", action="store_true")
+    g.add_argument("--file")
+    g.add_argument("--finish", action="store_true")
+    g.add_argument("--back", action="store_true")
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    store = Store()
+    if a.status:
+        print("kept: " + (" ".join(store.builds()) or "none"))
+        for k in sorted(store.state):
+            print("%s: %s" % (k, store.state[k]))
+        return 0
+    try:
+        if a.file:
+            with open(a.file, "rb") as f, open(a.file + ".sig", "rb") as g:
+                rel = store.add(f.read(), g.read())
+        elif a.finish:
+            if not store.state.get("pending"):
+                raise UpdateError("no update is waiting")
+            rel = store.load(store.state["pending"])
+        else:
+            older = [b for b in store.builds() if int(b.split(".")[0]) < int((store.state.get("booted") or "0").split(".")[0])]
+            if not older:
+                raise UpdateError("no older release is kept here")
+            rel = store.load(older[-1])
+        return 0 if run(rel, Calculator(), store) else 1
+    except UpdateError as e:
+        sys.exit("a84update: " + str(e))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

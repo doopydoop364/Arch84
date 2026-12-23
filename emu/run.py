@@ -106,6 +106,11 @@ except BaseException as e:
     err = repr(e)
     sys.print_exception(e, sys.stderr)
 rep["error"] = err
+if ti_system.NETDIR:
+    try:
+        os.remove(ti_system.NETDIR + "/screen")      # Arch84 has closed: its last frame is not on the screen any more
+    except OSError:
+        pass
 rep["total_ms"] = ticks_diff(ticks_ms(), t_start)
 gc.collect()
 rep["end_free"] = gc.mem_free()

@@ -138,6 +138,7 @@ if _ms is not None:
     _t0[0] = _ms()
     _last[0] = _t0[0]
 
+_BUILD = ""         # and this: which build it is, "TIME.COMMIT"
 _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds), see tools/bundle.py
 _miss = _BUNDLES == ()
 for _b, _l, _n in _BUNDLES:
@@ -164,6 +165,7 @@ try:
     _step("Filesystem (A84FS)")
     import A84FS
     _lines[0] = "Arch84 " + A84FS.VERSION + " booting"
+    A84FS.BUILD = _BUILD
     # This order matters on a small heap: the big compiles first, the shell (which needs most of
     # them) late. Any other order tried needed 3-18 KB more.
     _step("Text terminal (A84UI)")

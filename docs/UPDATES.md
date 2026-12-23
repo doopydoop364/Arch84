@@ -20,38 +20,40 @@ needs, commands (what is in /usr/bin, for `pacman -F`), desc. Rows may get more 
 index (`ARCH84-REPO 1`, 7 fields) stays published beside it for systems that do not know the new one.
 
 ## The system: `pacman -Syu` with the PC
-Python on the calculator cannot write programs, and a USB transfer closes Arch84. So the PC does it:
-1. `pacman -Sy` also reads `<mirror>/system` (`ARCH84-SYS 1`, then `version`, `build`, `size`, `desc` lines; `build` is one id for the release, in the launcher only).
-2. `-Su` upgrades the packages first, then, if `build` differs from the running one, asks:
-   `Arch84 0.0.8 (41 KB). Save, close and update? [Y/n]`.
+Python on the calculator cannot write programs, and a USB transfer closes Arch84. So the PC does it (`A84PU.py` on the
+calculator, `OP_UPDATE` in `tools/a84bridge.py`, `tools/a84update.py`):
+1. The package index has a line for the system in each channel: `arch84`, version, build, size, channel. No extra download. The
+   build is `TIME.COMMIT` of the commit; the launcher carries it (`uname -v`).
+2. `-Su` upgrades the packages. When pacman has left the memory, a newer build is offered: `save, close and update? [Y/n]`.
 3. It saves. If saving fails, it stops there. Nothing else has changed.
-4. It sends the request UPDATE + build to the bridge. The PC downloads the release, checks its signature and every checksum
-   BEFORE it answers ok. On any error Arch84 stays open and says why.
-5. Arch84 closes. The PC waits until the screen shows the Python shell or home screen (it recognises the screen before
-   every key), sends only programs that differ, launcher last, and starts Arch84 again.
+4. It sends UPDATE + channel + build to the bridge. The PC downloads the release and checks its signature BEFORE it answers ok. On
+   any error Arch84 stays open and says why.
+5. Arch84 closes. The PC recognises the screen before every key, goes to the home screen, sends only programs that differ, the
+   launcher last, and starts Arch84 again.
 
 ## Pulled cable, or a bad release
-* The PC sends a small `ARCH84` FIRST: it says `Update not finished: plug in the PC` and starts the `*BAK` copies. Then the
-  programs that differ, and the real launcher LAST. Wherever it stops, the calculator starts the old system, never a mix.
-  (A build id in every bundle was considered: it does not see new lazy modules next to old bundles, a bundle has to be
-  compiled before its id can be read, and it would change every bundle in every release.)
-* The `*BAK` copies are the last version seen working. They must start with ONLY `*BAK` programs present (test in the emulator:
-  grep, sed, an `if`, pacman, a save). They are refreshed only after the new version has booted.
-* The PC keeps the last 5 releases it sent (`~/.local/share/arch84/releases`); `python3 tools/a84update.py --back` sends the
-  previous one.
+* First the `*BAK` copies are brought to the installed version, if this PC saw that one reach its prompt.
+* Then the PC sends a small `ARCH84`: it says `Update not finished: plug in the PC, then pacman -Syu` and starts the `*BAK` copies.
+  Then the programs that differ, and the real launcher LAST. Wherever it stops, the calculator starts the old system or the
+  backup, never a mix (`emu/updtest.py` stops after every program). `pacman -Syu` or `tools/a84update.py --finish` continues.
+* A new version that does not reach its prompt gets the small `ARCH84` back, so the backup starts.
+* The PC keeps the last 5 releases (`~/.local/share/arch84/releases`); `python3 tools/a84update.py --back` sends the one before.
 * A new save format: the release before it must already be able to READ it; otherwise the update needs a verified backup first,
-  and `--back` past it is refused. Without this rule, going back would lose the files.
+  and `--back` past it is refused. Without this rule, going back would lose the files. (`save_format` in the manifest; the
+  check comes with the first new format.)
 
-## Signatures
-Ed25519 with `ssh-keygen -Y sign`, namespace `arch84`. The private key is `~/.config/arch84/signing_key` on the owner's PC, never
-in the repository. The public key is `repo/arch84.pub`, installed next to the bridge. A release is one JSON file (program names,
-sizes, SHA-256, build id, version, channel) with a signature, and the programs. The bridge refuses: no signature, wrong key, a
-checksum that differs, a program name outside the release list (`ARCH84`, `A84*`), an older version (unless asked with `--back`).
-The package index is signed too; the bridge checks it when it fetches the index.
+## Releases and signatures
+`python3 tools/a84release.py --channel testing --publish`, from a clean commit. A release is one file, `arch84-BUILD.zip`: a manifest,
+the programs, and the same version as a backup system. It is signed as a whole: Ed25519 with `ssh-keygen -Y sign`, namespace
+`arch84`. The private key is `~/.config/arch84/signing_key` on the owner's PC, never in the repository. The public key is
+`repo/arch84.pub`. The PC refuses a wrong signature, program names other than Arch84's, and a release that is not the one asked
+for; the calculator never asks for an older build. The package index of our mirror is signed too (`index2.sig`), and the bridge
+checks it.
 
 ## Where the bridge runs
-In its own folder, `~/.local/share/arch84/bridge` (a copy of a release), never from a git checkout with work in progress.
+In its own folder, `~/.local/share/arch84/bridge` (`tools/install_bridge.py` copies it there), never from a git checkout with work in
+progress.
 
 ## Channels
-`testing` = what `main` builds. `stable` = the owner tried it on the calculator. `/etc/pacman.conf` has `channel = stable`.
-Until the first stable release exists, `stable` says there is none.
+`testing` = a build of `main` that passed the tests. `stable` = the owner tried it on the calculator. `/etc/pacman.conf`:
+`channel = testing`; without that line it is `stable`. While a channel has no release, `-Syu` says so.

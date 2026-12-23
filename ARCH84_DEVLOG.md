@@ -1054,3 +1054,9 @@ printf sleep yes time xargs watch sudo`.
   downloads before the installer is loaded, the 3 KB reserve block for all of pacman, and no second copies of
   shared parts after a failed import.
 * A84CD: the tables of commands and helper modules are strings: 1.1 KB more free at the prompt.
+* On the calculator (5e062fe): `pacman -Sy`, `pacman -S cowsay` with the question answered n and y. Backups refreshed.
+* System updates (docs/UPDATES.md): signed releases (tools/a84release.py), tools/a84update.py, OP_UPDATE in the bridge, A84PU on the
+  calculator. emu/updtest.py stops an update after every program sent: the emulated calculator starts the old version or the backup
+  each time and the update can be continued. Found by the tests: saving while pacman still had its lock would have locked
+  pacman in the updated system; the system step now runs at the next prompt, when pacman has also left the memory.
+* The bridge gets its own folder (tools/install_bridge.py).

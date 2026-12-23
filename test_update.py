@@ -1,0 +1,275 @@
+"""System updates (tools/a84update.py, tools/a84release.py, A84PU): signatures, the order things are sent in, going back.
+Run: python3 test_update.py. The emulated calculator's part is emu/updtest.py."""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.path[:0] = [".", "tools"]
+import a84release
+import a84update as U
+import deploy
+import test_arch84 as T
+import test_net as N
+
+B1 = "1700000001.aaaaaaa"
+B2 = "1700000002.bbbbbbb"
+B3 = "1700000003.ccccccc"
+
+
+def launcher(build):
+    return "ARCH84", '_BUILD = "%s"\n' % build
+
+
+def programs(build, **other):
+    p = {"A84B1": "one\n", "A84C7": "two\n", "A84PX": "three\n"}
+    p.update(other)
+    return sorted(p.items()) + [launcher(build)]
+
+
+def baks(build):
+    return [(n + "BAK", "# bak\n" + t) for n, t in programs(build)[:-1]] + [("ARC84BAK", "launcher " + build)]
+
+
+class Cable(Exception):
+    pass
+
+
+class Fake:
+    """a calculator: name -> text; the cable is pulled after `stop` writes"""
+    def __init__(self, files, stop=None, boots=True):
+        self.files = dict(files)
+        self.stop = stop
+        self.boots = boots
+        self.log = []
+        self.at = "pyshell"
+
+    def read(self, name):
+        t = self.files.get(name)
+        return None if t is None else b"\x00\x01" + t.encode() + b"\x02"
+
+    def put(self, name, text, archive=True):
+        if self.stop is not None and len(self.log) >= self.stop:
+            raise U.UpdateError("cable")
+        self.log.append(name)
+        self.files[name] = text
+
+    def leave(self):
+        self.at = "home"
+
+    def start(self):
+        assert self.at == "home"
+        self.at = "arch" if self.boots else "pyshell"
+        return self.boots
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.key = cls.tmp.name + "/key"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", cls.key], check=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.d = tempfile.TemporaryDirectory()
+        self.store = U.Store(self.d.name, self.key + ".pub")
+
+    def tearDown(self):
+        self.d.cleanup()
+
+    def zip(self, build, channel="testing", progs=None, bak=None):
+        data = a84release.make(build, channel, progs or programs(build), bak or baks(build), "0.0.9")
+        return data, a84release.sign(data, self.key)
+
+
+class SignatureTests(Base):
+    def test_a_good_release_is_kept_and_read_again(self):
+        self.store.add(*self.zip(B1))
+        r = self.store.load(B1)
+        self.assertEqual((r.version, r.build, r.channel), ("0.0.9", B1, "testing"))
+        self.assertEqual(r.programs, programs(B1))
+
+    def test_changed_data_another_key_and_no_key_are_refused(self):
+        data, sig = self.zip(B1)
+        with self.assertRaisesRegex(U.UpdateError, "signature"):
+            self.store.add(data + b"x", sig)
+        other = self.d.name + "/other"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", other], check=True)
+        with self.assertRaisesRegex(U.UpdateError, "signature"):
+            self.store.add(data, a84release.sign(data, other))
+        with self.assertRaisesRegex(U.UpdateError, "signature"):
+            self.store.add(data, b"nonsense")
+        with self.assertRaisesRegex(U.UpdateError, "no release key"):
+            U.verify(data, sig, "/nonexistent")
+        self.assertEqual(self.store.builds(), [])
+
+    def test_a_kept_file_that_changed_is_refused(self):
+        self.store.add(*self.zip(B1))
+        with open(os.path.join(self.d.name, U.zip_name(B1)), "ab") as f:
+            f.write(b"x")
+        with self.assertRaisesRegex(U.UpdateError, "signature"):
+            self.store.load(B1)
+
+    def test_only_arch84_programs_can_be_in_a_release(self):
+        for bad in ([("OTHER", "x")] + programs(B1), programs(B1)[:-1], [("A84B1", "x")] + programs(B1),
+                    programs(B2), [("A84C7BAK", "x")] + programs(B1)):
+            with self.assertRaises(U.UpdateError):
+                self.store.add(*self.zip(B1, progs=bad))
+        with self.assertRaises(U.UpdateError):
+            self.store.add(*self.zip(B1, bak=baks(B1) + [("A84C7", "x")]))
+
+
+class InstallTests(Base):
+    def setUp(self):
+        Base.setUp(self)
+        self.old = self.store.add(*self.zip(B1))
+        self.new = self.store.add(*self.zip(B2, progs=programs(B2, A84C7="2 new\n", A84ZZ="more\n")))
+        self.store.note(booted=B1)
+
+    def calc(self, **kw):
+        return Fake(dict(programs(B1) + baks(B1)), **kw)
+
+    def test_the_stub_is_first_and_the_launcher_last_and_only_changes_are_sent(self):
+        c = self.calc()
+        self.assertTrue(U.run(self.new, c, self.store))
+        self.assertEqual(c.log, ["ARCH84", "A84C7", "A84ZZ", "ARCH84"])
+        self.assertEqual({n: c.files[n] for n, t in self.new.programs}, dict(self.new.programs))
+        self.assertEqual((self.store.state["booted"], self.store.state["pending"]), (B2, None))
+        c.log = []
+        self.assertTrue(U.run(self.new, c, self.store))
+        self.assertEqual(c.log, [])
+
+    def test_a_pulled_cable_leaves_the_old_system_or_the_backup_and_the_next_try_finishes(self):
+        for stop in range(0, 4):
+            c = self.calc(stop=stop)
+            with self.assertRaises(U.UpdateError):
+                U.run(self.new, c, self.store)
+            if stop:
+                self.assertIn(U.STUB_MARK, c.files["ARCH84"])
+            else:
+                self.assertEqual(c.files["ARCH84"], launcher(B1)[1])
+            self.assertEqual({n: c.files[n] for n, t in baks(B1)}, dict(baks(B1)))
+            self.assertEqual(self.store.state["pending"], B2)
+            c.stop = None
+            self.assertTrue(U.run(self.new, c, self.store))
+            self.assertEqual(c.files["ARCH84"], launcher(B2)[1])
+
+    def test_the_version_that_works_becomes_the_backup_before_anything_changes(self):
+        c = self.calc()
+        c.files["A84PXBAK"] = "an older one"
+        U.run(self.new, c, self.store)
+        self.assertEqual(c.log[:2], ["A84PXBAK", "ARCH84"])
+        self.assertEqual(c.files["A84PXBAK"], dict(baks(B1))["A84PXBAK"])
+
+    def test_a_version_that_never_started_does_not_become_the_backup(self):
+        c = self.calc(boots=False)
+        self.assertFalse(U.run(self.new, c, self.store))
+        self.assertIn(U.STUB_MARK, c.files["ARCH84"])
+        self.assertEqual(self.store.state["booted"], B1)
+        c.boots = True
+        c.files["ARCH84"] = launcher(B2)[1]             # put there by hand, never seen working
+        c.log = []
+        new3 = self.store.add(*self.zip(B3))
+        U.run(new3, c, self.store)
+        self.assertNotIn("A84C7BAK", c.log)
+
+    def test_without_a_backup_copy_nothing_is_sent(self):
+        c = Fake(dict(programs("")))
+        with self.assertRaisesRegex(U.UpdateError, "backup"):
+            U.run(self.new, c, self.store)
+        self.assertEqual(c.log, [])
+
+    def test_old_releases_go_but_not_the_ones_in_use(self):
+        for i in range(4, 12):
+            self.store.add(*self.zip("17000000%02d.ddddddd" % i))
+        self.store.tidy()
+        b = self.store.builds()
+        self.assertEqual(len(b), U.KEEP + 1)
+        self.assertIn(B1, b)
+
+
+class CalculatorSideTests(Base):
+    """pacman -Su through the real bridge code"""
+    def setUp(self):
+        Base.setUp(self)
+        import A84FS
+        self.fs = A84FS
+        A84FS.BUILD = B1
+        self.data, self.sig = self.zip(B2)
+        rel = U.Release(self.data)
+        files = {}
+        for n in os.listdir("repo/pkgs"):
+            with open("repo/pkgs/" + n, "rb") as f:
+                files["/pkgs/" + n] = f.read()
+        files["/pkgs/index2"] += (a84release.row(rel, 5000) + "\n").encode()
+        files["/sys/" + U.zip_name(B2)] = self.data
+        files["/sys/" + U.zip_name(B2) + ".sig"] = self.sig
+        self.rig = N.Rig(files)
+        self.calc = Fake(dict(programs(B1) + baks(B1)))
+        self.store.note(booted=None)
+        self.rig.bridge.updater = U.Updater(self.rig.bridge.http_get, self.calc, self.store, self.rig.server.base + "/sys/")
+        self.rig.run("mkdir -p /etc/pacman.d")
+        self.rig.run("echo " + self.rig.server.base + "/pkgs > /etc/pacman.d/mirror")
+
+    def tearDown(self):
+        self.fs.BUILD = ""
+        self.rig.close()
+        Base.tearDown(self)
+
+    def test_no_release_in_this_channel(self):
+        self.assertIn("the stable channel has no release yet", self.rig.run("pacman -Syu"))
+
+    def test_the_whole_way(self):
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        out = self.rig.run("pacman -Syu --noconfirm")
+        self.assertIn("Arch84 0.0.9, 4 programs, checked.", out)
+        self.assertIn("Leave the cable in", out)
+        self.assertFalse(self.rig.sh.running)
+        self.assertFalse(self.rig.sh.vfs.dirty)
+        self.assertFalse(self.rig.sh.vfs.exists("/var/lib/pacman/pacman.lock"))
+        import time
+        for i in range(200):
+            if self.store.state.get("booted") == B2:
+                break
+            time.sleep(0.02)
+        self.assertEqual(self.calc.files["ARCH84"], launcher(B2)[1])
+
+    def test_the_same_build_is_up_to_date_and_an_older_one_is_not_offered(self):
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        for b in (B2, B3):
+            self.fs.BUILD = b
+            self.assertIn("is up to date", self.rig.run("pacman -Syu"))
+        self.assertTrue(self.rig.sh.running)
+
+    def test_a_wrong_signature_leaves_arch84_open(self):
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        self.rig.server.files["/sys/" + U.zip_name(B2)] = self.data[:-1] + b"x"
+        out = self.rig.run("pacman -Syu --noconfirm")
+        self.assertIn("not updated: denied: the signature is wrong", out)
+        self.assertTrue(self.rig.sh.running)
+        self.assertEqual(self.calc.log, [])
+
+    def test_no_update_from_a_script(self):
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        self.rig.run("echo pacman -Syu --noconfirm > /tmp/u.sh")
+        self.assertIn("only be updated from the prompt", self.rig.run("sh /tmp/u.sh"))
+        self.assertTrue(self.rig.sh.running)
+
+
+class ReleaseTests(unittest.TestCase):
+    def test_a_real_release_of_this_tree(self):
+        data = a84release.make(B1, "testing")
+        self.assertEqual(data, a84release.make(B1, "testing"))
+        r = U.Release(data)
+        self.assertEqual(len(r.bak), len(deploy.MODULES) + 1)
+        self.assertIn('_BUILD = "%s"' % B1, r.programs[-1][1])
+        self.assertLess(len(data), U.MAXZIP)
+
+
+if __name__ == "__main__":
+    unittest.main()

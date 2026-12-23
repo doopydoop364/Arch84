@@ -4,3 +4,5 @@ fsbackup_*/
 .claude/
 evo_usb.py
 .coverage
+# releases are published on the web site, not kept here (tools/a84release.py)
+repo/sys/

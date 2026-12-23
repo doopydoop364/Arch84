@@ -1,0 +1,2 @@
+# the id of a build: git archive fills it in, see tools/bundle.py build_id()
+tools/BUILD export-subst

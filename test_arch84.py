@@ -66,6 +66,11 @@ def mk(storage=None):
 def run(sh, t, line):
     t.text = ""
     sh.execute(line)
+    if "prompt" in vars(sh):        # pacman -Su: something for the next prompt
+        try:
+            sh.prompt()
+        except MemoryError:
+            pass
     return t.text
 
 

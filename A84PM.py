@@ -24,6 +24,7 @@
 # /var/lib/pacman/sync/remote.db ("ARCH84-REPO 1", then name, version, file, size, sum,
 # depends, escaped desc per line, tab separated), see A84PN and docs/NETWORK.md. "ARCH84-REPO 2":
 # name, version, file, size, sum, depends, groups, needs, commands, escaped desc; more fields may follow.
+# The system itself is a line there too, one for each channel: arch84, version, build, size, channel (see A84PU).
 # Changing operations hold /var/lib/pacman/pacman.lock while they run.
 from A84FS import normalize
 

@@ -45,6 +45,7 @@ GROUPS = (
     (("A84CM", "A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 MARK = "_BUNDLES = ()"
+STAMP = '_BUILD = ""'
 PER_BYTE = 3.6      # free heap needed to compile one byte of merged source
 FIRST = 120000      # free heap to try any bundle at all (the calculator starts with about 139,000)
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
@@ -135,7 +136,22 @@ def read_root(name):
         return f.read()
 
 
-def build(read=read_root):
+def build_id():
+    # "TIME.COMMIT": the commit this tree is; "+" when it has changes on top. An exported tree (git archive)
+    # has it in tools/BUILD, which git fills in
+    import subprocess
+    with open(os.path.join(ROOT, "tools", "BUILD")) as f:
+        s = f.read().strip()
+    if not s.startswith("$"):
+        return s
+    try:
+        git = lambda *a: subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True, check=True).stdout.strip()
+        return git("log", "-1", "--format=%ct.%h") + ("+" if git("status", "--porcelain", "-uno") else "")
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def build(read=read_root, stamp=None):
     """[(program, source)]: the modules (merged or on their own), the boot bundles, then the launcher."""
     import deploy
     group = {p: mods for mods, progs in GROUPS for p in progs}
@@ -145,6 +161,9 @@ def build(read=read_root):
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)
+    if src.count(STAMP) != 1:
+        raise ValueError("ARCH84.py: expected one line " + STAMP)
+    src = src.replace(STAMP, '_BUILD = "%s"' % (build_id() if stamp is None else stamp))
     out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l, FIRST if b == BUNDLES[0][0] else int(len(dict(out)[b]) * PER_BYTE)) for b, l, m in BUNDLES),))))
     return out
 

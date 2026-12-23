@@ -76,6 +76,7 @@ class Emu:
         if not self.mp:
             raise RuntimeError("set A84_MICROPYTHON to the 32-bit unix micropython")
         self.heap = heap
+        self.root = ROOT        # where the programs are
         self.cpu_s = cpu_s
         self.as_mb = as_mb
         self._tmp = tempfile.TemporaryDirectory()
@@ -132,7 +133,7 @@ class Emu:
                 env["A84_FAIL"] = str(fail)
             if cut is not None:
                 env["A84_CUT"] = str(cut)
-            p = subprocess.run(cmd, env=env, cwd=ROOT, preexec_fn=lim, capture_output=True, stdin=subprocess.DEVNULL,
+            p = subprocess.run(cmd, env=env, cwd=self.root, preexec_fn=lim, capture_output=True, stdin=subprocess.DEVNULL,
                                text=True, timeout=self.cpu_s * 2)
             rep = {}
             if os.path.exists(rf):
