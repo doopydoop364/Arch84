@@ -36,10 +36,14 @@ class LineEditor:
             return
         if act != "tab":
             self.cyc = None
-        if act != "up" and act != "down":
+        if act != "up" and act != "down" and act != "search":
             self.hi = -1
         self.hint = ""
-        if act == "left":
+        if act == "search":
+            old = self.hi
+            self.hist_move(-1, True)
+            self.hint = "2nd+ENTER: older" if self.hi != old else "not in the history"
+        elif act == "left":
             if self.pos > 0:
                 self.pos -= 1
         elif act == "right":
@@ -99,7 +103,8 @@ class LineEditor:
         if s is not None:
             self.hint = ">" + s[len(self.buf):]
 
-    def hist_move(self, d):
+    def hist_move(self, d, anywhere=False):
+        # to the next entry that begins with what was typed, or has it anywhere (2nd + ENTER)
         if self.hi == -1:
             if d > 0:
                 return
@@ -109,7 +114,7 @@ class LineEditor:
             i = self.hi
         i += d
         while 0 <= i < len(self.hist):
-            if self.hist[i].startswith(self.hprefix):
+            if self.hist[i].startswith(self.hprefix) or (anywhere and self.hprefix in self.hist[i]):
                 self.hi = i
                 self.set_buf(self.hist[i])
                 return

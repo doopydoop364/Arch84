@@ -203,7 +203,7 @@ MODS = (("A84C2", "true false find"), ("A84GP", "grep egrep fgrep"), ("A84C3", "
         ("A84NF", "neofetch"),
         ("A84NC", "wget curl ping net ntpdate"),
         ("A84SB", ": . source read local return break continue shift set eval let sh type command"),
-        ("A84PY", "python"),
+        ("A84PY", "python"), ("A84LS", "less more"),
         ("A84SP", "printf sleep yes time xargs watch sudo"))
 
 

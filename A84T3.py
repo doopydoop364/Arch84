@@ -58,4 +58,5 @@ CASES = [
     ('list: | tee', ['seq 3 | tee out.txt', 'cat out.txt'], '1\n2\n3\n'),
     ('list: nl', ['seq 2 > o', 'nl o'], '     1\t1\n     2\t2\n'),
     ('list: rev', ['echo abc > o', 'rev o'], 'cba\n'),
+    ('list: expr', ['expr 2 + 3'], '5\n'),
 ]

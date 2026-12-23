@@ -36,12 +36,14 @@ help	help [COMMAND]	list all commands, or show the page of one
 history	history [-c]	numbered command history; -c clears it
 hostname	hostname	show the host name (from /etc/hostname)
 keys	keys	how to type symbols on the calculator keys
+less	less FILE... | COMMAND | less	look through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit
 let	let EXPR...	whole-number maths: let n=n+1. Same as ((n=n+1))
 local	local NAME[=VALUE]...	variables of this function only
 ls	ls [-a] [-l] [PATH...]	list a directory; -a shows dot files, -l shows sizes (directories end in /)
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
 mkdir	mkdir [-p] DIR...	make directories; -p makes parents too and accepts existing ones
+more	more FILE...	the same as less
 mount	mount	show the root filesystem and where it is stored
 mv	mv SRC... DEST	move or rename
 neofetch	neofetch	show the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)

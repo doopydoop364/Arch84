@@ -1570,7 +1570,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 225)
+        self.assertEqual(total, 226)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)
@@ -1843,7 +1843,7 @@ class GfxTests(unittest.TestCase):
         BLUE = COL["b"]
         YEL = COL["y"]
         sh, _ = mk()
-        for keys, want in (([21, 105], ("2ND", BLUE)),
+        for keys, want in (([21, 105, 105], ("2ND", BLUE)),     # (2nd + ENTER looks in the history)
                            ([31, 105], ("ALPHA", YEL)),
                            ([21, 31, 105], ("A-LOCK", self.GREEN))):
             term, ti, td = self.term(keys)
@@ -1864,7 +1864,7 @@ class GfxTests(unittest.TestCase):
     def test_indicator_row_is_last_and_inside_canvas(self):
         self.assertEqual(GX_ROWS, 11)
         self.assertLessEqual(GX_ROWS * CH, 209)
-        term, ti, td = self.term([21, 105])
+        term, ti, td = self.term([21, 105, 105])
         sh, _ = mk()
         term.readline(sh.prompt(), sh.new_editor())
         ys = [o[2] for o in td.ops if o[0] == "text"]

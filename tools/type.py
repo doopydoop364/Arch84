@@ -34,7 +34,7 @@ K2ND = 21
 KALPHA = 31
 ACTIONS = {"enter": 105, "tab": 22, "bs": 23, "left": 24, "up": 25, "right": 26,
            "down": 34, "clear": 45}
-ACTIONS2 = {"del": 23, "home": 24, "end": 26, "pgup": 25, "pgdn": 34}   # 2nd + key
+ACTIONS2 = {"del": 23, "home": 24, "end": 26, "pgup": 25, "pgdn": 34, "search": 105}   # 2nd + key
 
 
 def _inverse():

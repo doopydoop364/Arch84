@@ -51,14 +51,16 @@ PAGES = (
         'history\thistory [-c]\tnumbered command history; -c clears it\n'
         'hostname\thostname\tshow the host name (from /etc/hostname)\n'
         'keys\tkeys\thow to type symbols on the calculator keys\n'
+        'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'
         'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
         'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
         'ls\tls [-a] [-l] [PATH...]\tlist a directory; -a shows dot files, -l shows sizes (directories end in /)\n'
         'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
-        'man\tman [COMMAND | -k WORD]\tmanual page of a command; -k lists pages mentioning WORD\n'
-        'mkdir\tmkdir [-p] DIR...\tmake directories; -p makes parents too and accepts existing ones\n'
     ),
     (
+        'man\tman [COMMAND | -k WORD]\tmanual page of a command; -k lists pages mentioning WORD\n'
+        'mkdir\tmkdir [-p] DIR...\tmake directories; -p makes parents too and accepts existing ones\n'
+        'more\tmore FILE...\tthe same as less\n'
         'mount\tmount\tshow the root filesystem and where it is stored\n'
         'mv\tmv SRC... DEST\tmove or rename\n'
         'neofetch\tneofetch\tshow the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)\n'

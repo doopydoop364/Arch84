@@ -75,7 +75,7 @@ NORM = {
 }
 ACT = {22: "tab", 23: "bs", 24: "left", 25: "up", 26: "right", 34: "down",
        45: "clear", 105: "enter"}
-ACT2 = {23: "del", 24: "home", 26: "end", 25: "pgup", 34: "pgdn"}
+ACT2 = {23: "del", 24: "home", 26: "end", 25: "pgup", 34: "pgdn", 105: "search"}     # 105: "entry"
 # 2nd + 1 2 3 5: what shift + the digit types on a PC keyboard; 2nd + window (') is `
 SEC = {52: "&", 41: ">", 63: "{", 64: "}", 75: "[", 85: "]", 92: "!", 93: "@", 94: "#", 83: "%", 12: "`"}
 
