@@ -193,6 +193,7 @@ COMMANDS = {
 # nothing until you run one. One line per module: its name without "A84", then its commands, each with a
 # space on both sides. (One string, not a table: it is always in memory.)
 MODS = ("C2 true false find \n"
+        "CE history env export unset alias unalias \n"
         "GP grep egrep fgrep \n"
         "C3 sort wc basename dirname \n"
         "C4 du df free mount umount uptime \n"
@@ -266,13 +267,17 @@ def all_commands():
 HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PN NT NS PM PS PQ PD PI PR PB PU PL AI AR AE ED TR TK"
 
 
-def unload(command, *mods):
+def unload(command, *gone):
     # a rarely used command drops its own modules when it finishes, so the RAM it
     # freed (archive) is not immediately spent on its code
     import sys
     import gc
     COMMANDS.pop(command, None)
-    for m in mods:
+    for m, names in mods():
+        if m in gone:
+            for n in names:
+                COMMANDS.pop(n, None)
+    for m in gone:
         b = sys.modules.pop(m, None)
         # merged with others at boot (tools/bundle.py): its names go, the others stay
         for n in getattr(b, "_once", {}).pop(m, ()):

@@ -275,3 +275,35 @@ class Kernel:
             from A84BL import mark_saved
             mark_saved(self.vfs)            # numbers the new save uses may not be reused before the next one
         return stats[0], stats[1], nblocks, warnings + more
+
+
+def boot_once(term):
+    # everything the session holds (kernel, filesystem tree, shell) is local
+    # to this call, so a reboot really releases it before the next load
+    from A84SH import Shell
+    from A84ST import make_storage
+    sh = Shell(Kernel(make_storage(), term.post), term)
+    sh.run()
+    return sh.reboot
+
+
+def scrub(n=6):
+    # The GC is conservative: a stale pointer left in a register or a dead stack
+    # slot keeps the finished session (kernel + whole filesystem tree) alive.
+    # Running some calls with fresh locals overwrites those slots first.
+    a = b = c = d = e = f = g = h = 0
+    if n:
+        scrub(n - 1)
+    return a + b + c + d + e + f + g + h
+
+
+def session(t):
+    # the launcher's last call. t: (terminal, first line for a reboot)
+    import gc
+    from A84CD import unload
+    unload("", "A84BO")
+    while boot_once(t[0]):
+        scrub()
+        t[0].clear()
+        gc.collect()
+        t[0].post(t[1])

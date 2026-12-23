@@ -1,9 +1,10 @@
 # A84SH: shell (Arch84 module 9/10)
 
-from A84FS import ERR, HOME, StorageError, VFSError, dappend, dlen, iter_lines, normalize
+from A84FS import ERR, HOME, VFSError, dappend, dlen, iter_lines, normalize
 from A84LE import LineEditor
 from A84UI import PlainTerm
 from A84CD import evict, unload
+from A84EN import shutdown
 from A84EX import Runner
 import A84CE    # registers its commands into COMMANDS
 
@@ -118,51 +119,7 @@ class Shell(Runner):
             self._starting = False
 
     def shutdown(self, kind):
-        # kind: "exit", "poweroff" or "reboot". Shows each real task like
-        # the boot does. Returns False if a reboot was aborted, or from a startup
-        # file or script: a bad file must not lock the user out of the shell.
-        t = self.term
-        if self._starting or self._depth:
-            self.err("ash: '" + kind + "' not allowed in " + ("startup files" if self._starting else "scripts"))
-            return False
-        ok = "[  OK  ] "
-        errs = 0
-        self.k.spin("Saving command history")
-        try:
-            self.k.save_history()
-            t.post(ok + "Saved command history\n")
-        except VFSError as e:
-            errs += 1
-            t.post("[FAILED] History: " + str(e) + "\n")
-        if self.vfs.dirty:
-            if self.k.sync_ok:
-                self.k.spin("Syncing filesystem")
-                try:
-                    self.k.sync()
-                    t.post(ok + "Synced filesystem\n")
-                except StorageError as e:
-                    t.post("[FAILED] Sync: " + str(e) + "\n")
-                    if kind == "reboot":
-                        t.post("[ WARN ] Reboot aborted\n")
-                        return False
-                    errs += 1
-            else:
-                errs += 1
-                t.post("[ WARN ] Unsaved changes NOT synced\n")
-        else:
-            t.post(ok + "Filesystem already synced\n")
-        if errs:
-            t.post("[ WARN ] Shutdown finished with errors\n")
-        elif kind == "reboot":
-            t.post(ok + "Reached target Reboot\n")
-        elif kind == "poweroff":
-            t.post(ok + "Reached target Power-Off\n")
-        else:
-            t.post(ok + "Reached target Shutdown\n")
-        self.running = False
-        if kind == "reboot":
-            self.reboot = True
-        return True
+        return shutdown(self, kind)
 
     def more(self):
         # the prompt's next line of an unfinished command; CLEAR on an empty one gives up
@@ -208,7 +165,9 @@ class Shell(Runner):
         import A84BT
         A84BT.login(self)
         A84BT = None
-        unload("", "A84BT")         # the boot's code is not needed any more
+        unload("", "A84BT", "A84CE")        # not needed any more; A84CE loads again for `alias`, `export` ...
+        self.k.release_spare()              # allocated while they were there: move it down into their place
+        self.k.hold_spare()
         memerr = 0
         eofs = 0
         while self.running:
@@ -269,5 +228,3 @@ class Shell(Runner):
                 self.warn("ash: internal error: " + repr(e) + "\n")
         if not self.reboot:
             t.close()
-
-

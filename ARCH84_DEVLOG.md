@@ -1072,3 +1072,15 @@ printf sleep yes time xargs watch sudo`.
   have left (22 KB more).
 * pacman no longer holds the package list in memory (1 in 40 installs ran out of memory with 15 packages): rows are read one at a
   time, the mirror's index is kept once, downloads go into lists as they arrive. 75 packages work at 155,000.
+
+## 0.0.8, 2026-12-23 -- 5 KB more memory at the prompt
+- The launcher keeps the code of all its functions while Arch84 runs, so it only draws the first line now; the start-up
+  screen and loading are A84BO, which leaves with A84BT. `alias`, `export`, `env`, `history` ... (A84CE) leave after the
+  startup files ran and load again when typed. Saving and `exit` (A84EN) always stay: they must work with full memory.
+- The 3 KB kept for saving is allocated again after those left. Before, it sat at the top of the heap, where the big
+  free block is. The text terminal's drawing goes away when there is the colour one.
+- Emulator, free / largest block: 155,000 heap 52.2 / 11.1 -> 57.5 / 10.4 KB, 158,500 heap 55.5 / 14.5 -> 60.9 / 13.7 KB.
+  Largest block grows evenly with the heap; other groupings of the bundles looked better at one size and failed at the next.
+- Tried without gain: putting all names in the name table early (tools/bundle.py). The pieces moved, the holes stayed.
+- The bridge sends up to 8 pieces per answer while none get lost (it was always 4), and gives up after 20 rounds without
+  any progress.

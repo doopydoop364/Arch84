@@ -142,8 +142,8 @@ class ShellSurvivesMemoryErrorsTests(unittest.TestCase):
         try:
             sh.run()                    # used to loop forever
         finally:
-            import A84CE
-            A84CD.COMMANDS["exit"] = A84CE.cmd_exit
+            import A84EN
+            A84CD.COMMANDS["exit"] = A84EN.cmd_exit
 
     def test_message_lost_after_two_failures_still_does_not_kill_the_shell(self):
         t = self.make(["boom", "echo alive"], 2)

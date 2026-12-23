@@ -28,9 +28,9 @@ sys.path.insert(0, ROOT)
 # these 10-17 KB; (FS CZ KN BT / ST CD PE PW LE CE NF / UI EX SH / GX) 3-5 KB, and saving then failed after a
 # few commands. Check with several heap sizes before changing it: some layouts are good at only one.
 BUNDLES = (
-    ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN", "A84BT")),
+    ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN", "A84BT", "A84BO")),
     ("A84B2", "Display, parser", ("A84UI", "A84GX", "A84PE", "A84PW")),
-    ("A84B3", "Storage, cmds", ("A84ST", "A84CD", "A84LE", "A84CE", "A84NF")),
+    ("A84B3", "Storage, cmds", ("A84ST", "A84CD", "A84LE", "A84EN", "A84CE", "A84NF")),
     ("A84B4", "Shell", ("A84EX", "A84SH")),
 )
 # Loaded on demand, but always together: (modules in dependency order, program). A84KN.together tries
@@ -50,7 +50,7 @@ PER_BYTE = 3.6      # free heap needed to compile one byte of merged source
 FIRST = 120000      # free heap to try any bundle at all (the calculator starts with about 139,000)
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
 # the shared namespace, which frees the code (popping it from sys.modules alone would free nothing).
-ONCE = ("A84NF", "A84BT")
+ONCE = ("A84NF", "A84BT", "A84BO", "A84CE")
 
 
 def strip(tree):

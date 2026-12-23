@@ -313,7 +313,7 @@ class HeapTests(unittest.TestCase):
         with open(os.path.join(HERE, "ARCH84.py")) as f:
             src = f.read()
         self.assertLess(src.index("gc.threshold(8192)"), src.index("import ti_draw"))
-        self.assertLess(src.index("gc.threshold(8192)"), src.index("import A84FS"))
+        self.assertLess(src.index("gc.threshold(8192)"), src.index("from A84BO"))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,6 @@
-# A84CE: shell-environment commands (Arch84 module, split from A84CD to keep
-# each module's compile-time memory peak low). Registers into A84CD.COMMANDS.
+# A84CE: shell-environment commands (Arch84 module). The startup files use it, then it leaves the memory until
+# one of its commands is typed. Registers into A84CD.COMMANDS.
 
-from A84FS import StorageError
 from A84PE import isname
 from A84CD import COMMANDS, need
 
@@ -96,45 +95,7 @@ def cmd_unalias(sh, args):
     return st
 
 
-def cmd_sync(sh, args):
-    sh.k.spin("Syncing filesystem")
-    try:
-        raw, stored, blocks, warns = sh.k.sync("-f" in args)
-    except StorageError as e:
-        sh.k.stop_spin()
-        sh.err("sync: " + str(e))
-        return 1
-    sh.k.stop_spin()
-    sh.out("synced " + str(raw) + " -> " + str(stored) + " bytes, "
-           + str(blocks) + " blocks\n")
-    for w in warns:
-        sh.err("sync: warning: " + w)
-
-
-def cmd_exit(sh, args):
-    st = sh.status
-    if args:
-        if args[0] == "--help":
-            sh.out("usage: exit [STATUS]\n")
-            return 0
-        if len(args) > 1 or not args[0].isdigit():
-            sh.err("exit: bad argument: " + args[-1])
-            return 1
-        st = int(args[0]) & 255
-    if sh._depth:
-        sh._jump = "exit"       # in a script: ends that script
-        return st
-    try:
-        if not sh.shutdown("exit"):
-            return 1
-    except MemoryError:
-        # too full to even show progress: drop the lazy command modules and retry
-        from A84CD import evict
-        evict()
-        sh.shutdown("exit")
-
-
 COMMANDS.update({
     "history": cmd_history, "env": cmd_env, "export": cmd_export, "unset": cmd_unset,
-    "alias": cmd_alias, "unalias": cmd_unalias, "sync": cmd_sync, "exit": cmd_exit,
+    "alias": cmd_alias, "unalias": cmd_unalias,
 })
