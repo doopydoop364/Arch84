@@ -9,6 +9,31 @@ below are *feature groups*, not separately-tested snapshots. The pre-existing
 0.0.2 file (VFS + `input()` shell) was the starting point; its VFS was reworked
 to raise `VFSError` with real messages instead of returning booleans.
 
+## 2026-12-22 (night): the shell language
+
+`if for while until case`, functions with `local`/`return`, `$(...)`, `$((...))`, `((...))`, `[[...]]`, `X=5`,
+`${X:-y}` and friends, `*.txt`, `{a,b}`, `2> 2>&1 &> <<< <<`, subshells, unfinished lines at a `> ` prompt, holding
+CLEAR to stop a loop, `cat > f` reading what is typed; commands `read source set shift let eval sh type command
+printf sleep yes time xargs watch sudo`.
+
+* `test_shell_vs_bash.py` runs 169 snippets through real bash and Arch84 and compares output and status;
+  `emu/shtest.py` runs the same ones on MicroPython with the calculator's heap. The second one found what the first
+  cannot: the maths recursed once per precedence level and overflowed the small stack.
+* Modules: A84PE/A84PW (parser), A84LE (line editor), A84EX (executor) and A84BT (boot only, dropped after login)
+  are in the boot bundles. A84SL (reader), A84SR (runner), A84SX, A84SM, A84SV, A84SG (expansions) and A84SB, A84SP
+  (commands) load on first use. A84SC and A84SD are gone.
+* Output goes to a "sink": None = terminal, a list = memory, a str = file. Nested commands inherit it, so a
+  script's output shows while it runs and errors appear in order.
+* Memory: the first version could not boot below 128 KB (108 before). What helped: smaller modules for the fallback;
+  the launcher does not try a bundle that cannot fit (`PER_BYTE`: a failed try keeps its names for ever; 3.8 leaves
+  heap sizes that cannot boot, 4.2 does not); boot-only code dropped after login (4.5 KB); `opt_level(3)` (no line
+  tables, 2.7 KB, in the emulator). Now: boots from 106 KB, saves from 124 KB.
+* Changed on purpose, tests adapted: an unquoted empty variable is no word and one with spaces is several (as in any
+  shell); `a>b` works; `ls` into a pipe or file prints one plain name per line; scripts keep their variables and `cd`
+  to themselves.
+* Known differences from bash: `>&2 2>f` is read as `2>f >&2`; the last part of a pipe runs in this shell (so
+  `... | read x` works); no `&` jobs, arrays, `=~` or `getopts` yet.
+
 ## 0.0.2-dev -- VFS foundation
 - In-memory VFS (`VFS`, `Node`), default layout incl. `/etc/hostname`, `/etc/version`.
 - `normalize()`: absolute/relative, `.`, `..`, `~`, clamps `..` at `/`.

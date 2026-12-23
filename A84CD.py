@@ -42,6 +42,7 @@ def cmd_ls(sh, args):
     if not paths:
         paths = ["."]
     st = 0
+    plain = sh._sink is not None        # into a pipe or file: one plain name per line
     for p in paths:
         path = sh.resolve(p)
         node = sh.vfs.get(path)
@@ -60,14 +61,15 @@ def cmd_ls(sh, args):
                 continue
             q = path.rstrip("/") + "/" + n
             if sh.vfs.isdir(q):
-                n += "/"
+                if not plain:
+                    n += "/"
                 if long:
                     n = "     - " + n
             elif long:
                 n = pad(sh.vfs.size(q), 6) + " " + n
             names.append(n)
         if names:
-            if long:
+            if long or plain:
                 sh.out("\n".join(names) + "\n")
             else:
                 sh.out("  ".join(names) + "\n")
@@ -79,6 +81,12 @@ def cmd_cd(sh, args):
         target = args[0]
     else:
         target = "~"
+    if target == "-":
+        target = sh.k.env.get("OLDPWD", "")
+        if target == "":
+            sh.err("cd: OLDPWD not set")
+            return 1
+        sh.out(target + "\n")
     path = sh.resolve(target)
     node = sh.vfs.get(path)
     if node is None:
@@ -87,6 +95,7 @@ def cmd_cd(sh, args):
     if not node.is_dir:
         sh.err("cd: " + target + ": Not a directory")
         return 1
+    sh.setvar("OLDPWD", sh.cwd)
     sh.cwd = path
 
 
@@ -134,7 +143,7 @@ def cmd_touch(sh, args):
 
 
 def cmd_cat(sh, args):
-    if not args and sh.stdin is not None:
+    if not args and (sh.stdin is not None or hasattr(sh.term, "cancelled")):
         args = ["-"]
     if not need(sh, "cat", args):
         return 1
@@ -150,10 +159,16 @@ def cmd_cat(sh, args):
 
 def cmd_echo(sh, args):
     nl = "\n"
-    if args and args[0] == "-n":
-        nl = ""
+    esc = False
+    while args and args[0] in ("-n", "-e", "-E", "-ne", "-en"):
+        if "n" in args[0]:
+            nl = ""
+        esc = esc or "e" in args[0]
         args = args[1:]
-    sh.out(" ".join(args) + nl)
+    text = " ".join(args)
+    if esc:
+        text = sh.helper("A84SP").unescape(text)
+    sh.out(text + nl)
 
 
 def pad(v, w):
@@ -186,7 +201,9 @@ MODS = (("A84C2", "true false grep find"), ("A84C3", "sort wc basename dirname")
         ("A84CB", "printenv setenv unsetenv"),
         ("A84CG", "rm rmdir cp mv head tail"),
         ("A84NF", "neofetch"),
-        ("A84NC", "wget curl ping net ntpdate"))
+        ("A84NC", "wget curl ping net ntpdate"),
+        ("A84SB", ": . source read local return break continue shift set eval let sh type command"),
+        ("A84SP", "printf sleep yes time xargs watch sudo"))
 
 
 class Lazy:
@@ -224,7 +241,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = ("A84CP", "A84CY", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
+HELPERS = ("A84SX", "A84SM", "A84SV", "A84SG", "A84SL", "A84SR", "A84CP", "A84CY", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
 
 
 def unload(command, *mods):

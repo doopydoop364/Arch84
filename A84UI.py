@@ -175,6 +175,10 @@ class TiTerm:
             pass
         return k
 
+    def cancelled(self):
+        # is CLEAR held down? (looked at while loops and scripts run)
+        return self.ti.get_key(0) == 45
+
     def scroll_by(self, ed):
         self.off += ed.scroll
         if self.off > len(self.lines) - 1:

@@ -4,6 +4,7 @@ import hashlib
 import random
 import sys
 import unittest
+import A84BT
 
 from testutil import *
 import A84KN
@@ -160,7 +161,7 @@ class HalfLoadedTests(unittest.TestCase):
 
     def kernel(self):
         k = A84KN.Kernel(ti_store(FakeTI()))
-        k.boot()
+        A84BT.boot(k)
         k.vfs.write("/home/evo/n.txt", "keep me")
         return k
 
@@ -170,7 +171,7 @@ class HalfLoadedTests(unittest.TestCase):
         k.sync()
         self.assertFalse(k.vfs.dirty)
         again = A84KN.Kernel(k.storage)
-        again.boot()
+        A84BT.boot(again)
         self.assertEqual(again.vfs.read("/home/evo/n.txt"), "keep me")
 
     def test_half_loaded_compressor(self):
@@ -842,36 +843,36 @@ class MemoryFailureTests(unittest.TestCase):
         k.vfs.write("/home/evo/a", "precious")
         k.sync()
         before = {n: list(v) for n, v in ti.lists.items()}
-        real = A84KN.decode_stream
+        real = A84BT.decode_stream
         def lowmem(chunks, store=None):
             raise ValueError("fs stream: MemoryError()")
-        A84KN.decode_stream = lowmem
+        A84BT.decode_stream = lowmem
         try:
             k2 = Kernel(ti_store(ti))
         finally:
-            A84KN.decode_stream = real
+            A84BT.decode_stream = real
         self.assertFalse(k2.sync_ok)
         self.assertTrue(any("[FAILED] Load fs: out of memory" in m for m in k2.boot_msgs))
         self.assertFalse(any("Corrupt" in m for m in k2.boot_msgs))
         self.assertEqual(ti.lists, before)
 
     def test_boot_message_includes_the_allocation_size(self):
-        self.assertEqual(A84KN.need_bytes("MemoryError('memory allocation failed, allocating 4801 bytes',)"),
+        self.assertEqual(A84BT.need_bytes("MemoryError('memory allocation failed, allocating 4801 bytes',)"),
                          " (needed 4801 B)")
-        self.assertEqual(A84KN.need_bytes("MemoryError()"), "")
-        self.assertEqual(A84KN.need_bytes("allocating 12"), "")
+        self.assertEqual(A84BT.need_bytes("MemoryError()"), "")
+        self.assertEqual(A84BT.need_bytes("allocating 12"), "")
         ti = FakeTI()
         k = Kernel(ti_store(ti))
         k.vfs.write("/home/evo/a", "precious")
         k.sync()
-        real = A84KN.decode_stream
+        real = A84BT.decode_stream
         def lowmem(chunks, store=None):
             raise ValueError("fs stream: MemoryError('memory allocation failed, allocating 4801 bytes',)")
-        A84KN.decode_stream = lowmem
+        A84BT.decode_stream = lowmem
         try:
             k2 = Kernel(ti_store(ti))
         finally:
-            A84KN.decode_stream = real
+            A84BT.decode_stream = real
         self.assertTrue(any("out of memory (needed 4801 B)" in m for m in k2.boot_msgs))
 
     def test_memoryerror_in_storage_read_is_handled(self):

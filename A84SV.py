@@ -1,0 +1,113 @@
+# A84SV: ${NAME:-x} and friends, $RANDOM, $SECONDS (Arch84 module, lazily loaded)
+from A84PE import ParseError, isname
+from A84SX import match, word
+
+
+def arith(sh, s):
+    return sh.helper("A84SM").arith(sh, s)
+
+
+def braces(sh, t):
+    # the inside of ${...}
+    env = sh.vars()
+    size = t[0:1] == "#" and len(t) > 1
+    if size:
+        t = t[1:]
+    i = 0
+    while i < len(t) and isname(t[i]):
+        i += 1
+    if i == 0 and t[:1] in ("@", "*", "?", "#"):
+        i = 1
+    name = t[:i]
+    op = t[i:]
+    if name == "@" or name == "*":
+        if size:
+            return str(len(sh.args) - 1)
+        val = " ".join(sh.args[1:])
+    else:
+        val = env.get(name)
+        if val is None and op == "" and not size:
+            if name == "RANDOM":
+                return str(rand())
+            if name == "SECONDS":
+                from A84FS import ms_since
+                return str((ms_since(sh.k.t0) or 0) // 1000)
+    if name == "" or (size and op):
+        raise ParseError("${" + t + "}: bad substitution")
+    if size:
+        return str(len(val or ""))
+    if op == "":
+        return val or ""
+    empty = val is None or (op[0] == ":" and val == "")
+    o = op[1:] if op[0] == ":" else op
+    c = o[:1]
+    if c == "-":
+        return word(sh, o[1:]) if empty else val
+    if c == "+":
+        return "" if empty else word(sh, o[1:])
+    if c == "=":
+        if empty:
+            val = word(sh, o[1:])
+            sh.setvar(name, val)
+        return val
+    if c == "?":
+        if empty:
+            raise ParseError(name + ": " + (word(sh, o[1:]) or "parameter not set"))
+        return val
+    val = val or ""
+    if op[0] == ":":                    # ${X:from:count}
+        p = o.split(":")
+        a = arith(sh, p[0])
+        if a < 0:
+            a = max(0, len(val) + a)
+        if len(p) < 2:
+            return val[a:]
+        n = arith(sh, p[1])
+        return val[a:a + n] if n >= 0 else val[a:len(val) + n]
+    if c == "^" or c == ",":
+        f = str.upper if c == "^" else str.lower
+        return f(val) if op[1:2] == c else f(val[:1]) + val[1:]
+    if c == "#" or c == "%":
+        far = op[1:2] == c
+        pat = word(sh, op[2 if far else 1:], True)
+        r = range(len(val) + 1)
+        if c == "%":
+            for i in (r if far else reversed(r)):
+                if match(pat, val[i:]):
+                    return val[:i]
+        else:
+            for i in (reversed(r) if far else r):
+                if match(pat, val[:i]):
+                    return val[i:]
+        return val
+    if c == "/":
+        every = op[1:2] == "/"
+        k = op.find("/", 2)
+        if k < 0:
+            k = len(op)
+        pat = word(sh, op[2 if every else 1:k], True)
+        new = word(sh, op[k + 1:])
+        out = ""
+        i = 0
+        while i < len(val):
+            for j in range(len(val), i, -1):
+                if match(pat, val[i:j]):
+                    out += new
+                    i = j
+                    break
+            else:
+                out += val[i]
+                i += 1
+                continue
+            if not every:
+                break
+        return out + val[i:]
+    raise ParseError("${" + t + "}: bad substitution")
+
+
+def rand():
+    try:
+        from random import getrandbits
+    except ImportError:
+        from urandom import getrandbits
+    return getrandbits(15)

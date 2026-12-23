@@ -1,0 +1,220 @@
+# A84PW: shell parser, part 2 (Arch84 module): one pipeline -> words and redirections
+from A84PE import MAX_LINE, MAX_STAGES, MAX_WORDS, More, ParseError, expand, isname, magic, mark, unmark
+
+
+def parse(line, env, home):
+    # one pipeline -> [(words, out, infile, err, assigns), ...], one entry per stage.
+    # out / err: None, (">" | ">>", target), or (">&", "1" | "2"); infile: a path, or "\x1e" + the
+    # text of a <<<; assigns: the NAME=value before the words.
+    # env: the variables, plus "@" (the arguments) and functions for the hard cases: "$()" and "*"
+    # (A84SX), "|" (aliases after a pipe)
+    stages = []
+    words = []
+    out = err = infile = None
+    asg = []
+    pend = None         # the redirection waiting for its target: (which, operator)
+    cur = []            # the pieces of the word being read
+    started = False
+    lit = True          # nothing in it was quoted or expanded so far
+    isasg = False       # it is NAME=value
+    wild = False        # it may hold unquoted * ? [ {
+    n = len(line)
+    if n > MAX_LINE:
+        raise ParseError("command line too long")
+
+    def finish():
+        nonlocal cur, started, lit, isasg, wild, pend, out, err, infile
+        if not started:
+            return
+        w = "".join(cur)
+        if pend is not None:
+            which, op = pend
+            w = unmark(w)
+            if which == "0":
+                if infile is not None:
+                    raise ParseError("only one input redirection allowed")
+                infile = "\x1e" + w if op == "<<<" else w
+            elif which == "2":
+                err = (op, w)
+            else:
+                if out is not None:
+                    raise ParseError("only one redirection allowed")
+                out = (op, w)
+                if which == "&":
+                    err = (">&", "1")
+            pend = None
+        elif isasg:
+            asg.append(unmark(w))
+        elif wild and magic(w) and "*" in env:
+            words.extend(env["*"](w))
+        else:
+            words.append(unmark(w))
+        if len(words) > MAX_WORDS:
+            raise ParseError("too many arguments")
+        cur = []
+        started = isasg = wild = False
+        lit = True
+
+    i = 0
+    while i < n:
+        c = line[i]
+        if c == " " or c == "\t" or c == "\n":
+            finish()
+            i += 1
+        elif c == "|":
+            finish()
+            if pend is not None or not (words or asg or out or infile):
+                raise ParseError("syntax error near |")
+            stages.append((words, out, infile, err, asg))
+            if len(stages) >= MAX_STAGES:
+                raise ParseError("too many pipeline stages")
+            words = []
+            asg = []
+            out = err = infile = None
+            i += 1
+            if "|" in env:
+                line = env["|"](line[i:])
+                i = 0
+                n = len(line)
+        elif c == "'":
+            k = line.find("'", i + 1)
+            if k < 0:
+                raise More("unterminated quote")
+            cur.append(mark(line[i + 1:k]))
+            started = True
+            lit = False
+            i = k + 1
+        elif c == '"':
+            i += 1
+            quoted = i
+            while True:
+                if i >= n:
+                    raise More("unterminated quote")
+                d = line[i]
+                if d == '"':
+                    i += 1
+                    break
+                if d == "\\" and i + 1 < n and line[i + 1] in '"\\$`\n':
+                    if line[i + 1] != "\n":
+                        cur.append(line[i + 1])
+                    i += 2
+                elif d == "$" and line[i + 1:i + 2] == "@" or line[i:i + 4] == "${@}":
+                    # "$@": every argument stays one word
+                    args = env.get("@", ())
+                    for k in range(len(args)):
+                        if k:
+                            started = True
+                            finish()
+                        cur.append(mark(args[k]))
+                    i += 2 if d == "$" and line[i + 1] == "@" else 4
+                    if not args and line[i:i + 1] == '"' and i - quoted <= 4 and not cur:
+                        quoted = -1             # "$@" without arguments is no word at all
+                elif d == "$" or d == "`":
+                    t, i = expand(line, i, env)
+                    cur.append(mark(t))
+                else:
+                    k = i + 1
+                    while k < n and line[k] not in '"\\$`':
+                        k += 1
+                    cur.append(mark(line[i:k]))
+                    i = k
+            lit = False
+            if quoted >= 0:
+                started = True
+        elif c == "\\":
+            if line[i + 1:i + 2] != "\n":
+                cur.append(mark(line[i + 1:i + 2] or c))
+                started = True
+                lit = False
+            i += 2
+        elif c == "$" or c == "`":
+            t, i = expand(line, i, env)
+            lit = False
+            if isasg or pend is not None:
+                cur.append(mark(t))
+                started = True
+                continue
+            wild = True
+            parts = t.split()               # unquoted: spaces separate words
+            if parts and t[0] in " \t\n":
+                finish()
+                wild = True
+            for k in range(len(parts)):
+                if k:
+                    finish()
+                    wild = True
+                cur.append(parts[k])
+                started = True
+                lit = False
+            if t != "" and t[-1] in " \t\n":
+                finish()
+        elif c == ">" or c == "<" or (c == "&" and line[i + 1:i + 2] == ">"):
+            which = "0" if c == "<" else "1"
+            if c == "&":
+                finish()
+                which = c
+                i += 1
+            elif c == ">" and lit and cur in (["1"], ["2"]):
+                which = cur[0]
+                cur = []
+                started = False
+            finish()
+            if pend is not None:
+                raise ParseError("syntax error near " + c)
+            op = line[i]
+            i += 1
+            while line[i:i + 1] == op[0]:
+                op += op[0]
+                i += 1
+            if op not in (">", ">>", "<", "<<<"):
+                raise ParseError("syntax error near " + op)
+            if op == ">" and line[i:i + 1] == "&" and line[i + 1:i + 2] in ("1", "2"):
+                if which == "2":
+                    err = (">&", line[i + 1])
+                elif line[i + 1] == "2":
+                    out = (">&", "2")
+                i += 2
+            else:
+                if op == ">" and line[i:i + 1] == "|":
+                    i += 1
+                pend = (which, op)
+        elif c == "~" and (not started or (isasg and cur[-1][-1:] == "=")) and (i + 1 == n or line[i + 1] in " \t\n/>;"):
+            cur.append(home)
+            started = True
+            lit = False
+            i += 1
+        elif c == "#" and not started:
+            i = line.find("\n", i)
+            if i < 0:
+                i = n
+        elif c == ";" or c == "&":
+            raise ParseError("unsupported syntax: " + c)
+        else:
+            k = i
+            if not started and not words and pend is None and not ("0" <= c <= "9"):
+                while k < n and isname(line[k]):
+                    k += 1
+                if line[k:k + 2] == "+=":
+                    k += 1
+                isasg = k > i and line[k:k + 1] == "="
+                if isasg:
+                    k += 1
+            if not isasg or started:
+                k = i + 1
+                while k < n and line[k] not in " \t\n'\"\\$`><~#|;&":
+                    k += 1
+                if k < n and line[k] in "~#":
+                    k += 1
+            t = line[i:k]
+            if not isasg:
+                wild = wild or magic(t) or "[" in t or "{" in t
+            cur.append(t)
+            started = True
+            i = k
+    finish()
+    if pend is not None:
+        raise ParseError("missing file after " + pend[1])
+    if stages and not words and not asg and out is None and infile is None:
+        raise More("syntax error near |")
+    stages.append((words, out, infile, err, asg))
+    return stages

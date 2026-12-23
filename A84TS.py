@@ -203,11 +203,10 @@ def selftest(sh, args):
             if only != "" and (want is None or only not in label):
                 continue
             if want is not None:
-                for line in x:
-                    if line[:1] != "!":
-                        w = line.split(" ")[0]
-                        if w not in used:
-                            used.append(w)
+                # what it tests: the first word of each line, and the commands its label names
+                for w in label.split(" ") + [line.split(" ")[0] for line in x if line[:1] != "!"]:
+                    if w not in used:
+                        used.append(w)
             done += 1
             if prog:
                 sh.out(">" + str(n) + " " + label + "\n")

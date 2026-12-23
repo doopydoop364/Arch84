@@ -12,6 +12,7 @@ def saved(listdir):
     # it differs with the commands typed, not with where the power was cut.
     sys.path.insert(0, ROOT)
     from A84KN import Kernel
+    import A84BT
     from A84ST import ListStore
 
     def get(name):
@@ -22,7 +23,7 @@ def saved(listdir):
     def put(name, data):
         raise RuntimeError("reading only")
     k = Kernel(ListStore(put, get, "ti-lists"))
-    k.boot()
+    A84BT.boot(k)
     if not k.sync_ok:
         return "does not load"
     out = {}

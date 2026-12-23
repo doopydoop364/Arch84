@@ -2,7 +2,7 @@ import os, sys, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
 import type as T
 from A84UI import TiTerm
-from A84PE import LineEditor
+from A84LE import LineEditor
 
 
 class FakeTi:

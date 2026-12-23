@@ -1,0 +1,168 @@
+"""The shell language where bash cannot be the judge: CLEAR, unfinished lines, typed input, saved state."""
+import unittest
+
+from test_pipes import T, mk
+import A84BT
+
+
+class Keys(T):
+    """A terminal with keys: typed lines (None = CLEAR on an empty line) and a CLEAR that is held after n looks."""
+    def __init__(self, lines=(), hold=None):
+        T.__init__(self)
+        self.lines_in = list(lines)
+        self.hold = hold
+        self.prompts = []
+
+    def cancelled(self):
+        if self.hold is None:
+            return False
+        self.hold -= 1
+        return self.hold <= 0
+
+    def readline(self, prompt, ed):
+        self.prompts.append(prompt)
+        if not self.lines_in:
+            raise EOFError()
+        x = self.lines_in.pop(0)
+        if x is None:
+            ed.cancel = True
+            return ""
+        return x
+
+    def echo(self, s):
+        pass
+
+    def safe_key(self, tick=None):
+        return False
+
+    def close(self):
+        pass
+
+
+def session(lines=(), hold=None):
+    sh, t = mk()
+    k = Keys(lines, hold)
+    sh.term = k
+    return sh, k
+
+
+class CancelTests(unittest.TestCase):
+    def test_held_clear_stops_an_endless_loop_and_leaves_no_state(self):
+        for line in ("while true; do X=1; done", "while true; do cat < /etc/hostname | cat; done > /tmp/f",
+                     "f() { f2; }; f2() { while :; do :; done; }; f", "for ((;;)); do :; done", "X=$(while :; do :; done)",
+                     "sleep 100", "yes > /dev/null; while :; do :; done", "(while :; do cd /; done)"):
+            sh, t = session(hold=30)
+            home = sh.cwd
+            with self.assertRaises(KeyboardInterrupt, msg=line):
+                sh.execute(line)
+            sh.stopped()
+            self.assertEqual((sh._sink, sh._esink, sh.stdin, sh._loop, sh._depth, sh.locals, sh.cwd, sh._jump),
+                             (None, None, None, 0, 0, None, home, ""), line)
+            self.assertEqual(sh.status, 130)
+            t.hold = None
+            t.text = ""
+            sh.execute("echo ok")
+            self.assertEqual(t.text, "ok\n")
+
+    def test_a_loop_in_a_startup_file_can_be_stopped(self):
+        sh, t = session(hold=40)
+        sh.vfs.write("/home/evo/.ashrc", "A=1\nwhile true; do :; done\nB=1\n")
+        sh.startup()
+        self.assertEqual(sh.k.env.get("A"), "1")
+        self.assertFalse(sh._starting)
+
+    def test_clear_goes_back_to_the_prompt(self):
+        sh, t = session(["while :; do :; done", "echo next"], hold=20)
+        sh.vfs.write("/home/evo/.hushlogin", "")
+        real = t.cancelled
+        t.cancelled = lambda: False if t.text.count("^C") else real()
+        sh.run()
+        self.assertIn("^C\nnext\n", t.text)
+
+
+class UnfinishedTests(unittest.TestCase):
+    def go(self, *lines):
+        sh, t = session(lines)
+        sh.vfs.write("/home/evo/.hushlogin", "")
+        sh.run()
+        return t
+
+    def test_the_prompt_asks_for_the_rest(self):
+        for lines, out in ((["for i in 1 2", "do echo $i", "done"], "1\n2\n"), (['echo "a', 'b"'], "a\nb\n"),
+                           (["echo a |", "cat"], "a\n"), (["cat <<E", "x", "E"], "x\n"), (["echo a \\", "b"], "a b\n"),
+                           (["f() {", "echo f", "}", "f"], "f\n"), (["true &&", "echo y"], "y\n")):
+            t = self.go(*lines)
+            self.assertIn(out, t.text, lines)
+            self.assertIn("> ", t.prompts, lines)
+
+    def test_clear_gives_up_the_unfinished_command(self):
+        t = self.go("if true", None, "echo next")
+        self.assertIn("^C\nnext\n", t.text)
+
+    def test_the_end_of_a_script_is_an_error_not_a_question(self):
+        sh, t = session(["never"])
+        sh.vfs.write("/tmp/s", "echo a\nif true; then\necho b\n")
+        self.assertEqual(sh.run_script(sh.vfs.lines("/tmp/s"), ["s"]), 2)
+        self.assertEqual(t.prompts, [])
+        self.assertEqual(t.text, "a\nE:ash: syntax error: unexpected end of file\n")
+
+
+class TypingTests(unittest.TestCase):
+    def test_cat_into_a_file_reads_what_is_typed(self):
+        sh, t = session(["one", "", "two", None])
+        sh.execute("cat > f")
+        self.assertEqual(sh.vfs.read("/home/evo/f"), "one\n\ntwo\n")
+
+    def test_read_asks_and_clear_is_the_end(self):
+        sh, t = session(["ann b", None])
+        sh.execute('read -p "Name? " a b; echo "$b $a"; read c; echo $?')
+        self.assertEqual(t.text, "b ann\n1\n")
+        self.assertEqual(t.prompts, ["Name? ", ""])
+
+
+class StateTests(unittest.TestCase):
+    def test_only_exported_variables_are_listed_or_reach_a_script(self):
+        sh, t = session()
+        sh.vfs.write("/usr/bin/show", 'echo "[$A][$B]"; A=9; cd /; alias zz=ls\n')
+        sh.execute("A=1; export B=2; show; echo $A; pwd; env | grep A=; env | grep B=")
+        self.assertEqual(t.text, "[][2]\n1\n/home/evo\nB=2\n")
+
+    def test_env_does_not_choke_on_script_arguments(self):
+        sh, t = session()
+        sh.execute("sh -c 'env' a b c > /tmp/o")
+        self.assertIn("USER=evo", sh.vfs.read("/tmp/o"))
+        self.assertEqual(t.text, "")
+
+    def test_more_than_nine_arguments(self):
+        sh, t = session()
+        sh.execute("set -- a b c d e f g h i j k; echo $1 ${10} ${11} $10 $#")
+        self.assertEqual(t.text, "a j k a0 11\n")
+
+    def test_errors_appear_in_order_and_scripts_print_as_they_run(self):
+        sh, t = session()
+        sh.execute("sh -c 'echo a; cat /no; echo b'")
+        self.assertEqual(t.text, "a\nE:cat: /no: No such file or directory\nb\n")
+
+    def test_an_alias_may_hold_more_than_one_command_and_work_after_a_pipe(self):
+        sh, t = session()
+        sh.execute("alias two='echo 1; echo 2'")
+        sh.execute("alias up='tr a-z A-Z'")
+        sh.execute("two; echo a | up")
+        self.assertEqual(t.text, "1\n2\nA\n")
+
+    def test_set_x_shows_commands(self):
+        sh, t = session()
+        sh.execute("sh -x -c 'A=1 echo hi'")
+        self.assertEqual(t.text, "E:+ A=1 echo hi\nhi\n")
+
+    def test_endless_recursion_is_an_error_not_a_crash(self):
+        sh, t = session()
+        sh.execute("f() { f; }")
+        sh.execute("f; echo $?")
+        self.assertIn("nested too deeply", t.text)
+        sh.execute("echo ok")
+        self.assertTrue(t.text.endswith("ok\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()

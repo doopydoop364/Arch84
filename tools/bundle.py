@@ -24,9 +24,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 # (program, line shown while it loads, modules in dependency order)
 BUNDLES = (
-    ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN")),
-    ("A84B2", "Storage, cmds", ("A84ST", "A84CD", "A84PE", "A84CE", "A84NF")),
-    ("A84B3", "Shell", ("A84UI", "A84SD", "A84SH")),
+    ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN", "A84BT")),
+    ("A84B2", "Storage, cmds", ("A84ST", "A84CD", "A84PE", "A84PW", "A84LE", "A84CE", "A84NF")),
+    ("A84B3", "Shell", ("A84UI", "A84EX", "A84SH")),
     ("A84B4", "Color display", ("A84GX",)),
 )
 # Loaded on demand, but always together: (modules in dependency order, program). A84KN.together tries
@@ -38,9 +38,10 @@ GROUPS = (
     (("A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 MARK = "_BUNDLES = ()"
+PER_BYTE = 4.2      # free heap needed to compile one byte of merged source (measured: 3.8 leaves sizes that cannot boot)
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
 # the shared namespace, which frees the code (popping it from sys.modules alone would free nothing).
-ONCE = ("A84NF",)
+ONCE = ("A84NF", "A84BT")
 
 
 def strip(tree):
@@ -136,7 +137,7 @@ def build(read=read_root):
     src = read("ARCH84")
     if src.count(MARK) != 1:
         raise ValueError("ARCH84.py: expected one line " + MARK)
-    out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l) for b, l, m in BUNDLES),))))
+    out.append(("ARCH84", src.replace(MARK, "_BUNDLES = %r" % (tuple((b, l, int(len(dict(out)[b]) * PER_BYTE)) for b, l, m in BUNDLES),))))
     return out
 
 

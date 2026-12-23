@@ -3,6 +3,7 @@ Run: python3 test_safety.py"""
 import os
 import sys
 import unittest
+import A84BT
 
 import testutil
 from A84FS import HOME
@@ -40,7 +41,7 @@ class Term:
 
 def shell(files=None):
     k = Kernel(testutil.ti_store(testutil.FakeTI()))
-    k.boot()
+    A84BT.boot(k)
     sh = Shell(k, Term())
     for p, text in (files or {}).items():
         sh.vfs.write(p, text)
@@ -144,9 +145,8 @@ class TypoTests(unittest.TestCase):
                 "class T:\n def __getattr__(self, n): return lambda *a, **k: None\n"
                 "sh = Shell(Kernel(MemStorage()), T())\n"
                 "for c in ('nosuch', './nosuch', '/etc', '/etc/none/x'):\n sh.execute(c); assert sh.status == 127, c\n"
-                "assert 'A84SC' not in sys.modules\n"
-                "sh.execute('echo \\'exit 4\\' > s'); sh.execute('./s'); assert sh.status == 4\n"
-                "assert 'A84SC' in sys.modules\n") % os.path.dirname(os.path.abspath(__file__))
+                "assert not [m for m in sys.modules if m in ('A84SL', 'A84SR', 'A84SX', 'A84SG', 'A84SM', 'A84SV', 'A84SB', 'A84SP')]\n"
+                "sh.execute('echo \\'exit 4\\' > s'); sh.execute('./s'); assert sh.status == 4\n") % os.path.dirname(os.path.abspath(__file__))
         p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=30)
         self.assertEqual(p.returncode, 0, p.stderr)
 

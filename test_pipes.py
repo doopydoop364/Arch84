@@ -3,7 +3,8 @@ import random
 import unittest
 
 from testutil import *
-from A84PE import ParseError, parse
+from A84PE import ParseError
+from A84PW import parse
 from A84SH import Shell
 from A84KN import Kernel
 from A84ST import MemStorage
@@ -43,7 +44,7 @@ ENV = {"USER": "evo", "?": "0", "1": "one"}
 
 class ParseTests(unittest.TestCase):
     def p(self, s):
-        return parse(s, ENV, "/home/evo", True)
+        return [s[:3] for s in parse(s, ENV, "/home/evo")]
 
     def test_stages(self):
         self.assertEqual(self.p("a | b c > f"), [(["a"], None, None), (["b", "c"], (">", "f"), None)])
@@ -56,18 +57,12 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(self.p("echo '|' \"<\" a\\|b"), [(["echo", "|", "<", "a|b"], None, None)])
 
     def test_errors(self):
-        for bad in ["a |", "| a", "a || b", "a | | b", "a < b < c", "a <", "a; b", "a & b", "x <<< y"]:
+        for bad in ["a |", "| a", "a || b", "a | | b", "a < b < c", "a <", "a; b", "a & b"]:
             with self.assertRaises(ParseError, msg=bad):
                 self.p(bad)
 
-    def test_legacy_mode_unchanged(self):
-        for bad in ["a | b", "a < b"]:
-            with self.assertRaises(ParseError):
-                parse(bad, ENV, "/h")
-        self.assertEqual(parse("echo hi > f", ENV, "/h"), (["echo", "hi"], (">", "f")))
-
     def test_digit_variables(self):
-        self.assertEqual(self.p("echo $1 $2 ${1}x")[0][0], ["echo", "one", "", "onex"])
+        self.assertEqual(self.p("echo $1 $2 ${1}x")[0][0], ["echo", "one", "onex"])
 
 
 class PipeTests(unittest.TestCase):
@@ -125,12 +120,12 @@ class PipeTests(unittest.TestCase):
         self.assertIn("syntax error", self.r("cat |"))
         self.assertEqual(self.sh.status, 2)
         self.assertIsNone(self.sh.stdin)
-        self.assertIsNone(self.sh._cap)
+        self.assertIsNone(self.sh._sink)
 
     def test_state_cleared_after_a_pipeline(self):
         self.r("echo a | cat")
         self.assertIsNone(self.sh.stdin)
-        self.assertIsNone(self.sh._cap)
+        self.assertIsNone(self.sh._sink)
         self.assertIn("usage", self.r("sort"))
 
     def test_big_data_through_pipes_stays_in_pieces(self):
@@ -209,7 +204,7 @@ class ScriptTests(unittest.TestCase):
 
     def test_runs_from_path_with_arguments(self):
         self.assertEqual(self.r("hello world"), "hello world 1\nsecond\n")
-        self.assertEqual(self.r("hello"), "hello  0\nsecond\n")
+        self.assertEqual(self.r("hello"), "hello 0\nsecond\n")
         self.assertEqual(self.r("/usr/bin/hello a b"), "hello a 2\nsecond\n")
 
     def test_output_goes_through_pipes_and_redirects(self):
@@ -224,7 +219,7 @@ class ScriptTests(unittest.TestCase):
         self.r("hello a")
         self.assertNotIn("1", self.sh.k.env)
         self.assertNotIn("#", self.sh.k.env)
-        self.assertEqual(self.r("echo $1 end"), " end\n")
+        self.assertEqual(self.r("echo $1 end"), "end\n")
 
     def test_nested_scripts_and_depth_limit(self):
         self.sh.vfs.write("/usr/bin/outer", "hello inner\n")

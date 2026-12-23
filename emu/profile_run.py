@@ -118,12 +118,12 @@ _orig_run = A84SH.Shell.run
 rep["run_entries"] = []
 
 if PROFILE:
-    import A84KN
-    _boot = A84KN.Kernel.boot
-    _load_fs = A84KN.Kernel.load_fs
-    _fix_files = A84KN.Kernel.fix_system_files
+    import A84BT
+    _boot = A84BT.boot
+    _load_fs = A84BT.load_fs
+    _fix_files = A84BT.fix_system_files
     _shell_init = A84SH.Shell.__init__
-    _greet = A84SH.Shell.greet
+    _greet = A84BT.greet
     _execute = A84SH.Shell.execute
 
     def prof_boot(self):
@@ -162,11 +162,11 @@ if PROFILE:
         mark("command_after:" + line, True)
         return result
 
-    A84KN.Kernel.boot = prof_boot
-    A84KN.Kernel.load_fs = prof_load_fs
-    A84KN.Kernel.fix_system_files = prof_fix_files
+    A84BT.boot = prof_boot
+    A84BT.load_fs = prof_load_fs
+    A84BT.fix_system_files = prof_fix_files
     A84SH.Shell.__init__ = prof_shell_init
-    A84SH.Shell.greet = prof_greet
+    A84BT.greet = prof_greet
     A84SH.Shell.execute = prof_execute
 
 

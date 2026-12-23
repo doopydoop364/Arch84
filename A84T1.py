@@ -41,4 +41,9 @@ CASES = [
     ('uname -r', ['uname -r'], '0.0.7\n'),
     ('whoami', ['whoami'], 'evo\n'),
     ('hostname', ['hostname'], 'arch84\n'),
+    ('hostname file', ['echo box > /etc/hostname', 'hostname'], 'box\n'),
+    ('env', ['env'], '~SHELL=/bin/ash\n'),
+    ('export', ['export FOO=bar', 'echo $FOO'], 'bar\n'),
+    ('printenv', ['printenv USER'], 'evo\n'),
+    ('setenv', ['setenv ZZ=1', 'printenv ZZ'], '1\n'),
 ]

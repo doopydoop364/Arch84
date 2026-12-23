@@ -1,0 +1,130 @@
+# A84LE: line editor (Arch84 module, split from A84PE)
+
+
+class LineEditor:
+    # Pure state machine: feed() takes a char or action name; no drawing.
+    def __init__(self, history, completer):
+        self.hist = history
+        self.completer = completer
+        self.buf = ""
+        self.pos = 0
+        self.done = False
+        self.hi = -1
+        self.hprefix = ""
+        self.cyc = None
+        self.hint = ""
+        self.more = False   # reading the rest of an unfinished command
+        self.cancel = False
+        self.scroll = 0     # requested scrollback delta (consumed by terminal)
+
+    def set_buf(self, s):
+        self.buf = s
+        self.pos = len(s)
+
+    def insert(self, s):
+        self.buf = self.buf[:self.pos] + s + self.buf[self.pos:]
+        self.pos += len(s)
+
+    def feed(self, act):
+        # act: one printable char to insert, or an action name
+        if len(act) == 1:
+            self.cyc = None
+            self.hi = -1
+            self.hint = ""
+            self.insert(act)
+            self.update_hint()
+            return
+        if act != "tab":
+            self.cyc = None
+        if act != "up" and act != "down":
+            self.hi = -1
+        self.hint = ""
+        if act == "left":
+            if self.pos > 0:
+                self.pos -= 1
+        elif act == "right":
+            if self.pos < len(self.buf):
+                self.pos += 1
+            else:
+                s = self.suggest()
+                if s is not None:
+                    self.set_buf(s)
+        elif act == "home":
+            self.pos = 0
+        elif act == "end":
+            self.pos = len(self.buf)
+        elif act == "bs":
+            if self.pos > 0:
+                self.buf = self.buf[:self.pos - 1] + self.buf[self.pos:]
+                self.pos -= 1
+        elif act == "del":
+            self.buf = self.buf[:self.pos] + self.buf[self.pos + 1:]
+        elif act == "clear":
+            if self.buf == "" and self.more:
+                self.done = self.cancel = True      # CLEAR on an empty "> " line gives up
+                return
+            self.set_buf("")
+        elif act == "enter":
+            self.done = True
+            return
+        elif act == "up":
+            self.hist_move(-1)
+        elif act == "down":
+            self.hist_move(1)
+        elif act == "tab" and self.completer is not None:
+            self.do_tab()
+        elif act == "pgup":
+            self.scroll = 5
+        elif act == "pgdn":
+            self.scroll = -5
+        if not self.hint:
+            self.update_hint()
+
+    def suggest(self):
+        # newest history entry that extends the current line
+        if self.buf == "" or self.pos != len(self.buf):
+            return None
+        i = len(self.hist) - 1
+        while i >= 0:
+            h = self.hist[i]
+            if len(h) > len(self.buf) and h.startswith(self.buf):
+                return h
+            i -= 1
+        return None
+
+    def update_hint(self):
+        if self.cyc is not None:
+            return
+        s = self.suggest()
+        if s is not None:
+            self.hint = ">" + s[len(self.buf):]
+
+    def hist_move(self, d):
+        if self.hi == -1:
+            if d > 0:
+                return
+            self.hprefix = self.buf
+            i = len(self.hist)
+        else:
+            i = self.hi
+        i += d
+        while 0 <= i < len(self.hist):
+            if self.hist[i].startswith(self.hprefix):
+                self.hi = i
+                self.set_buf(self.hist[i])
+                return
+            i += d
+        if d > 0:
+            self.hi = -1
+            self.set_buf(self.hprefix)
+
+    def do_tab(self):
+        # the completer (A84CP) is loaded at the first Tab
+        try:
+            from A84CP import tab
+            tab(self)
+        except (ImportError, MemoryError):
+            # a full or fragmented heap can fail a lazy compile: Tab must not lose the input line
+            import sys
+            sys.modules.pop("A84CP", None)
+            self.hint = "no matches"

@@ -52,6 +52,7 @@ jobs += [("keyfuzz low memory %d" % s, plain("emu/keyfuzz.py", str(s), "1", "250
 jobs += [("cmdfuzz %d" % s, plain("emu/cmdfuzz.py", str(s), "2", "100")) for s in range(1, 24 if quick else 48, 2)]
 jobs += [("flash repositories on device", plain("emu/flashtest.py")),
          ("editor on emulated device", plain("emu/edtest.py")),
+         ("shell language on emulated device", plain("emu/shtest.py")),
          ("archive on emulated device", plain("emu/archtest.py")),
          ("powercut (40 files)", plain("emu/powercut.py", "40"))]
 if not quick:

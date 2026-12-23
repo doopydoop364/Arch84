@@ -17,6 +17,11 @@ import gc
 # long-lived objects land scattered among the garbage: at the prompt the largest free block was
 # 2.4 KB of 61 KB free, with this it is 26.9 KB (TI-84 Evo, 2026-12-22; no change in boot time).
 try:
+    import micropython
+    micropython.opt_level(3)        # no line-number tables: they cost memory in every function
+except (ImportError, AttributeError):
+    pass
+try:
     gc.threshold(8192)
 except (AttributeError, TypeError):
     pass        # desktop Python has other thresholds
@@ -132,9 +137,13 @@ if _ms is not None:
     _last[0] = _t0[0]
 
 _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds), see tools/bundle.py
-for _b, _l in _BUNDLES:
+for _b, _l, _n in _BUNDLES:
     # one program holding several modules: each import costs seconds just to find the
     # file. If it is missing or does not fit, the imports below load its modules one by one.
+    # Without the memory to compile it, do not even try: a failed try leaves its names behind.
+    gc.collect()
+    if hasattr(gc, "mem_free") and gc.mem_free() < _n:
+        continue
     _step(_l + " (" + _b + ")")
     try:
         __import__(_b)
@@ -154,6 +163,8 @@ try:
     import A84ST
     _step("Kernel, parser (A84KN)")
     from A84KN import Kernel
+    import A84BT        # used by Kernel() and the login only, but it needs room to compile: load it early
+    del A84BT
     _step("Core commands (A84CD)")
     import A84CD    # biggest compiles: load while little else is resident
     _step("Env commands (A84CE)")

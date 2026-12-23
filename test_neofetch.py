@@ -1,4 +1,5 @@
 import unittest
+import A84BT
 
 import test_arch84 as T
 from A84FS import BLK, CLR, ERR
@@ -72,7 +73,7 @@ class NeofetchTests(unittest.TestCase):
         from A84CD import COMMANDS
         sh, t = T.mk()
         t.raw = ""
-        sh.greet()
+        A84BT.greet(sh)
         self.assertIn("Arch84", strip(t.raw))
         self.assertNotIn("A84NF", sys.modules)
         self.assertNotIn("neofetch", COMMANDS)
@@ -80,21 +81,21 @@ class NeofetchTests(unittest.TestCase):
         sh2, t2 = T.mk()
         sh2.vfs.write("/home/evo/.hushlogin", "")
         t2.raw = ""
-        sh2.greet()
+        A84BT.greet(sh2)
         self.assertEqual(t2.raw, "")
 
     def test_greeting_that_cannot_load_is_silent(self):
-        import A84SH
+        import A84CD
         sh, t = T.mk()
         t.raw = ""
-        real = A84SH.load_command
+        real = A84CD.load_command
         def boom(name):
             raise MemoryError()
-        A84SH.load_command = boom
+        A84CD.load_command = boom
         try:
-            sh.greet()
+            A84BT.greet(sh)
         finally:
-            A84SH.load_command = real
+            A84CD.load_command = real
         self.assertEqual(t.raw, "")
 
 

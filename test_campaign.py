@@ -518,28 +518,27 @@ class EvictionTests(unittest.TestCase):
                                                             "busy": lambda s: None})())
             out = []
             sh.term.write = out.append
-            sys.modules.pop("A84SC", None)
-            sh.vfs.write("/usr/bin/hi", "echo hi\n")
+            sys.modules.pop("A84SX", None)
             real = builtins.__import__
             left = [1] * failures
 
             def die_leaving_junk(name, *a, **k):
-                if name == "A84SC" and left:
+                if name == "A84SX" and left:
                     left.pop()
-                    sys.modules["A84SC"] = type(sys)("A84SC")       # what a half-run import leaves
+                    sys.modules["A84SX"] = type(sys)("A84SX")       # what a half-run import leaves
                     raise MemoryError()
                 return real(name, *a, **k)
             builtins.__import__ = die_leaving_junk
             try:
-                sh.execute("hi")
+                sh.execute("echo h$(echo i)")
             finally:
                 builtins.__import__ = real
             self.assertEqual("".join(out) == "hi\n", runs)         # one failure is retried, two give up
             if not runs:
-                self.assertTrue("A84SC" not in sys.modules)
-                self.assertTrue("command not found" in "".join(out))
+                self.assertTrue("A84SX" not in sys.modules)
+                self.assertTrue("out of memory" in "".join(out), out)
             out[:] = []
-            sh.execute("hi")                                         # the next try just works
+            sh.execute("echo h$(echo i)")                                         # the next try just works
             self.assertEqual("".join(out), "hi\n")
 
     def test_persistent_memory_shortage_reports_out_of_memory(self):

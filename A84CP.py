@@ -124,3 +124,59 @@ class Completer:
             else:
                 out.append(dirpart + n)
         return out
+
+
+def tab(self):
+    # Tab in the line editor (self: A84LE.LineEditor)
+    if self.cyc is not None:
+        start, end, cands, idx = self.cyc
+        idx = (idx + 1) % len(cands)
+        replace(self, start, end, cands, idx)
+        return
+    start, cands = self.completer(self.buf[:self.pos])
+    if len(cands) == 0:
+        self.hint = "no matches"
+        return
+    word = self.buf[start:self.pos]
+    if len(cands) == 1:
+        self.buf = self.buf[:start] + cands[0] + self.buf[self.pos:]
+        self.pos = start + len(cands[0])
+        return
+    cp = cands[0]
+    for c in cands:
+        j = 0
+        while j < len(cp) and j < len(c) and cp[j] == c[j]:
+            j += 1
+        cp = cp[:j]
+    if len(cp) > len(word):
+        self.buf = self.buf[:start] + cp + self.buf[self.pos:]
+        self.pos = start + len(cp)
+        self.hint = cand_hint(cands, -1)
+    else:
+        self.cyc = [start, self.pos, cands, -1]
+        replace(self, start, self.pos, cands, 0)
+
+
+def replace(self, start, end, cands, idx):
+    c = cands[idx]
+    self.buf = self.buf[:start] + c + self.buf[end:]
+    self.pos = start + len(c)
+    self.cyc = [start, self.pos, cands, idx]
+    self.hint = cand_hint(cands, idx)
+
+
+def cand_hint(cands, idx):
+    # current candidate first (in brackets) so it never scrolls off
+    out = []
+    n = len(cands)
+    start = idx
+    if start < 0:
+        start = 0
+    for k in range(n):
+        i = (start + k) % n
+        c = cands[i]
+        c = c[c.rfind("/", 0, len(c) - 1) + 1:][:26]
+        if i == idx:
+            c = "[" + c + "]"
+        out.append(c)
+    return " ".join(out)

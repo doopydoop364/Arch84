@@ -22,6 +22,8 @@ import A84C2, A84C3, A84C4, A84C5, A84C6
 from A84C5 import days_from_civil, civil_from_days
 from A84CD import *
 from A84SH import *
+from A84PE import ParseError
+from A84PW import parse
 
 
 class CaptureTerm:
@@ -177,7 +179,8 @@ class ParserTests(unittest.TestCase):
            "X": "a b", "?": "0"}
 
     def p(self, s):
-        return parse(s, self.env, "/home/evo")
+        w, out, infile, err, asg = parse(s, self.env, "/home/evo")[0]
+        return w, out
 
     def test_basic(self):
         self.assertEqual(self.p("  ls   -a  /tmp "), (["ls", "-a", "/tmp"], None))
@@ -204,11 +207,11 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(self.p("echo $USER $HOME $PATH")[0],
                          ["echo", "evo", "/home/evo", "/usr/local/bin:/usr/bin:/bin"])
         self.assertEqual(self.p("echo ${USER}x $NOPE| ".replace("| ", ""))[0],
-                         ["echo", "evox", ""])
-        self.assertEqual(self.p("echo $X")[0], ["echo", "a b"])
+                         ["echo", "evox"])
+        self.assertEqual(self.p("echo $X \"$X\"")[0], ["echo", "a", "b", "a b"])
         self.assertEqual(self.p("echo $?")[0], ["echo", "0"])
         self.assertEqual(self.p("echo $ 5$")[0], ["echo", "$", "5$"])
-        self.assertEqual(self.p("echo $USER_x")[0], ["echo", ""])
+        self.assertEqual(self.p("echo $USER_x \"$USER_x\"")[0], ["echo", ""])
 
     def test_tilde(self):
         self.assertEqual(self.p("cd ~")[0], ["cd", "/home/evo"])
@@ -222,12 +225,13 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(self.p("> f"), ([], (">", "f")))
         self.assertEqual(self.p('echo "a b" > "my file"'),
                          (["echo", "a b"], (">", "my file")))
-        for bad in ["echo >", "echo > >", "echo > a > b", "echo a>b"]:
+        self.assertEqual(self.p("echo a>b"), (["echo", "a"], (">", "b")))
+        for bad in ["echo >", "echo > >", "echo > a > b"]:
             with self.assertRaises(ParseError, msg=bad):
                 self.p(bad)
 
     def test_unsupported(self):
-        for bad in ["a | b", "a; b", "a & b", "a < b"]:
+        for bad in ["a; b", "a & b"]:
             with self.assertRaises(ParseError):
                 self.p(bad)
 
@@ -1540,7 +1544,6 @@ class Phase5Tests(unittest.TestCase):
         for c in ("grep find sort wc basename dirname true false du df free "
                   "mount umount uptime date reboot poweroff").split():
             self.assertIn(c, COMMANDS)
-        self.assertNotIn("yes", COMMANDS)             # needs interruptible jobs (phase 8)
 
 
 def real_total():
@@ -1565,7 +1568,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 199)
+        self.assertEqual(total, 220)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

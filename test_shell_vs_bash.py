@@ -1,0 +1,239 @@
+"""The shell language compared with real bash: every snippet runs in both, output and status must match."""
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+from test_pipes import mk
+
+# each runs in an empty home folder; commands are limited to what both have
+CASES = r'''
+echo a   b "c  d" 'e $X'
+X=5; echo $X "$X" '$X' ${X}y
+X="a  b"; echo $X "$X"
+E=; echo $E x "$E" y
+X='*'; echo "$X"
+A=1 B=2; echo $A$B
+echo "a\"b" a\ b 'a'"b"c \$X "\$X" "\\"
+echo $((1+2*3)) $(( (1+2)*3 )) $((7/2)) $((-7/2)) $((-7%3)) $((2**10)) $((1<<4|1))
+X=3; echo $((X+1)) $((X++)) $X $((++X)) $((X+=10)) $X
+echo $((5>3)) $((5<3)) $((1&&0)) $((1||0)) $((!5)) $((~5)) $((1?2:3)) $((0x1f)) $((010))
+echo $((0 && 1/0)) $((1 || 1/0))
+((3>2)); echo $?
+((0)); echo $?
+i=0; ((i+=5)); echo $i
+let a=4*5; echo $a
+if [ 1 = 1 ]; then echo y; else echo n; fi
+if [ 1 = 2 ]; then echo y; elif [ 2 = 2 ]; then echo e; else echo n; fi
+if false; then echo y; fi; echo $?
+for i in 1 2 3; do echo $i; done
+for i in a "b c" d; do echo "[$i]"; done
+for i in; do echo $i; done; echo $?
+for ((i=0; i<3; i++)); do echo $i; done
+for i in 1 2 3 4; do if [ $i = 2 ]; then continue; fi; if [ $i = 4 ]; then break; fi; echo $i; done
+for i in 1 2; do for j in a b; do if [ $j = b ]; then continue 2; fi; echo $i$j; done; done
+for i in 1 2; do for j in a b; do break 2; done; echo no; done; echo end
+n=0; while [ $n -lt 3 ]; do echo $n; n=$((n+1)); done
+n=3; until [ $n = 0 ]; do echo $n; n=$((n-1)); done
+while false; do echo x; done; echo $?
+case hello in h*) echo H;; *) echo other;; esac
+case b in a|b) echo ab;; esac
+case x in a) echo a;; esac; echo $?
+case "a b" in "a b") echo q;; esac
+case '*' in \*) echo star;; *) echo no;; esac
+case 7 in [0-9]) echo digit;; esac
+case k in [!a-j]) echo not;; esac
+f() { echo "f $1 $#"; }; f a b
+f() { return 3; }; f; echo $?
+f() { local x=1; x=2; echo $x; }; x=9; f; echo $x
+f() { y=7; }; f; echo $y
+function g { echo g; }; g
+f() { echo in; } > out; f; cat out
+f() { if [ $1 -gt 0 ]; then echo $1; f $(($1-1)); fi; }; f 3
+f() { for a in "$@"; do echo "<$a>"; done; }; f 1 "2 3" ''
+f() { echo $#; }; f "$@"; f "$*"; f ""
+f() { shift; echo $1 $#; }; f a b c
+f() { echo "$*"; }; f a "b  c"
+echo $(echo hi) "$(echo 'a  b')" `echo old`
+echo $(echo $(echo deep))
+echo "$(echo "in quotes")"
+X=$(false); echo $?
+X=$(echo 5); echo $X
+echo a$(echo b)c | cat
+echo $(printf 'a\nb\n')
+echo "$(printf 'a\nb\n\n')"
+echo x | while read a; do echo "[$a]"; done
+printf 'a b c\nd e\n' | while read x y; do echo "$x-$y"; done
+printf '1\n2\n3\n' > f; while read n; do echo "n$n"; done < f
+printf 'a:b\n' | while IFS=: read x y; do echo $x $y; done
+echo hi > f; cat f; echo more >> f; cat f
+echo hi>f; cat<f
+cat nosuch 2>/dev/null; echo $?
+cat nosuch > f 2>&1; wc -l < f
+{ echo a; echo b; } > f; cat f
+{ echo a; echo b; } | wc -l
+(echo a; echo b) | sort -r
+(cd /; pwd)
+(X=2; exit 4); echo $? $X
+X=1; (X=2); echo $X
+! true; echo $?
+! false; echo $?
+true && echo a || echo b
+false && echo a || echo b
+false || false; echo $?
+true; false; echo $?
+echo a; echo b
+echo {a,b,c} x{1,2}y {1..5} {5..1} {a..e} {1..10..3}
+echo {a,b{1,2}} {} {a} "{a,b}"
+touch a.txt b.txt c.md; echo *.txt; echo *.zip; echo "*.txt" ?.md [ab].txt [!a].txt
+touch .h v; echo *; echo .h*
+mkdir d e; touch d/1 e/2; echo */*; echo d/*
+X='*.t'; touch q.t; echo $X; echo "$X"
+echo ${X:-def} ${X-def} "${X:-a b}"
+X=v; echo ${X:-def} ${X:+alt} ${Y:+alt}
+echo ${Z:=set} $Z
+X=hello; echo ${#X} ${X:1} ${X:1:3} ${X: -2} ${X#h} ${X%o} ${X/l/L} ${X//l/L}
+X=a/b/c.txt; echo ${X##*/} ${X#*/} ${X%/*} ${X%%/*} ${X%.txt}
+X=abc; echo ${X^} ${X^^}; Y=ABC; echo ${Y,} ${Y,,}
+cat <<E|hi|there|E
+X=5; cat <<E|v $X $((X+1)) "q" \$X \\|E
+X=5; cat <<'E'|v $X "q" \|E
+cat <<-E|	tab|	E
+cat <<E > f; cat f|x|E
+cat <<< "one two"
+if true|then|echo multi|fi
+for i in 1 2|do|echo $i|done
+echo a &&|echo b
+echo a \|b
+f()|{|echo body|}|f
+while true; do break; done; echo $?
+set -- a b c; echo $1 $3 $#
+set -- "x y"; echo "$1" $#
+eval 'X=1; echo $X'
+X='echo hi'; $X
+X=5 true; echo "[$X]"
+true | false; echo $?
+false | true; echo $?
+echo "a;b" 'c|d' e\;f
+echo a#b # comment
+echo '#no' # yes
+if [ -f nosuch ] || [ -d . ]; then echo ok; fi
+x=1; while [ $x -le 3 ]; do echo $x; x=$((x+1)); done | sort -r
+a=1; b=2; echo "$a$b" ${a}${b} $a-$b
+set -e; true; false; echo never
+set -e; if false; then :; fi; echo ok
+set -e; false || true; echo ok
+set -e; ! true; echo ok
+f() { false; echo after; }; f; echo $?
+f() { echo a; return; echo b; }; f
+f() { while true; do return 5; done; }; f; echo $?
+: ; echo $?
+echo "a
+b"
+exit 3
+echo one; exit 4; echo two
+if
+for i in 1 2; do echo $i
+echo "abc
+f() { cat; }; echo piped | f
+f() { cat; }; f < /dev/null; echo $?
+for i in 1 2; do echo $i; done > f; wc -l < f
+if true; then echo a; fi | cat
+echo $1 $# "$@"
+X=a; X=${X}b; X+=c; echo $X
+[[ abc == a* ]] && echo yes
+[[ a = b || 1 -lt 2 ]] && echo yes
+[[ -n "" ]] || echo empty
+[[ (a = b || a = a) && x != y* ]] && echo yes
+printf '%s-%d|%5s|%-5s|%05d|%x|%c|%%\n' a 5 ab cd 42 255 xyz
+printf '%s ' a b c; echo
+printf 'x\ty\n'; printf '%.2f\n' 3.14159
+echo -e 'a\tb'; echo -n a; echo b; echo -E 'a\tb'
+cd /; cd - > /dev/null; mkdir q; cd q; cd ..; ls
+echo a b c | xargs -n 1 echo x
+printf 'a\nb\n' | xargs -I {} echo '<{}>'
+env X=5 true; X=1 env | grep 'X=1'
+X=1; export Y=2; env | grep 'Y=2'
+set -u; echo ${X:-ok}; echo $nosuch; echo no
+sh -c 'echo $0 $1' a b
+sh -c 'exit 7'; echo $?
+echo 'echo $1; X=9; cd /' > s; sh s hi; echo "[$X]"; . ./s yo; echo $X; pwd
+command echo hi; type nosuch 2> /dev/null; echo $?
+read x < /dev/null; echo $?
+echo "a b" > f; read x y < f; echo $y $x
+X=1; f() { X=2; }; f | cat; echo $X
+f() { echo err >&2; echo out; }; f 2>/dev/null
+f() { local a=1 b; g; echo $a; }; g() { a=5; }; f; echo "[$a]"
+for f in a b; do cat <<E; done|$f|E
+echo $(for i in 1 2; do echo $i; done)
+X=$(cat <<E|hi|E|); echo $X
+while read a; do echo "($a)"; done <<E|1|2|E
+if true; then echo a; else echo b; fi > f 2>&1; cat f
+echo a | { read x; echo "got $x"; }
+echo "${X:-"a  b"}"
+case "$(echo hi)" in hi) echo 1;; esac; case a in [ab]*|c) echo 2;; esac
+X="a b c"; for w in $X; do echo $w; done; set -- $X; echo $#
+X=5; X=6 eval 'echo $X'; echo $X
+echo \\ '\\' "\\"
+echo $'a' 2>/dev/null | wc -l
+[ -z "" ] && [ ! -f x ] && echo ok
+[[ ! -e nosuch && -d . ]]; echo $?
+'''
+
+
+def cases():
+    out = []
+    for c in CASES.strip("\n").split("\n"):
+        if out and out[-1].count('"') % 2 and out[-1].startswith('echo "a') and c == 'b"':
+            out[-1] += "\n" + c
+        else:
+            out.append(c)
+    # a "|" directly between two words of a here-document or a several-line snippet means a new line
+    lines = []
+    for c in out:
+        many = c.startswith(("cat <<E", "cat <<'E", "cat <<-", "X=5; cat <<", "if true|", "for i in 1 2|", "echo a &&|",
+                             "echo a \\|", "f()|", "for f in a b; do cat <<E", "X=$(cat <<E", "while read a; do echo \"($a)"))
+        lines.append(c.replace("|", "\n") if many else c)
+    return lines
+
+
+def real(code):
+    d = tempfile.mkdtemp()
+    try:
+        with open(os.path.join(d, ".s"), "w") as f:
+            f.write(code + "\n")
+        env = {"PATH": os.environ["PATH"], "HOME": d, "LC_ALL": "C"}
+        p = subprocess.run(["bash", "--norc", "../" + os.path.basename(d) + "/.s"], cwd=d, env=env, capture_output=True,
+                           text=True, stdin=subprocess.DEVNULL, timeout=10)
+        return p.stdout, p.returncode
+    finally:
+        shutil.rmtree(d)
+
+
+def ours(code):
+    sh, t = mk()
+    for n in sh.vfs.listdir(sh.cwd):
+        sh.vfs.remove(sh.cwd + "/" + n)
+    sh.vfs.write("/tmp/s", code + "\n")
+    sh._sink = box = [""]
+    st = sh.run_script(sh.vfs.lines("/tmp/s"), ["s"])
+    sh.flush_out()
+    d = box[0]
+    return (d if isinstance(d, str) else "".join(d)), st, t.text
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class BashTests(unittest.TestCase):
+    def test_same_output_and_status(self):
+        bad = []
+        for c in cases():
+            want = real(c)
+            got = ours(c)
+            if want[0] != got[0] or bool(want[1]) != bool(got[1]) or (want[1] in (3, 4) and want[1] != got[1]):
+                bad.append("%s\n   bash: %r\n   ours: %r" % (c, want, got))
+        self.assertEqual(bad, [], "\n" + "\n".join(bad))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,217 @@
+# A84SP: printf, and commands that wait or run other commands (Arch84 module, lazily loaded).
+# Registers into COMMANDS.
+from A84FS import ms_since, now_ms
+from A84CD import COMMANDS
+
+ESC = {"n": "\n", "t": "\t", "\\": "\\", "a": "", "r": "", "b": "", "e": "\x1b", '"': '"', "'": "'"}
+
+
+def unescape(s):
+    out = []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        i += 1
+        if c == "\\" and i < len(s):
+            c = s[i]
+            i += 1
+            if c in ESC:
+                c = ESC[c]
+            elif "0" <= c <= "7":
+                k = i
+                while k < len(s) and k < i + 2 + (c == "0") and "0" <= s[k] <= "7":
+                    k += 1
+                c = chr(int(s[i - 1:k], 8) & 127)
+                i = k
+            else:
+                c = "\\" + c
+        out.append(c)
+    return "".join(out)
+
+
+def cmd_printf(sh, args):
+    if not args:
+        sh.err("usage: printf FORMAT [ARG...]")
+        return 2
+    fmt = args[0]
+    args = args[1:]
+    st = 0
+    while True:
+        out = []
+        i = 0
+        used = False
+        while i < len(fmt):
+            j = fmt.find("%", i)
+            if j < 0:
+                j = len(fmt)
+            out.append(unescape(fmt[i:j]))
+            i = j + 1
+            if j == len(fmt):
+                break
+            while i < len(fmt) and fmt[i] in "-+ 0123456789.":
+                i += 1
+            c = fmt[i:i + 1]
+            spec = fmt[j:i]
+            i += 1
+            if c == "%":
+                out.append("%")
+                continue
+            if c == "" or c not in "sdiuxXocbfeg":
+                sh.err("printf: %" + c + ": invalid format")
+                return 1
+            a = args.pop(0) if args else None
+            used = True
+            if c in "scb":
+                a = a or ""
+                a = a[:1] if c == "c" else unescape(a) if c == "b" else a
+                c = "s"
+            else:
+                try:
+                    a = a or "0"
+                    if a[0] in "'\"":
+                        a = ord(a[1:2] or "\0")
+                    elif c in "feg":
+                        a = float(a)
+                    else:
+                        a = int(a, 16) if a[:2] == "0x" else int(a)
+                except ValueError:
+                    sh.err("printf: " + a + ": invalid number")
+                    st = 1
+                    a = 0
+                if c in "iu":
+                    c = "d"
+            out.append((spec + c) % (a,))
+        sh.out("".join(out))
+        if not args or not used:
+            return st
+
+
+def pause(sh, seconds):
+    try:
+        from time import sleep
+    except ImportError:
+        sleep = None
+    t0 = now_ms()
+    while True:
+        sh.poll(True)
+        d = ms_since(t0)
+        if d is None or d >= seconds * 1000:
+            return
+        if sleep is not None:
+            sleep(min(0.05, max(0, seconds - d / 1000)))
+
+
+def seconds(s):
+    n = 1
+    if s[-1:] in ("s", "m", "h"):
+        n = {"s": 1, "m": 60, "h": 3600}[s[-1]]
+        s = s[:-1]
+    v = float(s) * n
+    if v < 0:
+        raise ValueError
+    return v
+
+
+def cmd_sleep(sh, args):
+    try:
+        t = sum([seconds(a) for a in args])
+    except ValueError:
+        args = []
+    if not args:
+        sh.err("usage: sleep SECONDS")
+        return 1
+    sh.flush_out()
+    pause(sh, t)
+
+
+def cmd_yes(sh, args):
+    # on Linux it stops when nobody reads any more; here pipes are collected first, so it has a limit
+    s = (" ".join(args) or "y") + "\n"
+    n = 0
+    while sh._sink is None or n < 200:
+        sh.out(s)
+        n += 1
+        sh.poll(True)
+
+
+def cmd_time(sh, args):
+    t0 = now_ms()
+    st = sh.call(args) if args else 0
+    d = ms_since(t0) or 0
+    sh.err("real " + str(d // 1000) + "." + ("00" + str(d % 1000))[-3:] + "s")
+    return st
+
+
+def cmd_xargs(sh, args):
+    size = 0
+    mark = None
+    while args and args[0][:1] == "-":
+        a = args[0]
+        if a[:2] in ("-n", "-I") and (len(a) > 2 or len(args) > 1):
+            v = a[2:]
+            if v == "":
+                v = args[1]
+                args = args[1:]
+            if a[1] == "I":
+                mark = v
+            elif v.isdigit() and int(v):
+                size = int(v)
+            else:
+                sh.err("xargs: bad number: " + v)
+                return 1
+        elif a != "-r":
+            sh.err("usage: xargs [-n COUNT] [-I MARK] [COMMAND [ARG...]]")
+            return 1
+        args = args[1:]
+    args = args or ["echo"]
+    items = []
+    for ln in sh.lines("-"):
+        if mark is None:
+            items.extend(ln.split())
+        elif ln.strip():
+            items.append(ln.strip())
+    st = 0
+    sh.stdin = [""]
+    if mark is not None:
+        for x in items:
+            sh.poll(True)
+            if sh.call([a.replace(mark, x) for a in args]):
+                st = 123
+        return st
+    size = size or max(1, len(items))
+    for i in range(0, max(1, len(items)), size):
+        sh.poll(True)
+        if sh.call(args + items[i:i + size]):
+            st = 123
+    return st
+
+
+def cmd_watch(sh, args):
+    wait = 2
+    if args and args[0][:2] == "-n":
+        try:
+            wait = seconds(args[0][2:] or args[1])
+            args = args[1 if args[0][2:] else 2:]
+        except (ValueError, IndexError):
+            args = []
+    if not args:
+        sh.err("usage: watch [-n SECONDS] COMMAND")
+        return 1
+    while True:
+        sh.term.clear()
+        sh.out("Every " + str(wait) + "s: " + " ".join(args) + "   (hold CLEAR)\n")
+        sh.call(args)
+        sh.term.busy()
+        pause(sh, wait)
+
+
+def cmd_sudo(sh, args):
+    # there is one user, who may already do everything
+    if not args:
+        sh.err("usage: sudo COMMAND")
+        return 1
+    return sh.call(args)
+
+
+COMMANDS.update({"printf": cmd_printf, "sleep": cmd_sleep, "yes": cmd_yes, "time": cmd_time, "xargs": cmd_xargs,
+                 "watch": cmd_watch, "sudo": cmd_sudo})

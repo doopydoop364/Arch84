@@ -1,7 +1,6 @@
-# A84KN: kernel (Arch84 module 4/11). Re-exports A84PE (parser, line editor).
+# A84KN: kernel (Arch84 module 4/11). The boot itself is A84BT.
 
-from A84FS import (DEFAULT_DIRS, HOME, PROFILE, StorageError, VERSION, VFS,
-    VFSError, ms_since, now_ms, whole)
+from A84FS import HOME, StorageError, VFSError, ms_since, now_ms, whole
 from A84CZ import decode_stream
 
 
@@ -17,15 +16,10 @@ SPIN = ("*     ", "**    ", "***   ", " ***  ", "  *** ", "   ***", "    **",
 SPIN_MS = 90
 
 
-def need_bytes(msg):
-    # " (needed N B)" from "...allocating N bytes", or ""
-    i = msg.find("allocating ")
-    if i < 0:
-        return ""
-    j = msg.find(" bytes", i)
-    if j < 0:
-        return ""
-    return " (needed " + msg[i + 11:j] + " B)"
+def boot_part():
+    # what only a boot needs: dropped after login (Shell.run)
+    import A84BT
+    return A84BT
 
 
 def together(prog, need, *mods):
@@ -95,7 +89,7 @@ class Kernel:
         self.sync_ok = True
         self.t0 = now_ms()
         self.boot_msgs = []
-        self.boot()
+        boot_part().boot(self)
 
     def hold_spare(self):
         # The calculator heap fragments: after file work there can be 30 KB
@@ -149,82 +143,8 @@ class Kernel:
         if self.log is not None:
             self.log(msg + "\n")
 
-    def boot(self):
-        ok = "[  OK  ] "
-        bad = "[FAILED] "
-        got = None
-        migrated = False
-        self.pend("Loading filesystem")
-        got, err = self.load_fs()
-        if err is not None and "out of memory" in err:
-            # a load can fail only because of garbage / fragmentation at this
-            # moment: collect and try once more before turning saving off
-            import gc
-            self.vfs = None
-            gc.collect()
-            got, err = self.load_fs()
-        if err is not None:
-            self.sync_ok = False
-            self.say(bad + err)
-            self.say("[ WARN ] Saving off (sync -f)")
-        elif got is None:
-            self.say(ok + "Created new filesystem")
-        else:
-            self.say(ok + "Restored fs (" + str(self.vfs.count()) + " nodes)")
-            migrated = got == 1
-        if self.vfs is None:
-            self.vfs = VFS()
-            self.vfs.reset_default()
-        self.vfs.proc = self.procfs
-        self.vfs.store = self.storage       # where files kept in lists (A84BL) live
-        if self.vfs.ext:
-            from A84BL import mark_saved
-            mark_saved(self.vfs)            # the loaded tree is the saved one
-        if migrated and self.sync_ok:
-            self.say("[ FIX  ] Upgrading filesystem to v2")
-        self.pend("Checking system files")
-        n = self.fix_system_files()
-        if n:
-            self.say("[ FIX  ] Repaired " + str(n) + " system files")
-        else:
-            self.say(ok + "Checked system files")
-        self.pend("Mounting VFS root")
-        if self.vfs.isdir("/") and self.vfs.isdir(HOME):
-            self.say(ok + "Mounted VFS root")
-        else:
-            self.say(bad + "Mounted VFS root: no /home/evo")
-        self.pend("Loading history")
-        self.load_history()
-        self.say(ok + "Loaded history (" + str(len(self.history)) + ")")
-        if migrated and self.sync_ok:
-            self.vfs.dirty = True       # the next sync (or exit) writes v2
-
-    def load_fs(self):
-        # -> (storage version or None, error text or None); sets self.vfs
-        try:
-            got = self.storage.read()
-        except StorageError as e:
-            return None, "Load fs: " + str(e)
-        except MemoryError:
-            return None, "Load fs: out of memory"
-        if got is None:
-            return None, None
-        try:
-            if got[0] == 1:
-                try:
-                    from A84V1 import decode_fs     # old text format: rare, so not resident
-                except MemoryError:
-                    import sys
-                    sys.modules.pop("A84V1", None)
-                    raise
-                self.vfs = decode_fs(b"".join(got[1]).decode())
-            else:
-                self.vfs = decode_stream(got[1], self.storage)
-        except (ValueError, StorageError, MemoryError) as e:
-            if "MemoryError" in repr(e) or isinstance(e, MemoryError):
-                return None, "Load fs: out of memory" + need_bytes(repr(e))
-            return None, "Corrupt fs: " + str(e)
-        return got[0], None
+    def fix_system_files(self):
+        return boot_part().fix_system_files(self)
 
     def procfs(self, path):
         # the generated /proc and /dev files (A84PF, loaded on demand); None if unavailable
@@ -235,24 +155,6 @@ class Kernel:
             sys.modules.pop("A84PF", None)
             return None
         return A84PF.node(self, path)
-
-    def fix_system_files(self):
-        # recreate missing system dirs/files; returns how many were repaired
-        v = self.vfs
-        n = 0
-        for d in DEFAULT_DIRS:
-            if not v.exists(d):
-                v.mkdir(d)
-                n += 1
-        if not v.isfile("/etc/hostname"):
-            v.write("/etc/hostname", "arch84\n")
-            n += 1
-        if not v.isfile("/etc/profile"):
-            v.write("/etc/profile", PROFILE)
-            n += 1
-        if not v.isfile("/etc/version") or v.read("/etc/version") != VERSION + "\n":
-            v.write("/etc/version", VERSION + "\n")
-        return n
 
     def hostname(self):
         try:
@@ -275,14 +177,6 @@ class Kernel:
         if n < 1 or n > 500:
             return HIST_MAX
         return n
-
-    def load_history(self):
-        hf = self.hist_file()
-        if self.vfs.isfile(hf):
-            for line in self.vfs.read(hf).split("\n"):
-                if line != "":
-                    self.history.append(line)
-            self.history = self.history[-self.hist_max():]
 
     def add_history(self, line):
         if line.strip() == "":

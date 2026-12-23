@@ -1,0 +1,418 @@
+# A84EX: runs commands (Arch84 module, mixed into Shell; split from A84SH to keep each module's
+# compile-time memory peak low): output and redirections, lists, pipelines, scripts, variables.
+from A84FS import ERR, HOME, VFSError, dappend
+from A84PE import Compound, More, ParseError, split_commands
+from A84PW import parse
+from A84CD import COMMANDS, LAZY, evict, load_command
+
+
+class Runner:
+    def out(self, text):
+        # output is flushed in ~512 B batches (on a line boundary), so a command
+        # that prints a big file never builds one big string
+        self._out.append(text)
+        self._outn += len(text)
+        if self._outn >= 512 and text.endswith("\n"):
+            self.flush_out()
+
+    def flush_out(self):
+        text = "".join(self._out)
+        self._out = []
+        self._outn = 0
+        if text != "":
+            self.put(self._sink, text)
+
+    def put(self, sink, text):
+        if sink is None:
+            self.term.write(text)
+        elif not isinstance(sink, str):
+            sink[0] = dappend(sink[0], text)       # kept in pieces, never one big string
+        elif sink != "":
+            try:
+                self.vfs.append(sink, text)
+            except VFSError as e:
+                if self._sink == sink:
+                    self._sink = ""
+                if self._esink == sink:
+                    self._esink = None
+                self._wfail = True
+                self.err("ash: " + sink + ": " + str(e))
+
+    def err(self, text):
+        if text.startswith("usage") or text.endswith("missing operand"):
+            self._nothing = True
+        if self._out:
+            self.flush_out()                       # what was printed before the error comes first
+        if self._esink is None:
+            self.term.write(ERR + text + "\n")
+        else:
+            self.put(self._esink, text + "\n")
+
+    def expand_alias(self, line):
+        seen = []
+        while True:
+            s = line.lstrip()
+            i = 0
+            while i < len(s) and s[i] != " " and s[i] != "\t":
+                i += 1
+            first = s[:i]
+            if first in self.k.aliases and first not in seen:
+                seen.append(first)
+                line = self.k.aliases[first] + s[i:]
+            else:
+                return line
+
+    def helper(self, name):
+        # a part of the shell that is loaded the first time it is needed
+        import sys
+        try:
+            return __import__(name)
+        except MemoryError:
+            sys.modules.pop(name, None)             # a failed import leaves a broken module behind
+            evict()
+            try:
+                return __import__(name)
+            except MemoryError:
+                sys.modules.pop(name, None)
+                raise
+
+    def execute(self, line, more=None, alias=True):
+        # commands joined by ; && || or new lines. more() gives the next line of an unfinished
+        # command (None: there is none)
+        while True:
+            try:
+                segs = split_commands(line)
+                break
+            except Compound:
+                try:
+                    return self.helper("A84SR").run(self, line, more)
+                except ImportError:
+                    msg = "module A84SL or A84SR is not installed"
+            except More as e:
+                nxt = more() if more is not None else None
+                if nxt is not None:
+                    line += "\n" + nxt
+                    continue
+                msg = str(e)
+            except ParseError as e:
+                msg = str(e)
+            self.err("ash: " + msg)
+            self.status = 2
+            return
+        for text, conn in segs:
+            if self._jump:
+                return
+            if (conn == "&&" and self.status) or (conn == "||" and not self.status):
+                continue
+            if alias:
+                self.simple(text)
+            else:
+                self.execute_one(text)
+            if self.status and "e" in self.opts and not self._jump:
+                # set -e: a failure ends the script, unless && or || looks at it
+                k = segs.index((text, conn)) + 1
+                if k == len(segs) or segs[k][1] == ";":
+                    self._jump = "exit"
+
+    def simple(self, text):
+        # one pipeline as typed: an alias in front may turn it into more than one command
+        t = self.expand_alias(text) if self.k.aliases else text
+        if t is not text and (";" in t or "&" in t or "||" in t):
+            self.execute(t, None, False)
+        else:
+            self.execute_one(t)
+
+    def feed(self, lines):
+        # run a script's lines; a command may go over several. Returns how many failed.
+        it = iter(lines)
+
+        def more():
+            for x in it:
+                return x
+            return None
+
+        bad = 0
+        for line in it:
+            s = line.strip()
+            if s == "" or s[0] == "#":
+                continue
+            self.k.tick()
+            try:
+                self.execute(line, more)
+            except (RuntimeError, MemoryError) as e:
+                self.trouble(e)
+            if self.status:
+                bad += 1
+            if self._jump:
+                break
+        return bad
+
+    def trouble(self, e):
+        # out of memory, or of stack
+        self._out = []
+        self._outn = 0
+        self.err("ash: " + ("out of memory" if isinstance(e, MemoryError) else
+                            "nested too deeply" if "recursion" in str(e) else repr(e)))
+        self.status = 1
+
+    def vars(self):
+        # everything a $NAME can mean for the command being read
+        env = dict(self.k.env)
+        env["PWD"] = self.cwd
+        env["?"] = str(self.status)
+        a = self.args
+        env["@"] = a[1:]
+        env["#"] = str(len(a) - 1)
+        for i in range(len(a)):
+            env[str(i)] = a[i]
+        env["$()"] = self.subst
+        env["*"] = self.globs
+        if self.k.aliases:
+            env["|"] = self.expand_alias
+        if "u" in self.opts:
+            env["-u"] = ""
+        return env
+
+    def subst(self, text):
+        if text[1:3] == "((" and text[-2:] == "))":
+            return str(self.helper("A84SM").arith(self, text[3:-2]))
+        return self.helper("A84SX").subst(self, text)
+
+    def globs(self, word):
+        return self.helper("A84SG").globs(self, word)
+
+    def poll(self, now=False):
+        # inside loops and scripts: holding CLEAR stops everything, like Ctrl-C
+        if now or self._loop or self._depth or self._starting:
+            f = getattr(self.term, "cancelled", None)
+            if f is not None and f():
+                raise KeyboardInterrupt()
+
+    def execute_one(self, line):
+        # one pipeline of plain commands
+        self.poll()
+        self.flush_out()
+        self._sub = None
+        env = self._env
+        self._env = self.vars()
+        try:
+            stages = parse(line, self._env, self.k.env.get("HOME", HOME))
+        except (ParseError, ImportError, MemoryError) as e:
+            self.err("ash: " + (str(e) if not isinstance(e, MemoryError) else "out of memory"))
+            self.status = 2 if isinstance(e, ParseError) else 127
+            if self._depth and "u" in self.opts:
+                self._jump = "exit"
+            return
+        finally:
+            self._env = env
+        s = stages[0]
+        if len(stages) == 1 and s[1] is None and s[2] is None and s[3] is None:
+            # nothing to redirect: fewer calls inside each other (a small stack), and faster
+            stages = None
+            self.run_words((s[0], s[4]))
+            self.flush_out()
+            return
+        self.pipeline([(self.run_stage, s) for s in stages])
+
+    def pipeline(self, stages):
+        # [(function, argument), ...]: each one's output is the next one's input
+        stdin = first = self.stdin
+        sink = self._sink
+        n = len(stages) - 1
+        try:
+            for i in range(n + 1):
+                self.stdin = stdin
+                self._sink = box = sink if i == n else [""]
+                if i < n:                   # only the last one can change this shell's variables
+                    old = dict(self.k.env)
+                    cwd = self.cwd
+                stages[i][0](stages[i][1])
+                if i < n:
+                    self.flush_out()
+                    self.cwd = cwd
+                    if self.k.env != old:
+                        self.k.env.clear()
+                        self.k.env.update(old)
+                    stdin = box             # [data]: `read` takes lines off it
+        finally:
+            self.stdin = first
+            self._sink = sink
+
+    def opened(self, redir):
+        # like a real shell: the target is opened (and a ">" target emptied) before the command runs
+        path = self.resolve(redir[1])
+        old = None
+        if redir[0] == ">>":
+            self.vfs.append(path, "")
+        else:
+            node = self.vfs.get(path)
+            if node is not None and not node.is_dir:
+                old = node.data
+            self.vfs.write(path, "")
+        return path, old
+
+    def setvar(self, name, value):
+        if name not in self.k.env:
+            self.hidden.add(name)
+        self.k.env[name] = value
+        if self._env is not None:
+            self._env[name] = value         # the rest of the line being read sees it
+
+    def assign(self, a, put):
+        # NAME=value or NAME+=value
+        i = a.find("=")
+        n = a[:i]
+        v = a[i + 1:]
+        if n[-1] == "+":
+            n = n[:-1]
+            v = self.k.env.get(n, "") + v
+        put(n, v)
+        return n
+
+    def call(self, words):
+        # run a command from inside another one (time, xargs, ...)
+        self.flush_out()
+        self.run_words((words, ()))
+        return self.status
+
+    def script_path(self, name):
+        # the file a command name means: on PATH, or named with a "/"
+        sp = None
+        if "/" in name:
+            sp = self.resolve(name)
+        else:
+            for d in self.k.env.get("PATH", "").split(":"):
+                if d != "" and self.vfs.isfile(d.rstrip("/") + "/" + name):
+                    sp = d.rstrip("/") + "/" + name
+                    break
+        return sp if sp is not None and self.vfs.isfile(sp) else None
+
+    def script(self, name):
+        sp = self.script_path(name)
+        if sp is None:
+            return None
+        return lambda sh, a: sh.run_script(sh.vfs.lines(sp), [name] + a)
+
+    def run_script(self, lines, argv, opts=""):
+        # its variables, folder and options are its own; `exit` ends only the script
+        if self._depth >= 4:
+            self.err("ash: " + argv[0] + ": scripts nested too deeply")
+            return 126
+        env = self.k.env
+        keep = (self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals)
+        old = dict(env)
+        for n in self.hidden:
+            env.pop(n, None)
+        self.args = argv
+        self.opts = opts
+        self.locals = None
+        self.hidden = set()
+        self.funcs = dict(self.funcs)
+        self._loop = 0
+        self._depth += 1
+        self.status = 0
+        try:
+            self.feed(lines)
+            return self.status
+        finally:
+            self._depth -= 1
+            self._jump = ""
+            self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals = keep
+            env.clear()
+            env.update(old)
+
+    def find_command(self, name):
+        # the function that runs NAME; None (and the status) when there is none
+        if name in self.funcs:
+            return self.helper("A84SR").caller(self, name)
+        fn = COMMANDS.get(name)
+        if fn is None and name in LAZY:
+            try:
+                fn = load_command(name)
+            except MemoryError:
+                self.err("ash: " + name + ": out of memory loading " + LAZY[name])
+                self.status = 1
+                return None
+            except ImportError:
+                self.err("ash: " + name + ": module " + LAZY[name] + " is not installed")
+                self.status = 127
+                return None
+        if fn is None:
+            fn = self.script(name)
+        if fn is None:
+            self.err("ash: command not found: " + name)
+            self.status = 127
+        return fn
+
+    def run_stage(self, stage):
+        words, redir, infile, err, asg = stage
+        self.redirected(redir, infile, err, self.run_words, (words, asg))
+
+    def redirected(self, redir, infile, err, fn, arg):
+        # call fn(arg) with its input, output and errors sent where they should go
+        keep = (self.stdin, self._sink, self._esink)
+        old = None
+        name = infile
+        try:
+            try:
+                if infile is not None:
+                    if infile[0:1] == "\x1e":       # <<< TEXT, or a here-document (marked \x1f)
+                        self.stdin = [infile[2:] if infile[1:2] == "\x1f" else infile[1:] + "\n"]
+                    else:
+                        self.stdin = [self.vfs._file(self.resolve(infile)).data]    # shared, not copied
+                if err is not None and err[0] != ">&":
+                    name = err[1]
+                    self._esink = self.opened(err)[0]
+                if redir is not None:
+                    name = redir[1]
+                    if redir[0] == ">&":
+                        self._sink = self._esink
+                    else:
+                        self._sink, old = self.opened(redir)
+                if err is not None and err[0] == ">&" and err[1] == "1":
+                    self._esink = self._sink
+            except VFSError as e:
+                self._esink = keep[2]
+                self.err("ash: " + name + ": " + str(e))
+                self.status = 1
+                return
+            self._nothing = self._wfail = False
+            fn(arg)
+            self.flush_out()
+            if self._nothing and old is not None and self._sink and self.vfs.size(self._sink) == 0:
+                self.vfs.put(self._sink, old)       # a mistyped command must not empty the file
+                self.err("ash: nothing to read: " + name + " kept")
+                self.status = 1
+            if self._wfail:
+                self.status = 1
+        finally:
+            self.stdin, self._sink, self._esink = keep
+
+    def run_words(self, arg):
+        words, asg = arg
+        if not words:
+            for a in asg:
+                self.assign(a, self.setvar)
+            self.status = self._sub or 0
+            return
+        if "x" in self.opts:
+            self.err("+ " + " ".join(asg + words))
+        fn = self.find_command(words[0])
+        if fn is None:
+            return
+        env = self.k.env
+        old = None
+        if asg:                         # NAME=value command: only for this command
+            old = dict(env)
+            asg = [self.assign(a, env.__setitem__) for a in asg]
+        self._out = []
+        self._outn = 0
+        try:
+            self.status = fn(self, words[1:]) or 0
+        finally:
+            if old is not None:
+                for n in asg:
+                    if n in old:
+                        env[n] = old[n]
+                    else:
+                        env.pop(n, None)

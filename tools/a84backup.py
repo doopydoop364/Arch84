@@ -62,6 +62,7 @@ def get(evo, name):
 
 def load(lists):
     """-> the filesystem in {name: numbers}, read by Arch84 itself (raises when damaged)"""
+    from A84BT import load_fs
     from A84KN import Kernel
     from A84ST import MemStorage
     st = MemStorage()
@@ -71,7 +72,7 @@ def load(lists):
         raise ValueError("no saved filesystem in there")
     for data in st.read()[1]:           # the whole stream: its checksum is tested at the end
         pass
-    err = k.load_fs()[1]
+    err = load_fs(k)[1]
     if err is not None:
         raise ValueError(err)
     return k.vfs

@@ -1,0 +1,118 @@
+# A84SX: the shell's harder expansions (Arch84 module, loaded the first time a line needs one):
+# $(command), subshells, one word, matching a pattern. Maths is in A84SM, ${...} in A84SV, files in A84SG.
+from A84FS import dtext
+from A84PE import expand, mark, unmark
+
+
+
+def subst(sh, text):
+    # what a `...`, $(...), $((...)) or ${...} stands for
+    if text[0] == "`":
+        return capture(sh, text[1:-1].replace("\\`", "`").replace("\\$", "$").replace("\\\\", "\\"))
+    if text[1] == "{":
+        return sh.helper("A84SV").braces(sh, text[2:-1])
+    return capture(sh, text[2:-1])
+
+
+def apart(sh, fn, arg):
+    # a subshell: its folder, variables and `exit` are its own
+    env = sh.k.env
+    old = dict(env)
+    keep = (sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden)
+    sh.hidden = set(sh.hidden)
+    sh._loop += 1
+    try:
+        fn(arg)
+        sh.flush_out()
+    finally:
+        sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden = keep
+        sh._jump = ""
+        env.clear()
+        env.update(old)
+
+
+def capture(sh, code):
+    if code.strip()[:1] == "<":
+        code = "cat " + code
+    sink = sh._sink
+    old = sh.status
+    sh._sink = box = [""]
+    try:
+        apart(sh, sh.execute, code)
+    finally:
+        sh._sink = sink
+    sh._sub = sh.status
+    sh.status = old
+    return dtext(box[0]).rstrip("\n")
+
+
+def word(sh, s, keep=False):
+    # expand one word as inside ${X:-word}: no splitting. keep: quoted * ? [ stay marked (a pattern)
+    out = []
+    i = 0
+    q = ""
+    env = sh.vars()
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and q != "'" and i + 1 < len(s):
+            out.append(mark(s[i + 1]))
+            i += 2
+        elif (c == "'" or c == '"') and (q == "" or q == c):
+            q = "" if q else c
+            i += 1
+        elif (c == "$" or c == "`") and q != "'":
+            t, i = expand(s, i, env)
+            out.append(mark(t) if q else t)
+        elif c == "~" and i == 0 and s[1:2] in ("", "/"):
+            out.append(env.get("HOME", ""))
+            i += 1
+        else:
+            out.append(mark(c) if q else c)
+            i += 1
+    s = "".join(out)
+    return s if keep else unmark(s)
+
+
+def match(pat, s):
+    # * ? [a-z] [!a-z]; quoted ones are marked and match themselves
+    p = i = back = 0
+    star = -1
+    while i < len(s):
+        c = pat[p:p + 1]
+        if c == "*":
+            star = p
+            back = i
+            p += 1
+            continue
+        ok = False
+        nxt = p + 1
+        if c == "?":
+            ok = True
+        elif c == "[" and pat.find("]", p + 2) > 0:
+            nxt = pat.find("]", p + 3 if pat[p + 1] in "!^" else p + 2)
+            t = pat[p + 1:nxt]
+            nxt += 1
+            neg = t[0] in "!^"
+            if neg:
+                t = t[1:]
+            k = 0
+            while k < len(t):
+                if t[k + 1:k + 2] == "-" and k + 2 < len(t):
+                    ok = ok or t[k] <= s[i] <= t[k + 2]
+                    k += 3
+                else:
+                    ok = ok or t[k] == s[i]
+                    k += 1
+            ok = ok != neg
+        elif c != "":
+            ok = unmark(c) == s[i]
+        if ok:
+            p = nxt
+            i += 1
+        elif star >= 0:
+            p = star + 1
+            back += 1
+            i = back
+        else:
+            return False
+    return pat[p:].replace("*", "") == ""

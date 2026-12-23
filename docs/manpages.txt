@@ -1,9 +1,15 @@
+.	. FILE [ARG...]	same as source
+:	:	do nothing, successfully
+[	[ EXPR ]	same as test; the last argument must be ]
 alias	alias [NAME[=VALUE]...]	list or define aliases (first word of a command)
 archive	archive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME	pack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.
 basename	basename PATH [SUFFIX]	last part of a path, minus SUFFIX
-cat	cat [FILE...]	print files, or standard input (- also means standard input)
-cd	cd [DIR]	change directory (default: home)
+break	break [N]	leave the loop (N: that many loops)
+cat	cat [FILE...]	print files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it
+cd	cd [DIR | -]	change directory (default: home; -: the one before)
 clear	clear	clear the screen and the scrollback
+command	command [-v] NAME [ARG...]	run NAME, not a function of that name; -v tells what NAME is
+continue	continue [N]	go on with the next round of the loop
 cp	cp [-r] SRC... DEST	copy files; -r copies directories (files share their text, so copies are cheap)
 curl	curl [-s] URL	print a web page through the PC bridge
 cut	cut -d C -f LIST | -c LIST [FILE...]	print chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-
@@ -11,9 +17,10 @@ date	date [-s 'YYYY-MM-DD HH:MM[:SS]']	show or set the date; the calculator has 
 df	df	raw and stored size of the filesystem and how many lists it uses
 dirname	dirname PATH	everything but the last part of a path
 du	du [-s] [PATH...]	characters used by files; -s only totals
-echo	echo [-n] [WORD...]	print the words; -n omits the newline
+echo	echo [-n] [-e] [WORD...]	print the words; -n no new line, -e knows \n and \t
 edit	edit FILE	full-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace
-env	env	list the environment variables (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)
+env	env [NAME=VALUE...] [COMMAND]	run COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)
+eval	eval WORD...	run the words as a command line
 exit	exit	save and leave Arch84
 export	export [NAME[=VALUE]...]	set environment variables (no arguments: list them)
 expr	expr A OP B	integer arithmetic: + - * / %
@@ -27,6 +34,8 @@ help	help [COMMAND]	list all commands, or show the page of one
 history	history [-c]	numbered command history; -c clears it
 hostname	hostname	show the host name (from /etc/hostname)
 keys	keys	how to type symbols on the calculator keys
+let	let EXPR...	whole-number maths: let n=n+1. Same as ((n=n+1))
+local	local NAME[=VALUE]...	variables of this function only
 ls	ls [-a] [-l] [PATH...]	list a directory; -a shows dot files, -l shows sizes (directories end in /)
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
@@ -40,33 +49,46 @@ ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bri
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedt] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror index, see net), -Su upgrade, -Sc clean the cache (-Scc all), -R remove, -Rs/-Rns also unneeded deps, -Q lists (-Qe explicit -Qd deps -Qt unrequired -Qdt orphans) -Qi/-Ql/-Qk/-Qo/-Qp/-Qu. Quote 'a>=1'
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
 poweroff	poweroff	save and leave Arch84
+printenv	printenv [NAME...]	print all environment variables, or the values of NAME
+printf	printf FORMAT [ARG...]	formatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \n new line, \t tab. Repeats while words are left
 pwd	pwd	print the current directory
+read	read [-r] [-p PROMPT] [NAME...]	read a line into variables (typed, from a pipe or a file)
 reboot	reboot	save and restart Arch84
+return	return [N]	leave a function with status N
+rev	rev [FILE...]	reverse each line
 rm	rm [-rf] PATH...	remove files; -r directories too, -f ignores missing names
 rmdir	rmdir DIR...	remove empty directories
+sed	sed [-n] 'COMMAND[;COMMAND...]' [FILE...]	edit lines of standard input or files. Addresses: N, N,M, N,$, $ (last line), /text/. Commands: s/old/new/[g][p] (plain text, & = the match), d delete, p print; -n prints only what p says. Quote the script: ; also separates shell commands
 selftest	selftest	run the built-in tests in a sandbox (needs free memory; reboot first)
 seq	seq [FIRST [STEP]] LAST	print numbers (at most 2000)
+set	set [-eux] [--] [ARG...]	-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...
+setenv	setenv NAME=VALUE...	set variables system-wide: updates /etc/environment (read at every startup) and this session
+sh	sh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE	run a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one
+shift	shift [N]	drop the first N arguments
+sleep	sleep SECONDS	wait (1.5, 2m); hold CLEAR to stop
 sort	sort [-rnu] [FILE...]	sort lines; -r reverse, -n numeric, -u drop duplicates
+source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
+sudo	sudo COMMAND	run COMMAND (you may already do everything)
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 tail	tail [-n N] [FILE...]	last N lines (default 10)
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true
+time	time COMMAND	how long COMMAND takes
 touch	touch FILE...	create empty files
 tr	tr SET1 SET2   or   tr -d SET	translate or delete characters read from standard input; sets may use ranges a-z and \n
 true	true	do nothing, successfully
+type	type NAME...	what a name is: builtin, function, alias or file
 umount	umount PATH	only reports that / is busy: nothing else can be mounted
+unalias	unalias NAME...	remove aliases
 uname	uname [-a|-s|-n|-r]	system name, host, version
 uniq	uniq [-cd] [FILE]	collapse repeated neighbouring lines; -c counts, -d only repeated ones
-unalias	unalias NAME...	remove aliases
+unset	unset NAME...	remove variables from this session only
+unsetenv	unsetenv NAME...	remove variables from /etc/environment and this session
 uptime	uptime	time since Arch84 started and the calculator tick counter
+watch	watch [-n SECONDS] COMMAND	run COMMAND again and again; hold CLEAR to stop
 wc	wc [-lwc] [FILE...]	lines, words, characters
 wget	wget [-q] [-O FILE] URL	download a web page or file through the PC bridge (see net); -O names the file, -q is quiet
 which	which NAME...	what a command name refers to (alias, built-in, or a file on PATH)
 whoami	whoami	show the user name
-sed	sed [-n] 'COMMAND[;COMMAND...]' [FILE...]	edit lines of standard input or files. Addresses: N, N,M, N,$, $ (last line), /text/. Commands: s/old/new/[g][p] (plain text, & = the match), d delete, p print; -n prints only what p says. Quote the script: ; also separates shell commands
-rev	rev [FILE...]	reverse each line
-[	[ EXPR ]	same as test; the last argument must be ]
-printenv	printenv [NAME...]	print all environment variables, or the values of NAME
-setenv	setenv NAME=VALUE...	set variables system-wide: updates /etc/environment (read at every startup) and this session
-unsetenv	unsetenv NAME...	remove variables from /etc/environment and this session
-unset	unset NAME...	remove variables from this session only
+xargs	xargs [-n COUNT] [-I MARK] [COMMAND...]	run COMMAND with the words read from the input
+yes	yes [WORD...]	print a line for ever; hold CLEAR to stop

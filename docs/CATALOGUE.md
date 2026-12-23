@@ -18,16 +18,16 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 1. Foundations (each one unlocks many others)
 
-- [ ] **Keys for ! # % @ and backtick** - No key makes these five characters, so on the calculator you cannot type a # comment, $#, $@, !!, date +%H or the editor's own %s command. Many 2nd+key combinations look free, so this may only need a few table entries plus a new line in `keys`. `value 5 | S | built in` Needs: nothing.
-- [ ] **Cancel a running command** - Hold CLEAR to stop it, like Ctrl-C. Only network waits can be cancelled now. `value 5 | S | built in` Needs: nothing; build it before loops, sleep, yes and watch.
+- [x] **Keys for ! # % @ and backtick** - No key makes these five characters, so on the calculator you cannot type a # comment, $#, $@, !!, date +%H or the editor's own %s command. Many 2nd+key combinations look free, so this may only need a few table entries plus a new line in `keys`. `value 5 | S | built in` Needs: nothing.
+- [x] **Cancel a running command** - Hold CLEAR to stop it, like Ctrl-C. Only network waits can be cancelled now. `value 5 | S | built in` Needs: nothing; build it before loops, sleep, yes and watch.
 - [ ] **One shared option reader** - One piece of code that understands -la, -n5, --, --help and options after file names, for every command. Most of the wrong answers further down come from not having it. `value 5 | S | built in` Needs: nothing.
-- [ ] **"Screen or pipe?" flag** - Lets a command know where its output goes, so ls | wc -l counts files and colours never land in a file. `value 5 | S | built in` Needs: nothing.
-- [ ] **A real shell parser** _(plan)_ - Understands several lines at once and remembers what was in quotes. Loops, if, *.txt, functions and safe startup files all stand on this. `value 5 | L | built in` Needs: build it in parts and load the big half only when a script needs it.
+- [x] **"Screen or pipe?" flag** - Lets a command know where its output goes, so ls | wc -l counts files and colours never land in a file. `value 5 | S | built in` Needs: nothing.
+- [x] **A real shell parser** _(plan)_ - Understands several lines at once and remembers what was in quotes. Loops, if, *.txt, functions and safe startup files all stand on this. `value 5 | L | built in` Needs: build it in parts and load the big half only when a script needs it.
 - [ ] **Program packages** _(plan)_ - Packages that carry real calculator programs and pictures, not only text. About two thirds of the apps below wait for this. `value 5 | L | PC side` Needs: a calculator test of exec(), and the PC sends the files.
 - [ ] **App toolkit** - One small module with menus, lists, text boxes, buttons, key repeat, borders and progress bars, so every app stays small. `value 5 | M | built in` Needs: nothing. Build it before the first app, not with the desktop.
 - [ ] **Small commands share a file** - Every load costs about 4 s whatever its size, so ten tiny commands in one file beat ten files. Also decides which commands stay loaded, so a loop does not reload one each time round. `value 5 | S | built in` Needs: nothing; it is a rule for all command packs.
 - [ ] **One yes/no question** - A shared "Are you sure? [Y/n]" for pacman, rm -i, cp -i and restore. `value 4 | S | built in` Needs: nothing.
-- [ ] **Commands that can run commands** - Lets find -exec, xargs, watch, time, sudo and env X=1 CMD start another command. `value 4 | S | built in` Needs: nothing.
+- [x] **Commands that can run commands** - Lets find -exec, xargs, watch, time, sudo and env X=1 CMD start another command. `value 4 | S | built in` Needs: nothing.
 - [ ] **File dates, rights, owner and links** - Extra facts stored with each file. ls -l, chmod, ln, touch -d, find -mtime, make and cp -u all need them. `value 4 | M | built in` Needs: your yes to a new save format. Do all four in ONE format change, with a converter for old saves.
 - [ ] **Name list for program files (new)** - Calculator program names have only 8 letters. A list of who owns which name stops two packages overwriting each other. `value 4 | S | PC side` Needs: program packages design.
 - [ ] **Memory check before starting an app (new)** - Packages state how much memory they need, and Arch84 says "needs 40 KB, 31 free" instead of crashing. `value 4 | S | built in` Needs: program packages.
@@ -53,36 +53,36 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. No
 
 ## 3. Shell language
 
-- [ ] **Variables X=5** _(plan)_ - Plain variables and X=5 command for one command. `value 5 | S | built in` Needs: nothing.
-- [ ] **File patterns *.txt ? [a-z]** _(plan)_ - Expand to the matching file names. `value 5 | S | built in` Needs: parser.
-- [ ] **$(command)** _(plan)_ - Put a command's output into a line; backticks as the old form. `value 5 | S | built in` Needs: parser.
-- [ ] **$((2+3)), (( )) and let** _(plan)_ - Whole-number maths inside the shell. `value 5 | M | built in` Needs: variables.
-- [ ] **if, elif, else** _(plan)_ - Decisions in scripts and at the prompt. `value 5 | M | built in` Needs: parser.
-- [ ] **for, while, until, break, continue** _(plan)_ - Loops. `value 5 | M | built in` Needs: parser and cancel.
-- [ ] **read** _(plan)_ - Ask a question in a script. `value 5 | S | built in` Needs: variables.
-- [ ] **source and .** _(plan)_ - Reload ~/.ashrc without a 54 s restart. `value 5 | S | built in` Needs: nothing.
-- [ ] **Splitting $VAR into words** - cat $FILES opens each file; an empty variable disappears. `value 4 | S | built in` Needs: parser.
-- [ ] **Functions, local, return** _(plan)_ - Your own commands in ~/.ashrc. `value 4 | M | built in` Needs: parser.
-- [ ] **Unfinished lines** - A > prompt when a quote, if or pipe is not finished, and \ at the end of a line. `value 4 | S | built in` Needs: parser.
+- [x] **Variables X=5** _(plan)_ - Plain variables and X=5 command for one command. `value 5 | S | built in` Needs: nothing.
+- [x] **File patterns *.txt ? [a-z]** _(plan)_ - Expand to the matching file names. `value 5 | S | built in` Needs: parser.
+- [x] **$(command)** _(plan)_ - Put a command's output into a line; backticks as the old form. `value 5 | S | built in` Needs: parser.
+- [x] **$((2+3)), (( )) and let** _(plan)_ - Whole-number maths inside the shell. `value 5 | M | built in` Needs: variables.
+- [x] **if, elif, else** _(plan)_ - Decisions in scripts and at the prompt. `value 5 | M | built in` Needs: parser.
+- [x] **for, while, until, break, continue** _(plan)_ - Loops. `value 5 | M | built in` Needs: parser and cancel.
+- [x] **read** _(plan)_ - Ask a question in a script. `value 5 | S | built in` Needs: variables.
+- [x] **source and .** _(plan)_ - Reload ~/.ashrc without a 54 s restart. `value 5 | S | built in` Needs: nothing.
+- [x] **Splitting $VAR into words** - cat $FILES opens each file; an empty variable disappears. `value 4 | S | built in` Needs: parser.
+- [x] **Functions, local, return** _(plan)_ - Your own commands in ~/.ashrc. `value 4 | M | built in` Needs: parser.
+- [x] **Unfinished lines** - A > prompt when a quote, if or pipe is not finished, and \ at the end of a line. `value 4 | S | built in` Needs: parser.
 - [ ] **Special variables** - $@ $* $0 $$ $_ $PWD $OLDPWD $RANDOM $SECONDS $LINENO; $! only with queued jobs. `value 4 | S | built in` Needs: nothing.
-- [ ] **> without a space** _(plan)_ - a>f and cat<f the way everyone types it. `value 4 | S | built in` Needs: nothing.
-- [ ] **Error redirects 2> 2>&1 &> >&2 |&** _(plan)_ - Send errors to a file, to nowhere or into a pipe. `value 4 | S | built in` Needs: nothing.
-- [ ] **Typing into a command** - cat > notes.txt reads what you type until an end key, as on Linux. `value 4 | S | built in` Needs: pick an end key.
-- [ ] **Aliases everywhere** - ; and && inside an alias, aliases after a pipe, \ls to skip one. `value 4 | S | built in` Needs: nothing.
-- [ ] **printf** - Formatted text and numbers. `value 4 | S | built in` Needs: the % key.
-- [ ] **echo -e and colour codes** - Tabs, new lines and coloured text from scripts. `value 4 | S | built in` Needs: nothing.
-- [ ] **exit N in scripts, set -e -u -x** - Stop with a result, stop on errors, trace. `value 4 | S | built in` Needs: the exit fix in the broken list.
+- [x] **> without a space** _(plan)_ - a>f and cat<f the way everyone types it. `value 4 | S | built in` Needs: nothing.
+- [x] **Error redirects 2> 2>&1 &> >&2 |&** _(plan)_ - Send errors to a file, to nowhere or into a pipe. `value 4 | S | built in` Needs: nothing.
+- [x] **Typing into a command** - cat > notes.txt reads what you type until an end key, as on Linux. `value 4 | S | built in` Needs: pick an end key.
+- [x] **Aliases everywhere** - ; and && inside an alias, aliases after a pipe, \ls to skip one. `value 4 | S | built in` Needs: nothing.
+- [x] **printf** - Formatted text and numbers. `value 4 | S | built in` Needs: the % key.
+- [x] **echo -e and colour codes** - Tabs, new lines and coloured text from scripts. `value 4 | S | built in` Needs: nothing.
+- [x] **exit N in scripts, set -e -u -x** - Stop with a result, stop on errors, trace. `value 4 | S | built in` Needs: the exit fix in the broken list.
 - [ ] **cd -, pushd, popd, dirs, CDPATH** - Jump back to earlier folders. `value 4 | S | built in` Needs: nothing.
-- [ ] **sh FILE, sh -c, -n, -x** - Run or check a script, and keep its cd and variables to itself. `value 4 | S | built in` Needs: parser.
-- [ ] **case** _(plan)_ - Pick by pattern. `value 3 | S | built in` Needs: parser.
-- [ ] **${X:-default} and friends** - Defaults, length, trimming, replacing, slicing. All give an empty string today with no error. `value 3 | S | built in` Needs: variables.
-- [ ] **{a,b} and {1..9}** _(plan)_ - Make several words from one. `value 3 | S | built in` Needs: nothing.
-- [ ] **! , ( ) and { }** - Reverse a result, group commands, keep a cd inside the group. `value 3 | S | built in` Needs: parser.
-- [ ] **<< and <<<** _(plan)_ - Give a command several typed lines. `value 3 | S | built in` Needs: unfinished lines.
-- [ ] **Output in order** - Errors appear in the right place and a script's output shows while it runs. `value 3 | S | built in` Needs: nothing.
+- [x] **sh FILE, sh -c, -n, -x** - Run or check a script, and keep its cd and variables to itself. `value 4 | S | built in` Needs: parser.
+- [x] **case** _(plan)_ - Pick by pattern. `value 3 | S | built in` Needs: parser.
+- [x] **${X:-default} and friends** - Defaults, length, trimming, replacing, slicing. All give an empty string today with no error. `value 3 | S | built in` Needs: variables.
+- [x] **{a,b} and {1..9}** _(plan)_ - Make several words from one. `value 3 | S | built in` Needs: nothing.
+- [x] **! , ( ) and { }** - Reverse a result, group commands, keep a cd inside the group. `value 3 | S | built in` Needs: parser.
+- [x] **<< and <<<** _(plan)_ - Give a command several typed lines. `value 3 | S | built in` Needs: unfinished lines.
+- [x] **Output in order** - Errors appear in the right place and a script's output shows while it runs. `value 3 | S | built in` Needs: nothing.
 - [ ] **shift, getopts, more than 9 arguments** - Proper script options. `value 3 | S | built in` Needs: parser.
-- [ ] **type, command -v, builtin** - Ask what a name is. `value 3 | S | built in` Needs: nothing.
-- [ ] **time** - How long a command took. `value 3 | S | built in` Needs: nothing.
+- [x] **type, command -v, builtin** - Ask what a name is. `value 3 | S | built in` Needs: nothing.
+- [x] **time** - How long a command took. `value 3 | S | built in` Needs: nothing.
 
 ## 4. Typing, history, Tab and the prompt
 

@@ -17,9 +17,18 @@ def cmd_history(sh, args):
 
 
 def cmd_env(sh, args):
+    # env [NAME=value...] [COMMAND]
+    i = 0
+    while i < len(args) and args[i].find("=") > 0:
+        i += 1
+    if i < len(args):
+        sh.run_words((args[i:], args[:i]))
+        return sh.status
     names = list(sh.k.env.keys())
     names.sort()
     for n in names:
+        if n in sh.hidden:
+            continue
         sh.out(n + "=" + sh.k.env[n] + "\n")
 
 
@@ -39,6 +48,10 @@ def cmd_export(sh, args):
         if not ok:
             sh.err("export: '" + a + "': not a valid identifier")
             st = 1
+        else:
+            sh.hidden.discard(name)
+        if not ok:
+            pass
         elif i >= 0:
             sh.k.env[name] = a[i + 1:]
         elif name not in sh.k.env:
@@ -109,7 +122,7 @@ def cmd_exit(sh, args):
             return 1
         st = int(args[0]) & 255
     if sh._depth:
-        sh._leave = True        # in a script: ends that script
+        sh._jump = "exit"       # in a script: ends that script
         return st
     try:
         if not sh.shutdown("exit"):

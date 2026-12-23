@@ -35,7 +35,10 @@ def fail_completion(name, *args, **kwargs):
         raise MemoryError()
     return original(name, *args, **kwargs)
 builtins.__import__ = fail_completion
-assert sh.complete('cat file') == (8, [])
+ed = sh.new_editor()
+ed.set_buf('cat file')
+ed.feed('tab')
+assert (ed.buf, ed.hint) == ('cat file', 'no matches')
 builtins.__import__ = original
 assert sh.complete('mkd')[1] == ['mkdir']
 """
