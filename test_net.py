@@ -450,8 +450,10 @@ class PackageTests(unittest.TestCase):
 
     def test_sy_downloads_the_index_and_ss_lists_it(self):
         out = self.rig.run("pacman -Sy")
-        self.assertIn("downloaded the package index (5 packages)", out)
-        self.assertIn("synchronized 5 packages", out)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "repo/pkgs/index"), encoding="utf-8") as f:
+            n = len(f.read().splitlines()) - 1          # (the first line is the header)
+        self.assertIn("downloaded the package index (%d packages)" % n, out)
+        self.assertIn("synchronized %d packages" % n, out)
         out = self.rig.run("pacman -Ss cow")
         self.assertIn("cowsay 1.0", out)
         self.assertIn("cowfortune 1.0", out)

@@ -51,6 +51,7 @@ jobs += [("keyfuzz low memory %d" % s, plain("emu/keyfuzz.py", str(s), "1", "250
          for s in range(200, 204 if quick else 212)]
 jobs += [("cmdfuzz %d" % s, plain("emu/cmdfuzz.py", str(s), "2", "100")) for s in range(1, 24 if quick else 48, 2)]
 jobs += [("flash repositories on device", plain("emu/flashtest.py")),
+         ("game packages on emulated device", plain("emu/gametest.py")),
          ("editor on emulated device", plain("emu/edtest.py")),
          ("shell language on emulated device", plain("emu/shtest.py")),
          ("heap in one piece", plain("emu/heapcheck.py")),

@@ -1,0 +1,108 @@
+#!/usr/bin/python
+# snake [SPEED 1-9]: arrows steer, CLEAR quits
+import gc
+from random import getrandbits, seed
+from time import sleep
+from A84FS import now_ms
+t = sh.term
+if not hasattr(t, "td"):
+    print("snake: needs the calculator's colour screen")
+    raise SystemExit(1)
+W, H, C = 32, 19, 10
+td = t.td
+key = t.ti.get_key
+speed = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 5
+wait = max(0, 10 - speed) * 0.02
+best = 0
+F = "/home/evo/.snake"
+if sh.vfs.isfile(F):
+    s = sh.vfs.read(F).strip()
+    best = int(s) if s.isdigit() else 0
+
+seed(now_ms() or 1)
+
+
+def randint(a, b):
+    # (the calculator's random is sure to have getrandbits)
+    return a + getrandbits(16) % (b - a + 1)
+
+
+def box(x, y, c):
+    td.set_color(c[0], c[1], c[2])
+    td.fill_rect(x * C, y * C + 18, C - 1, C - 1)
+
+
+def head(n):
+    td.set_color(0, 0, 0)
+    td.fill_rect(0, 0, 320, 17)
+    td.set_color(0, 200, 0)
+    td.draw_text(0, 18, "score " + str(n) + "  best " + str(best))
+
+
+def food(body):
+    while True:
+        f = (randint(0, W - 1), randint(0, H - 1))
+        if f not in body:
+            return f
+
+
+def game():
+    t.reset()
+    td.set_color(60, 60, 60)
+    td.fill_rect(0, 17, 320, 1)
+    body = [(8, 9), (7, 9), (6, 9)]
+    dx, dy = 1, 0
+    for b in body:
+        box(b[0], b[1], (0, 200, 0))
+    f = food(body)
+    box(f[0], f[1], (235, 60, 60))
+    n = 0
+    head(n)
+    while True:
+        k = key(0)
+        if k == 45:
+            return n, True
+        if k == 24 and dx == 0:
+            dx, dy = -1, 0
+        elif k == 26 and dx == 0:
+            dx, dy = 1, 0
+        elif k == 25 and dy == 0:
+            dx, dy = 0, -1
+        elif k == 34 and dy == 0:
+            dx, dy = 0, 1
+        p = (body[0][0] + dx, body[0][1] + dy)
+        if not (0 <= p[0] < W and 0 <= p[1] < H) or p in body[:-1]:
+            return n, False
+        body.insert(0, p)
+        if p == f:
+            n += 1
+            head(n)
+            f = food(body)
+            box(f[0], f[1], (235, 60, 60))
+        else:
+            q = body.pop()
+            if q != p:
+                box(q[0], q[1], (0, 0, 0))
+        box(p[0], p[1], (0, 230, 0))
+        if wait:
+            sleep(wait)
+
+
+while True:
+    gc.collect()
+    n, quit = game()
+    if n > best:
+        best = n
+        sh.vfs.write(F, str(n) + "\n")
+    if quit:
+        break
+    td.set_color(230, 200, 0)
+    td.draw_text(40, 110, "GAME OVER   score " + str(n))
+    td.draw_text(40, 130, "ENTER again, CLEAR quit")
+    k = 0
+    while k != 105 and k != 45:
+        k = key(1)
+    if k == 45:
+        break
+t.reset()
+print("score", n, " best", best)

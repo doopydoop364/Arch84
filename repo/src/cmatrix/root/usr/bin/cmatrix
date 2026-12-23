@@ -1,0 +1,46 @@
+#!/usr/bin/python
+# cmatrix: falling letters until a key is pressed
+from random import getrandbits, seed
+from A84FS import now_ms
+t = sh.term
+if not hasattr(t, "td"):
+    print("cmatrix: needs the calculator's colour screen")
+    raise SystemExit(1)
+td = t.td
+key = t.ti.get_key
+L = "abcdefghijklmnopqrstuvwxyz0123456789$+-*/=<>#"
+R = 11
+seed(now_ms() or 1)
+
+
+def randint(a, b):
+    # (the calculator's random is sure to have getrandbits)
+    return a + getrandbits(16) % (b - a + 1)
+
+
+t.reset()
+# a column: [row of its bright letter, length, that letter]
+cols = [[-randint(0, 20), randint(4, 9), " "] for i in range(32)]
+while not key(0):
+    for x in range(randint(0, 1), 32, 2):
+        c = cols[x]
+        y = c[0]
+        if 0 <= y < R:
+            td.set_color(0, 170, 0)
+            td.draw_text(x * 10, y * 18 + 20, c[2])
+        y += 1
+        c[0] = y
+        if 0 <= y < R:
+            c[2] = L[randint(0, len(L) - 1)]
+            td.set_color(0, 0, 0)
+            td.fill_rect(x * 10, y * 18, 10, 18)
+            td.set_color(200, 255, 200)
+            td.draw_text(x * 10, y * 18 + 20, c[2])
+        y -= c[1]
+        if 0 <= y < R:
+            td.set_color(0, 0, 0)
+            td.fill_rect(x * 10, y * 18, 10, 18)
+        if y >= R:
+            c[0] = -randint(0, 8)
+            c[1] = randint(4, 9)
+t.reset()
