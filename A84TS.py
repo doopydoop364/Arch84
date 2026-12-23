@@ -39,8 +39,14 @@ class Cap:
         pass
 
 
+def unpack(c):
+    # a case of A84T1-A84T4: its label, what it prints, its lines
+    c = c.split("\x1f")
+    return c[0], c[2:], c[1]
+
+
 def load_part(p):
-    # (number of the first item, [(label, want or None, lines or check fn)]) of
+    # (number of the first item, [(label, want or None, lines or check fn) or a text for unpack]) of
     # quarter p; the module holding it is dropped again by drop_part
     if CASES is not None or CHECKS is not None:
         import A84TX
@@ -49,7 +55,7 @@ def load_part(p):
         if cases is None:
             cases = []
             for q in range(1, PARTS + 1):
-                cases = cases + __import__(PARTMODS[q - 1]).CASES
+                cases = cases + [unpack(c) for c in __import__(PARTMODS[q - 1]).CASES]
         allx = [(l, None, f) for l, f in checks] + [(l, w, ln) for l, ln, w in cases]
         total = len(allx)
         got = []
@@ -61,7 +67,7 @@ def load_part(p):
                 got.append(allx[i])
         return first, got
     m = __import__(PARTMODS[p - 1])
-    items = [(l, w, ln) for l, ln, w in m.CASES]
+    items = m.CASES
     first = m.START
     if p == 1:
         import A84TX
@@ -199,7 +205,11 @@ def selftest(sh, args):
             sh.err("selftest: out of memory loading part " + str(p) + " (reboot first)")
             return 1
         n = first - 1
-        for label, want, x in items:
+        for x in items:
+            if isinstance(x, str):
+                label, x, want = unpack(x)
+            else:
+                label, want, x = x
             n += 1
             if only != "" and (want is None or only not in label):
                 continue

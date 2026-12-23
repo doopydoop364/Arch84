@@ -106,10 +106,10 @@ class BundleTests(unittest.TestCase):
                     f.write(text)
             code = ("import sys; sys.path[:0] = [%r, %r]\n" + bundle.hook() + "import A84B1, A84B2, A84B3 as b\n"
                     "import A84CD\n"
-                    "assert hasattr(b, 'cmd_neofetch') and hasattr(b, 'LOGO')\n"
+                    "assert hasattr(b, 'cmd_neofetch') and b._once['A84NF']\n"
                     "A84CD.unload('neofetch', 'A84NF')\n"
-                    "assert not hasattr(b, 'cmd_neofetch') and not hasattr(b, 'LOGO')\n"
-                    "assert hasattr(b, 'cmd_ls') and 'ls' in A84CD.COMMANDS and 'A84NF' not in sys.modules\n"
+                    "assert not hasattr(b, 'cmd_neofetch') and not 'A84NF' in b._once\n"
+                    "assert callable(A84CD.COMMANDS['ls']) and 'A84NF' not in sys.modules\n"
                     "assert A84CD.load_command('neofetch') is not None\n"
                     "A84CD.unload('neofetch', 'A84NF')\n") % (d, HERE)
             p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60, cwd=d)

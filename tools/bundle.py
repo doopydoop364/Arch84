@@ -185,6 +185,149 @@ def local(f, tables):
             n.names = [new.get(x, x) for x in n.names]
 
 
+WORDS = {}
+
+
+def words():
+    """names that must stay: "all" anywhere, "import" and "attr" by what mentions them, per module"""
+    if WORDS:
+        return WORDS
+    import builtins
+    import gc
+    import math
+    import random
+    import re
+    import time
+    import deploy
+    ident = lambda s: set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*", s))
+    keep = set(dir(builtins)) | keywords() | {"ti", "td", "OWN"}
+    for o in (str, bytes, bytearray, list, dict, set, tuple, int, float, (0 for _ in ()), BaseException, OSError, print,
+              StopIteration, type, ast, sys, gc, math, random, time):
+        keep |= set(dir(o))
+    keep |= ident(read_root("ARCH84"))
+    # other programs know these: packages, the documented toolkit, the emulator
+    files = [os.path.join(ROOT, "emu", n) for n in os.listdir(os.path.join(ROOT, "emu")) if n.endswith(".py")]
+    for d, _, names in os.walk(os.path.join(ROOT, "repo", "src")):
+        files += [os.path.join(d, n) for n in names]
+    files += [os.path.join(ROOT, "docs", n) for n in os.listdir(os.path.join(ROOT, "docs")) if n == "APPS.md"]
+    for p in files:
+        with open(p, errors="ignore") as f:
+            keep |= ident(f.read())
+    WORDS["all"] = keep
+    WORDS["mentions"] = {m: mentions(ast.parse(read_root(m))) for m in deploy.MODULES}
+    return WORDS
+
+
+def mentions(tree):
+    """(names a program gets from others, the attributes it uses, the classes it derives from)"""
+    names, attrs, bases = set(), set(), set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom):
+            names |= {a.name for a in n.names}
+        elif isinstance(n, ast.Attribute):
+            attrs.add(n.attr)
+        elif isinstance(n, ast.FunctionDef):
+            attrs.add(n.name)           # (sh.helper("A84SX").match: a method called match somewhere else keeps its name)
+        elif isinstance(n, ast.ClassDef):
+            bases |= {b.id for b in n.bases if isinstance(b, ast.Name)}
+            attrs |= members(n)
+    return names, attrs, bases
+
+
+def members(cls):
+    out = {x.name for x in cls.body if isinstance(x, (ast.FunctionDef, ast.ClassDef))}
+    for x in cls.body:
+        if isinstance(x, ast.Assign):
+            out |= {y.id for t in x.targets for y in ast.walk(t) if isinstance(y, ast.Name)}
+    return out
+
+
+def pool(first, taken):
+    for a in [""] + list(first):
+        for b in first:
+            if a + b not in taken and not keyword.iskeyword(a + b):
+                yield a + b
+
+
+def private(text, mods, known=()):
+    """What only these modules know gets a name of a letter or two, the same ones in every program.
+
+    MicroPython keeps every name it ever met, and its table of names doubles: at about 1,260 names the next one
+    needs 5,136 bytes in one piece. Without them no program with a new name loads any more, until a restart.
+    -> (text, {old global name: new})"""
+    import re
+    w = words()
+    tree = ast.parse(text)
+    nodes = list(ast.walk(tree))
+    keep = set(w["all"]) | set(known)
+    parts = set()
+    for n in nodes:
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            found = re.findall(r"[A-Za-z_][A-Za-z_0-9]*", n.value)
+            keep.update(found)
+            parts.update(x for x in found if x[-1] == "_" and len(x) > 1)       # getattr(self, "t_" + name)
+    got, attrs, bases = set(), set(), set()
+    for m, (a, b, c) in w["mentions"].items():
+        if m not in mods or len(mods) > 1 and m in ONCE:      # (those come back later, on their own)
+            got |= a
+            attrs |= b
+            bases |= c
+    fixed = lambda x: x in keep or len(x) < 3 or x[:2] == "__" or any(x.startswith(p) for p in parts)
+    # global names: defined here, imported or reached through the module by nobody else, never a local name
+    local_ = set()
+
+    def scopes(t):
+        for c in t.get_children():
+            if c.get_type() == "function":
+                local_.update(s.get_name() for s in c.get_symbols() if s.is_local() or s.is_parameter() or s.is_free())
+            scopes(c)
+    table = symtable.symtable(text, "prog", "exec")
+    scopes(table)
+    tops = {s.get_name() for s in table.get_symbols() if s.is_assigned() and not s.is_imported()}
+    glob = {x for x in tops if not fixed(x) and x not in local_ and x not in got and x not in attrs}
+    # attributes: of classes that have nothing to do with a class elsewhere, never set from outside
+    own, foreign, cls = set(), set(), set()
+    classes = [n for n in nodes if isinstance(n, ast.ClassDef)]
+    here = {c.name for c in classes}
+    for c in classes:
+        names = members(c)
+        for f in c.body:
+            if isinstance(f, ast.FunctionDef) and f.args.args:
+                me = f.args.args[0].arg
+                for n in ast.walk(f):
+                    if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store) and isinstance(n.value, ast.Name) \
+                            and n.value.id == me:
+                        names.add(n.attr)
+                        n.mine = True
+        alone = c.name not in bases and all(isinstance(b, ast.Name) and (b.id in here or b.id == "Exception") for b in c.bases)
+        (own if alone else foreign).update(names)
+        cls.update(members(c))
+    for n in nodes:
+        if isinstance(n, ast.Attribute) and not isinstance(n.ctx, ast.Load) and not getattr(n, "mine", False):
+            foreign.add(n.attr)
+    if any(c.name in bases for c in classes):
+        own = set()         # (a class here is the base of one elsewhere: its bases here are, too)
+    own = {x for x in own if not fixed(x) and x not in foreign and x not in attrs}
+    glob -= cls             # a name in a class body looks like a global one
+    used = {n.id for n in nodes if isinstance(n, ast.Name)} | {n.arg for n in nodes if isinstance(n, ast.arg)} | tops | local_ | got
+    used_attrs = {n.attr for n in nodes if isinstance(n, ast.Attribute)} | cls | attrs
+    low = "abcdefghijklmnopqrstuvwxyz"
+    names = dict(zip(sorted(glob), pool(low.upper(), used | set(dir(__builtins__)))))
+    at = dict(zip(sorted(own), pool(low, used_attrs)))
+    inside = {id(x) for c in classes for x in c.body}
+    inside |= {id(y) for c in classes for x in c.body if isinstance(x, ast.Assign) for y in ast.walk(x)}
+    for n in nodes:
+        if isinstance(n, ast.Name):
+            n.id = at[n.id] if id(n) in inside and n.id in at else names.get(n.id, n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.ClassDef)):
+            n.name = (at if id(n) in inside else names).get(n.name, n.name)
+        elif isinstance(n, ast.Global):
+            n.names = [names.get(x, x) for x in n.names]
+        elif isinstance(n, ast.Attribute):
+            n.attr = at.get(n.attr, n.attr)
+    return ast.unparse(tree), names
+
+
 def defined(src, name):
     t = symtable.symtable(src, name, "exec")
     return {s.get_name() for s in t.get_symbols() if s.is_assigned() and not s.get_name().startswith("__")}
@@ -227,10 +370,11 @@ def merge(name, mods, read):
         parts.append(ast.unparse(tree))
         done.append(m)
     parts.append("import sys\nfor _m in %r:\n sys.modules[_m] = sys.modules[__name__]\n" % (tuple(mods),))
-    gone = {m: tuple(n for n in sorted(owner) if owner[n] == m) for m in mods if m in ONCE}
+    text, new = private(shorten("\n".join(parts)), mods)
+    gone = {m: tuple(new.get(n, n) for n in sorted(owner) if owner[n] == m) for m in mods if m in ONCE}
     if gone:
-        parts.append("_once = %r\n" % gone)
-    text = compact(shorten("\n".join(parts)))
+        text += "\n_once = %r\n" % gone
+    text = compact(text)
     compile(text, name, "exec")
     return text
 
@@ -296,9 +440,9 @@ def hook():
     return textwrap.dedent(src[src.index("    import builtins\n"):src.index(end) + len(end)])
 
 
-def slim(name, read):
+def slim(name, read, known=()):
     # a module sent on its own: only the comments and docstrings go
-    text = compact(shorten(ast.unparse(strip(ast.parse(read(name)))))) + "\n"
+    text = compact(private(shorten(ast.unparse(strip(ast.parse(read(name))))), (name,), known)[0]) + "\n"
     compile(text, name, "exec")
     return text
 

@@ -136,11 +136,29 @@ class PythonTests(unittest.TestCase):
         self.assertTrue(t.text.endswith("2\nE:ValueError: 3\n1\n1\n"), t.text)
 
 
+    def test_a_python_program_without_room_for_python(self):
+        import A84EX
+        sh, t = session([])
+        sh.vfs.write("/usr/bin/hey", "#!/usr/bin/python\nprint(1)\n")
+
+        def full(name):
+            raise MemoryError()
+        keep, fn = A84EX.load_command, A84EX.COMMANDS.pop("python", None)
+        A84EX.load_command = full
+        try:
+            sh.execute("hey; echo $?")
+        finally:
+            A84EX.load_command = keep
+            if fn is not None:
+                A84EX.COMMANDS["python"] = fn
+        self.assertTrue(t.text.endswith("python: out of memory loading A84PY\n1\n"), t.text)
+
+
 class DeviceImportTests(unittest.TestCase):
     def test_modules_import_only_what_the_calculator_has(self):
         """An import the calculator cannot satisfy costs about 18 s: it searches every file first."""
         import ast, deploy, os
-        known = {"gc", "sys", "time", "ti_system", "ti_draw", "ti_sys", "ti_graphics", "random", "urandom", "builtins"}
+        known = {"gc", "sys", "time", "math", "ti_system", "ti_draw", "ti_sys", "ti_graphics", "random", "urandom", "builtins"}
         for name in list(deploy.MODULES) + ["ARCH84"]:
             with open(os.path.join(os.path.dirname(os.path.abspath(deploy.__file__)), name + ".py")) as f:
                 tree = ast.parse(f.read())

@@ -298,7 +298,10 @@ class Runner:
             return None
         for line in self.vfs.lines(sp):
             if line[:2] == "#!" and "python" in line:
-                return lambda sh, a: sh.find_command("python")(sh, [sp] + a)
+                def program(sh, args):
+                    fn = sh.find_command("python")
+                    return sh.status if fn is None else fn(sh, [sp] + args)     # (None: too little memory, it said so)
+                return program
             break
         return lambda sh, a: sh.run_script(sh.vfs.lines(sp), [name] + a)
 
