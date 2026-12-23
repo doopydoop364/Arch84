@@ -7,6 +7,7 @@ groups education
 needs 12000
 D	/usr/bin
 D	/usr/share
+D	/usr/share/applications
 D	/usr/share/quest
 F	/usr/bin/quest	1325	e242-933b
 +	# learn Linux: /usr/share/quest/1 ... each has N name, T text, H hint, S what prepares it, C the check.\n# No if, no !, no functions: those need 25 KB more memory.\n# The level is written down last: when memory runs out before, quest can simply be typed agai
@@ -15,6 +16,8 @@ F	/usr/bin/quest	1325	e242-933b
 +	e "Not solved yet.\\n"\ntest -n "$1" && test "$1" -ge 1 2> /dev/null && test $1 -le $n && test $1 -le $all && new=$1\ntest -n "$1" && test -z "$new" && echo "usage: quest [hint | LEVEL | reset]" >&2 && exit 1\nS=\ntest -n "$new" && n=$new && test $n -le $all &&
 +	 . /usr/share/quest/$n && eval "$S"\ntest -n "$new" && echo $n > ~/.quest\ntest $n -gt $all && echo -e "You finished all $all levels.\\nYou know Linux now. Really:\\nthese commands work everywhere." && exit\necho -e "\\e[1;36mLevel $n/$all: $N\\e[0m"\necho "$T"\nec
 +	ho "(solved? type quest. Stuck? quest hint)"\n
+F	/usr/share/applications/quest.desktop	54	127e-12b9
++	Name=Quest\nExec=quest\nIcon=mwa6g4wma48wgia4wgi48wgt44\n
 F	/usr/share/quest/1	223	ee59-4738
 +	N='Where am I?'\nT='Go to the folder: cd ~/quest\npwd prints where you are.\nCOMMAND > FILE writes what a\ncommand prints into a file.\nWrite where you are into: here'\nH='cd ~/quest\npwd > here'\nC='test "$(cat here)" = "$(pwd)"'\n
 F	/usr/share/quest/10	275	aeb5-588a
@@ -76,4 +79,4 @@ F	/usr/share/quest/8	287	fe2d-5c3d
 F	/usr/share/quest/9	268	2641-5941
 +	N='In order'\nT='sort sorts lines. uniq drops\nrepeated neighbours.\n(sort -u does both.)\nWrite every name once, sorted,\ninto: list'\nH='sort names | uniq > list'\nS='printf '\\''zoe\\nann\\nbob\\nann\\nzoe\\nmax\\n'\\'' > names'\nC='test "$(echo $(cat list))" = "ann bo
 +	b max zoe"'\n
-END	28	9f51-3808
+END	30	fd4-681e

@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""startx: the launcher, its programs, the console and back."""
+import os
+import unittest
+
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "emu"))
+from emu import CLEAR, DOWN, ENTER, LEFT, RIGHT, UP, keys_for_text as T
+from test_editor import shell
+from test_packages import SRC, install
+
+
+def start(line, *keys, setup=()):
+    flat = []
+    for k in keys:
+        flat += T(k) if isinstance(k, str) else [k]
+    sh, term, ti = shell(flat, True)
+    install(sh, "files", "calc", "snake", "quest", "notes", "cmatrix")
+    td = term.td
+    term.texts = texts = []
+    real = td.draw_text
+    td.draw_text = lambda x, y, s: (texts.append(s), real(x, y, s))
+    rect = td.fill_rect
+
+    def fill(x, y, w, h):
+        assert w > 1 and h > 1 and x >= 0 and y >= 0 and x + w <= 320 and y < 240, (x, y, w, h)
+        rect(x, y, w, h)
+    td.fill_rect = fill
+    ran = sh.ran = []
+    execute = sh.execute
+
+    def note(s, *a):
+        ran.append(s)
+        return execute(s, *a)
+    for s in setup:
+        sh.execute(s)
+    sh.execute = note
+    sh._esink = sh.errors = [""]
+    try:
+        sh.execute(line)
+        sh.flush_out()
+    finally:
+        td.draw_text = real
+        td.fill_rect = rect
+    return sh, term
+
+
+class DesktopTests(unittest.TestCase):
+    def test_shows_the_installed_programs(self):
+        sh, t = start("startx", CLEAR)
+        self.assertEqual((sh.status, sh.errors), (0, [""]))
+        for n in ("Arch84", "Console", "Calc", "Files", "Matrix", "Notes", "Quest", "Snake", "Todo"):
+            self.assertIn(n, t.texts)
+        self.assertNotIn("Quit", t.texts)
+        sh, t = start("startx", DOWN, DOWN, CLEAR)
+        self.assertIn("Quit", t.texts)
+
+    def test_opens_by_arrow_number_and_letter(self):
+        for keys in ((RIGHT, RIGHT, LEFT, ENTER), ("2",), ("c", ENTER)):
+            sh, t = start("startx", *keys, CLEAR, CLEAR, CLEAR)
+            self.assertEqual(sh.ran[1:2], ["calc"], keys)
+            self.assertTrue(sh.running)
+
+    def test_edges(self):
+        for keys in ((LEFT, UP), (DOWN,) * 9, (RIGHT,) * 30, (DOWN, RIGHT, DOWN, UP, UP, UP)):
+            sh, t = start("startx", *keys, CLEAR)
+            self.assertEqual((sh.status, sh.errors), (0, [""]))
+
+    def test_console_and_back(self):
+        sh, t = start("startx", ENTER)
+        self.assertEqual(sh.desktop, 0)
+        self.assertTrue(sh.running)
+        t.ti.keys = [CLEAR]
+        sh.execute("exit")
+        self.assertTrue(sh.running)             # the desktop again, left with CLEAR
+        self.assertIsNone(sh.desktop)
+        sh.execute("exit")
+        self.assertFalse(sh.running)
+
+    def test_quit_ends_arch84(self):
+        sh, t = start("startx", DOWN, DOWN, RIGHT, ENTER)
+        self.assertEqual(sh.ran[1:2], ["poweroff"])
+        self.assertFalse(sh.running)
+
+    def test_a_broken_program_comes_back(self):
+        f = "mkdir -p ~/.local/share/applications; printf 'Name=Aaa\\nExec=nosuch\\n' > ~/.local/share/applications/a.desktop"
+        g = "printf 'junk\\nIcon=\\n' > ~/.local/share/applications/b.desktop"
+        sh, t = start("startx", "a", ENTER, ENTER, CLEAR, setup=[f, g])
+        self.assertIn("Aaa", t.texts)
+        self.assertIn("command not found: nosuch", sh.errors[0])
+        self.assertTrue(sh.running)
+
+    def test_not_in_a_pipe_or_script(self):
+        sh, t = start("startx | cat")
+        self.assertIn("colour screen", sh.errors[0])
+
+    def test_every_icon_is_well_formed(self):
+        import A84XD
+        icons = [x.split("|")[2] for x in A84XD.SYSTEM.split("\n")]
+        for d, _, fs in os.walk(SRC):
+            for f in fs:
+                if f.endswith(".desktop"):
+                    with open(os.path.join(d, f)) as h:
+                        e = dict(ln.rstrip("\n").split("=", 1) for ln in h)
+                    self.assertLessEqual(len(e["Name"]), 7)
+                    icons.append(e["Icon"])
+        self.assertGreater(len(icons), 8)
+        for s in icons:
+            self.assertEqual(len(s) % 5, 1, s)
+            self.assertIn(s[0], A84XD.COL)
+            for i in range(1, len(s), 5):
+                x, y, w, h = [int(c, 36) for c in s[i + 1:i + 5]]
+                self.assertIn(s[i], A84XD.COL)
+                self.assertTrue(w > 1 and h > 1 and x + w <= 40 and y + h <= 38, s[i:i + 5])
+
+
+if __name__ == "__main__":
+    unittest.main()

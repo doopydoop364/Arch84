@@ -116,40 +116,43 @@ PAGES = (
         'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
         'sort\tsort [-rnu] [FILE...]\tsort lines; -r reverse, -n numeric, -u drop duplicates\n'
         "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
+        'startx\tstartx\tthe desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)\n'
         'stat\tstat FILE...\tsize, mode, owner and date of files\n'
         'su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. No passwords here\n'
         'sudo\tsudo [-u USER] COMMAND | -i\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)\n'
-        'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
-        'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
     ),
     (
+        'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
+        'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
         'tail\ttail [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
         'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
         'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, ! EXPR. Status 0 = true\n'
         'time\ttime COMMAND\thow long COMMAND takes\n'
+    ),
+    (
         "touch\ttouch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...\tcreate empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing\n"
         'tr\ttr SET1 SET2   or   tr -d SET\ttranslate or delete characters read from standard input; sets may use ranges a-z and \\n\n'
         'true\ttrue\tdo nothing, successfully\n'
         'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
-    ),
-    (
         'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
         'unalias\tunalias NAME...\tremove aliases\n'
         'uname\tuname [-a|-s|-n|-r]\tsystem name, host, version\n'
         'uniq\tuniq [-cd] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones\n'
         'unset\tunset NAME...\tremove variables from this session only\n'
         'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
+    ),
+    (
         'uptime\tuptime\ttime since Arch84 started and the calculator tick counter\n'
         'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
         'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
-    ),
-    (
         'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
         'wc\twc [-lwc] [FILE...]\tlines, words, characters\n'
         'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
         'which\twhich NAME...\twhat a command name refers to (alias, built-in, or a file on PATH)\n'
         'who\twho\twho is logged in\n'
         'whoami\twhoami\tshow the user name\n'
+    ),
+    (
         'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
         'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'
     ),

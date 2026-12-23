@@ -1,0 +1,143 @@
+# A84XD: the launcher of the desktop (Arch84 module, see A84XS): a bar, and the programs as icons, 8 to a page.
+# A program is a file in /usr/share/applications or ~/.local/share/applications, NAME.desktop, with Name=, Exec= and
+# Icon=: a colour, then five characters for each box drawn: a colour and x y width height, 0-9 a-z, in a square of 36.
+import gc
+from A84FS import mono_s, ms_since, now_ms
+
+COL = {"w": (225, 225, 225), "g": (0, 200, 0), "r": (235, 60, 60), "y": (230, 200, 0), "b": (60, 120, 235),
+       "d": (125, 125, 125), "m": (200, 80, 220), "n": (0, 190, 200), "k": (35, 38, 46), "o": (245, 140, 30)}
+W = 80
+H = 85
+
+
+def box(td, c, x, y, w, h):
+    c = COL.get(c) or COL["w"]
+    td.set_color(c[0], c[1], c[2])
+    td.fill_rect(x, y, w, h)
+
+
+def icon(td, s, x, y):
+    box(td, s[:1], x, y, 44, 40)
+    for i in range(1, len(s) - 4, 5):
+        a = [int(c, 36) for c in s[i + 1:i + 5]]
+        box(td, s[i], x + 4 + a[0], y + 2 + a[1], max(2, a[2]), max(2, a[3]))
+
+
+def apps(sh):
+    # [[name, command, icon]...]: Terminal first, the ones of the system last
+    v = sh.vfs
+    out = []
+    for d in ("/usr/share/applications", sh.resolve("~/.local/share/applications")):
+        if v.isdir(d):
+            for f in sorted(v.listdir(d)):
+                if f[-8:] == ".desktop":
+                    a = [f[:-8], "", "d"]
+                    for ln in v.lines(d + "/" + f):
+                        k, s, t = ln.partition("=")
+                        if k in ("Name", "Exec", "Icon"):
+                            a[("Name", "Exec", "Icon").index(k)] = t
+                    if a[1]:
+                        out.append(a)
+    own = [x.split("|") for x in SYSTEM.split("\n")]
+    return own[:1] + out + own[1:]
+
+
+SYSTEM = """Console|terminal|kg5854gac54gfg54gak54g5o54wkqb3
+System|neofetch; free; df|bw45sjk78mdg9h33gde36ghb39wfo63wbre3
+Quit|poweroff|rw8a3gwpa3gw8qk3w8a63wma63wh53c"""
+
+
+def bar(sh, td):
+    # name, time, free memory; a * when something is not saved yet
+    box(td, "k", 0, 0, 320, 18)
+    td.set_color(90, 150, 255)
+    td.draw_text(4, 19, "Arch84")
+    td.set_color(225, 225, 225)
+    v = sh.vfs
+    n = 0 if v.clk is None else (v.clk + mono_s()) // 60 % 1440
+    if v.clk is not None:
+        td.draw_text(135, 19, ("0" + str(n // 60))[-2:] + ":" + ("0" + str(n % 60))[-2:])
+    gc.collect()
+    td.draw_text(250, 19, ("* " if v.dirty else "  ") + (str(gc.mem_free() // 1024) if hasattr(gc, "mem_free") else "?") + "K")
+    return n
+
+
+def frame(td, k, c):
+    # around place k of the page
+    x = k % 4 * W + 2
+    y = k // 4 * H + 20
+    for a in ((x, y, W - 4, 2), (x, y + H - 4, W - 4, 2), (x, y, 2, H - 2), (x + W - 6, y, 2, H - 2)):
+        td.set_color(c[0], c[1], c[2])
+        td.fill_rect(a[0], a[1], a[2], a[3])
+
+
+def page(td, L, i):
+    td.set_color(0, 0, 0)
+    td.fill_rect(0, 18, 320, 222)
+    p = i // 8 * 8
+    for k in range(p, min(len(L), p + 8)):
+        x = k % 4 * W
+        y = (k - p) // 4 * H + 20
+        icon(td, L[k][2], x + 18, y + 8)
+        n = L[k][0][:7]
+        td.set_color(225, 225, 225)
+        td.draw_text(x + 40 - 5 * len(n), y + 72, n)
+    td.set_color(125, 125, 125)
+    td.draw_text(4, 209, "ENTER open  CLEAR leave" + ("  " + str(i // 8 + 1) + "/" + str((len(L) + 7) // 8) if len(L) > 8 else ""))
+
+
+def wait(sh, td, n):
+    # the next key; the clock goes on for two minutes (after that the calculator may sleep)
+    t = sh.term
+    t0 = now_ms()
+    while not t.keys and (ms_since(t0) or 120000) < 120000:
+        k = t.ti.get_key(0)
+        if k:
+            t.keys.append(k)
+        elif sh.vfs.clk is not None and (sh.vfs.clk + mono_s()) // 60 % 1440 != n:
+            n = bar(sh, td)
+    return t.read_key(), n
+
+
+def pick(sh, i):
+    # -> (command or None, its place)
+    t = sh.term
+    td = t.td
+    L = apps(sh)
+    i = min(i, len(L) - 1)
+    t.reset()
+    n = bar(sh, td)
+    page(td, L, i)
+    frame(td, i % 8, COL["y"])
+    while True:
+        k, n = wait(sh, td, n)
+        a = t.translate(k)
+        j = i
+        if a == "clear":
+            return None, i
+        if a == "enter":
+            return L[i][1], i
+        if a == "right":
+            j += 1
+        elif a == "left":
+            j -= 1
+        elif a == "down":
+            j += 4
+        elif a == "up":
+            j -= 4
+        elif a is not None and len(a) == 1 and "1" <= a <= "8" and i // 8 * 8 + int(a) <= len(L):
+            return L[i // 8 * 8 + int(a) - 1][1], i // 8 * 8 + int(a) - 1
+        elif a is not None and len(a) == 1 and a.isalpha():
+            for m in range(1, len(L) + 1):
+                if L[(i + m) % len(L)][0][:1].lower() == a.lower():
+                    j = (i + m) % len(L)
+                    break
+        if a == "down" and j >= len(L) and i // 4 < (len(L) - 1) // 4:
+            j = len(L) - 1
+        if 0 <= j < len(L) and j != i:
+            if j // 8 != i // 8:
+                page(td, L, j)
+            else:
+                frame(td, i % 8, (0, 0, 0))
+            i = j
+            frame(td, i % 8, COL["y"])

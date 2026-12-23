@@ -19,7 +19,11 @@ TRY = {
     "notes": [("todo", [ENTER] + T("milk") + [ENTER, UP, ENTER, CLEAR], "cat .todo", "x milk"),
               ("notes", [CLEAR], "ls -a | grep -c notes", "1")],
     "calc": [("calc", T("1/3+1/6") + [ENTER] + T("*4") + [ENTER, CLEAR], "calc ans+1", "3"),
-             ("calc 'sqrt 2'", [], "calc '2/8'", "1/4 = 0.25")],
+             ("calc 'sqrt 2'", [], "calc '2/8'", "1/4 = 0.25"),
+             # the desktop: calc, then System (its output waits for a key), then the console and back
+             ("startx", T("2") + T("1/4*12") + [ENTER, CLEAR, CLEAR, CLEAR], "calc ans+1", "4"),
+             ("startx", T("3") + [ENTER, CLEAR], "echo ok3", "ok3"),
+             ("startx", [ENTER] + L(["echo hi > f", "exit"]) + [CLEAR], "cat f", "hi")],
 }
 SETUP = ["mkdir d", "echo one > d/a.txt", "echo two > d/b.txt", "seq 60 > n", "sed -n 's/^5/x/p' n | tail -n 1"]
 

@@ -2,6 +2,7 @@
 # A84TD + A84TY: edit those, not this). Arch84 module, loaded by selftest.
 START = 120
 CASES = [
+    'big tail\x1fend\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcp b c\x1fecho end >> c\x1ftail -n 1 c',
     'big head\x1fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fhead -n 1 b',
     'big du\x1f  3232 b\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fdu -s b',
     'clear\x1f#clear\x1fclear',

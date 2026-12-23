@@ -205,6 +205,7 @@ MODS = ("C2 true false \n"
         "CG rm rmdir cp mv head tail \n"
         "NF neofetch \n"
         "US su sudo id groups who useradd userdel \n"
+        "XS startx \n"
         "SY systemctl journalctl logger \n"
         "NC wget curl ping net ntpdate \n"
         "SB : . source read local return break continue shift set eval let sh type command \n"
@@ -261,7 +262,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG BX"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PU PL AI AR AE ED TR TK MD AT AV AW AO AU AG BX XD"
 
 
 def unload(command, *gone):

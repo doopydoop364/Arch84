@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = files: look through folders, open, copy, move, delete
 groups = apps
 needs = 25000

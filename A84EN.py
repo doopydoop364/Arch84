@@ -85,6 +85,8 @@ def cmd_exit(sh, args):
         from A84US import leave
         leave(sh, sh.su.pop(), True)            # back to who it was before su
         return st
+    if getattr(sh, "desktop", None) is not None:
+        return sh.call(["startx"])              # the console of the desktop: back to it
     try:
         if not sh.shutdown("exit"):
             return 1

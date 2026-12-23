@@ -87,6 +87,7 @@ shift	shift [N]	drop the first N arguments
 sleep	sleep SECONDS	wait (1.5, 2m); hold CLEAR to stop
 sort	sort [-rnu] [FILE...]	sort lines; -r reverse, -n numeric, -u drop duplicates
 source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
+startx	startx	the desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)
 stat	stat FILE...	size, mode, owner and date of files
 su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. No passwords here
 sudo	sudo [-u USER] COMMAND | -i	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)

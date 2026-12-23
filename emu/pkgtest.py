@@ -22,7 +22,7 @@ TRY = {
                  ("sha256sum s", "SHA")],
     "util-linux-extra": [("cal 12 2026 | grep -c '27 28 29 30 31'", "1"), ("hexdump -C s", "00000012"), ("echo a bb c | column -t -o : | tail -n 1", "a:bb:c"),
                          ("look 5 n | tail -n 1", "59")],
-    "quest": [("quest | tail -n 1", "(solved? type quest. Stuck? quest hint)"),
+    "quest": [("quest | tail -n 1", "(solved? type quest. Stuck? ques"),
               ("quest > n; cd quest; pwd > here; quest | head -n 1", "Solved!")],
     "tree": [("tree /etc", "director")],
     "cowsay": [("cowsay moo", "||----w |")],

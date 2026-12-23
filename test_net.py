@@ -593,13 +593,13 @@ class PackageTests(unittest.TestCase):
 
     def test_a_group_a_command_and_the_system(self):
         self.rig.run("pacman -Sy")
-        self.assertEqual(self.rig.run("pacman -F snake"), "snake 1.2\n    /usr/bin/snake\n")
+        self.assertEqual(self.rig.run("pacman -F snake"), "snake 1.3\n    /usr/bin/snake\n")
         self.assertEqual(self.rig.run("pacman -F nosuch"), "")
-        self.assertIn("installed snake 1.2", self.rig.run("pacman -S games"))
-        self.assertEqual(self.rig.run("pacman -Qe").split(), ["snake", "1.2"])
+        self.assertIn("installed snake 1.3", self.rig.run("pacman -S games"))
+        self.assertEqual(self.rig.run("pacman -Qe").split(), ["snake", "1.3"])
         self.assertIn("pacman -Syu", self.rig.run("pacman -S arch84"))
         self.assertIn("the system itself", self.rig.run("pacman -R arch84"))
-        self.assertEqual(self.rig.run("pacman -Q").split(), ["snake", "1.2"])       # (not listed as a package)
+        self.assertEqual(self.rig.run("pacman -Q").split(), ["snake", "1.3"])       # (not listed as a package)
 
     def test_a_package_for_a_newer_system_is_refused(self):
         f = self.rig.server.files
