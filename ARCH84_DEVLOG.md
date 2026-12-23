@@ -1328,3 +1328,5 @@ printf sleep yes time xargs watch sudo`.
   `emu/parttest.py` presses its keys from the core alone, with the real bridge code. Not there: user name, time zone, theme, and the small starter for an empty calculator.
 - On the calculator (2dc6045): `pacman -R vm selftest` sent only the launcher, without the in-between one; 35 KB free after it. `pacman -Q | tail -n 3` right after a start: 37.5 s.
 - docs/CATALOGUE.md and docs/BIG_PLAN.md: every box compared with what the commands do now.
+- On the calculator (da0d5c1): `archinstall` opens, its pages work and leaving it changes nothing, but it took over a minute to open: five programs, one after the other. They are
+  one program now (`A84IN` brings TK, PM, PD and YS, 15 KB; the four also stay as they are for the others). Not timed on the calculator yet, and no installation from the menus there yet.

@@ -45,6 +45,7 @@ BUNDLES = (
 # pacman in one 14 KB program needs 52 KB, more than there is after a few commands.
 GROUPS = (
     (("A84PM", "A84PD"), ("A84B7",)),       # every pacman command (A84PX)
+    (("A84TK", "A84PM", "A84PD", "A84YS", "A84IN"), ("A84IN",)),       # archinstall, pacstrap, with all they use
     (("A84YS", "A84PQ"), ("A84PQ",)),       # questions, pacman -Q, -Si, -Ss: the program of that name brings the table too
     (("A84PS", "A84PI"), ("A84B6",)),       # installing, removing a package (A84PX)
     (("A84NS", "A84NT"), ("A84BE",)),       # the network link (A84PX.net)
