@@ -242,7 +242,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = ("A84RE", "A84SX", "A84SM", "A84SV", "A84SG", "A84SL", "A84SR", "A84CP", "A84CY", "A84CM", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
+HELPERS = ("A84RM", "A84RE", "A84CS", "A84SX", "A84SM", "A84SV", "A84SG", "A84SL", "A84SR", "A84CP", "A84CY", "A84CM", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
 
 
 def unload(command, *mods):
@@ -284,6 +284,9 @@ def evict():
 def load_command(name):
     # the command function, importing its module first if needed (None if unknown)
     if name not in COMMANDS and name in LAZY:
+        if name == "sed":
+            from A84KN import together
+            together("A84BA", 48000, "A84CS", "A84CA")
         try:
             __import__(LAZY[name])
         except MemoryError:

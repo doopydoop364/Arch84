@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 from emu import HEAP, find_mp
 import bundle
 import test_shell_vs_bash as T
+import test_text_vs_real as X
 
 PROGRAM = r'''
 import sys, gc
@@ -34,11 +35,15 @@ class Term:
 t = Term()
 import json
 for line in open(%r):
-    code = json.loads(line)
+    code, files = json.loads(line)
     t.e = ""
     sh = Shell(Kernel(MemStorage()), t)
     for n in list(sh.vfs.listdir(sh.cwd)):
         sh.vfs.remove(sh.cwd + "/" + n)
+    for n in files:
+        if "/" in n:
+            sh.vfs.mkdir(sh.cwd + "/" + n.split("/")[0])
+        sh.vfs.write(sh.cwd + "/" + n, files[n])
     sh.vfs.write("/tmp/s", code + "\n")
     sh._sink = box = [""]
     st = sh.run_script(sh.vfs.lines("/tmp/s"), ["s"])
@@ -50,7 +55,7 @@ for line in open(%r):
 
 def main():
     heap = int(sys.argv[1]) if len(sys.argv) > 1 else HEAP
-    cases = T.cases()
+    cases = [(c, {}) for c in T.cases()] + [(c, X.FILES) for c in X.CASES]     # (and those of grep and sed)
     bad = 0
     with tempfile.TemporaryDirectory() as d:
         for prog, text in bundle.build():
@@ -63,8 +68,8 @@ def main():
             f.write(PROGRAM % (d, cf))
         p = subprocess.run([find_mp(), "-X", "heapsize=%d" % heap, pf], capture_output=True, text=True, timeout=300)
     got = [json.loads(x) for x in p.stdout.splitlines()]
-    for c, g in zip(cases, got):
-        want = T.ours(c)
+    for (c, files), g in zip(cases, got):
+        want = X.ours(c) if files else T.ours(c)
         if want[0] != g[0] or want[1] != g[1]:
             bad += 1
             print("DIFFERENT %s\n  desktop: %r\n  small:   %r" % (c, want, g))

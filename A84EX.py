@@ -65,6 +65,9 @@ class Runner:
     def helper(self, name):
         # a part of the shell that is loaded the first time it is needed
         import sys
+        if name == "A84RE":
+            from A84KN import together
+            together("A84B9", 42000, "A84RM", "A84RE")
         try:
             return __import__(name)
         except MemoryError:
