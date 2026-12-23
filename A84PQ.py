@@ -54,7 +54,7 @@ def query(sh, mods, args):
             if o is None and p[:9] == "/usr/bin/":
                 import A84YS
                 own = A84YS.having(p[9:])
-            if own:
+            if own and A84YS.here(own):
                 sh.out(p + " is owned by " + own + " " + A84YS.VERSION + "\n")
             elif o is None:
                 sh.err("error: No package owns " + a)
@@ -78,7 +78,7 @@ def query(sh, mods, args):
         if not mods:
             # everything, like the real one; -Qe -Qd -Qt -Qk are about what was installed on top of the system
             import A84YS
-            names = sorted(names + [r[0] for r in A84YS.rows()])
+            names = sorted(names + [r[0] for r in A84YS.rows() if A84YS.here(r[0])])
         elif not names:
             return 0
     st = 0
@@ -90,7 +90,7 @@ def query(sh, mods, args):
         if m is None or n == "arch84":
             import A84YS
             m = A84YS.find(n)
-            if m is not None:
+            if m is not None and A84YS.here(n):
                 A84YS.show(sh, m, mods)
                 continue
             sh.err("error: package '" + n + "' was not found")
@@ -138,7 +138,7 @@ def search(sh, mod, mods, rest):
         return st
     w = rest[0].lower()
     for r in sorted([r[0] + " " + r[1] + "\n    " + r[4] + "\n" for r in pb.repo(sh.vfs) if w in r[0] or w in r[4].lower()]
-                    + [r[0] + " " + ys.VERSION + " [installed]\n    " + r[3] + "\n" for r in ys.rows() if w in r[0] or w in r[3].lower()]):
+                    + [r[0] + " " + ys.VERSION + (" [installed]" if ys.here(r[0]) else "") + "\n    " + r[3] + "\n" for r in ys.rows() if w in r[0] or w in r[3].lower()]):
         sh.out(r)
     return 0
 

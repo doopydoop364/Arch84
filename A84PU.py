@@ -41,18 +41,24 @@ def offer(vfs, ch):
     return out
 
 
-def update(sh, sure, idle):
-    # after pacman -Su has finished and left the memory. sure: --noconfirm; idle: it found nothing to do. -> exit status
+def update(sh, sure, idle, left=None):
+    # after pacman -Su has finished and left the memory. sure: --noconfirm; idle: it found nothing to do. left: the parts
+    # of the system that are not wanted, when that is what changes (A84YS.change). -> exit status
     ch = channel(sh.vfs)
     o = offer(sh.vfs, ch)
-    if not o or not newer(o[1]):
+    if left is not None and not (o and newer(o[1])):
+        o = A84FS.VERSION, A84FS.BUILD, 0           # the same version again, with other parts
+        if not A84FS.BUILD:
+            sh.err("error: this Arch84 was not made from a release: pacman -Syu first")
+            return 1
+    elif not o or not newer(o[1]):
         if o is not None:
             sh.out("Arch84 " + A84FS.VERSION + (" is up to date\n" if o else ": the " + ch + " channel has no release yet\n"))
         elif idle:
             sh.out("nothing to do\n")
         return 0
     if not sure:
-        a = sh.ask(":: Arch84 " + o[0] + ": save, close and update (" + str(o[2] // 1024) + " KB from the computer)? [Y/n] ")
+        a = sh.ask(":: Arch84 " + o[0] + ": save, close and " + ("update (" + str(o[2] // 1024) + " KB from the computer)" if o[2] else "let the computer change it") + "? [Y/n] ")
         if a is None or a.strip().lower() not in ("", "y", "yes"):
             return 1
     if not sh.k.sync_ok:
@@ -64,11 +70,13 @@ def update(sh, sure, idle):
     except (StorageError, VFSError) as e:
         sh.err("error: cannot save, not updated: " + str(e))
         return 1
+    if left is None:
+        left = [w for w in A84FS.LEFT.split() if w[0] >= "a"]
     gc.collect()
     import A84NT
     try:
         # the computer downloads and checks everything before it answers
-        st, data = A84NT.call(sh, A84NT.OP_UPDATE, (ch + " " + o[1]).encode(), 90.0)
+        st, data = A84NT.call(sh, A84NT.OP_UPDATE, (ch + " " + o[1] + (" " + ",".join(left) if left else "")).encode(), 90.0)
     except A84NT.NetError as e:
         sh.err("error: not updated: " + str(e))
         return 1
@@ -80,13 +88,13 @@ def update(sh, sure, idle):
     return 0
 
 
-def follow(sh, sure, idle):
+def follow(sh, sure, idle, left=None):
     # Runs update() at the next prompt, when pacman has left the memory: for that one time the shell's prompt() is
     # this one (a line for it in the shell itself would cost every session memory).
     def once():
         del sh.prompt
         try:
-            sh.status = update(sh, sure, idle)
+            sh.status = update(sh, sure, idle, left)
         except MemoryError:
             gc.collect()
             sh.err("error: not enough memory: not updated")

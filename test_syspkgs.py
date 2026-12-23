@@ -106,10 +106,79 @@ class PacmanTests(unittest.TestCase):
         self.assertIn("text editor", self.r("pacman -Ss editor"))
         self.assertIn("was not found", self.r("pacman -Qi nope"))
 
-    def test_they_cannot_be_installed_or_removed_one_by_one(self):
-        self.assertIn("bc is part of the system (pacman -Syu)", self.r("pacman -S --noconfirm bc"))
-        self.assertIn("bc is part of the system (pacman -Syu)", self.r("pacman -R --noconfirm bc"))
-        self.assertIn("target not found: nope", self.r("pacman -S --noconfirm nope"))
+    def test_what_needs_no_change_and_what_cannot_be(self):
+        self.assertEqual(self.r("pacman -S --noconfirm bc"), "bc is up to date\n")
+        self.assertIn("bc is required by selftest", self.r("pacman -R --noconfirm bc"))
+        self.assertIn("on their own, without nope", self.r("pacman -S --noconfirm bc nope"))
+        self.assertIn("on their own, without nope", self.r("pacman -R --noconfirm vm nope"))
+        self.assertIn("arch84 is the system itself", self.r("pacman -R arch84"))
+        for op in "SR":
+            self.assertIn("target not found: nope", self.r("pacman -" + op + " --noconfirm nope"))
+        self.assertFalse(self.sh.vfs.exists("/var/lib/pacman/pacman.lock"))
+        self.assertTrue(self.sh.running)
+
+
+class LeftOutTests(unittest.TestCase):
+    """an Arch84 without some of its parts"""
+    LEFT = " gawk AK AT AV AW AO AU AG man-db MN M1 M2 M3 selftest T1 T2 T3 T4 TS TX vm VM "
+
+    def setUp(self):
+        import A84BO
+        import A84FS
+        self.was = A84CD.MODS, dict(A84CD.COMMANDS)
+        self.sh, self.t = T.mk()
+        A84FS.LEFT = self.LEFT
+        A84BO.leave(A84CD, self.LEFT)
+        for n in ("awk", "man"):
+            A84CD.COMMANDS.pop(n, None)
+        self.addCleanup(self.back)
+
+    def back(self):
+        import A84FS
+        A84FS.LEFT = A84CD.AWAY = ""
+        A84CD.MODS = self.was[0]
+        A84CD.COMMANDS.update(self.was[1])
+
+    def r(self, line):
+        return T.run(self.sh, self.t, line)
+
+    def test_their_commands(self):
+        self.assertIn("awk is not installed: pacman -S gawk\n", self.r("awk 1 /etc/hostname"))
+        self.assertEqual(self.sh.status, 127)
+        self.assertIn("man is not installed: pacman -S man-db\n", self.r("man ls"))
+        self.assertIn("man is not installed: pacman -S man-db\n", self.r("help ls"))
+        self.assertIn("awk is not installed", self.r("command awk"))
+        self.assertIn("command not found: gawk", self.r("gawk"))
+        self.assertIn("command not found: nope", self.r("nope"))
+        words = self.r("help").split()
+        self.assertNotIn("awk", words)
+        self.assertIn("grep", words)
+        self.assertEqual(sorted(A84CD.MODS + A84CD.AWAY.replace("gawk ", "AK ").replace("man-db ", "MN ")), sorted(self.was[0]))
+
+    def test_pacman(self):
+        names = [l.split()[0] for l in self.r("pacman -Q").split("\n")[:-1]]
+        self.assertEqual(names, [r[0] for r in A84YS.rows() if r[0] not in ("gawk", "man-db", "selftest", "vm")])
+        self.assertIn("was not found", self.r("pacman -Qi gawk"))
+        self.assertIn("No package owns", self.r("pacman -Qo /usr/bin/awk"))
+        self.assertIn("Name        : gawk", self.r("pacman -Si gawk"))
+        self.assertIn("gawk " + VERSION, self.r("pacman -F awk"))
+        self.assertIn("gawk " + VERSION + "\n", self.r("pacman -Ss awk"))
+        self.assertIn("grep " + VERSION + " [installed]\n", self.r("pacman -Ss grep"))
+        self.assertIn("target not found: vm", self.r("pacman -R --noconfirm vm"))
+
+    def test_the_new_choice(self):
+        import A84PU
+        from unittest import mock
+        for line, left in (("-S gawk", ["man-db", "selftest", "vm"]), ("-S selftest", []), ("-R bc", ["bc", "gawk", "man-db", "selftest", "vm"]),
+                           ("-R grep sed", ["gawk", "grep", "man-db", "sed", "selftest", "vm"])):
+            with mock.patch.object(A84PU, "follow") as f:
+                self.r("pacman " + line + " --noconfirm")
+            self.assertEqual(sorted(f.call_args[0][3]), left, line)
+            self.assertIs(f.call_args[0][1], True)
+        with mock.patch.object(A84PU, "follow") as f:
+            self.r("echo pacman -S --noconfirm gawk > /tmp/x")
+            self.assertIn("only be changed from the prompt", self.r("sh /tmp/x"))
+        self.assertFalse(f.called)
 
 
 if __name__ == "__main__":

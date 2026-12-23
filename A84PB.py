@@ -168,6 +168,8 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
         raise PkgError("needs " + token + ", this is " + have["version"] + " (update the system)")
     if best is None:
         import A84YS
+        if A84YS.find(name) and A84YS.here(name):
+            return
         raise PkgError(A84YS.missing(name))
     if not dep_ok(token, best[0]):
         raise PkgError("cannot satisfy " + token + " (repository has " + best[0] + ")")
@@ -201,7 +203,13 @@ def choose(sh, op, mods, rest):
         for n in rest:
             if n == "arch84":
                 raise PkgError("arch84 is the system: pacman -Syu")
-            group = members(vfs, n) if newest(vfs, split_dep(n)[0]) is None else ()
+            group = ()
+            if newest(vfs, split_dep(n)[0]) is None:
+                group = members(vfs, n)
+                if not group and db_read(vfs, n, False) is None:
+                    from A84YS import change
+                    if change(sh, op, rest):
+                        return None, (), (), 0, 0       # (done, or about to be)
             for x in group or (n,):
                 plan(vfs, x, files, [], 0, asdep)
             named += group or (n,)

@@ -32,15 +32,18 @@ def deepest_first(dirs):
     return out
 
 
-def removal_set(vfs, names, recurse):
+def removal_set(sh, names, recurse):
     # {name: meta} of everything `pacman -R[s]` would remove; raises if something
     # that stays still needs one of them
+    vfs = sh.vfs
     out = {}
     for n in names:
         m = db_read(vfs, n)
         if m is None:
-            import A84YS
-            raise PkgError(A84YS.missing(n))
+            from A84YS import change
+            if change(sh, "R", names):
+                return {}
+            raise PkgError("target not found: " + n)
         out[n] = m
     if recurse:
         more = True

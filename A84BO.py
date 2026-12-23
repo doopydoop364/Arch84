@@ -106,7 +106,26 @@ def _done(line):
     _paint()
 
 
-def load_all(d, t0, bundles, first, build):
+def leave(cd, left):
+    # commands of parts that are not installed: out of the table of commands, into A84CD.AWAY ("PART COMMANDS" lines)
+    part = ""
+    of = {}
+    for w in left.split():
+        if w[:1].isupper():
+            of[w] = part
+        else:
+            part = w
+    keep = away = ""
+    for line in cd.MODS.split("\n"):
+        if line[:2] in of:
+            away += of[line[:2]] + line[2:] + "\n"
+        elif line:
+            keep += line + "\n"
+    cd.MODS = keep
+    cd.AWAY = away
+
+
+def load_all(d, t0, bundles, first, build, left=""):
     # loads everything -> (terminal, its first line). first: did the launcher get the first bundle?
     global _d
     _d = d
@@ -151,6 +170,9 @@ def load_all(d, t0, bundles, first, build):
         import A84PW
         gc.collect()
         import A84CD
+        if left:
+            A84FS.LEFT = left
+            leave(A84CD, left)
         _step("Command runner (A84EX)")
         import A84EX
         _step("FS compression (A84CZ)")

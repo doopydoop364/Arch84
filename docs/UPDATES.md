@@ -32,6 +32,13 @@ calculator, `OP_UPDATE` in `tools/a84bridge.py`, `tools/a84update.py`):
 5. Arch84 closes. The PC recognises the screen before every key, goes to the home screen, sends only programs that differ, the
    launcher last, and starts Arch84 again.
 
+## Parts of the system: `pacman -S gawk`, `pacman -R gawk`
+Arch84 itself is made of packages (`A84YS.py`, `pacman -Q`). The manifest of a release says which programs belong to which part. When a
+part is added or taken away, the calculator asks for the same build again with the names of all parts it does not want
+(`CHANNEL BUILD bc,gawk`), and so does every later `pacman -Syu`. The computer then sends only what is missing and writes the choice into
+the launcher (`_LEFT`), which goes last. The backup keeps the parts that the version before had. Programs of a removed part stay in the
+Archive until they are deleted there; Arch84 no longer looks at them. `a84update.py --file`, `--back` and `deploy.py` install all parts.
+
 ## Pulled cable, or a bad release
 * First the `*BAK` copies are brought to the installed version, if this PC saw that one reach its prompt.
 * Then the PC sends a small `ARCH84`: it says `Update not finished: plug in the PC, then pacman -Syu` and starts the `*BAK` copies.

@@ -92,7 +92,9 @@ def agreed(sh, names, what):
 def uninstall(sh, mods, rest):
     vfs = sh.vfs
     pi = mod("A84PR")
-    metas = pi.removal_set(vfs, rest, "s" in mods)
+    metas = pi.removal_set(sh, rest, "s" in mods)
+    if not metas:
+        return 0
     if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
         return 1
     for n in pi.remove_order(metas):
@@ -123,6 +125,8 @@ def change(sh, op, mods, rest):
     if op == "S" and "y" in mods:         # before the planner is loaded: downloading needs the room
         refresh(sh)
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
+    if files is None:
+        return 0
     if down and "u" in mods and not rest and not (sh._starting or sh._depth):
         pu = mod("A84PU")
         o = pu.offer(vfs, pu.channel(vfs))
@@ -142,7 +146,10 @@ def change(sh, op, mods, rest):
         sys.modules.pop("A84PB", None)
         if down and getattr(sys.implementation, "name", "") != "cpython":
             sys.modules.pop("A84PS", None)
-        mod("A84PG").install(sh, files, asdep, down)
+        pg = mod("A84PG")
+        lighten("agreed take_lock refresh")
+        pg.install(sh, files, asdep, down)
+        pg = None
         sys.modules.pop("A84PG", None)
     if op == "S":
         for n in named:

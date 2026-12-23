@@ -35,10 +35,24 @@ def sign(data, key=KEY):
             return f.read()
 
 
-def make(build, channel, programs=None, bak=None, version=None):
+def parts_of(programs):
+    """{part: what it needs, its modules, its programs}: what `pacman -S`, `-R` can add and leave out (A84YS)"""
+    from A84YS import rows
+    names = [n for n, t in programs]
+    out = {}
+    for part, needs, mods, desc in rows():
+        if mods:
+            mine = {"A84" + m for m in mods}
+            more = [p for group, progs in bundle.GROUPS for p in progs if set(group) <= mine]
+            out[part] = {"needs": needs, "modules": mods, "programs": [n for n in names if n in mine or n in more]}
+    return out
+
+
+def make(build, channel, programs=None, bak=None, version=None, parts=None):
     """-> the zip's bytes; the same tree always gives the same bytes"""
     if programs is None:
         programs = bundle.build(stamp=build)
+        parts = parts_of(programs)
     if bak is None:
         # the backup system is not merged (deploy.py --bak-only sends the same)
         bak = [(deploy.bak_name(n), deploy.bak_source(bundle.read_root(n))) for n in deploy.MODULES + [deploy.LAUNCHER]]
@@ -49,7 +63,7 @@ def make(build, channel, programs=None, bak=None, version=None):
 
     def add(name, text):
         z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), text.encode(), zipfile.ZIP_DEFLATED)
-    add("manifest.json", json.dumps({"version": version, "build": build, "channel": channel, "save_format": 2,
+    add("manifest.json", json.dumps({"version": version, "build": build, "channel": channel, "save_format": 2, "parts": parts or {},
                                      "programs": [n for n, t in programs], "bak": [n for n, t in bak]}))
     for n, t in programs:
         add("programs/" + n + ".py", t)

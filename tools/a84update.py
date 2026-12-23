@@ -11,6 +11,7 @@ The order makes a pulled cable harmless: first the backup copies are brought to 
 a small ARCH84 that starts those copies, then the programs that differ, the real launcher last."""
 import argparse
 import contextlib
+import copy
 import io
 import json
 import logging
@@ -38,6 +39,7 @@ LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
 STUB = "print('Update not finished: plug in the PC,\\nthen pacman -Syu')\nfrom " + BAK_LAUNCHER + " import *\n"
 STUB_MARK = "Update not finished"
+NOTHING_LEFT = '_LEFT = ""'
 log = logging.getLogger("arch84-update")
 
 
@@ -81,6 +83,9 @@ class Release:
             self.version, self.build, self.channel = str(m["version"]), str(m["build"]), str(m["channel"])
             self.programs = [(n, self.text(z, "programs/", n)) for n in m["programs"]]
             self.bak = [(n, self.text(z, "bak/", n)) for n in m["bak"]]
+            self.parts = {str(p): {k: [str(x) for x in d[k]] for k in ("needs", "modules", "programs")}
+                          for p, d in m.get("parts", {}).items()}
+            self.left = ()
         except (zipfile.BadZipFile, KeyError, ValueError, TypeError) as e:
             raise UpdateError("not a release: " + str(e)[:60])
         names = [n for n, t in self.programs]
@@ -94,6 +99,35 @@ class Release:
             raise UpdateError("not a release: bad program names")
         if '_BUILD = "%s"' % self.build not in dict(self.programs)[LAUNCHER]:
             raise UpdateError("not a release: the launcher is another build")
+        for p, d in self.parts.items():
+            if not re.match(r"^[a-z][a-z0-9-]*$", p) or p == "arch84" or any(not re.match(r"^[A-Z][A-Z0-9]$", x) for x in d["modules"]) \
+                    or not set(d["programs"]) <= set(names[:-1]) or not set(d["needs"]) <= set(self.parts):
+                raise UpdateError("not a release: bad parts")
+
+    def without(self, left):
+        """this release, without the parts named: their programs are not sent, and the launcher says so"""
+        left = sorted(set(left))
+        if not left:
+            return self
+        for p in left:
+            if p not in self.parts:
+                raise UpdateError("no part " + p + " in this release")
+        for p, d in self.parts.items():
+            if p not in left and set(d["needs"]) & set(left):
+                raise UpdateError(" ".join(sorted(set(d["needs"]) & set(left))) + " is required by " + p)
+        line = " " + " ".join(p + " " + " ".join(self.parts[p]["modules"]) for p in left) + " "
+        gone = {n for p in left for n in self.parts[p]["programs"]}
+        gone_bak = {"A84" + m + "BAK" for p in left for m in self.parts[p]["modules"]}
+        out = copy.copy(self)
+        out.left = left
+        out.programs = [(n, t) for n, t in self.programs if n not in gone]
+        out.bak = [(n, t) for n, t in self.bak if n not in gone_bak]
+        for progs in (out.programs, out.bak):
+            name, text = progs[-1]
+            if text.count(NOTHING_LEFT) != 1:
+                raise UpdateError("this release has to be installed as a whole")
+            progs[-1] = (name, text.replace(NOTHING_LEFT, '_LEFT = "%s"' % line))
+        return out
 
     @staticmethod
     def text(z, folder, name):
@@ -308,18 +342,24 @@ def installed_build(calc):
     return m.group(1).decode() if m else ""
 
 
+def installed_left(calc):
+    """the parts that the installed launcher leaves out"""
+    m = re.search(rb'_LEFT = "([^"]*)"', calc.read(LAUNCHER) or b"")
+    return [w for w in m.group(1).decode().split() if w[0].islower()] if m else []
+
+
 def install(rel, calc, store):
     """sends `rel`; the calculator is at its home screen. Can be repeated after any interruption."""
     now = installed_build(calc)
     differ = [(n, t) for n, t in rel.programs[:-1] if not has(calc, n, t)]
     log.info("installed: %s, new: %s, %d programs differ", now or "unknown", rel.build, len(differ))
-    if now == rel.build and not differ:
+    if now == rel.build and not differ and has(calc, *rel.programs[-1]):
         return 0
-    if now != "stub":
+    if now != "stub" and now != rel.build:      # (other parts of the same build: the backup stays the version before it)
         # what works now becomes the backup. If this computer does not have it, the copies there stay
         if now and now == store.state.get("booted") and now in store.builds():
             sent = 0
-            for n, t in store.load(now).bak:
+            for n, t in store.load(now).without(installed_left(calc)).bak:
                 if not has(calc, n, t):
                     calc.put(n, t)
                     sent += 1
@@ -327,7 +367,7 @@ def install(rel, calc, store):
             store.note(backup=now)
         elif calc.read(BAK_LAUNCHER) is None:
             raise UpdateError("no backup copy on the calculator: python3 deploy.py --bak-only first")
-    store.note(pending=rel.build)
+    store.note(pending=rel.build, pending_left=list(rel.left))
     if now != "stub":
         calc.put(LAUNCHER, STUB, archive=False)
     for n, t in differ:
@@ -365,10 +405,10 @@ class Updater:
 
     def prepare(self, args):
         try:
-            ch, build = args.decode("ascii").split(" ")
+            ch, build, *left = args.decode("ascii").split(" ")
         except ValueError:
             raise UpdateError("bad request")
-        if ch not in CHANNELS or not ok_build(build):
+        if ch not in CHANNELS or not ok_build(build) or len(left) > 1:
             raise UpdateError("bad request")
         if self.store is None:
             self.store = Store()
@@ -379,7 +419,7 @@ class Updater:
             rel = self.store.add(data, self.fetch(self.url + zip_name(build) + ".sig"))
         if rel.build != build or rel.channel != ch:
             raise UpdateError("the release is not what was asked for")
-        self.rel = rel
+        self.rel = rel = rel.without(left[0].split(",") if left else ())
         return "Arch84 %s, %d programs, checked." % (rel.version, len(rel.programs))
 
     def go(self):
@@ -413,7 +453,7 @@ def main():
         elif a.finish:
             if not store.state.get("pending"):
                 raise UpdateError("no update is waiting")
-            rel = store.load(store.state["pending"])
+            rel = store.load(store.state["pending"]).without(store.state.get("pending_left") or ())
         else:
             older = [b for b in store.builds() if int(b.split(".")[0]) < int((store.state.get("booted") or "0").split(".")[0])]
             if not older:

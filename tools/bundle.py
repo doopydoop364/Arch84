@@ -467,7 +467,7 @@ def hook():
     """the launcher's import on its own, for tests that load the programs without it"""
     src = read_root("ARCH84")
     end = "    builtins.__import__ = _imp\n"
-    return textwrap.dedent(src[src.index("    import builtins\n"):src.index(end) + len(end)])
+    return "_LEFT = ''\n" + textwrap.dedent(src[src.index("    import builtins\n"):src.index(end) + len(end)])
 
 
 def slim(name, read, known=()):

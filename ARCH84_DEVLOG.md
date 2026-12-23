@@ -1304,3 +1304,8 @@ printf sleep yes time xargs watch sudo`.
 - **Work could still be lost at `exit`** when memory is very low (heap 126,000 to 135,750 after installing calc): 8 of 40 sessions with build 1c8323a, 5 of 80 with the smaller writer. The
   calculator was in that range today (128,128 and 123,136 bytes in all). When the save after `end_shell` does not fit either, it is now tried up to five more times
   with a block of another size held each time (`A84NM.save_again`), so that everything lands elsewhere: 0 of 80 lost.
+- **Arch84 as packages, step 2: parts can be left out** (`pacman -R gawk`, `pacman -S gawk`). One string in the launcher, `_LEFT = " gawk AK AT ... "`, written by the
+  computer and sent last, does all of it: `A84BO.leave` takes the commands out of `A84CD.MODS`, `unknown` says "awk is not installed: pacman -S gawk", the launcher's import
+  refuses these modules at once, and pacman reads what is installed from it. A request without a third word means everything, so older versions keep working.
+  The core alone is 94 programs, 407 KB (all: 129, 546 KB), and starts, saves and starts again (`emu/parttest.py`), as the backup system too.
+  Before the installer runs, pacman now drops the functions it has finished with. 8 of 8 layouts install coreutils-extra at 137,500 at the first try, and 8 of 8 at 136,000 (0 with 1c8323a).

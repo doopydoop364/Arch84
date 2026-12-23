@@ -93,7 +93,7 @@ def cmd_selftest(sh, args):
     try:
         from A84TS import selftest
     except ImportError:
-        sh.err("selftest: module A84TS is not installed")
+        sh.err("selftest is not installed: pacman -S selftest")
         return 1
     except MemoryError:
         sh.err("selftest: out of memory loading the test modules (try reboot first)")

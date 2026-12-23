@@ -3,7 +3,7 @@
 from A84FS import ERR, HOME, VFSError, dappend
 from A84PE import Compound, More, ParseError, split_commands
 from A84PW import parse
-from A84CD import COMMANDS, LAZY, evict, load_command, room
+from A84CD import COMMANDS, LAZY, evict, load_command, room, unknown
 
 
 class Runner:
@@ -367,7 +367,7 @@ class Runner:
         if fn is None:
             fn = self.script(name)
         if fn is None:
-            self.err("ash: command not found: " + name)
+            self.err(unknown(name))
             self.status = 127
         return fn
 

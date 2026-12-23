@@ -125,17 +125,18 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 ## B5a. Arch84 as packages (the owner's wish, 2026-12-23: "almost everything is a package"), before `archinstall`
 - [x] The table `A84YS.py`: 15 packages (`arch84` is the core; `gawk`, `grep`, `sed`, `less`, `man-db`, `edit`, `desktop`, ...), what each needs;
       `pacman -Q -Qi -Ql -Qo -Si -Ss -F` know them, `-Qm` lists only what was added. `test_syspkgs.py` checks that nothing uses a part it does not depend on
-- [ ] A part can be left out: the launcher says which ones are missing (sent last, so it is always true), a command of one says
-      "not installed: pacman -S gawk" at once (looking for a missing program takes 21-33 s)
-- [ ] `pacman -S gawk` / `-R gawk`: the computer sends the whole build with the new choice; updates never bring back what was left out
-- [ ] `arch84` can never be removed, and is enough to start, save, update and repair
+- [x] A part can be left out: the launcher says which ones are missing (sent last, so it is always true), a command of one says
+      "awk is not installed: pacman -S gawk" at once (looking for a missing program takes 21-33 s)
+- [x] `pacman -S gawk` / `-R gawk`: the computer sends the whole build with the new choice; updates never bring back what was left out
+- [x] `arch84` can never be removed, and is enough to start and save (`emu/parttest.py`): 407 KB of 546 KB
+- [ ] The core alone also updates and repairs itself: tried on the calculator
 Limits: all parts are always of the same build (names are shortened across all of them), so `pacman -Syu` updates them together and sends only the
 files that changed. Removing one does not free its Archive space: Python cannot delete programs.
 
 ## B5b. `archinstall` (the owner's idea, 2026-12-23): next after the packages that come with the system
 What one downloads and sends first is a very small Arch84, like the Arch USB stick; the rest is installed from inside it.
 - [ ] A starter: a launcher and a few programs, a bare `root@archiso ~ #` prompt that knows only `archinstall`, `pacstrap`, `help`, `exit`
-- [ ] `archinstall` asks: host name, user name, time zone, theme, packages ("just the basics", "everything", or pick), then shows it all once more
+- [ ] `archinstall` asks: host name, user name, time zone, theme, packages (Minimal: the core; Standard: also edit less man-db grep sed findutils curl; Full: everything; or pick), then shows it all once more
 - [ ] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
       last, continues after a pulled cable), and Arch84 starts into the finished system with the answers applied
 - [ ] Parts that were not chosen never go on the calculator (fewer programs, and each one seems to slow every import); `pacman -S` adds them later

@@ -23,7 +23,7 @@ PAGES.append(
     "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
 )
 PAGES.append(
-    "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync (+mirror), -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans) -Qi -Ql -Qk -Qo -Qp -Qu. -F COMMAND: who has it. --noconfirm Quote 'a>=1'\n"
+    "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'\n"
     'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
     'popd\tpopd\tback to the directory pushd remembered\n'
     'poweroff\tpoweroff\tsave and leave Arch84\n'

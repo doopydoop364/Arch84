@@ -1,6 +1,7 @@
 # A84YS: what Arch84 itself is made of, as packages (Arch84 module, lazily loaded by pacman). tools/syspkgs.py reads
 # this table too. All of them are always the same build: a build renames what its modules know of each other.
 # name | what it needs besides arch84 | its modules without "A84" ("": all that no other package has) | description
+import A84FS
 from A84FS import VERSION
 
 TABLE = """arch84|||The core: start-up, files, shell, pacman, network, basic commands
@@ -29,9 +30,17 @@ def rows():
             yield n, needs.split(), mods.split(), desc
 
 
+def here(name):
+    # is this part installed?
+    return " " + name + " " not in A84FS.LEFT
+
+
 def having(command):
     # which package has this command? None: none of the system's
-    from A84CD import LAZY, COMMANDS
+    from A84CD import AWAY, LAZY, COMMANDS
+    for line in AWAY.split("\n"):
+        if " " + command + " " in line:
+            return line.split(" ")[0]
     if find(command):           # (selftest: its command is one of arch84, which loads the rest)
         return command
     if command not in LAZY:
@@ -54,7 +63,47 @@ def find(name):
 
 def missing(name):
     # why pacman cannot install or remove it
-    return name + " is part of the system (pacman -Syu)" if find(name) else "target not found: " + name
+    return "needs " + name + ": pacman -S " + name if find(name) else "target not found: " + name
+
+
+def change(sh, op, names):
+    # pacman -S, -R of parts of the system: they are programs, so the computer brings them (A84PU), after pacman has ended.
+    # -> False when none of the names is a part
+    from A84PM import PkgError
+    from A84PX import SURE
+    other = [n for n in names if not find(n)]
+    if len(other) == len(names):
+        return False
+    if other:
+        raise PkgError("parts of the system are changed on their own, without " + " ".join(other))
+    left = [r[0] for r in rows() if not here(r[0])]
+    was = list(left)
+    if op == "S":
+        want = list(names)
+        for n, needs, mods, desc in rows():
+            if n in names:
+                want += needs
+        for n in names:
+            if n not in left:
+                sh.out(n + " is up to date\n")
+        left = [n for n in left if n not in want]
+    else:
+        for n in names:
+            if n in left:
+                raise PkgError("target not found: " + n)
+        left += names
+        for n, needs, mods, desc in rows():
+            for d in needs:
+                if d in names and n not in left:
+                    raise PkgError(d + " is required by " + n)
+    if left != was:
+        if sh._starting or sh._depth:
+            raise PkgError("the system can only be changed from the prompt")
+        import A84PU
+        sh.out(("Packages: " + " ".join([n for n in was if n not in left]) if op == "S" else
+                "Without: " + " ".join(names) + "\nTheir programs stay in the Archive until you delete them there.") + "\n")
+        A84PU.follow(sh, SURE[0], False, left)
+    return True
 
 
 def which(sh, cmd):

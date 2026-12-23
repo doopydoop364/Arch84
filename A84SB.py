@@ -1,7 +1,7 @@
 # A84SB: commands of the shell language (Arch84 module, lazily loaded). Registers into COMMANDS.
 from A84FS import dlen, dpieces
 from A84PE import isname
-from A84CD import COMMANDS, LAZY, load_command
+from A84CD import COMMANDS, LAZY, load_command, unknown
 
 
 def named(s):
@@ -263,7 +263,7 @@ def cmd_command(sh, args):
         return 0
     fn = COMMANDS.get(args[0]) or (load_command(args[0]) if args[0] in LAZY else sh.script(args[0]))
     if fn is None:
-        sh.err("ash: command not found: " + args[0])
+        sh.err(unknown(args[0]))
         return 127
     return fn(sh, args[1:])
 

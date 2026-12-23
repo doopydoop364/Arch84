@@ -26,6 +26,7 @@ except ImportError:
     _t = 0
 
 _BUILD = ""         # and this: which build it is, "TIME.COMMIT"
+_LEFT = ""          # the parts that are not installed and their modules, " bc BC BX vm VM " (tools/a84update.py)
 _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds), see tools/bundle.py
 # On a small heap no bundle is tried (the first asks for enough for all): single modules need less room.
 gc.collect()        # what the home screen or the last run of this left would count as used
@@ -38,6 +39,8 @@ if _BUNDLES != ():
     builtins._seen = _seen = [""]           # the programs loaded so far (A84SH.run, A84NM)
 
     def _imp(n, *a):
+        if _LEFT and " " + n[3:] + " " in _LEFT:
+            raise ImportError(n)        # known: looking for a program that is not there takes 21 to 33 s
         try:
             m = _imp0(n, *a)
         except MemoryError:
@@ -74,7 +77,7 @@ if _ok:
         _ok = False
         gc.collect()
 from A84BO import load_all
-_t = load_all(_d, _t, _BUNDLES, _ok, _BUILD)
+_t = load_all(_d, _t, _BUNDLES, _ok, _BUILD, _LEFT)
 del load_all
 from A84KN import session
 session(_t)

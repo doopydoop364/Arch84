@@ -10,7 +10,8 @@ def fail(sh, cmd, arg, e):
 
 def cmd_help(sh, args):
     if args:
-        return load_command("man")(sh, args)         # help COMMAND = man COMMAND
+        man = load_command("man")                    # help COMMAND = man COMMAND
+        return man(sh, args) if man else sh.call(["man"])
     names = all_commands()
     names.sort()
     sh.out("Arch84 " + VERSION + " commands:\n" + " ".join(names) + "\n")
@@ -216,6 +217,7 @@ MODS = ("C2 true false \n"
         "MO stat chmod chown \n"
         "GO getopts pushd popd dirs \n"
         "SP printf sleep yes time xargs watch \n")
+AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)
 RUN = []                    # a program that is running and must not be taken apart (awk)
 BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so
 
@@ -252,6 +254,15 @@ class Lazy:
 
 
 LAZY = Lazy()
+
+
+def unknown(name):
+    # what to say when there is no such command
+    i = AWAY.find(" " + name + " ")
+    if i < 0 or " " in name:
+        return "ash: command not found: " + name
+    i = AWAY.rfind("\n", 0, i) + 1
+    return "ash: " + name + " is not installed: pacman -S " + AWAY[i:AWAY.find(" ", i)]
 
 
 def all_commands():

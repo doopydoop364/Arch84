@@ -2,6 +2,7 @@
 
 VERSION = "0.0.8"
 BUILD = ""          # the launcher fills it in
+LEFT = ""           # and this: the parts that are not installed, each followed by its modules (A84YS, A84BO.leave)
 FS_VERSION = 1
 HOME = "/home/evo"
 ERR = "\x01"   # prefix of error lines sent to the terminal (drawn red)

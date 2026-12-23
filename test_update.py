@@ -197,6 +197,87 @@ class InstallTests(Base):
         self.assertIn(B1, b)
 
 
+PARTS = {"bc": {"needs": [], "modules": ["BC", "BX"], "programs": ["A84BC"]},
+         "selftest": {"needs": ["bc"], "modules": ["TS"], "programs": ["A84TS"]}}
+
+
+class PartsTests(Base):
+    """releases of which some parts are left out"""
+    def full(self, build, **other):
+        progs = programs(build, **{"A84BC": "bc\n", "A84TS": "test\n", **other})
+        progs[-1] = ("ARCH84", progs[-1][1] + '_LEFT = ""\n')
+        bak = [(n + "BAK", "# bak\n" + t) for n, t in progs[:-1]] + [("ARC84BAK", "launcher " + build + '\n_LEFT = ""\n')]
+        data = a84release.make(build, "testing", progs, bak, "0.0.9", PARTS)
+        return self.store.add(data, a84release.sign(data, self.key))
+
+    def setUp(self):
+        Base.setUp(self)
+        self.old = self.full(B1)
+        self.new = self.full(B2, A84C7="2 new\n", A84BC="bc new\n")
+        self.store.note(booted=B1)
+
+    def test_what_is_left_out_and_what_cannot_be(self):
+        r = self.new.without(["selftest", "bc"])
+        self.assertEqual([n for n, t in r.programs], ["A84B1", "A84C7", "A84PX", "ARCH84"])
+        self.assertEqual([n for n, t in r.bak], ["A84B1BAK", "A84C7BAK", "A84PXBAK", "ARC84BAK"])
+        self.assertIn('_LEFT = " bc BC BX selftest TS "\n', r.programs[-1][1])
+        self.assertIn('_LEFT = " bc BC BX selftest TS "\n', r.bak[-1][1])
+        self.assertEqual(len(self.new.programs), 6)         # (the release itself stays whole)
+        for bad in (["bc"], ["arch84"], ["nope"], [""], ['x" ']):
+            with self.assertRaises(U.UpdateError):
+                self.new.without(bad)
+        with self.assertRaisesRegex(U.UpdateError, "no part"):
+            self.store.add(*self.zip(B3)).without(["bc"])   # (releases before this know no parts)
+
+    def test_adding_a_part_to_the_same_build_sends_it_and_keeps_the_backup(self):
+        some = self.new.without(["selftest", "bc"])
+        calc = Fake(dict(some.programs + self.old.bak))
+        self.store.note(booted=B2, backup=B1)
+        self.assertEqual(U.installed_left(calc), ["bc", "selftest"])
+        self.assertTrue(U.run(self.new.without(["selftest"]), calc, self.store))
+        self.assertEqual(calc.log, ["ARCH84", "A84BC", "ARCH84"])
+        self.assertEqual(U.installed_left(calc), ["selftest"])
+        calc.log = []
+        self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))      # taking it away again
+        self.assertEqual(calc.log, ["ARCH84", "ARCH84"])
+        calc.log = []
+        self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))
+        self.assertEqual(calc.log, [])
+
+    def test_an_update_does_not_bring_parts_back_and_neither_does_the_backup(self):
+        calc = Fake(dict(self.old.without(["selftest", "bc"]).programs + [("ARC84BAK", "very old")]))
+        self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))
+        self.assertEqual([n for n in calc.files if n[3:5] in ("BC", "TS")], [])
+        self.assertIn("bc BC", calc.files["ARC84BAK"])
+        self.assertIn("launcher " + B1, calc.files["ARC84BAK"])
+
+    def test_after_an_interruption_the_same_parts_stay_away(self):
+        for stop in range(8):
+            calc = Fake(dict(self.old.without(["selftest"]).programs + self.old.bak), stop=stop)
+            self.store.note(booted=B1, pending=None, pending_left=None)
+            try:
+                U.run(self.new.without(["selftest", "bc"]), calc, self.store)
+                continue
+            except U.UpdateError:
+                pass
+            if not self.store.state["pending"]:
+                continue
+            calc.stop = None
+            again = U.Store(self.d.name, self.key + ".pub")
+            self.assertTrue(U.run(again.load(again.state["pending"]).without(again.state["pending_left"]), calc, again))
+            self.assertEqual(U.installed_left(calc), ["bc", "selftest"], stop)
+            self.assertEqual(calc.files["A84C7"], "2 new\n")
+
+    def test_what_the_bridge_is_asked(self):
+        up = U.Updater(None, None, self.store)
+        self.assertIn("4 programs", up.prepare(("testing " + B2 + " bc,selftest").encode()))
+        self.assertEqual(up.rel.left, ["bc", "selftest"])
+        self.assertIn("6 programs", up.prepare(("testing " + B2).encode()))
+        for bad in (" bc", " bc selftest", " ,", " x"):
+            with self.assertRaises(U.UpdateError):
+                up.prepare(("testing " + B2 + bad).encode())
+
+
 class CalculatorSideTests(Base):
     """pacman -Su through the real bridge code"""
     def setUp(self):
@@ -243,6 +324,27 @@ class CalculatorSideTests(Base):
             time.sleep(0.02)
         self.assertEqual(self.calc.files["ARCH84"], launcher(B2)[1])
 
+    def test_parts_of_the_system(self):
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        self.fs.BUILD = B2
+        asked = []
+        self.rig.bridge.updater.prepare = lambda args: asked.append(args) or "checked."
+        out = self.rig.run("pacman -R --noconfirm selftest vm")
+        self.assertIn("Their programs stay in the Archive", out)
+        self.assertIn("Leave the cable in", out)
+        self.assertEqual(asked, [("testing " + B2 + " selftest,vm").encode()])
+        self.assertFalse(self.rig.sh.running)
+        self.assertFalse(self.rig.sh.vfs.dirty)
+
+    def test_an_update_tells_which_parts_are_not_wanted(self):
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        self.addCleanup(setattr, self.fs, "LEFT", "")
+        self.fs.LEFT = " selftest T1 T2 vm VM "
+        asked = []
+        self.rig.bridge.updater.prepare = lambda args: asked.append(args) or "checked."
+        self.rig.run("pacman -Syu --noconfirm")
+        self.assertEqual(asked, [("testing " + B2 + " selftest,vm").encode()])
+
     def test_the_same_build_is_up_to_date_and_an_older_one_is_not_offered(self):
         self.rig.run("echo channel = testing > /etc/pacman.conf")
         for b in (B2, B3):
@@ -273,6 +375,13 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(len(r.bak), len(deploy.MODULES) + 1)
         self.assertIn('_BUILD = "%s"' % B1, r.programs[-1][1])
         self.assertLess(len(data), U.MAXZIP)
+        import A84YS
+        self.assertEqual(sorted(r.parts), [x[0] for x in A84YS.rows() if x[2]])
+        self.assertIn("A84BA", r.parts["sed"]["programs"])      # (the program with both of its modules)
+        core = r.without(list(r.parts))
+        self.assertFalse({n[3:5] for n, t in core.programs[:-1]} & {m for x in A84YS.rows() for m in x[2]})
+        print("core only: %d programs, %d KB of %d" % (len(core.programs), sum(len(t) for n, t in core.programs) // 1024,
+                                                      sum(len(t) for n, t in r.programs) // 1024))
 
 
 class BusyTests(unittest.TestCase):
