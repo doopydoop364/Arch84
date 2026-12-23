@@ -157,6 +157,7 @@ What one downloads and sends first is a very small Arch84, like the Arch USB sti
   **Partly:** host name and packages, then the summary. User name, time zone and theme: Arch84 has no way to set them yet (a second user switches on permissions).
 - [x] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
       last, continues after a pulled cable), and Arch84 starts into the finished system with the answers applied
+- [ ] `archinstall` also offers the 16 extra packages (snake, notes, files ...), on a page of their own
 - [ ] Parts that were not chosen never go on the calculator (fewer programs, and each one seems to slow every import); `pacman -S` adds them later
   **Partly:** updates never send them; programs that are there already stay until the owner deletes them.
 - [x] An Arch84 that is already there is found and kept: never set up over existing files without asking

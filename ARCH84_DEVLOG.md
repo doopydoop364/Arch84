@@ -1333,3 +1333,5 @@ printf sleep yes time xargs watch sudo`.
 - **The starter** (`tools/a84update.py --starter`, docs/UPDATES.md): the release with nearly all left out, 9 programs, about 115 KB. Prompt `root@archiso ~ #`; other commands answer
   "sort is not installed: archinstall". `emu/parttest.py` goes from an empty calculator through the menus to a Standard system with files kept, the cable pulled five times
   (139,000, 141,000 and 158,500). It carries its channel along. Changing the parts of a calculator without a backup now sends the backup too. Not tried on a calculator: it needs an empty one.
+- On the calculator (eaaff27): `archinstall` opens in about 20 s (over a minute before). A real installation from its menus (Pick, without selftest): one program sent, files kept.
+- Wish that came out of it: the list shows only the 14 parts of the system, not the 16 packages (snake, notes ...). They come with the system as programs, so archinstall could offer them too.
