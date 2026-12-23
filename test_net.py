@@ -697,6 +697,20 @@ class PackageTests(unittest.TestCase):
         finally:
             A84PM.SHIPPED = ""
 
+    def test_an_installation_that_runs_out_is_tried_once_more_on_the_spot(self):
+        import A84PI
+        from A84PM import PkgError
+        self.rig.run("pacman -Sy")
+        real = A84PI.install
+        short = PkgError("memory allocation failed, allocating 674 bytes (rolled back)")
+        with mock.patch.object(A84PI, "install", side_effect=[short, mock.DEFAULT], wraps=real) as m:
+            self.assertIn("installed snake 1.4", self.rig.run("pacman -S --noconfirm snake"))
+            self.assertEqual(m.call_count, 2)
+        for error, calls in ((short, 2), (PkgError("exists in filesystem: /usr/bin/tree"), 1)):
+            with mock.patch.object(A84PI, "install", side_effect=error) as m:
+                self.assertIn(str(error), self.rig.run("pacman -S --noconfirm fortune"))
+                self.assertEqual(m.call_count, calls)
+
     def test_a_kept_download_goes_once_it_is_installed(self):
         import A84PI
         self.rig.run("pacman -Sy")

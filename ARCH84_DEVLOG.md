@@ -1294,3 +1294,5 @@ printf sleep yes time xargs watch sudo`.
   and then cancelled that try. (2) When it ran out just after installing, asking again printed nothing: now "calc is up to date". (3) A
   `StorageError` inside pacman was shown as an internal error. `emu/pkgtest.py 139000`: 12 of 12 afterwards, 10 of 12 before.
 - `test_*` and the emulator checks that compare the list of added packages use `pacman -Qm` now; `-Q` also lists the system.
+- An installation that runs out of memory is undone and tried once more on the spot, with everything still loaded (`A84PG.install`). `pacman -S calc` at 32 heap sizes
+  from 134,000 to 141,750: at the first command 28 (every one from 135,000 up), before 25-26 with gaps in between. The memory was there (12-15 KB), in small pieces.

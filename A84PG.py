@@ -116,7 +116,16 @@ def install(sh, files, asdep, down):
         sh.k.release_spare()
         for k in range(len(files)):
             gc.collect()
-            meta, old = put(vfs, paths[k], "dep" if files[k] in asdep else None)
+            why = "dep" if files[k] in asdep else None
+            try:
+                meta, old = put(vfs, paths[k], why)
+            except Exception as e:
+                # undone, and everything is loaded: once more, without what the first try left on the stack
+                if "alloc" not in str(e):
+                    raise
+                e = None
+                gc.collect()
+                meta, old = put(vfs, paths[k], why)
             keep_in_lists(vfs, meta)
             if files[k][:4] == "net:" or vfs.isfile(paths[k]) and vfs._file(paths[k]).m == KEPT:
                 vfs.remove(paths[k])            # the mirror has it again: no cached copy needed
