@@ -1,0 +1,5 @@
+version = 1.0
+desc = notes and todo: short texts, and a list to tick off
+groups = apps
+needs = 22000
+depends = arch84>=0.0.8

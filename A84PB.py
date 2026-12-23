@@ -7,31 +7,33 @@ from A84PD import db_names, db_read, mkdirs, remote_rows
 
 
 def repo(vfs):
-    # [(name, version, path, depends, desc)] for every package of the local repository
-    # (NAME-VERSION.ar84 files) and of the flash repositories, from the index when it
-    # still matches the directory
-    if not vfs.isfile(SYNCDB):
-        return sync(vfs)[0]
-    files = []
-    if vfs.isdir(REPO):
-        for f in vfs.listdir(REPO):
-            if f.endswith(".ar84"):
-                files.append(f)
-    rows = []
-    nloc = 0
-    for line in vfs.lines(SYNCDB):
-        f = line.split("\t")
-        if len(f) == 5:
-            if f[2][:4] == "mod:" or f[2][:4] == "net:":
-                rows.append((f[0], f[1], f[2], f[3].split(), unesc(f[4])))
-            else:
-                if f[2] not in files:
-                    return sync(vfs)[0]
-                nloc += 1
-                rows.append((f[0], f[1], REPO + "/" + f[2], f[3].split(), unesc(f[4])))
-    if nloc != len(files):
-        return sync(vfs)[0]
-    return rows
+    # yields (name, version, path, depends, desc) for every package of the local repository
+    # (NAME-VERSION.ar84 files), of the flash repositories and of the mirror, from the index, made anew
+    # when it no longer matches the directory. One row at a time: the list can be long
+    n = 0
+    if vfs.isfile(SYNCDB):
+        files = [f for f in vfs.listdir(REPO) if f.endswith(".ar84")] if vfs.isdir(REPO) else []
+        n = len(files)
+        for line in vfs.lines(SYNCDB):
+            f = line.split("\t")
+            if len(f) == 5 and f[2][:4] != "mod:" and f[2][:4] != "net:":
+                n = n - 1 if f[2] in files else -1
+                if n < 0:
+                    break
+    else:
+        n = -1
+    if n:
+        sync(vfs)
+    have = []
+    if vfs.isfile(SYNCDB):
+        for line in vfs.lines(SYNCDB):
+            f = line.split("\t")
+            if len(f) == 5 and f[2][:4] != "net:":      # (older versions wrote those here too)
+                have.append(f[0] + "-" + f[1])
+                yield f[0], f[1], f[2] if f[2][:4] == "mod:" else REPO + "/" + f[2], f[3].split(), unesc(f[4])
+    for r in remote_rows(vfs):              # what only the mirror has
+        if r[0] + "-" + r[1] not in have:
+            yield r[0], r[1], "net:" + r[2], r[5], r[6]
 
 
 def flash_used(vfs):
@@ -44,7 +46,7 @@ def flash_used(vfs):
 
 def sync(vfs, look=False):
     # rescans the local repository, re-reads the flash repositories and rewrites the
-    # index -> (rows, number skipped)
+    # index -> (number of packages, number skipped)
     from A84PS import scan
     rows = []
     bad = 0
@@ -77,28 +79,20 @@ def sync(vfs, look=False):
         bad += fbad
     except ImportError:
         pass
-    have = {}
-    for r in rows + frows:
-        have[r[0] + "-" + r[1]] = 1
-    nrows = []
-    for r in remote_rows(vfs):       # packages only the mirror has
-        if r[0] + "-" + r[1] not in have:
-            nrows.append((r[0], r[1], "net:" + r[2], r[5], r[6]))
-    if not rows and not frows and not nrows and not vfs.isfile(SYNCDB):
-        return rows, bad
     rows += frows
-    rows += nrows
-    mkdirs(vfs, SYNCDB[:SYNCDB.rfind("/")], [])
-    vfs.write(SYNCDB, "")
-    buf = ""
-    for n, v, p, d, ds in rows:
-        buf += n + "\t" + v + "\t" + (p if p[:4] == "mod:" or p[:4] == "net:" else p[len(REPO) + 1:]) + "\t" + " ".join(d) + "\t" + esc(ds) + "\n"
-        if len(buf) > 400:
-            vfs.append(SYNCDB, buf)
-            buf = ""
-    if buf != "":
-        vfs.append(SYNCDB, buf)
-    return rows, bad
+    n = len(rows)
+    have = [r[0] + "-" + r[1] for r in rows]
+    for r in remote_rows(vfs):
+        if r[0] + "-" + r[1] not in have:
+            n += 1
+    if n or vfs.isfile(SYNCDB):
+        mkdirs(vfs, SYNCDB[:SYNCDB.rfind("/")], [])
+        vfs.write(SYNCDB, "")
+        for r in rows:
+            p = r[2]
+            vfs.append(SYNCDB, r[0] + "\t" + r[1] + "\t" + (p if p[:4] == "mod:" else p[len(REPO) + 1:]) + "\t" + " ".join(r[3]) + "\t" + esc(r[4]) + "\n")
+        vfs.externalize(SYNCDB, 300)
+    return n, bad
 
 
 def members(vfs, group):

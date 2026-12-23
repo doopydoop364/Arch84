@@ -57,3 +57,7 @@ progress.
 ## Channels
 `testing` = a build of `main` that passed the tests. `stable` = the owner tried it on the calculator. `/etc/pacman.conf`:
 `channel = testing`; without that line it is `stable`. While a channel has no release, `-Syu` says so.
+
+After a change to `tools/a84bridge.py` or `tools/a84update.py`, run `tools/install_bridge.py` again: the service uses its own copy
+(a calculator update was once cut short by an old one). Much writing can make the calculator defragment its Archive; it is then
+busy for some minutes and the updater waits.

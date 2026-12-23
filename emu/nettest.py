@@ -73,11 +73,21 @@ SETUP = ["mkdir -p /etc/pacman.d", "echo %s/pkgs > /etc/pacman.d/mirror"]
 BEFORE = ["seq 60 > n", "grep '^4' n | tail -n 1", "sed -n 's/^5/x/p' n | tail -n 1"]
 
 
+def many(k):
+    """the repository with k more packages in its index"""
+    files = {"/pkgs/" + n: open(os.path.join(PKGS, n), "rb").read() for n in os.listdir(PKGS)}
+    files["/pkgs/index2"] += b"".join(b"package%02d\t1.%d\tpackage%02d-1.%d.ar84\t2000\t1234-5678\tarch84>=0.0.7\tapps\t20000\tcommand%02d"
+                                      b"\tA program number %d that does something useful\n" % (i, i, i, i, i, i) for i in range(k))
+    return files
+
+
 def one(heap):
     out = []
     # (commands before, the command, what must be on the screen after it)
-    for cmd, want in (("pacman -Sy", "synchronized %d packages" % sum(n.endswith(".ar84") for n in os.listdir(PKGS))), ("pacman -Sy --noconfirm snake", "installed snake")):
-        net = Net()
+    here = sum(n.endswith(".ar84") for n in os.listdir(PKGS))
+    for cmd, want, more in (("pacman -Sy", "synchronized %d packages" % here, 0), ("pacman -Sy --noconfirm snake", "installed snake", 0),
+                            ("pacman -Sy --noconfirm tree", "installed tree", 60)):
+        net = Net(many(more))
         e = Emu(heap=heap, cpu_s=60)
         try:
             e.run([s.replace("%s", net.server.base) for s in SETUP], fresh=True)

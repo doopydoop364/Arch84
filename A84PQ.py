@@ -98,11 +98,9 @@ def query(sh, mods, args):
 def search(sh, mod, mods, rest):
     pb = mod("A84PB")
     newest = pb.newest
-    rows = pb.repo(sh.vfs)
-    rows.sort()
     if "l" in mods:
-        for n, v, p, d, ds in rows:
-            sh.out(n + " " + v + "\n")
+        for r in sorted([r[0] + " " + r[1] for r in pb.repo(sh.vfs)]):
+            sh.out(r + "\n")
         return 0
     if not rest:
         sh.err("error: no targets specified")
@@ -120,9 +118,8 @@ def search(sh, mod, mods, rest):
                        + (b[1].split(":")[1] if b[1][:4] == "mod:" else ("net" if b[1][:4] == "net:" else "local")) + "\n")
         return st
     w = rest[0].lower()
-    for n, v, p, d, ds in rows:
-        if w in n or w in ds.lower():
-            sh.out(n + " " + v + "\n    " + ds + "\n")
+    for r in sorted([r[0] + " " + r[1] + "\n    " + r[4] + "\n" for r in pb.repo(sh.vfs) if w in r[0] or w in r[4].lower()]):
+        sh.out(r)
     return 0
 
 

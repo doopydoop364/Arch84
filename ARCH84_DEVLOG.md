@@ -1066,3 +1066,9 @@ printf sleep yes time xargs watch sudo`.
   (test_packages.py; the real `patch` accepts what our diff writes). `head`/`tail`: -c, -n -N, -n +N.
 * `python` compiles a program piece by piece (docs/APPS.md): diff (4.5 KB) went from out of memory to working at 155,000 bytes.
   The installer writes files of 200 characters and more straight into lists: a 9 KB package installs at 155,000.
+* `pacman -Syu` for real: typed on the calculator, build 8ed25ad -> b54234d, 9 programs sent, files kept. (The bridge's own copy of
+  the updater was older and gave up early; the new version had started anyway.)
+* Apps: files, notes, todo, calc (packages), on a small toolkit (A84TK, docs/APPS.md). Large programs run after the unused modules
+  have left (22 KB more).
+* pacman no longer holds the package list in memory (1 in 40 installs ran out of memory with 15 packages): rows are read one at a
+  time, the mirror's index is kept once, downloads go into lists as they arrive. 75 packages work at 155,000.

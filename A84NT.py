@@ -221,15 +221,20 @@ def fetch_text(sh, url, sink, limit=300000, label="download", wait=40.0):
     return state[2]
 
 
-def fetch_file(sh, url, path, limit=300000, label="download", wait=40.0):
-    # downloads url into the file `path` (replaced); -> bytes
+def fetch_file(sh, url, path, limit=300000, label="download", wait=40.0, writer=None):
+    # downloads url into the file `path` (replaced); -> bytes. writer: an A84BM.BlobWriter, which puts the text
+    # into lists as it arrives (loaded by the caller: loading takes seconds, and the bridge does not wait)
     from A84FS import VFSError
     sh.vfs.write(path, "")
 
     def sink(text):
         sh.vfs.append(path, text)
     try:
-        return fetch_text(sh, url, sink, limit, label, wait)
+        n = fetch_text(sh, url, writer.feed if writer else sink, limit, label, wait)
+        if writer and writer.n:
+            sh.vfs.put(path, writer.finish())
+            sh.vfs.ext = True
+        return n
     except (NetError, VFSError, MemoryError):
         try:
             sh.vfs.remove(path)

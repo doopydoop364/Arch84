@@ -164,7 +164,14 @@ def cmd_python(sh, args):
     f = args[0] if args else "-"
     import gc
     ns = names(sh, args or ["-"])
+    big = False
     try:
+        if f != "-" and sh.fsize(f) > 2000 and hasattr(gc, "mem_free") and gc.mem_free() < 48000:
+            # a large program gets the room of the commands used before (they load again when needed)
+            from A84CD import evict
+            evict()
+            sh.k.release_spare()
+            big = True
         for code in parts(sh.lines(f)):
             gc.collect()
             st = attempt(sh, code, ns)
@@ -175,6 +182,10 @@ def cmd_python(sh, args):
         return 2
     except MemoryError as e:
         return problem(sh, e)
+    finally:
+        if big:
+            gc.collect()
+            sh.k.hold_spare()
     return ns["_bad"][0]
 
 

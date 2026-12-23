@@ -1,0 +1,67 @@
+#!/usr/bin/python
+# notes [WORD]: short texts in ~/notes; with WORD only those that contain it. todo: a list to tick off
+from A84TK import App, quoted
+v = sh.vfs
+D = sh.resolve("~/notes")
+if not v.isdir(D):
+    v.mkdir(D)
+word = " ".join(argv[1:]).lower()
+ui = App(sh, "Notes" + (": " + word if word else ""))
+
+
+def first(n):
+    for ln in v.lines(D + "/" + n):
+        if ln.strip():
+            return ln.strip()
+    return "(empty)"
+
+
+def found(n):
+    if word in n.lower():
+        return True
+    for ln in v.lines(D + "/" + n):
+        if word in ln.lower():
+            return True
+
+
+def listing():
+    return [n for n in v.listdir(D) if v.isfile(D + "/" + n) and found(n)]
+
+
+if not ui.ok():
+    for n in listing():
+        print(n + ": " + first(n))
+    exit(0)
+i = 0
+while True:
+    names = listing()
+    rows = [(n[:12] + " " * (14 - len(n[:12])) + first(n), "w") for n in names] + [("+ new note", "g")]
+    k, i = ui.choose(rows, i, "ENTER open  > more  CLEAR quit", "clear right")
+    if k == "clear":
+        break
+    if i == len(names):
+        n = ui.ask("Name: ")
+        if n and n.strip():
+            n = n.strip().replace("/", "-")
+            ui.run("edit " + quoted(D + "/" + n))
+        continue
+    n = names[i]
+    if k == "enter":
+        ui.run("edit " + quoted(D + "/" + n))
+        continue
+    k, c = ui.choose(["Read", "Rename", "Delete"], 0, n)
+    if k != "enter":
+        continue
+    if c == 0:
+        ui.run("less " + quoted(D + "/" + n))
+    elif c == 1:
+        w = ui.ask("New name: ", n)
+        if w and w != n:
+            w = w.replace("/", "-")
+            if v.exists(D + "/" + w):
+                ui.msg = "that name exists"
+            else:
+                v.rename(D + "/" + n, D + "/" + w)
+    elif ui.yes("Delete " + n + "?"):
+        v.remove(D + "/" + n)
+ui.close()

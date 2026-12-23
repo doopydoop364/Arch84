@@ -21,6 +21,13 @@ def mirror(vfs):
     return MIRROR
 
 
+def writer(vfs):
+    if vfs.store is None:
+        return None
+    from A84BM import BlobWriter
+    return BlobWriter(vfs)
+
+
 def refresh(sh):
     # downloads the mirror's index -> (number of packages, None), (None, why not) or (None, None) when
     # this terminal has no network at all
@@ -31,11 +38,11 @@ def refresh(sh):
         sh.k.spin("Downloading the package index")
         try:
             try:
-                A84NT.fetch_file(sh, mirror(vfs) + "/index2", new, 60000, "package index", 15.0)
+                A84NT.fetch_file(sh, mirror(vfs) + "/index2", new, 60000, "package index", 15.0, writer(vfs))
             except A84NT.NetError as e:
                 if "404" not in str(e):
                     raise
-                A84NT.fetch_file(sh, mirror(vfs) + "/index", new, 60000, "package index", 15.0)     # an older mirror
+                A84NT.fetch_file(sh, mirror(vfs) + "/index", new, 60000, "package index", 15.0, writer(vfs))     # an older mirror
         finally:
             sh.k.stop_spin()
         for line in vfs.lines(new):
@@ -45,7 +52,6 @@ def refresh(sh):
             break
         vfs.put(REMOTEDB, vfs._file(new).data)      # (a rename would load the whole cp/mv module)
         vfs.remove(new)
-        vfs.externalize(REMOTEDB, 300)          # a big index lives in lists, not the heap
     except A84NT.NoNet:
         return None, None               # no color terminal: no network, nothing to say
     except A84NT.NetError as e:
@@ -71,7 +77,7 @@ def fetch(sh, file):
     path = REPO + "/" + file
     sh.k.spin("Downloading " + file)
     try:
-        A84NT.fetch_file(sh, mirror(vfs) + "/" + file, path, 60000, file, 25.0)
+        A84NT.fetch_file(sh, mirror(vfs) + "/" + file, path, 60000, file, 25.0, writer(vfs))
     except A84NT.NetError as e:
         raise PkgError("cannot download " + file + ": " + str(e))
     finally:
@@ -83,5 +89,4 @@ def fetch(sh, file):
     if dlen(data) != row[3] or s.hex() != row[4]:
         vfs.remove(path)
         raise PkgError(file + ": corrupted download (size or checksum does not match the index)")
-    vfs.externalize(path, 1)            # keep it in lists until it is installed: the heap holds nothing
     return path

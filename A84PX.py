@@ -130,8 +130,8 @@ def change(sh, op, mods, rest):
             files.append(sh.resolve(a))
     else:
         if "y" in mods:
-            rows, bad = sync(vfs, "yy" in mods)
-            sh.out("synchronized " + str(len(rows)) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
+            n, bad = sync(vfs, "yy" in mods)
+            sh.out("synchronized " + str(n) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
         if "u" in mods:
             for n, o, v, p in upgrades(vfs):
                 plan(vfs, n + "=" + v, files, [], 0, asdep)

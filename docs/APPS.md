@@ -18,3 +18,21 @@ A program is a text file in `/usr/bin` whose first line is `#!/usr/bin/python`. 
 Memory: the file is compiled in pieces of about 1000 characters. A piece can only end at an empty line followed by a
 statement at the left edge, so put empty lines between functions and between the steps of a long program, and keep one
 function below about 2000 characters.
+
+A program over 2000 characters gets the memory of the commands used before it (about 20 KB more; they load again when needed).
+
+## Full-screen programs: `A84TK`
+
+```python
+from A84TK import App, quoted
+ui = App(sh, "Title")
+k, i = ui.choose(["one", ("two", "g")], 0, "ENTER opens", "clear right")   # -> the key ("enter" or one of those), the row
+name = ui.ask("Name: ", "start")       # None: CLEAR
+if ui.yes("Delete it?"): ...
+ui.run("less " + quoted(path))         # a shell command with the normal screen
+ui.paint([[("red", "r"), (" white", "w")]], "last row"); k = ui.key()
+ui.close()
+```
+
+`files`, `notes` and `todo` in `repo/src` are examples; `test_apps.py` drives them with key presses and `emu/apptest.py` does so
+with the memory of the calculator.

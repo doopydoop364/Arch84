@@ -1,0 +1,104 @@
+#!/usr/bin/python
+# files [DIR]: look through folders. ENTER opens, right: what else can be done, left: up, CLEAR: leave
+from A84TK import App, quoted
+v = sh.vfs
+p = sh.resolve(argv[1] if len(argv) > 1 else ".")
+if not v.isdir(p):
+    sh.err("files: " + p + ": Not a directory")
+    exit(1)
+ui = App(sh, "")
+if not ui.ok():
+    sh.err("files: needs the calculator's screen")
+    exit(1)
+
+
+def full(n):
+    return p.rstrip("/") + "/" + n
+
+
+def listing():
+    d = []
+    f = []
+    for n in v.listdir(p):
+        if v.isdir(full(n)):
+            d.append((n + "/", "b"))
+        else:
+            s = v.size(full(n))
+            s = str(s) if s < 10000 else str(s // 1000) + "k"
+            f.append((n[:29 - len(s)] + " " * max(1, 30 - len(n) - len(s)) + s, "w"))
+    names = [x[0][:-1] for x in d] + [n for n in v.listdir(p) if not v.isdir(full(n))]
+    return names, d + f
+
+
+def program(n):
+    for ln in v.lines(full(n)):
+        return ln[:2] == "#!"
+
+
+def open_(n):
+    if n[-4:] == ".sh" or program(n):
+        ui.run(quoted(full(n)))
+    elif v.size(full(n)):
+        ui.run("less " + quoted(full(n)))
+    else:
+        ui.msg = "empty file"
+
+
+def step(cmd, new):
+    # cp or mv, asking before a file is replaced
+    if v.exists(new) and (v.isdir(new) or not ui.yes("Replace " + new.split("/")[-1] + "?")):
+        if v.isdir(new):
+            ui.msg = "that name is a folder"
+        return
+    ui.run(cmd + " " + quoted(full(names[i])) + " " + quoted(new))
+
+
+def more(n):
+    a = ["New file", "New folder"]
+    if n is not None:
+        a = ["Edit", "Copy to...", "Rename or move...", "Delete"] + a
+        if v.isdir(full(n)):
+            a.pop(0)
+    k, c = ui.choose(a, 0, n or p)
+    if k != "enter":
+        return
+    c = a[c]
+    if c == "Edit":
+        ui.run("edit " + quoted(full(n)))
+    elif c == "Delete":
+        if ui.yes("Delete " + n + "?"):
+            ui.run("rm -r " + quoted(full(n)))
+    else:
+        w = ui.ask(c.replace("...", "") + ": ", n if c[:1] in "CR" else "")
+        if w:
+            w = w if w[:1] in "/~" else full(w)
+            w = sh.resolve(w)
+            if c == "New folder":
+                ui.run("mkdir " + quoted(w))
+            elif c == "New file":
+                ui.run("edit " + quoted(w))
+            else:
+                step("cp -r" if c[0] == "C" else "mv", w)
+
+
+i = 0
+while True:
+    names, rows = listing()
+    ui.title = p
+    k, i = ui.choose(rows, i, "ENTER open  > more  < up", "clear left right")
+    n = names[i] if names else None
+    if k == "clear":
+        break
+    if k == "left":
+        old = p.split("/")[-1]
+        p = p[:p.rfind("/")] or "/"
+        names = listing()[0]
+        i = names.index(old) if old in names else 0
+    elif k == "right":
+        more(n)
+    elif v.isdir(full(n)):
+        p = full(n)
+        i = 0
+    else:
+        open_(n)
+ui.close()
