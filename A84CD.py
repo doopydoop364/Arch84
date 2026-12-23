@@ -284,6 +284,11 @@ def evict():
 def load_command(name):
     # the command function, importing its module first if needed (None if unknown)
     if name not in COMMANDS and name in LAZY:
+        if name == "pacman" or name == "makepkg":
+            # its parts need most of the heap: the other commands go first (they load again when used)
+            import gc
+            if hasattr(gc, "mem_free") and gc.mem_free() < 52000:
+                evict()
         if name == "sed":
             from A84KN import together
             together("A84BA", 48000, "A84CS", "A84CA")

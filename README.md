@@ -36,7 +36,7 @@ folder (it is not part of this repository).
   Format and rules: header of `A84PM.py`.
   Flash repositories: `python3 tools/ar84pack.py --repo NAME folder-or-files [--send]` turns `.ar84` packages into
   calculator modules (`K<hex><n>` package parts, `QR<NAME>` index, `R84REG` repository list, rebuilt from the calculator's
-  program list with `--send`). `pacman -Sy` reads them (nothing is copied into the VFS), `-S`/`-Su`/`-Ss`/`-Si`/`-Sl` use them
+  program list with `--send`). `pacman -Syy` finds them, later `-Sy` reads them again (nothing is copied into the VFS), `-S`/`-Su`/`-Ss`/`-Si`/`-Sl` use them
   alongside the local repository; an install imports one package part at a time and frees it.
 * Files in lists: `vfs.externalize` (used by `pacman` and `wget`) keeps a file's text in calculator lists instead of
   the heap, so many installed packages cost little RAM; see `docs/FILES_IN_LISTS.md`.

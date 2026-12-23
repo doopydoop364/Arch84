@@ -110,7 +110,15 @@ def repo(vfs):
     return rows
 
 
-def sync(vfs):
+def flash_used(vfs):
+    if vfs.isfile(SYNCDB):
+        for line in vfs.lines(SYNCDB):
+            if "\tmod:" in line:
+                return True
+    return False
+
+
+def sync(vfs, look=False):
     # rescans the local repository, re-reads the flash repositories and rewrites the
     # index -> (rows, number skipped)
     from A84PS import scan
@@ -133,6 +141,10 @@ def sync(vfs):
     import gc
     gc.collect()                             # importing needs a contiguous read buffer
     try:
+        # looking for a program that is not there takes the calculator 18 s: only when flash
+        # repositories were in use the last time, or when asked to look (pacman -Syy)
+        if not look and not flash_used(vfs):
+            raise ImportError
         __import__("R84REG")                 # the registry exists: read the flash repositories
         import sys
         sys.modules.pop("R84REG", None)

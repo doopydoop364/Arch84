@@ -131,7 +131,11 @@ def clean(sh, everything):
             n += 1
             sh.out("removed " + f + "\n")
     if vfs.isfile(SYNCDB):
+        pb = mod("A84PB")
+        flash = pb.flash_used(vfs)
         vfs.remove(SYNCDB)
+        if flash:
+            pb.sync(vfs, True)              # (the index is what remembers that there are flash repositories)
     sh.out("cache cleaned: " + str(n) + " packages, " + str(chars) + " chars\n")
     return 0
 
@@ -185,7 +189,7 @@ def change(sh, op, mods, rest):
             files.append(sh.resolve(a))
     else:
         if "y" in mods:
-            rows, bad = sync(vfs)
+            rows, bad = sync(vfs, "yy" in mods)
             sh.out("synchronized " + str(len(rows)) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
         if "u" in mods:
             for n, o, v, p in upgrades(vfs):

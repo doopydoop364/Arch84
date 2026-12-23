@@ -44,7 +44,7 @@ def main():
                 fh.write(text)
         os.environ["MICROPYPATH"] = ".:" + mods
         e = Emu()
-        steps = [("pacman -Sy", ["synchronized 3 packages"]),
+        steps = [("pacman -Syy", ["synchronized 3 packages"]),
                  ("pacman -Sl", ["app 2.0", "bigone 1", "lib 1.0"]),
                  ("pacman -Si app", ["Repository  : mine", "Depends On  : lib>=1.0"]),
                  ("pacman -S --noconfirm app", ["installed lib 1.0", "installed app 2.0"]),

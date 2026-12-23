@@ -44,7 +44,7 @@ def main():
         os.environ["MICROPYPATH"] = ".:" + mods
         for heap in HEAPS:
             e = Emu(heap=heap)
-            r = e.run(["pacman -Sy", "pacman -S snake cmatrix", "y"], fresh=True)
+            r = e.run(["pacman -Syy", "pacman -S snake cmatrix", "y"], fresh=True)
             keys = keys_for_lines(["snake 9"]) + [ENTER, CLEAR] + keys_for_lines(["cmatrix", "free -l"])
             r2 = e.run(keys=keys)
             t = r2["stdout"]

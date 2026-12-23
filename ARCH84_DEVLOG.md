@@ -1043,3 +1043,7 @@ printf sleep yes time xargs watch sudo`.
   of memory, the reboot was refused, nothing changed; selftest dropped the message. Now counted as lowmem. The case list of a
   part takes 9 KB as tuples; as text it would be about 4.
 * emu/baktest.py: the *BAK programs start and work with nothing else present, started by the small launcher an update will send first.
+* Build 3c47ead on the calculator: 68 s to the prompt (78 before the launcher change). less works: `seq 60 | less`, `/4.`, `nn`, q.
+* pacman -Sy ran out of memory after less had loaded its parts: pacman now drops the other commands' modules first when less
+  than 52 KB is free. At 155,000 (3.5 KB below the calculator) A84PN + A84NT still do not fit; to split in the memory round.
+* pacman -Sy no longer looks for flash repositories (R84REG) that were never there: a missing program costs 18 s. `-Syy` looks.

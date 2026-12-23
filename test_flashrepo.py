@@ -69,7 +69,7 @@ class FlashTests(Base):
         a = self.make("aa", "1", desc="first tool")
         b = self.make("bb", "2", deps=["aa"], desc="second")
         self.publish("mine", [a, b])
-        self.assertEqual(self.r("pacman -Sy"), "synchronized 2 packages\n")
+        self.assertEqual(self.r("pacman -Syy"), "synchronized 2 packages\n")
         self.assertEqual(self.r("pacman -Sl"), "aa 1\nbb 2\n")
         self.assertEqual(self.r("pacman -Ss first"), "aa 1\n    first tool\n")
         info = self.r("pacman -Si bb")
@@ -80,7 +80,7 @@ class FlashTests(Base):
         a = self.make("aa", "1")
         b = self.make("bb", "2", deps=["aa"])
         self.publish("mine", [a, b])
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         out = self.r("pacman -S bb")
         self.assertIn("installed aa 1", out)
         self.assertIn("installed bb 2", out)
@@ -97,14 +97,14 @@ class FlashTests(Base):
         b = self.make("bb", "1", deps=["aa>=1"])
         self.publish("core", [a])
         self.publish("extra", [b])
-        self.assertEqual(self.r("pacman -Sy"), "synchronized 2 packages\n")
+        self.assertEqual(self.r("pacman -Syy"), "synchronized 2 packages\n")
         self.assertIn("Repository  : core", self.r("pacman -Si aa"))
         self.assertEqual(self.r("pacman -S bb").count("installed"), 2)
 
     def test_missing_dependency_fails_cleanly(self):
         b = self.make("bb", "1", deps=["nothere"])
         self.publish("mine", [b])
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         out = self.r("pacman -S bb")
         self.assertIn("target not found: nothere", out)
         self.assertEqual(self.r("pacman -Q"), "")
@@ -117,7 +117,7 @@ class FlashTests(Base):
         parts = [f for f in mods if f.startswith("K")]
         self.assertGreater(len(parts), 3)
         self.assertTrue(all(len(open(os.path.join(self.mods, f)).read()) < 1500 for f in parts))
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         self.assertIn("installed big 1", self.r("pacman -S big"))
         self.assertEqual(self.v.read("/usr/bin/big"), "echo big 1\n" * 120)
         self.assertEqual(self.r("pacman -Qk big"), "big: 1 total files, 0 altered files\n")
@@ -126,7 +126,7 @@ class FlashTests(Base):
         a = self.make("big", "1", size=120)
         mods = self.publish("mine", [a], part_chars=500)
         parts = sorted(f for f in mods if f.startswith("K"))
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         os.rename(os.path.join(self.mods, parts[2]), os.path.join(self.mods, parts[2] + ".gone"))
         importlib.invalidate_caches()
         out = self.r("pacman -S big")
@@ -151,7 +151,7 @@ class FlashTests(Base):
         self.assertFalse(self.v.exists("/var/lib/pacman/sync/repo.db"))       # nothing to remember
         a = self.make("aa", "1")
         self.publish("mine", [a], also=["ghost"])                               # ghost has no index module
-        out = self.r("pacman -Sy")
+        out = self.r("pacman -Syy")
         self.assertEqual(out, "synchronized 1 packages (1 skipped)\n")
 
     def test_garbage_in_index_is_skipped(self):
@@ -162,17 +162,17 @@ class FlashTests(Base):
             f.write("ROWS = (('aa', '1', 'K000000', 1, '', 'ok'), ('Bad Name', '1', 'K000000', 1, '', ''), ('x', '1', 'nope', 1, '', ''), ('y', '1', 'K000000', 99, '', ''), 5, ('z',))\n")
         purge()
         importlib.invalidate_caches()
-        out = self.r("pacman -Sy")
+        out = self.r("pacman -Syy")
         self.assertIn("synchronized 1 packages (5 skipped)", out)
 
     def test_flash_upgrade_and_local_priority(self):
         a1 = self.make("aa", "1")
         self.publish("mine", [a1])
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         self.r("pacman -S aa")
         a2 = self.make("aa", "2")
         self.publish("mine", [a1, a2])
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         self.assertEqual(self.r("pacman -Qu"), "aa 1 -> 2\n")
         self.assertIn("upgraded aa 1 -> 2", self.r("pacman -Su"))
         self.assertEqual(self.r("aa"), "echo aa 2\n".replace("echo ", "") * 10)
@@ -184,13 +184,13 @@ class FlashTests(Base):
             self.v.mkdir("/var/cache/pacman") if not self.v.exists("/var/cache/pacman") else None
             self.v.mkdir("/var/cache/pacman/pkg") if not self.v.exists("/var/cache/pacman/pkg") else None
             self.v.write("/var/cache/pacman/pkg/aa-1.ar84", f.read())
-        self.assertEqual(self.r("pacman -Sy"), "synchronized 2 packages\n")
+        self.assertEqual(self.r("pacman -Syy"), "synchronized 2 packages\n")
         self.assertIn("Repository  : local", self.r("pacman -Si aa"))
 
     def test_sc_leaves_flash_alone(self):
         a = self.make("aa", "1")
         self.publish("mine", [a])
-        self.r("pacman -Sy")
+        self.r("pacman -Syy")
         self.assertIn("cache cleaned: 0 packages", self.r("pacman -Sc"))
         self.assertEqual(self.r("pacman -Sl"), "aa 1\n")
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn .ar84 packages into calculator modules, so `pacman -Sy` / `pacman -S` can use them.
+"""Turn .ar84 packages into calculator modules, so `pacman -Syy` (finds them; later -Sy) / `pacman -S` can use them.
 
   python3 tools/ar84pack.py --repo mine repos/mine            every *.ar84 in the folder
   python3 tools/ar84pack.py --repo mine a.ar84 b.ar84 --out out
