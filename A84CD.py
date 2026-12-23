@@ -212,10 +212,6 @@ class Lazy:
             out.extend(names.split(" "))
         return out
 
-    def values(self):
-        return [m for m, names in MODS]
-
-
 LAZY = Lazy()
 
 
@@ -228,7 +224,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = ("A84CY", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED")
+HELPERS = ("A84CP", "A84CY", "A84SW", "A84PN", "A84NT", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84AI", "A84AR", "A84AE", "A84ED", "A84TR")
 
 
 def unload(command, *mods):
@@ -238,7 +234,10 @@ def unload(command, *mods):
     import gc
     COMMANDS.pop(command, None)
     for m in mods:
-        sys.modules.pop(m, None)
+        b = sys.modules.pop(m, None)
+        # merged with others at boot (tools/bundle.py): its names go, the others stay
+        for n in getattr(b, "_once", {}).pop(m, ()):
+            delattr(b, n)
     gc.collect()
 
 
@@ -248,10 +247,16 @@ def evict():
     import sys
     import gc
     gone = 0
-    for n in LAZY.keys():
-        COMMANDS.pop(n, None)
-    for m in list(LAZY.values()) + list(HELPERS):
-        if m != "A84SC" and m in sys.modules:
+    # Do not construct the complete command and module lists while recovering
+    # from MemoryError. Each split is bounded to one module's command names.
+    for m, names in MODS:
+        for n in names.split(" "):
+            COMMANDS.pop(n, None)
+        if m in sys.modules:
+            del sys.modules[m]
+            gone += 1
+    for m in HELPERS:
+        if m in sys.modules:
             del sys.modules[m]
             gone += 1
     gc.collect()

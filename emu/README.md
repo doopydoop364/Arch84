@@ -11,10 +11,15 @@ the device figure in ARCH84_DEVLOG.md (~48.5-50 KB). NOT modelled: the eZ80/ARM
 CPU, real clock speed (host timings are relative only), firmware heap
 fragmentation, real `ti_system`. Timings from this harness are host timings.
 
-Build (needs gcc-multilib): fetch micropython-1.13, then in ports/unix build 32-bit (`MICROPY_FORCE_32BIT=1`) with
-`-DMICROPY_NLR_SETJMP=1` and **without optimisation** (`-O0`): with GCC 16 the optimised build crashes (SIGSEGV)
-in some sessions that the `-O0` build runs correctly. Install it as `~/.local/share/arch84/micropython-1.13`, or
-`export A84_MICROPYTHON=<path>`.
+Build (needs gcc-multilib): fetch micropython-1.13, apply `micropython-1.13-qstr.patch`, then in ports/unix:
+`make CWARN="-Wall -Wno-error" COPT=-O0 CFLAGS_EXTRA="-DMICROPY_NLR_SETJMP=1 -DMICROPY_GCREGS_SETJMP=1" MICROPY_FORCE_32BIT=1 MICROPY_PY_FFI=0 MICROPY_PY_BTREE=0 MICROPY_SSL_AXTLS=0 MICROPY_SSL_MBEDTLS=0 MICROPY_PY_USSL=0`
+Install it as `~/.local/share/arch84/micropython-1.13`, or `export A84_MICROPYTHON=<path>`.
+
+The patch fixes a use-after-free in MicroPython 1.13 itself: when the table of interned names is full and there is no
+memory for a bigger one, `qstr_last_chunk` can keep pointing at a chunk that nothing else references, the next GC
+frees it, and later names are written into freed memory. Unpatched, one random session crashed the interpreter 4
+times out of 4; patched, 0 of 4 (0 of 44 overall). The calculator reports 1.13 too, so it may have this bug: another
+reason not to run out of memory there.
 
 `run_all.py` runs independent checks side by side. The low-memory key test uses a 110,000 B heap: at 103,000 B, the
 figure used with MicroPython 1.20, neither this build nor the one before it can boot under 1.13.

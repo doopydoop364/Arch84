@@ -814,6 +814,112 @@ per-package cost is tree NODES (a directory about 250 bytes, a file about 150), 
   there, so the block does not come back. No gain for 5 KB of idle heap: reverted. Only the diagnostic stays.
 * Practical rule stays: reboot (relaunch) after `selftest`.
 
+## 2026-10-09: reliability overhaul plan and baseline
+
+Work is on `feat/reliability-overhaul` from `bf28517`; the tree was clean at start. The short emulator gate passed its desktop files through `test_neofetch` and `test_blobs`; `test_net.py` failed only because sandbox sockets were denied and passed separately with socket permission (49 tests). The gate then stopped because `/tmp/a84-micropython` is absent. `python3 test_vm.py` passed. No calculator operation has been authorized.
+
+Existing guarantees: `A84VM` has configurable pages/window, linear-scan LRU, dirty write-back, zero pages, reusable backend slots and `guard`/`make_room`. The shell has lazy-module eviction and a 3 KB save reserve. `.ar84` records stream from VFS lines, with a full validation pass before a second installation pass; metadata and file lists are bounded at 300 entries and 20,000 characters per file. The VFS uses immutable external-list references and defers their reuse until after a save. `A84ST` writes and verifies an inactive slot, then selects it through one metadata list; version 1 remains readable.
+
+Verified gaps: the pager has no pinning or bounded recovery callback, and list swap allocation does not inspect foreign `V` lists before writing. Backend write failure can leave an old slot ambiguous. Shell command splitting concatenates one character at a time. Package line length is unbounded, and an upgrade failure after stale-file removal can lose old files or its database entry in the current session. Existing storage tests cover write and commit failures but not every package/metadata boundary.
+
+Order: (1) pager ownership, pinning, failure handling and low-cost metrics; (2) bounded pressure policy integrated with existing `guard` and lazy unloading; (3) parser scanning and differential corpus; (4) transaction/rollback fixes plus crash injection around saved slots and external lists; (5) bounded package parsing and incremental installation, followed by cross-feature tests. Keep MicroPython imports and allocations small. A list has 100 elements, 40 data bits per real element, and a list read costs roughly 4 ms plus 1.1 ms per element. The device may have ~58 KB free with only a ~2.7 KB contiguous block, so desktop performance alone will not establish hardware suitability. Preserve package format 1, save versions 1 and 2, lazy modules, existing list namespaces and command behavior. The largest risks are backend partial writes, package upgrades, extra import cost, and fragmentation. Measure only in the available environment and label emulator results separately from hardware results.
+
+## 2026-10-09: reliability changes and verification
+
+* A84VM now supports pinning, bounded recovery callbacks and metrics. List swap skips foreign `V` lists and writes a new slot before dropping the old one; a failed dirty write leaves the resident page authoritative. A partially written multi-list slot is reclaimed when possible. `A84VM` is now in `deploy.py` but is still an optional library: no current cold production data justifies routing the already-streamed package/VFS text through the slower `V` lists.
+* A84PE scans separators using offsets and groups plain argument spans; line, argument, command and pipeline limits prevent unbounded input. In a CPython benchmark of 500 parses of a 900-character plain argument, baseline/current were 0.096/0.028 seconds and tracemalloc peaks 8962/1218 bytes. This is a host benchmark, not device timing.
+* A84TR adds a bounded in-memory undo log for package install, upgrade and removal. A84ST's existing two-slot verified save remains the durable commit mechanism. A84PS caps each archive record at 1024 characters and checks the archive sum on the install pass too. A84BM streams installed files of at least 1024 characters directly into `X` lists. The `.ar84` and filesystem formats are unchanged. See docs/RELIABILITY.md for exact recovery limits.
+* Focused desktop tests pass: `test_pacman.py` 54, `test_bigfiles.py` 31, `test_vm_reliability.py` 6, `test_vfs_transaction.py` 2, `test_deploy.py` 6; `test_vm.py`, `test_blobs.py`, `test_storage.py`, `test_arch84.py`, `test_pipes.py`, `test_campaign.py`, and `test_flashrepo.py` also passed during development. `test_vm_pressure.py` on the correctly built 32-bit MicroPython 1.20 passed (368 pages, 681 evictions, 275104 bytes initially free).
+* The quick emulator gate on the correct interpreter has three failures also present on the untouched `bf28517` checkout: flash repository device case, archive device case, and 40-file power-cut case. The new tree also fails the artificial 103 KB key fuzz boot by a 336-byte allocation during `A84GX` import; the baseline passes. One editor run failed, while two repeats passed; the big-file editor case reports an out-of-memory message in both runs. These stress results need follow-up; do not treat the gate as green.
+* Hardware with the experimental Archive deployment (`--no-bak`): boot succeeded; `free -l` reported 159360 total, 101648 used, 55712 free, largest block 2986 bytes. Read-only `fsck` found no problems. Quoted command parsing worked. A unique scratch package built and installed, `pacman -Qk` reported one file and zero altered, and it was removed with staging and archive files; a later `fsck` again reported five installed packages and no problems. On a fresh boot, `selftest 2` passed 50/50 with no low-memory skips. A RAM-only Python probe imported `A84VM` from Archive and read back a page after eviction (`VM OK b'pager'`), so device compilation succeeded. This probe used `MemBackend`; list-backed pager I/O and a large-file package install have not been validated on hardware.
+
+## 2026-10-09: final regression audit and hardware access limit
+
+* Final focused desktop runs: `test_arch84.py` 156, `test_pacman.py` 56, `test_storage.py` 68, `test_blobs.py` 33, `test_bigfiles.py` 31, `test_vm_reliability.py` 7, `test_vfs_transaction.py` 2, and `test_deploy.py` 6 passed. `test_vm.py` and `tools/genman.py --check` passed. On 32-bit MicroPython 1.20 with a 292000-byte heap, `test_vm_pressure.py` passed with 368 pages and 682 evictions. The new package tests include interrupted commits at each store boundary, a changed archive between passes, partial list-write rollback, and restoration of the VFS external-data flag.
+* The full emulator gate is **not green**. The three device cases already failing at `bf28517` still fail (flash repository, archive, 40-file power cut). This branch additionally fails the 103 KB key fuzz boot, the editor device case in repeated runs, and the leak check after an early abort. Those are unresolved constrained-heap regressions; the editor path can fail while importing `A84EV`. No tests were disabled or weakened.
+* After the last experimental Archive deployment, the calculator booted and read-only `fsck` found no problems: 7 external files, 5 installed packages, and 0 missing files. A later `selftest 2` was started, but the USB device disappeared before its result could be captured. A small subsequent undo-log fix was desktop-tested but has not been redeployed, so the exact final tree has not been fully hardware-verified. The `*BAK` copies were not refreshed.
+* The observed CPython parser improvement is specific to the plain-argument benchmark above. Package tracemalloc results on the desktop are not comparable to device memory because the test store keeps calculator lists in the host heap. No large-package device peak or installation time was measured.
+
+### Differential correction
+
+The available 32-bit MicroPython binary at `/home/iuselinuxbtw/.claude/jobs/0160a791/tmp/mp/ports/unix/build-standard/micropython` was used for a same-path, same-interpreter check. With the baseline versions of the boot modules (`A84FS`, `A84PE`, `A84CD`) temporarily restored and then restored back, the 103 KB key fuzz **also** failed during `A84GX` import (336-byte allocation); the current modules failed on a 1336-byte allocation. Both versions failed the editor create/save/cat case, with 12/12 editor fuzz runs passing. Thus the earlier label of these two cases as confirmed branch regressions was too strong; the available interpreter/build and narrow heap margin affect both. The current editor big-file run had 26,736 bytes minimum free after GC versus 27,712 for the baseline boot modules. The full gate remains non-green, and the leak-check failure has not been differentially classified.
+
+## 2026-10-11: phase 2 memory and storage research
+
+* Recovered the 32-bit MicroPython executable above and separated the
+  lifecycle profiler into `emu/profile_run.py` so normal emulator tests run
+  the unchanged `emu/run.py`. In the 127,800-byte requested emulator heap,
+  lazy `A84NF` unloading after greeting increased prompt free heap by 1,728
+  bytes and file-cycle minimum free after GC by 1,584 bytes. A manual
+  `neofetch` still reloads. The after-exit free count in the file cycle fell
+  3,712 bytes, so only the prompt/minimum improvement is claimed.
+* On the physical Evo (OS 7.0.0.3996), a newly named read-only `EVOPROF`
+  script measured 153,776 bytes free after GC at standalone start, 80,144
+  after staged base imports, and 68,160 after temporary kernel/shell
+  construction. The 4 KiB bounded allocation succeeded. This is a staged
+  run, not a full Arch84 boot. No list writes or Archive backup refresh.
+* The firmware reported 483,448 bytes free user RAM and 2,187,276 bytes
+  free Archive before the profile transfer. A full 485-byte `X` payload
+  occupied 1,314 directory bytes. The conservative storage model gives an
+  upper bound of 177,995 payload bytes in all then-free user RAM, or 67,415
+  with 300,000 bytes reserved; both ignore heap shrinkage and other overhead.
+  Archive list access from Python remains unverified.
+* The read-only desktop cold-storage proof exported existing `X0002` through
+  documented USB retrieval into a 1,410-byte local container, with SHA-256
+  recorded in `research/results/evo-phase2-export.json`. No restore, deletion
+  or scratch write was attempted. `EVOSCR` provides a collision-checked,
+  explicitly opted-in 16-element list test for a later run.
+* The quick emulator gate passed its 18 desktop files and several fuzz cases,
+  but still failed five constrained/device cases: 103 KB key fuzz, flash
+  repositories, editor create/save/cat, archive extract, and 40-file
+  power-cut. Matched-length baseline checkouts also fail key fuzz and editor;
+  short checkout paths can change those outcomes. Baseline flash/archive/
+  power-cut failures were already recorded above. A new transaction test
+  confirms allocation failure before a replacement write preserves the old
+  file. See `docs/evo-memory-profile.md`, `docs/evo-memory-research.md` and
+  `docs/RELIABILITY.md` for methods and limits.
+* A focused namespace audit found that `A84BM.free_id` identified reusable
+  `X` lists from the magic number alone. It now also checks the embedded list
+  index and a plausible byte count; a regression test preserves a foreign
+  list with a colliding magic. The on-disk format is unchanged. A new
+  `MemoryError` transaction test confirms a failed undo-log allocation does
+  not replace an existing VFS file.
+
+## 2026-10-11: phase 3 physical baseline and storage/firmware research
+
+* Local Phase 2 commits and connector-created remote equivalents had identical trees but divergent SHAs. Preserved the local tip under `research/evo-memory-storage-local-phase2` and aligned the working branch to the remote tip; no completed work was discarded.
+* Read-only Evo inventory: OS 7.0.0.3996, 961,536 B total RAM counter, 481,256 B free user RAM, 3,141,632 B total flash counter, 2,187,276 B free Archive. Installed pre-Phase-2 Arch84 reported 54,960 B free GC heap and a 2,146 B bounded block at first prompt; `pwd; ls` gave 55,680/1,957 B, and `pacman -Q` 53,536/1,934 B. See `docs/evo-phase3-hardware-validation.md` for screenshots and caveats.
+* `A84SH` now imports `A84CP` on first completion use. Matched 127,800 B requested MicroPython emulator heap: prompt free 37,536 -> 39,424 B (+1,888), file-cycle minimum 32,528 -> 34,432 B (+1,904), bounded block 4,741 -> 4,977 B (+236). A low-memory Tab failure now returns empty candidates without terminal fallback; four 103 KiB key-fuzz seeds passed. CPython shell suite 156/156 and an emulator typed-Tab test passed. Physical post-change measurement is pending.
+* Offline compression candidate reuses bounded `A84CY` LZSS in independent list blocks. It saved zero list variables for individual demo-package files, which are all short; representative larger source texts saved 4–8 lists. New magic values prevent old readers from mistaking it for the existing `X` format. No migration or device write occurred.
+* Added a collision-checked, SHA-required cold-list restore companion. A test mock accidentally delegated one invalid synthetic transfer to the real USB library. The Evo replied `INVALID_DATA_PAYLOAD`, but `X0002` disappeared. Restored the exact Phase 2 export; USB readback matched all 1,410 bytes and SHA-256, and read-only `fsck` found 7 external files, 5 packages, 0 missing files and no problems. The test now uses a fake object with no USB send implementation. Treat failed raw transfers as potentially mutating.
+* Downloaded TI's public US Evo 7.1.0.4421 bundle to `/tmp` for static analysis only. SHA-256 `86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96`; ZIP metadata targets product 23. Ten MCUboot-format images each have a matching SHA-256 TLV and an RSA-3072-PSS signature TLV. Signatures and boot enforcement were not verified; no firmware was flashed. Exact core, TrustZone settings, physical partition map, and Python heap policy remain unknown. See `docs/evo-hardware-architecture.md`.
+* Pending hardware comparison: approval is required by the project safety instruction before replacing installed `A84NF`, `A84SH`, and `A84CP`. Their `*BAK` Archive copies exist; no backup refresh is planned. Full `deploy.py` targets 58 modules plus launcher, including two modules without observed backup copies, so it is not the comparison path.
+* Final quick emulator gate: all 18 desktop files, differential fuzz, normal and 103 KiB key fuzz, command fuzz, and editor passed. Flash repository, archive extract, and 40-file power-cut scenarios still failed as documented in Phase 2; do not call the gate green. `test_bigfiles`, `test_deploy`, `test_vm`, `test_vm_reliability`, `test_vfs_transaction`, Phase 2 research tests, 12 new tests, `genman --check`, and small-heap `test_vm_pressure` passed separately.
+
+## 2026-10-11: approved three-program hardware validation
+
+* With explicit approval, updated only Archive programs `A84NF`, then `A84SH` and `A84CP`, via locked selective `deploy.py --archive-modules --no-bak --only`. Dry runs named only those targets. Backups were present before and unchanged afterward; `X0002` and all 187 variables remained listed. No firmware or whole-system deploy was used.
+* Fresh-session `free -l` at first prompt: installed old build 54,960 B free / 2,146 B bounded block; `A84NF` stage 56,832 / 2,664; full stage 58,704 / 2,177, with a repeat boot 58,976 / 2,936. The first full-stage boot showed +1,872 B for each change, +3,744 B combined. The block size varied and did not scale with total heap.
+* After `pwd; ls`, old/`A84NF`/full-repeat free: 55,680 / 57,552 / 59,808 B. After `pacman -Q`: 53,536 / 55,264 / 57,808 B. One mistyped line from key timing preceded the `A84NF` post-pacman reading. Tab completed `mkd` to `mkdir`; free then fell from 58,704 to 56,736 B as completion loaded. Read-only `fsck` found 7 list-backed files, 5 packages, 0 missing and no problems. `selftest 2` from another fresh boot passed 50/50; exited Python to app launcher afterward.
+* Matched-path emulator timing of five `pwd; ls` runs had median boot 528 ms both before and after, so deferring completion caused no measured emulator startup penalty. No hardware monotonic timing was recorded. Data and screenshots: `research/results/evo-phase3-hardware-staged.json`; methodology and limitations: `docs/evo-phase3-hardware-validation.md`.
+
+## 2026-10-11: Phase 4 backup, codec, and static firmware continuation
+
+* Added a resumable read-only `tools/evo_backup.py`: one directory snapshot, private atomic desktop files, a fsynced manifest, offline verification, and retry only of failed exports. The long-read wrapper now overrides the library's explicit five-second read timeout. On the physical US Evo, all 187 directory variables exported after recognizing CBOR-array settings and header-only empty built-in lists; offline verification passed after moving the 1.5 MiB backup to `/home/iuselinuxbtw/Arch84Backups/evo-phase4-2026-10-11` (0700). A later read-only directory query matched the prior 187-entry directory exactly. Restore of these files was not attempted; `restore_verified` remains false. See `docs/evo-usb-backup-reliability.md`.
+* `tools/evo_cold_restore.py` now treats a send exception as indeterminate, requires readback SHA-256 after an opt-in write, and can select an `X` list only from a fully verified backup manifest. Mock tests cover send and readback failure. No Phase 4 USB write was performed.
+* The offline compressed-list candidate now uses the existing 8486 raw block as fallback and a new 8487 compressed block with a 768-byte decoded cap and Adler-32. Decoder tests reject corrupt header, payload, checksum, length and padding. Desktop corpus: `A84FS.py` 31 to 24 lists, `A84SH.py` 27 to 18, 4 KiB random 9 to 9. Whole-file CPython encoding peaks 55–73 KiB for the sources, so on-device writing remains disabled pending a streaming implementation and hardware heap measurement. See `docs/evo-compressed-storage.md`.
+* `A84CD.evict()` now includes the lazily imported `A84CP`. A matched 127,800-byte MicroPython Unix-port test recovered 1,808 B after Tab when evicted; before the change, eviction removed zero modules and recovered zero bytes. Fresh-boot idle heap is unchanged. The installed Evo `A84CD` was not replaced. The integrated emulator/desktop benchmark booted at 39,424 B free and reached a 36,816 B minimum after GC; see `research/results/evo-phase4-benchmark.json`.
+* Extended the offline firmware parser with image extents, body digests, keyhash fingerprints, dependencies and protected security counters. TI's 7.1.0.4421 bundle still has ten hash-consistent MCUboot-format images and two distinct keyhash values; signature verification, key trust, exact core and native loader remain unknown. The reported official 7.0 URL returned HTTP 404, so no second authentic bundle was compared. No firmware was flashed. See `docs/evo-native-execution.md` and `docs/evo-phase5-roadmap.md`.
+* Verification: 10 backup tests, 8 restore tests, 7 codec tests, 4 firmware-parser tests, one benchmark test, 14 research-tool tests and 3 lazy-completion tests passed. Existing `test_storage.py` (68), `test_blobs.py` (34), `test_pacman.py` (56), `test_vfs_transaction.py` (3), `test_bigfiles.py` (31), and `test_deploy.py` (8) passed. The quick emulator gate passed its desktop files, fuzz cases, low-memory key fuzz and editor but retained the same three documented Phase 3 failures: flash repository, archive extraction and 40-file power-cut. No new gate failure was introduced; log at `research/results/emu-phase4-quick-gate.txt`. The current hardware build was not replaced, so the `A84CD` change is emulator-validated only.
+
+## 2026-10-11: Phase 5 scratch storage and recovery experiments
+
+* Copied the unchanged 187-variable backup to the separately mounted 1 TB HDD without overwriting it. Both copies passed local validation; the manifest SHA-256 matched. Restore of the 187 original variables remains unverified.
+* Added `tools/evo_scratch.py` with reserved `Z84R`/`Z84A` names, cross-type collision checks, RAM/Archive reserves, fsynced journals, overwrite policy 0, readback SHA-256, and content-checked cleanup. Eight mock tests include partial transfer, changed content, and changed location. `Z84R` in RAM and `Z84A` in Archive were each created, USB-readback-verified, and deleted. The final device directory had 187 variables. A first `Z84R` cleanup attempt timed out in directory preflight and was logged as indeterminate; after the Evo responded again, retry verified the original hash and completed. No existing `X`, `S`, or `*BAK` variable was intentionally changed.
+* A new, collision-checked `EVOCOLD` program called `ti_system.recall_list("Z84A")` while that list was archived. The Evo displayed `ERROR: ARCHIVED` and instructed unarchiving; Python stopped despite a `try/except`. `EVOCOLD` was verified against its exact source readback and deleted. The 86-byte directory list consumed 140 bytes of firmware-reported Archive during its creation; this is one small-list observation, not a capacity limit. See `docs/evo-phase5-experiments.md` and the screenshot.
+* Extended offline 7.1 firmware inventory with vector candidates and Python/runtime string markers. Two image bodies begin with plausible Cortex-M vector words; image 1 contains `tipython` and `heap_lock`, and image 7 contains memory-allocation error text. Exact CPU core, heap configuration, executable policy, trust enforcement, and native loader remain unknown. No firmware was flashed.
+* `A84CD.evict()` no longer builds full command/module lists when recovering from low memory. In 20 matched CPython calls, median temporary peak fell 2,969 to 567 bytes; 32-bit MicroPython emulator boot free stayed 39,552 bytes and scenario minimum free rose 36,848 to 36,928 bytes. No device build replacement occurred. The Phase 5 quick emulator gate retained the same three known failures (flash repository, archive extraction, 40-file power-cut), with no new gate failure. The 64 `test_evo_*` research tests, 162 focused storage/package/reliability tests, lazy-completion test, and 156 shell tests passed.
+
 ## 2026-12-22: boot 86 s -> 54 s (bundles), largest free block 3 KB -> 27 KB (gc.threshold)
 
 All numbers from the TI-84 Evo (OS 7.0), launch key to the login greeting, modules in the Archive.
@@ -833,3 +939,20 @@ All numbers from the TI-84 Evo (OS 7.0), launch key to the login greeting, modul
 * `selftest 2` on the device: 50/50, 0 lowmem, also before these changes. Desktop: every test file passes, also with the bundles
   standing in for the modules. The emulator gate was not run (its MicroPython 1.20 build is not installed).
 * Left: about 24 s pass between the launch key and the splash (Python app start, finding ARCH84), before any of our code runs.
+
+## 2026-12-22 (evening): save fix, safe shutdown, five keys, reliability branch merged
+
+Everything here is from the desktop and the emulator until the device entry that follows.
+
+* **Save bug.** A module that ran out of memory while loading stays in `sys.modules` half-built; `df`, `archive` and the list writer
+  could leave A84CY/A84SW like that and the next `sync`/`exit` failed. `A84FS.whole()` checks for the last name of the module.
+  Same 24 random sessions: 5 failed before, 0 after.
+* **Shutdown.** `true; exit` in a startup file closed Arch84 on every start; `exit` in a script closed everything. `exit [N]` now ends the
+  script; `reboot`/`poweroff` are refused in both; `--help` and unknown arguments do nothing.
+* **`cat > f`** (and sort, wc, head, rev, nl without input) keeps f.
+* **Keys.** 2nd + 1 2 3 5 = ! @ # %, 2nd + window = backtick.
+* **Merged `research/evo-memory-storage`** (package transactions, bounded readers, lazy completion, `deploy.py --only`). Completion
+  left the bundles (loaded at the first Tab). The greeting moved to A84B2, and `unload()` now removes its names from the shared
+  namespace. Emulator, before -> after: boots from 108 -> 106 KB, can save from 128 -> 122 KB, free at the prompt 56,352 -> 58,048 B.
+* **Finding: below about 122 KB of Python heap Arch84 boots but cannot save.** The calculator's heap shrinks as its RAM fills.
+* **Finding: MicroPython 1.13 use-after-free** when the name table cannot grow; see `emu/README.md`.

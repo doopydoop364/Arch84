@@ -45,6 +45,29 @@ class BundleTests(unittest.TestCase):
         loaded = set(p.stdout.split("LOADED")[1].split())
         self.assertEqual(loaded - have - {"A84CY", "A84SW"}, set())      # those two: saving on exit
 
+    def test_the_greeting_is_dropped_after_login_and_comes_back_on_demand(self):
+        with tempfile.TemporaryDirectory() as d:
+            for prog, text in bundle.build():
+                with open(os.path.join(d, prog + ".py"), "w") as f:
+                    f.write(text)
+            code = ("import sys; sys.path[:0] = [%r, %r]\nimport A84B1, A84B2, A84CD\nb = A84B2\n"
+                    "assert hasattr(b, 'cmd_neofetch') and hasattr(b, 'LOGO')\n"
+                    "A84CD.unload('neofetch', 'A84NF')\n"
+                    "assert not hasattr(b, 'cmd_neofetch') and not hasattr(b, 'LOGO')\n"
+                    "assert hasattr(b, 'cmd_ls') and 'ls' in A84CD.COMMANDS and 'A84NF' not in sys.modules\n"
+                    "assert A84CD.load_command('neofetch') is not None\n"
+                    "A84CD.unload('neofetch', 'A84NF')\n") % (d, HERE)
+            p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60, cwd=d)
+            self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_one_module_deploy_refuses_what_a_bundle_holds(self):
+        with self.assertRaises(SystemExit) as e:
+            deploy._main(["--dry-run", "--archive-modules", "--no-bak", "--only", "A84KN"])
+        self.assertIn("A84B1", str(e.exception))
+        for extra in (["--bundle"], ["--separate"]):
+            deploy._main(["--dry-run", "--archive-modules", "--no-bak", "--only", "A84KN"] + extra)
+        deploy._main(["--dry-run", "--archive-modules", "--no-bak", "--only", "A84PX"])
+
     def test_names_are_free_and_known(self):
         progs = [b[0] for b in bundle.BUNDLES]
         self.assertEqual(set(progs) & set(deploy.MODULES), set())

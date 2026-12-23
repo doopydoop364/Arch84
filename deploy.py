@@ -8,6 +8,8 @@
   python3 deploy.py --archive-modules --bundle   also merge the boot modules into a few programs
                                 (tools/bundle.py) and send the launcher that loads those: faster boot
   python3 deploy.py --archive-modules   modules go to the Archive, only the launcher to RAM
+  python3 deploy.py --archive-modules --no-bak --only A84PX   one module only (one that is merged into
+                                a boot bundle also needs --bundle, or --separate if bundles are not used)
 
 --archive-modules: the Python heap is sized from the calculator's FREE RAM
 (measured: heap ~ 0.31 x free RAM), so 45 programs in RAM leave an 82 KB heap
@@ -32,7 +34,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-MODULES = ["A84FS", "A84V1", "A84CZ", "A84CY", "A84ST", "A84SW", "A84BL", "A84BM", "A84PE", "A84KN", "A84UI", "A84GX", "A84CD", "A84CE", "A84CG", "A84NF", "A84NT", "A84NC", "A84CP", "A84C2", "A84C3", "A84C4", "A84C5", "A84C6", "A84C7", "A84C8", "A84C9", "A84CA", "A84CB", "A84MN", "A84PF", "A84ED", "A84EV", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84PB", "A84PL", "A84PX", "A84PN", "A84AI", "A84AR", "A84AE", "A84AX", "A84FK", "A84SC", "A84SD",
+MODULES = ["A84FS", "A84V1", "A84CZ", "A84CY", "A84ST", "A84SW", "A84BL", "A84BM", "A84PE", "A84KN", "A84UI", "A84GX", "A84CD", "A84CE", "A84CG", "A84NF", "A84NT", "A84NC", "A84CP", "A84C2", "A84C3", "A84C4", "A84C5", "A84C6", "A84C7", "A84C8", "A84C9", "A84CA", "A84CB", "A84MN", "A84PF", "A84ED", "A84EV", "A84PM", "A84PS", "A84PQ", "A84PD", "A84PI", "A84TR", "A84VM", "A84PB", "A84PL", "A84PX", "A84PN", "A84AI", "A84AR", "A84AE", "A84AX", "A84FK", "A84SC", "A84SD",
            "A84SH", "A84T1", "A84T2", "A84T3", "A84T4", "A84TX", "A84TS"]
 LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
@@ -79,6 +81,19 @@ def _main(argv):
         import bundle as b
         bundle = b.build()      # merges and checks everything before anything is sent
     names = MODULES + [LAUNCHER]
+    if "--only" in argv:
+        i = argv.index("--only")
+        if i + 1 >= len(argv):
+            sys.exit("--only requires a program name")
+        selected = argv[i + 1].split(",")
+        if not selected or len(set(selected)) != len(selected) or any(n not in names for n in selected):
+            sys.exit("--only requires distinct known program names")
+        names = selected
+        import bundle as b
+        held = [n + " (in " + prog + ")" for prog, label, mods in b.BUNDLES for n in mods if n in names]
+        if held and not bundle and "--separate" not in argv:
+            sys.exit("a bundled calculator would keep running its old copy of " + ", ".join(held)
+                     + ": add --bundle, or --separate if it boots without bundles")
     for n in names:
         if not os.path.isfile(os.path.join(HERE, n + ".py")):
             sys.exit("missing source: " + n + ".py")

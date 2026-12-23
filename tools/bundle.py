@@ -24,11 +24,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # (program, line shown while it loads, modules in dependency order)
 BUNDLES = (
     ("A84B1", "Base system", ("A84FS", "A84CZ", "A84KN")),
-    ("A84B2", "Storage, cmds", ("A84ST", "A84CD", "A84PE", "A84CE")),
-    ("A84B3", "Shell", ("A84UI", "A84CP", "A84SD", "A84SH")),
-    ("A84B4", "Color display", ("A84GX", "A84NF")),
+    ("A84B2", "Storage, cmds", ("A84ST", "A84CD", "A84PE", "A84CE", "A84NF")),
+    ("A84B3", "Shell", ("A84UI", "A84SD", "A84SH")),
+    ("A84B4", "Color display", ("A84GX",)),
 )
 MARK = "_BUNDLES = ()"
+# Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
+# the shared namespace, which frees the code (popping it from sys.modules alone would free nothing).
+ONCE = ("A84NF",)
 
 
 def strip(tree):
@@ -94,6 +97,9 @@ def merge(name, mods, read):
         parts.append(compact(ast.unparse(tree)))
         done.append(m)
     parts.append("import sys\nfor _m in %r:\n sys.modules[_m] = sys.modules[__name__]\n" % (tuple(mods),))
+    gone = {m: tuple(n for n in sorted(owner) if owner[n] == m) for m in mods if m in ONCE}
+    if gone:
+        parts.append("_once = %r\n" % gone)
     text = "\n".join(parts)
     compile(text, name, "exec")
     return text
