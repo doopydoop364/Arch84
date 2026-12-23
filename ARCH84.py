@@ -92,7 +92,13 @@ def _paint():
         pass        # never let the splash stop the boot
 
 
+_all = [False]   # every module is in memory already: the steps below have nothing to load or to show
+
+
 def _step(name):
+    if _all[0]:
+        gc.collect()
+        return
     # Finish the previous module's line and start "[***   ] Loading name".
     # An import blocks (nothing can redraw while it compiles), so the frame
     # advances by the time that passed since the last one (one per 90 ms, the
@@ -133,6 +139,7 @@ if _ms is not None:
     _last[0] = _t0[0]
 
 _BUNDLES = ()       # deploy.py --bundle fills this in: (program, what it holds), see tools/bundle.py
+_miss = _BUNDLES == ()
 for _b, _l, _n in _BUNDLES:
     # one program holding several modules: each import costs seconds just to find the
     # file. If it is missing or does not fit, the imports below load its modules one by one.
@@ -140,6 +147,7 @@ for _b, _l, _n in _BUNDLES:
     # small heap none is tried (the first asks for enough for all): single modules need less room.
     gc.collect()
     if hasattr(gc, "mem_free") and gc.mem_free() < _n:
+        _miss = True
         break
     _step(_l + " (" + _b + ")")
     try:
@@ -148,7 +156,9 @@ for _b, _l, _n in _BUNDLES:
         import sys
         sys.modules.pop(_b, None)
         _cur[0] += " skipped"
+        _miss = True
         gc.collect()
+_all[0] = not _miss         # drawing a line for each module that is there already took 8 s
 
 try:
     _step("Filesystem (A84FS)")

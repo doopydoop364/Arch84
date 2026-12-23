@@ -49,7 +49,7 @@ samples = [0]
 def hook(free):
     # The launcher must load everything itself (as on the device), so the shell can only be
     # watched from the first idle moment on: that reading stands for the first start.
-    Shell = sys.modules["A84SH"].Shell
+    Shell = (sys.modules.get("A84SH") or sys.modules["A84SHBAK"]).Shell
     orig = Shell.run
     rep["run_entries"].append(free)
 

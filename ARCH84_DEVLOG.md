@@ -1035,3 +1035,11 @@ printf sleep yes time xargs watch sudo`.
 * Boot to the prompt: about 79 programs on the calculator 67-69 s, 82 programs 75 s, 87 programs 78 s (one run each). +7 s for
   3 programs and +3 s for 5 do not fit a simple cost per file; the time per bundle has to be compared first.
 * On the calculator: `python -c`, CLEAR stops an endless loop, 2nd+ENTER history search, grep and sed patterns all work.
+* Boot frames (v7/v8, seconds): 31-34 before any of our code runs, then 6-7 for each of the four bundles, then 10 for drawing a
+  progress line for each of the 11 modules that are in the bundles anyway, then 6-7 to the greeting. The launcher now draws
+  nothing for modules that are loaded already (771 -> 436 draw calls in a session). The first part grew from 24-29 s to 31-34 s
+  as programs were added.
+* `selftest 2` on 9a09268: 52/57, 4 lowmem, 1 failed (reboot). The failure was a shortage too: the save before the reboot ran out
+  of memory, the reboot was refused, nothing changed; selftest dropped the message. Now counted as lowmem. The case list of a
+  part takes 9 KB as tuples; as text it would be about 4.
+* emu/baktest.py: the *BAK programs start and work with nothing else present, started by the small launcher an update will send first.

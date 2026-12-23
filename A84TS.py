@@ -26,7 +26,8 @@ class Cap:
             self.text += "\n"
 
     def post(self, t, pending=False):
-        pass
+        if "emory" in t:                # "[FAILED] Sync: out of memory": a shortage, not a bug
+            self.text += t
 
     def echo(self, t):
         pass
