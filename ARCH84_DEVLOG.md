@@ -1315,3 +1315,5 @@ printf sleep yes time xargs watch sudo`.
   Read programs only after `exit`, and take a screenshot before typing.
 - The "ERROR: UNEXPECTED" screen went away by itself during the USB backup, without pressing Reset: RAM, the launcher and all 36 files were still there. So on that screen: back up
   first (`tools/a84backup.py` works there), then look again before pressing anything. `tools/type.py` now types only when it sees Arch84 on the screen.
+- `pacman -Q`, `-Si`, `-Ss` load one program less (5-10 s each on the calculator): `A84PQ` is shipped with the table `A84YS` inside. Putting PM, PD and PX into one
+  program as well was dropped: at 137,500 two of 8 layouts then no longer installed coreutils-extra (all 8 at 139,000 and 141,000 did).
