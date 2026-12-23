@@ -13,7 +13,7 @@ import ar84pack
 import mkrepo
 
 # get_key(0) never sees a key in the emulator: Snake runs into the wall by itself, cmatrix gets an end
-CHANGED = {"cmatrix": ("while not key(0):", "for _ in range(80):")}
+CHANGED = {"cmatrix": ("while (key(0) or 32) == 32:", "for _ in range(80):")}
 HEAPS = (153000, 158500, 161000)      # the calculator is like 158500
 
 

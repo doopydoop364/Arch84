@@ -280,6 +280,9 @@ def shot(path):
 
 
 def main(argv):
+    if "--help" in argv or "-h" in argv:
+        print(__doc__)
+        return
     delay = 0.12
     wait = 1.0
     enter = True

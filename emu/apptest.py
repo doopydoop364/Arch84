@@ -12,6 +12,7 @@ from emu import BS, CLEAR, DOWN, ENTER, LEFT, RIGHT, SECOND, UP, Emu, keys_for_l
 SAVE = [CLEAR]
 # package: [(command, keys, a command afterwards, what it must print)]
 TRY = {
+    "diffutils": [("diff .profile .ashrc > o", [], "grep -c ash o", "1")],
     "files": [("files d", T("a") + [ENTER] + T("q") + T("a") + [RIGHT, DOWN, ENTER] + [BS] * 5 + T("c.txt") + [ENTER, CLEAR], "cat d/c.txt", "one"),
               ("files d", [RIGHT, UP, UP, ENTER] + T("n.txt") + [ENTER] + T("hey") + [CLEAR] + T("wq") + [ENTER, CLEAR], "cat d/n.txt", "hey"),
               ("files d", T("b") + [RIGHT, DOWN, DOWN, DOWN, ENTER, DOWN, ENTER, CLEAR], "ls d | wc -l", "3")],
@@ -40,7 +41,7 @@ def one(job):
         r = e.run(keys=L([SETUP[-1], cmd]) + keys + L(["clear", after]), exit_at_end=False)
         text = "\n".join(r.get("screen", [])) + r["stderr"]
         ok = any(ln.strip() == want for ln in text.split("\n"))
-        out.append((cmd + ", " + after, ok and "memory" not in r["stdout"] and r["error"] is None, text))
+        out.append((cmd + ", " + after, ok and not any(w in text for w in ("memory", "xception", "rror")) and r["error"] is None, text))
     return heap, out
 
 

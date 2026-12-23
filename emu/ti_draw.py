@@ -13,6 +13,8 @@ def set_color(r, g, b):
 
 def fill_rect(x, y, w, h):
     global CALLS, PIXELS
+    if w < 2 or h < 2:          # as the calculator (OS 7.0.0, 2026-12-23): 1 is refused, 2 works
+        raise ValueError("Height or width cannot be negative.")
     CALLS += 1
     PIXELS += max(w, 0) * max(h, 0)
 

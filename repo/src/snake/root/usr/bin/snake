@@ -49,7 +49,7 @@ def food(body):
 def game():
     t.reset()
     td.set_color(60, 60, 60)
-    td.fill_rect(0, 17, 320, 1)
+    td.draw_line(0, 17, 319, 17)        # (fill_rect refuses a height of 1)
     body = [(8, 9), (7, 9), (6, 9)]
     dx, dy = 1, 0
     for b in body:

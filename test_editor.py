@@ -53,7 +53,8 @@ class FakeTD:
         self.texts = []
 
     def set_color(self, *a): pass
-    def fill_rect(self, *a): pass
+    def fill_rect(self, x, y, w, h): assert w > 1 and h > 1       # (the calculator refuses 1)
+    def draw_line(self, *a): pass
     def draw_text(self, x, y, t): self.texts.append((x, y, t))
 
 

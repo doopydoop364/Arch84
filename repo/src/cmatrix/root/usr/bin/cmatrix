@@ -21,7 +21,7 @@ def randint(a, b):
 t.reset()
 # a column: [row of its bright letter, length, that letter]
 cols = [[-randint(0, 20), randint(4, 9), " "] for i in range(32)]
-while not key(0):
+while (key(0) or 32) == 32:        # (32: the network bridge keeps the calculator awake with it)
     for x in range(randint(0, 1), 32, 2):
         c = cols[x]
         y = c[0]

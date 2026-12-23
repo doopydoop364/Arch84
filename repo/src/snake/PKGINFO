@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = Snake: arrows steer, CLEAR quits, the best score is kept
 groups = games
 needs = 30000

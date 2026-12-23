@@ -1084,3 +1084,7 @@ printf sleep yes time xargs watch sudo`.
 - Tried without gain: putting all names in the name table early (tools/bundle.py). The pieces moved, the holes stayed.
 - The bridge sends up to 8 pieces per answer while none get lost (it was always 4), and gives up after 20 rounds without
   any progress.
+
+## 2026-12-23 -- snake and cmatrix on the calculator
+- `ti_draw.fill_rect` refuses a width or height of 1 ("cannot be negative"); 2 works. Snake stopped there. The emulator
+  refuses it now too. cmatrix 1.1 ignores the bridge's keepalive press (key 32), which ended it after up to 150 s.
