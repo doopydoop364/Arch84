@@ -78,6 +78,13 @@ class CmdTests(unittest.TestCase):
         self.assertEqual(self.r("cat n | head -1"), "1\n")
         self.assertIn("No such file", self.r("head -x n"))
 
+    def test_a_mistyped_command_into_dev_null(self):
+        # there is nothing to put back there: it raised VFSError
+        self.assertEqual(self.r("rm -r > /dev/null"), "rm: missing operand\n")
+        self.r("echo keep > f")
+        self.assertIn("f kept", self.r("rm -r > f"))
+        self.assertEqual(self.r("cat f"), "keep\n")
+
     def test_ls_l(self):
         self.r("mkdir d; echo hello > f")
         out = self.r("ls -l")
