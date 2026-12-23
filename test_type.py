@@ -75,6 +75,15 @@ class IdleTests(unittest.TestCase):
             T.screen_bytes = real
             T.cursor_shown = shown
 
+    def test_a_still_screen_with_a_running_command_is_not_idle(self):
+        real, shown = T.screen_bytes, T.cursor_shown
+        T.screen_bytes = lambda: bytes(2000)
+        T.cursor_shown = lambda: "running"
+        try:
+            self.assertFalse(T.wait_idle(quiet=0.05, timeout=0.3, poll=0.01))
+        finally:
+            T.screen_bytes, T.cursor_shown = real, shown
+
     def test_wait_idle_times_out_while_the_screen_keeps_changing(self):
         n = [0]
         def fake():

@@ -85,6 +85,8 @@ class Runner:
                 break
             except Compound:
                 try:
+                    from A84KN import together          # (here: the boot loads this module before the kernel)
+                    together("A84B8", 46000, "A84SL", "A84SR")
                     return self.helper("A84SR").run(self, line, more)
                 except ImportError:
                     msg = "module A84SL or A84SR is not installed"

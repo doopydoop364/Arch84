@@ -39,6 +39,7 @@ BUNDLES = (
 GROUPS = (
     (("A84PM", "A84PD"), ("A84B7",)),       # every pacman command (A84PX)
     (("A84PS", "A84PI"), ("A84B6",)),       # installing, removing a package (A84PX)
+    (("A84SL", "A84SR"), ("A84B8",)),       # the first if, for, function ... (A84EX.execute)
     (("A84CM", "A84CY", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 MARK = "_BUNDLES = ()"

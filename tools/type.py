@@ -203,6 +203,18 @@ def _changed(a, b, limit=500):
     return False
 
 
+def running(im):
+    """does the screenshot show Arch84 at work? Its cursor is then alone at the left edge, on a new line."""
+    px = im.load()
+    w, h = im.size
+    light = lambda x, y: min(px[x, y]) > 90 and max(px[x, y]) - min(px[x, y]) < 40
+    dark = lambda x, y: max(px[x, y]) < 40
+    for y in range(28, h - 12, 2):
+        if all(light(x, j) for x in range(1, 7) for j in range(y, y + 10)) and all(dark(x, y) for x in range(14, w, 3)):
+            return True
+    return False
+
+
 def cursor(im):
     """is the shell's cursor on this screenshot (PIL, RGB)? It is a solid light block about one
     character wide with black on both sides, after a prompt (at the left edge a command is running)."""
@@ -224,13 +236,14 @@ def cursor(im):
 
 
 def cursor_shown():
-    """True / False, or None when it cannot be told (no Pillow, no screenshot)"""
+    """True / False, "running" while a command runs, or None when it cannot be told (no Pillow, no screenshot)"""
     try:
         from PIL import Image
         import tempfile
         with tempfile.TemporaryDirectory() as d:
             shot(d + "/s.png")
-            return cursor(Image.open(d + "/s.png").convert("RGB"))
+            im = Image.open(d + "/s.png").convert("RGB")
+            return cursor(im) or (running(im) and "running")
     except Exception:
         return None
 
@@ -238,7 +251,8 @@ def cursor_shown():
 def wait_idle(quiet=2.0, timeout=240, poll=1.0):
     """Block until Arch84 waits for a key: the screen has settled and the cursor is there. Loading
     a module freezes the screen for 4-9 s, so a still screen alone means nothing: without a cursor
-    (editor, other programs) it has to stay still for 15 s. Returns True when idle."""
+    (editor, other programs) it has to stay still for 15 s; with the cursor of a running command it is
+    never idle (the first `if` loads four modules, 20 s of still screen). Returns True when idle."""
     t0 = time.time()
     last = None
     since = time.time()
@@ -250,8 +264,10 @@ def wait_idle(quiet=2.0, timeout=240, poll=1.0):
             continue
         if _changed(last, cur):
             since = time.time()
-        elif time.time() - since >= 15 or (time.time() - since >= quiet and cursor_shown()):
-            return True
+        elif time.time() - since >= quiet:
+            c = cursor_shown()
+            if c is True or (c != "running" and time.time() - since >= 15):
+                return True
         last = cur
         time.sleep(poll)
     return False
