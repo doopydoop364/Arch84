@@ -1029,3 +1029,10 @@ printf sleep yes time xargs watch sudo`.
   53/56 with 3 lowmem at 158,500 and 32 lowmem at 155,000. Inside selftest only 20-24 KB is free (the test and its sandbox
   need the rest) and A84GP needs about 27 KB to compile. At the prompt 43-53 KB is free and the same commands work.
   To do in the memory round: less resident shell code, or a smaller selftest.
+* `=~`, getopts, pushd/popd/dirs. pacman lists the packages and asks before it installs or removes (`--noconfirm`).
+* less stopped with a TypeError on the calculator: MicroPython's next() has no default. Tested on desktop Python only; now in
+  emu/edtest.py. The grep and sed cases run on MicroPython too (emu/shtest.py).
+* Boot to the prompt, same launcher: 67-69 s with 82 programs on the calculator, 75 s and 78 s with 87 (splash 32-34 s).
+  One run each, so not proven, but it fits "an import searches every file" (18 s for a missing module). To measure with
+  programs removed (deleting needs the user). Until then: new features as packages, not as more programs.
+* On the calculator: `python -c`, CLEAR stops an endless loop, 2nd+ENTER history search, grep and sed patterns all work.

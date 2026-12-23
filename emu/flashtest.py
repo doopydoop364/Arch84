@@ -47,14 +47,14 @@ def main():
         steps = [("pacman -Sy", ["synchronized 3 packages"]),
                  ("pacman -Sl", ["app 2.0", "bigone 1", "lib 1.0"]),
                  ("pacman -Si app", ["Repository  : mine", "Depends On  : lib>=1.0"]),
-                 ("pacman -S app", ["installed lib 1.0", "installed app 2.0"]),
-                 ("pacman -S bigone", ["installed bigone 1"]),
+                 ("pacman -S --noconfirm app", ["installed lib 1.0", "installed app 2.0"]),
+                 ("pacman -S --noconfirm bigone", ["installed bigone 1"]),
                  ("pacman -Qk bigone", ["bigone: 1 total files, 0 altered"]),
                  ("pacman -Qk app", ["app: 1 total files, 0 altered"]),
                  ("app", ["app 2.0"]),
                  ("bigone | wc", ["150"]),
                  ("pacman -Qdt", []),
-                 ("pacman -Rns app", ["removed app 2.0", "removed lib 1.0"]),
+                 ("pacman -Rns --noconfirm app", ["removed app 2.0", "removed lib 1.0"]),
                  ("pacman -Q", ["bigone 1"])]
         ok = True
         first = True

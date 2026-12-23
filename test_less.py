@@ -106,6 +106,32 @@ class LessTests(unittest.TestCase):
         self.assertEqual(list(folded("", 5)), [""])
 
 
+class PacmanAsksTests(unittest.TestCase):
+    def run_keys(self, keys, *cmds):
+        sh, term, ti = shell(TT.plan(keys))
+        v = sh.vfs
+        for d in ("/tmp/p", "/tmp/p/usr", "/tmp/p/usr/bin"):
+            v.mkdir(d)
+        v.write("/tmp/p/usr/bin/hi", "echo hi\n")
+        sh.execute("makepkg /tmp/p hi 1.0 test")
+        for c in cmds:
+            sh.execute(c)
+        return sh, "\n".join(term.lines)
+
+    def test_enter_and_y_install_n_does_not(self):
+        for keys, there in (("{enter}", True), ("y{enter}", True), ("n{enter}", False), ("{clear}", False), ("", False)):
+            sh, out = self.run_keys(keys, "pacman -Sy", "pacman -S hi")
+            self.assertEqual(sh.vfs.isfile("/usr/bin/hi"), there, keys)
+            self.assertIn("Packages (1): hi-1.0", out)
+            self.assertFalse(sh.vfs.isfile("/var/lib/pacman/pacman.lock"))
+
+    def test_noconfirm_and_removing(self):
+        sh, out = self.run_keys("n{enter}y{enter}", "pacman -Sy", "pacman -S --noconfirm hi", "pacman -R hi")
+        self.assertTrue(sh.vfs.isfile("/usr/bin/hi"))
+        sh.execute("pacman -R hi")
+        self.assertFalse(sh.vfs.isfile("/usr/bin/hi"))
+
+
 class HistoryTests(unittest.TestCase):
     def test_search_finds_text_anywhere_and_goes_on_to_older_ones(self):
         ed = LineEditor(["cat notes", "ls /etc", "grep x notes", "pwd"], None)

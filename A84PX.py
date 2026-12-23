@@ -136,12 +136,26 @@ def clean(sh, everything):
     return 0
 
 
+SURE = [False]
+
+
+def agreed(sh, names, what):
+    # lists the packages and asks, as pacman does; --noconfirm, input from a pipe and simple terminals: just go
+    if SURE[0] or not hasattr(sh.term, "cancelled") or sh.stdin is not None:
+        return True
+    sh.out("Packages (" + str(len(names)) + "): " + " ".join(names) + "\n")
+    a = sh.ask(":: " + what + "? [Y/n] ")
+    return a is not None and a.strip().lower() in ("", "y", "yes")
+
+
 def change(sh, op, mods, rest):
     vfs = sh.vfs
     if op == "R":
         installer()
         pi = mod("A84PI")
         metas = pi.removal_set(vfs, rest, "s" in mods)
+        if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
+            return 1
         for n in pi.remove_order(metas):
             m = pi.remove(vfs, n, "n" not in mods)
             for w in m["notes"]:
@@ -182,6 +196,21 @@ def change(sh, op, mods, rest):
         safe(vfs, files)
     plan = sync = upgrades = safe = None
     if files:
+        size = down = 0
+        for f in files:
+            if f[:4] == "net:":
+                down += 1
+                for r in mod("A84PD").remote_rows(vfs):
+                    if r[2] == f[4:]:
+                        size += int(r[3])
+        what = "Install"
+        if down:
+            # measured: about 15 s for each request and 30 characters a second
+            t = 15 * down + size // 30
+            what = "Download " + str(size) + " characters (about " + (str(t) + " s" if t < 100 else str((t + 30) // 60) + " min") + ") and install"
+        if not agreed(sh, [f.split("/")[-1].split(":")[-1].replace(".ar84", "") for f in files], what):
+            return 1
+    if files:
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
         sh.k.release_spare()                # the reserved block is the one contiguous piece of heap left
@@ -220,7 +249,11 @@ def run_pacman(sh, args):
     if not args or args[0][:1] != "-" or len(args[0]) < 2:
         sh.err(USAGE.rstrip())
         return 1
-    op = args[0][1]
+    SURE[0] = "--noconfirm" in args
+    args = [a for a in args if a != "--noconfirm"]
+    if not args:
+        args = ["-"]
+    op = args[0][1:2]
     mods = args[0][2:]
     rest = args[1:]
     vfs = sh.vfs
