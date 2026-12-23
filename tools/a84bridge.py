@@ -40,6 +40,7 @@ from A84NT import T_REQ, T_STATUS, T_DATA, T_FIN
 
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
+PAUSE = 0.35                # seconds after a chunk: the calculator unpacks it and may write a list, deaf to keys meanwhile
 CHUNK = 300                 # raw bytes per DATA frame
 MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
@@ -65,21 +66,56 @@ class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def compress(piece):
-    """(flag, bytes): the piece LZSS-compressed when that is smaller (the calculator's decoder)."""
-    from A84CY import lz_compress
-    c = bytes(lz_compress(piece))
-    if len(c) < len(piece):
-        return 1, c
-    return 0, piece
+def squeeze(piece, before=b""):
+    """The shortest LZSS form of the piece (for A84CZ.lz_decompress). Matches may start in `before`, the bytes that
+    came earlier. 9 bits for a byte, 17 for a match of 3-18 bytes at most 4096 back."""
+    buf = before + piece
+    s, n = len(before), len(buf)
+    match = {}
+    for i in range(s, n - 2):
+        ln, at = 2, -1
+        while ln < 18 and i + ln < n:
+            j = buf.rfind(buf[i:i + ln + 1], max(0, i - 4096), i + ln)
+            if j < 0:
+                break
+            ln, at = ln + 1, j
+        if at >= 0:
+            match[i] = ln, i - at - 1
+    cost, step = [0] * (n + 1), [1] * n
+    for i in range(n - 1, s - 1, -1):
+        cost[i] = 9 + cost[i + 1]
+        for k in range(3, match.get(i, (0,))[0] + 1):
+            if 17 + cost[i + k] < cost[i]:
+                cost[i], step[i] = 17 + cost[i + k], k
+    out = bytearray()
+    i = s
+    while i < n:
+        pos, ctl = len(out), 0
+        out.append(0)
+        for bit in range(8):
+            if i >= n:
+                break
+            if step[i] == 1:
+                ctl |= 1 << bit
+                out.append(buf[i])
+            else:
+                v = match[i][1]
+                out += bytes((v & 255, ((v >> 8) << 4) | (step[i] - 3)))
+            i += step[i]
+        out[pos] = ctl
+    return bytes(out)
 
 
-def chunk_payloads(resp, size=CHUNK, first=0):
-    """The answer cut into DATA payloads: idx(2) flag(1) rawlen(2) data (numbered from `first`)."""
+def chunk_payloads(resp, size=CHUNK, first=0, start=0, history=0):
+    """The answer from byte `start` cut into DATA payloads: idx(2) flag(1) rawlen(2) data (numbered from `first`).
+    flag 0: as it is, 1: compressed, 2: compressed and refers to the `history` bytes before it."""
     out = []
-    for i in range(0, len(resp), size):
+    for i in range(start, len(resp), size):
         piece = resp[i:i + size]
-        flag, data = compress(piece)
+        flag, data = 0, piece
+        for f, c in ((1, squeeze(piece)), (2, squeeze(piece, resp[max(0, i - history):i]) if history and i else piece)):
+            if len(c) < len(data):
+                flag, data = f, c
         idx = first + len(out)
         out.append(bytes((idx >> 8, idx & 255, flag, len(piece) >> 8, len(piece) & 255)) + data)
     if not out and first == 0:
@@ -177,7 +213,8 @@ class Bridge:
             url = args.decode("utf-8")
         except UnicodeDecodeError:
             return bytes((BAD_REQUEST,)) + b"bad URL"
-        url, _, have = url.partition("#")       # "#SUM": what the calculator has already (A84PN)
+        url, _, have = url.partition("#")       # "#SUM": what the calculator has already (A84PN); "+": see poll_once
+        have = have.rstrip("+")
         try:
             data = self.body(url)
             if url == INDEX_URL:
@@ -220,7 +257,8 @@ class Bridge:
         self.last_seq = seq
         t0 = time.time()
         resp = self.handle(payload[0], payload[1:])
-        ok = self.deliver(seq, resp)
+        # a download ("...#+") may refer to earlier bytes: older versions of Arch84 cannot unpack that
+        ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0)
         self.served += 1
         log.info("seq %d op %d -> status %d, %d bytes, %s (%.1fs)", seq, payload[0], resp[0], len(resp) - 1,
                  "delivered" if ok else "NOT delivered", time.time() - t0)
@@ -234,12 +272,13 @@ class Bridge:
     def send_frame(self, ftype, seq, payload):
         self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload))
 
-    def deliver(self, seq, resp):
+    def deliver(self, seq, resp, history=0):
         size = CHUNK
-        chunks = chunk_payloads(resp, size)
+        chunks = chunk_payloads(resp, size, history=history)
         total = len(chunks)
         start = 0                   # what the calculator has
         stuck = 0                   # rounds without progress
+        self.sleep(PAUSE)           # it has only just drawn the request
         window = 4                  # chunks sent before it is asked what it has: a lost key spoils all that follow
         resend = True
         rounds = 0
@@ -259,7 +298,7 @@ class Bridge:
                             log.warning("seq %d: the calculator left the request, stopping", seq)
                             return False
                     self.send_frame(T_DATA, seq, chunks[i])
-                    self.sleep(0.12)                   # let the calculator decode and store the chunk
+                    self.sleep(PAUSE)
             rounds += 1
             rnd = rounds & 255                         # the status must answer THIS round
             self.send_frame(T_FIN, seq, bytes((total >> 8, total & 255, rnd)))
@@ -296,7 +335,7 @@ class Bridge:
                 if stuck >= 2 and size > 60:           # a chunk keeps failing: send the rest in smaller pieces
                     size = max(60, size // 2)
                     off = raw_length(chunks[:nxt])
-                    chunks = chunks[:nxt] + chunk_payloads(resp[off:], size, nxt)
+                    chunks = chunks[:nxt] + chunk_payloads(resp, size, nxt, off, history)
                     total = len(chunks)
                     log.info("seq %d: chunk %d keeps failing, now %d byte chunks", seq, nxt, size)
                     stuck = 0

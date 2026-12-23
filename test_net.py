@@ -279,6 +279,30 @@ class BridgeUnitTests(unittest.TestCase):
         self.assertLess(len(p[0]), 100)
         self.assertEqual(a84bridge.chunk_payloads(b"")[0], bytes(5))
 
+    def test_chunks_that_refer_to_earlier_ones(self):
+        import random
+        from A84CZ import lz_decompress
+        rnd = random.Random(5)
+        for t in range(150):
+            n = rnd.choice((0, 1, 2, 3, 299, 300, 301, 1500, 4000))
+            data = bytes(rnd.choice((0, 7, 65, 66, 255) if t % 3 else range(256)) for _ in range(n))
+            if t % 5 == 0:
+                data = (b"the same words again and again " * 200)[:n]
+            size = rnd.choice((20, 60, 150, 300))
+            got = b""
+            for p in a84bridge.chunk_payloads(data, size, history=A84NT.HISTORY):
+                self.assertLessEqual(len(p), 5 + size)
+                past = got[-A84NT.HISTORY:] if p[2] == 2 else b""
+                got += lz_decompress(p, (p[3] << 8) | p[4], 5, None, past) if p[2] else p[5:]
+            self.assertEqual(got, data)
+
+    def test_a_download_in_smaller_pieces_from_the_middle(self):
+        data = open(A84NT.__file__, "rb").read()[:3000]
+        a = a84bridge.chunk_payloads(data, 300, history=1000)[:3]
+        b = a84bridge.chunk_payloads(data, 150, 3, 900, 1000)
+        self.assertEqual([p[1] for p in a + b], list(range(3 + 14)))
+        self.assertEqual(a84bridge.raw_length(a + b), 3000)
+
     def test_the_calculators_decoder_reads_the_bridges_chunks(self):
         from A84CZ import lz_decompress
         data = bytes(random.Random(3).randrange(256) for _ in range(40)) + b"hello hello hello hello " * 12
@@ -332,7 +356,7 @@ class BridgeUnitTests(unittest.TestCase):
         t.end_frame()
         self.assertFalse(b.poll_once())                            # the screen shows no request
         t.show_rows(["NET"] + A84NT.frame_rows(A84NT.build(A84NT.T_REQ, 77, bytes((A84NT.OP_ECHO,)) + b"x")))
-        b.deliver = lambda seq, resp: True
+        b.deliver = lambda seq, resp, history: True
         self.assertTrue(b.poll_once())
         self.assertFalse(b.poll_once())                            # same seq: not served again
 
@@ -517,7 +541,7 @@ class PackageTests(unittest.TestCase):
         self.rig.run("pacman -Sy")
         sent = []
         real = self.rig.bridge.deliver
-        self.rig.bridge.deliver = lambda seq, resp: sent.append(len(resp)) or real(seq, resp)
+        self.rig.bridge.deliver = lambda seq, resp, h=0: sent.append(len(resp)) or real(seq, resp, h)
         self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
         self.assertEqual(sent, [4])
         self.assertIn("cowsay 1.0", self.rig.run("pacman -Ss cow"))

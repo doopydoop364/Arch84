@@ -1095,3 +1095,6 @@ printf sleep yes time xargs watch sudo`.
   normal form now, and the check compares the text. In every version since `sed -i` exists.
 - `pacman -Sy` sends the checksum of the index it has ("index2#SUM"); the bridge answers 304 when it is the same. That
   download took 62-79 s.
+- Downloads are 27% smaller (all packages: 42,317 -> 30,686 bytes on the wire): a chunk may refer to the 1,000 bytes before
+  it (flag 2), and the bridge looks for the shortest encoding. The calculator asks for it with "+" at the end of the URL
+  ("...#+"), so old and new versions of both sides work together. The bridge waits 0.35 s after each chunk (was 0.12).
