@@ -3,6 +3,8 @@
 from A84FS import HOME, StorageError, VFSError, ms_since, now_ms, whole
 from A84CZ import decode_stream
 
+HISTORY = HOME + "/.ash_history"
+
 
 # --------------------------------------------------------------- kernel
 
@@ -71,6 +73,34 @@ def unload_codec():
 SPARE = 3072    # contiguous block held back for sync/df (see hold_spare)
 
 
+def hist_name(st, i):
+    return st.meta + "H" + str(i)
+
+
+def store_lines(st, lines):
+    # the newest lines, whole ones in each list: [8485, number of this save, bytes, text 5 bytes per number], + 0.5.
+    # The first list with another number (or without one) ends the text.
+    from A84ST import pack5         # (in a later boot bundle than this)
+    parts = []
+    size = 0
+    for k in range(len(lines) - 1, -1, -1):
+        b = (lines[k] + "\n").encode()
+        if len(b) > 480:
+            continue                # (does not fit into a list)
+        if not parts or size + len(b) > 480:
+            if len(parts) == 9:
+                break
+            parts.append([])
+            size = 0
+        parts[-1].insert(0, b)
+        size += len(b)
+    old = st._recall(hist_name(st, 0))
+    n = (int(old[1]) + 1) % 100000 if old is not None and len(old) > 2 else 1
+    for i in range(len(parts) + 1):
+        b = b"".join(parts[len(parts) - 1 - i]) if i < len(parts) else b""
+        st._put(hist_name(st, i), pack5(b + bytes(-len(b) % 5), (8485.5, n + 0.5, len(b) + 0.5)))
+
+
 class Kernel:
     def __init__(self, storage, log=None):
         self.spare = None
@@ -87,6 +117,7 @@ class Kernel:
                     "SHELL": "/bin/ash"}
         self.aliases = {}
         self.history = []
+        self.hist_new = False       # different from what is stored?
         self.sync_ok = True
         self.t0 = now_ms()
         self.boot_msgs = []
@@ -185,18 +216,27 @@ class Kernel:
         if self.history and self.history[-1] == line:
             return
         self.history.append(line)
+        self.hist_new = True
         m = self.hist_max()
         if len(self.history) > m:
             self.history = self.history[-m:]
 
     def save_history(self):
-        # writes ~/.ash_history only if it changed (so it does not dirty the fs)
+        # Into calculator lists of its own (hist_name), so that a session which changed no file has nothing to save
+        # but these. Another $HISTFILE or $HOME: a file, as in bash
         hf = self.hist_file()
-        if not self.vfs.isdir(hf[:hf.rfind("/")] or "/"):
+        vfs = self.vfs
+        if hf != HISTORY or not hasattr(self.storage, "_put"):
+            if vfs.isdir(hf[:hf.rfind("/")] or "/"):
+                data = "\n".join(self.history) + "\n"
+                if not vfs.isfile(hf) or vfs.read(hf) != data:
+                    vfs.write(hf, data)
             return
-        data = "\n".join(self.history) + "\n"
-        if not self.vfs.isfile(hf) or self.vfs.read(hf) != data:
-            self.vfs.write(hf, data)
+        if self.hist_new:
+            store_lines(self.storage, self.history)
+            self.hist_new = False
+        if vfs.isfile(hf):
+            vfs.remove(hf)          # where older versions keep it (load_history has read it)
 
     def verify(self, w):
         # read the freshly written (not yet live) slot back; the caller
@@ -231,7 +271,10 @@ class Kernel:
         if not self.sync_ok and not force:
             raise StorageError("sync disabled: storage did not load cleanly "
                                "(sync -f to overwrite)")
-        self.save_history()
+        try:
+            self.save_history()
+        except (StorageError, MemoryError):
+            pass                    # the files matter more; hist_new stays set
         stats = [0, 0]
         self.release_spare()
         try:

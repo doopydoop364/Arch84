@@ -168,6 +168,13 @@ def load_all(d, t0, bundles, first, build):
         _done("[FAILED] " + _cur[0])
         _done(str(e)[:32])
         raise
+    try:
+        # `import random` looks through all programs first (15 s); the built-in module is there under this name at once
+        import sys
+        import urandom
+        sys.modules["random"] = urandom
+    except ImportError:
+        pass
     note = ""
     if _ms is not None:
         n = _tdiff(_ms(), t0)

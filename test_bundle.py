@@ -73,6 +73,17 @@ class BundleTests(unittest.TestCase):
             self.assertNotIn(n, out)
         self.assertLess(out.count("\n"), src.count("\n") - 5)
 
+    def test_a_bundle_needs_only_the_ones_before_it(self):
+        # an import of a module that comes in a later bundle would load that module twice (11 KB more, 2026-12-23)
+        import ast
+        have = set()
+        for prog, label, mods in bundle.BUNDLES:
+            have |= set(mods)
+            for m in mods:
+                for n in ast.parse(bundle.read_root(m)).body:
+                    for i in bundle.imported(n):
+                        self.assertTrue(i[:3] != "A84" or i in have, m + " imports " + i + " too early")
+
     def test_boots_from_bundles(self):
         self.assertIn("LOADED ['A84B1', 'A84B2', 'A84B3', 'A84B4']", self.boot())
 

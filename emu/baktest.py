@@ -44,7 +44,7 @@ def main():
             r = e.run(lines, fresh=first)
             first = False
             t = r["stdout"]
-            good = not r.get("error") and not r.get("crash") and "Synced" in t and "out of memory" not in t
+            good = not r.get("error") and not r.get("crash") and "Reached target Shutdown" in t and "FAILED" not in t and "out of memory" not in t
             for w in want:
                 good = good and w in t
             print("%-60s %s" % (lines[0], "ok" if good else "FAIL"))

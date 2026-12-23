@@ -19,7 +19,7 @@ def shutdown(self, kind):
     try:
         self.k.save_history()
         t.post(ok + "Saved command history\n")
-    except VFSError as e:
+    except (StorageError, VFSError, MemoryError) as e:
         errs += 1
         t.post("[FAILED] History: " + str(e) + "\n")
     if self.vfs.dirty:
@@ -38,7 +38,7 @@ def shutdown(self, kind):
             errs += 1
             t.post("[ WARN ] Unsaved changes NOT synced\n")
     else:
-        t.post(ok + "Filesystem already synced\n")
+        t.post(ok + "Nothing new to sync\n")
     if errs:
         t.post("[ WARN ] Shutdown finished with errors\n")
     elif kind == "reboot":

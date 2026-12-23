@@ -275,5 +275,24 @@ class ReleaseTests(unittest.TestCase):
         self.assertLess(len(data), U.MAXZIP)
 
 
+class BusyTests(unittest.TestCase):
+    def test_waits_while_the_calculator_defragments(self):
+        from unittest import mock
+        import a84update
+        said = [RuntimeError("calculator error on packet B seq 5: DR (Error: DEFRAG_INITIATED.)"),
+                TimeoutError("serial read timed out"), RuntimeError("DEVICE_BUSY"), "sent"]
+
+        def send():
+            x = said.pop(0)
+            if isinstance(x, Exception):
+                raise x
+            return x
+        with mock.patch.object(a84update.time, "sleep"):
+            self.assertEqual(a84update.Calculator.patient(send), "sent")
+            said[:] = [TimeoutError("unplugged")]           # without that it is a real error
+            with self.assertRaises(TimeoutError):
+                a84update.Calculator.patient(send)
+
+
 if __name__ == "__main__":
     unittest.main()

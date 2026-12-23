@@ -9,6 +9,7 @@ def cmd_history(sh, args):
     if args and args[0] == "-c":
         while sh.k.history:
             sh.k.history.pop()
+        sh.k.hist_new = True
         return
     h = sh.k.history
     for i in range(len(h)):

@@ -135,12 +135,36 @@ def fix_system_files(self):
 
 
 def load_history(self):
+    from A84KN import HISTORY
     hf = self.hist_file()
-    if self.vfs.isfile(hf):
-        for line in self.vfs.read(hf).split("\n"):
-            if line != "":
-                self.history.append(line)
-        self.history = self.history[-self.hist_max():]
+    lines = ()
+    if self.vfs.isfile(hf):                 # ($HISTFILE, or an older version was used last)
+        lines = self.vfs.read(hf).split("\n")
+        self.hist_new = hf == HISTORY
+    elif hf == HISTORY and hasattr(self.storage, "_recall"):
+        lines = stored_lines(self.storage)
+    for line in lines:
+        if line != "":
+            self.history.append(line)
+    self.history = self.history[-self.hist_max():]
+
+
+def stored_lines(st):
+    # what A84KN.store_lines wrote
+    from A84KN import hist_name
+    from A84ST import unpack5
+    text = ""
+    n = None
+    for i in range(10):
+        e = st._recall(hist_name(st, i))
+        if e is None or len(e) < 4 or int(e[0]) != 8485 or n is not None and int(e[1]) != n:
+            break
+        n = int(e[1])
+        try:
+            text += bytes(unpack5(e[3:]))[:int(e[2])].decode()
+        except (StorageError, ValueError):
+            break                           # a damaged one: the lines before it are fine
+    return text.split("\n")
 
 
 def load_environment(self):

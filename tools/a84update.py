@@ -170,12 +170,14 @@ class Calculator:
         # It is busy for a moment after a key press or a large program, and for about ten minutes when it
         # defragments its Archive after much writing ("Please wait for this process to complete")
         t0 = time.time()
-        told = False
+        told = tidying = False
         while True:
             try:
                 return f(*a, **kw)
-            except RuntimeError as e:
-                if "BUSY" not in str(e) or time.time() - t0 > BUSY_LIMIT:
+            except (RuntimeError, TimeoutError) as e:
+                # it says DEFRAG_INITIATED in place of taking a program, then does not answer for a minute
+                tidying = tidying or "DEFRAG" in str(e)
+                if not (tidying or "BUSY" in str(e)) or time.time() - t0 > BUSY_LIMIT:
                     raise
             if not told and time.time() - t0 > 15:
                 told = True

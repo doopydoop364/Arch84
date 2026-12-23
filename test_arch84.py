@@ -1345,7 +1345,7 @@ class ShutdownTests(unittest.TestCase):
         t.posts = []
         sh.execute("exit")
         self.assertEqual(Count.n, 1)                       # nothing dirty, no second write
-        self.assertIn(("[  OK  ] Filesystem already synced", False), t.posts)
+        self.assertIn(("[  OK  ] Nothing new to sync", False), t.posts)
         self.assertEqual(t.posts[-1][0], "[  OK  ] Reached target Shutdown")
 
     def test_poweroff_and_reboot_targets(self):
@@ -1408,7 +1408,46 @@ class ShutdownTests(unittest.TestCase):
         self.assertFalse(sh2.vfs.dirty)
         sh2.k.add_history("pwd")
         sh2.k.save_history()
-        self.assertTrue(sh2.vfs.dirty)
+        self.assertFalse(sh2.vfs.dirty)                     # (it has lists of its own)
+        self.assertEqual(self.sh(ms)[0].k.history, ["ls /", "pwd"])
+
+    def test_history_moves_from_the_old_file_into_lists(self):
+        ms = MemStorage()
+        sh, t = self.sh(ms)
+        f = "/home/evo/.ash_history"
+        sh.vfs.write(f, "one\ntwo\n")                       # as an older version saves it
+        sh.k.storage.d.clear()
+        sh.k.sync_run([0, 0])
+        k = self.sh(ms)[0].k
+        self.assertEqual(k.history, ["one", "two"])
+        self.assertTrue(k.vfs.isfile(f))                    # until it is in the lists
+        k.add_history("three")
+        k.sync()
+        self.assertFalse(k.vfs.exists(f))
+        self.assertEqual(self.sh(ms)[0].k.history, ["one", "two", "three"])
+
+    def test_long_history_keeps_the_newest_and_survives_a_cut(self):
+        ms = MemStorage()
+        k = self.sh(ms)[0].k
+        k.env["HISTSIZE"] = "500"
+        for i in range(300):
+            k.add_history("echo \u00e9 number " + str(i))
+        k.add_history("x" * 600)                            # fits in no list
+        k.add_history("last")
+        k.save_history()
+        self.assertTrue(all(len(v) <= 100 for v in ms.d.values()))
+        import A84BT
+        got = [x for x in A84BT.stored_lines(ms) if x]
+        self.assertEqual(got, [x for x in k.history if len(x) < 480][-len(got):])
+        self.assertGreater(len(got), 150)
+        old = dict(ms.d)
+        k.add_history("new")
+        k.save_history()
+        for n in list(ms.d):                                # power lost after the first two lists
+            if n[:4] == "A84H" and int(n[4:]) > 1:
+                ms.d[n] = old[n]
+        part = [x for x in A84BT.stored_lines(ms) if x]
+        self.assertTrue(part and part == k.history[k.history.index(part[0]):][:len(part)])
 
     def test_pending_line_always_followed_by_result(self):
         sh, t = self.sh()

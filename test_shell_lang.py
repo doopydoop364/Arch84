@@ -140,7 +140,7 @@ class DeviceImportTests(unittest.TestCase):
     def test_modules_import_only_what_the_calculator_has(self):
         """An import the calculator cannot satisfy costs about 18 s: it searches every file first."""
         import ast, deploy, os
-        known = {"gc", "sys", "time", "ti_system", "ti_draw", "ti_sys", "ti_graphics", "random", "builtins"}
+        known = {"gc", "sys", "time", "ti_system", "ti_draw", "ti_sys", "ti_graphics", "random", "urandom", "builtins"}
         for name in list(deploy.MODULES) + ["ARCH84"]:
             with open(os.path.join(os.path.dirname(os.path.abspath(deploy.__file__)), name + ".py")) as f:
                 tree = ast.parse(f.read())
