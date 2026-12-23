@@ -20,13 +20,13 @@ class GameTests(unittest.TestCase):
         return sh, term, "".join(err)
 
     def test_snake_hits_the_wall_then_quits(self):
-        sh, term, err = self.play("snake", [0, 25], [105, 45])
+        sh, term, err = self.play("snake", [0, 25], [26, 105, 45])
         self.assertEqual((sh.status, err), (0, ""))
         self.assertTrue(any("GAME OVER" in t[2] for t in term.td.texts))
         self.assertTrue(any("score" in l and "best" in l for l in term.lines))
 
     def test_snake_clear_quits_at_once(self):
-        sh, term, err = self.play("snake", [45])
+        sh, term, err = self.play("snake", [], [45])
         self.assertEqual((sh.status, err), (0, ""))
 
     def test_cmatrix_stops_at_a_key(self):

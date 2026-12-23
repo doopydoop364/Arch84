@@ -45,7 +45,7 @@ def main():
         for heap in HEAPS:
             e = Emu(heap=heap)
             r = e.run(["pacman -Syy", "pacman -S snake cmatrix", "y"], fresh=True)
-            keys = keys_for_lines(["snake 9"]) + [ENTER, CLEAR] + keys_for_lines(["cmatrix", "free -l"])
+            keys = keys_for_lines(["snake 9"]) + [26, ENTER, CLEAR] + keys_for_lines(["cmatrix", "free -l"])
             r2 = e.run(keys=keys)
             t = r2["stdout"]
             good = re.search(r"score \d+  best \d+", t.replace("\n", "")) and "largest block" in t and "Reached target Shutdown" in t and "FAILED" not in t

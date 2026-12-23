@@ -110,10 +110,10 @@ def fetch(evo):
         if raw[lname(i)] is None:
             raise ValueError("list " + lname(i) + " is missing")
     for i in range(10):                 # the command history (A84KN.store_lines)
-        b = get(evo, META_NAME + "H" + str(i))
+        b = get(evo, "SHIS" + str(i))
         if b is None:
             break
-        raw[META_NAME + "H" + str(i)] = b
+        raw["SHIS" + str(i)] = b
     raw[META_NAME] = meta
     return raw
 

@@ -1138,3 +1138,9 @@ printf sleep yes time xargs watch sudo`.
   `unesc` used a list with one entry per character (4 KB in one block for a 1 KB line of a package).
   `pacman -Syu` with the calculator's real files: needed an emulator heap of 153,000, now 147,000 (the calculator is at about 150,000:
   the emulator's stand-ins for TI's modules take 9 KB of its heap). Not better: saving at 128,000-130,000 still runs out.
+- **History in its own lists** (`SHIS0`..): `exit` has nothing else to save when no file changed. The old `~/.ash_history` is read once
+  and removed at the next save; with $HISTFILE or another $HOME it is still a file. Older versions simply start with an empty history.
+- `import random` took 15 s (all programs are searched before the built-in module); it is there from the start now.
+- On the calculator, 2026-12-23 03:40, build 62d288c: `free -l` 137,088 total, 43,936 free, largest block 28,360 (evening before: 33,104 and
+  9,923). `pacman -Syu` upgraded cmatrix and snake (from files already in the cache; the index came over the network, 2 KB in 151 s).
+  A save went from 8 blocks to 2 because the package lists left the tree. In the emulator, with the download, it works from 144,000.

@@ -1435,7 +1435,7 @@ class ShutdownTests(unittest.TestCase):
         k.add_history("x" * 600)                            # fits in no list
         k.add_history("last")
         k.save_history()
-        self.assertTrue(all(len(v) <= 100 for v in ms.d.values()))
+        self.assertTrue(all(len(v) <= 100 and len(n) <= 5 for n, v in ms.d.items()))
         import A84BT
         got = [x for x in A84BT.stored_lines(ms) if x]
         self.assertEqual(got, [x for x in k.history if len(x) < 480][-len(got):])
@@ -1444,7 +1444,7 @@ class ShutdownTests(unittest.TestCase):
         k.add_history("new")
         k.save_history()
         for n in list(ms.d):                                # power lost after the first two lists
-            if n[:4] == "A84H" and int(n[4:]) > 1:
+            if n[:4] == "SHIS" and int(n[4:]) > 1:
                 ms.d[n] = old[n]
         part = [x for x in A84BT.stored_lines(ms) if x]
         self.assertTrue(part and part == k.history[k.history.index(part[0]):][:len(part)])

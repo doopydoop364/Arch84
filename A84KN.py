@@ -74,7 +74,7 @@ SPARE = 3072    # contiguous block held back for sync/df (see hold_spare)
 
 
 def hist_name(st, i):
-    return st.meta + "H" + str(i)
+    return st.prefix + "HIS" + str(i)       # (a list name has 5 characters at most)
 
 
 def store_lines(st, lines):

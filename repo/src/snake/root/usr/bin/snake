@@ -2,8 +2,7 @@
 # snake [SPEED 1-9]: arrows steer, CLEAR quits
 import gc
 from random import getrandbits, seed
-from time import sleep
-from A84FS import now_ms
+from A84FS import ms_since, now_ms
 t = sh.term
 if not hasattr(t, "td"):
     print("snake: needs the calculator's colour screen")
@@ -12,7 +11,7 @@ W, H, C = 32, 19, 10
 td = t.td
 key = t.ti.get_key
 speed = int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 5
-wait = max(0, 10 - speed) * 0.02
+wait = max(0, 10 - speed) * 20
 best = 0
 F = "/home/evo/.snake"
 if sh.vfs.isfile(F):
@@ -58,8 +57,17 @@ def game():
     box(f[0], f[1], (235, 60, 60))
     n = 0
     head(n)
+    td.set_color(125, 125, 125)
+    td.draw_text(60, 150, "press an arrow key")
+    k = 0
+    while k not in (24, 25, 26, 34):        # (the snake looks right: LEFT starts it too, straight on)
+        k = key(1)
+        if k == 45:
+            return n, True
+    td.set_color(0, 0, 0)
+    td.fill_rect(60, 132, 200, 20)
+    box(f[0], f[1], (235, 60, 60))          # (it can be under the text)
     while True:
-        k = key(0)
         if k == 45:
             return n, True
         if k == 24 and dx == 0:
@@ -84,8 +92,14 @@ def game():
             if q != p:
                 box(q[0], q[1], (0, 0, 0))
         box(p[0], p[1], (0, 230, 0))
-        if wait:
-            sleep(wait)
+        k = 0
+        t0 = now_ms()
+        while True:                         # a short press counts too
+            x = key(0)
+            if x and x != 32:
+                k = x
+            if (ms_since(t0) or 0) >= wait:
+                break
 
 
 while True:
