@@ -287,7 +287,9 @@ class Calculator:
             return "quit?"
         if near(g((8, 232)), (200, 230, 250), 40) and paper:
             return "pyshell"
-        if near(g((300, 200)), (0, 0, 0), 20) and near(g((160, 120)), (0, 0, 0), 60):
+        # black below the title bar of the Python app; one of the points can be in a letter or the colours of neofetch
+        if near(g((160, 4)), (75, 80, 75), 40) and near(g((300, 200)), (0, 0, 0), 20) \
+                and sum(near(g(p), (0, 0, 0), 60) for p in ((160, 120), (317, 120), (317, 160), (317, 220))) > 2:
             return "arch"
         if paper and near(g((8, 232)), (248, 252, 248), 20) \
                 and near(g((160, 20)), (75, 80, 75), 40):
@@ -340,7 +342,7 @@ class Calculator:
                 g = self.image().getpixel
             except Exception:
                 continue
-            pal = [g((160 + 20 * i, y)) for y in range(140, 200, 6) for i in range(7)]
+            pal = [g((160 + 20 * i, y)) for y in range(100, 200, 6) for i in range(7)]        # (the starter: 124)
             if any(p[0] > 210 and p[1] < 80 and p[2] < 90 for p in pal) \
                     and any(p[0] > 210 and 150 < p[1] < 210 and p[2] < 60 for p in pal):
                 return True

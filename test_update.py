@@ -460,5 +460,25 @@ class BusyTests(unittest.TestCase):
                 a84update.Calculator.patient(send)
 
 
+class ScreenTests(unittest.TestCase):
+    def state(self, *boxes, bar=(75, 80, 75)):
+        from PIL import Image
+        im = Image.new("RGB", (320, 240), (0, 0, 0))
+        im.paste(bar, (0, 0, 320, 30))
+        for color, box in boxes:
+            im.paste(color, box)
+        calc = U.Calculator.__new__(U.Calculator)
+        calc.image = lambda: im
+        return calc.state()
+
+    def test_arch84_is_recognised(self):
+        self.assertEqual(self.state(), "arch")
+        # the starter's neofetch is shorter: its colours are where the full one has a black line
+        self.assertEqual(self.state(((232, 60, 56), (150, 120, 170, 135))), "arch")
+
+    def test_the_charging_screen_is_not_arch84(self):
+        self.assertEqual(self.state(((16, 252, 0), (125, 100, 153, 134)), bar=(0, 0, 0)), "unknown")
+
+
 if __name__ == "__main__":
     unittest.main()
