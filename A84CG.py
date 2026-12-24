@@ -285,9 +285,14 @@ def target(sh, cmd, args, known):
         a = args[i]
         if a == "--":
             break
-        if a[:2] == "-t" and (a[2:] or i + 1 < len(args)) or a[:19] == "--target-directory=":
-            at = a[19:] if a[1] == "-" else a[2:] or args[i + 1]
-            args = args[:i] + args[i + (1 if a[2:] else 2):]
+        if a[:19] == "--target-directory=":
+            at = a[19:]
+            args = args[:i] + args[i + 1:]
+            break
+        t = a.find("t") if a[:1] == "-" and a[:2] != "--" else -1
+        if t > 0 and (a[t + 1:] or i + 1 < len(args)):          # -t DIR, -tDIR, -vt DIR
+            at = a[t + 1:] or args[i + 1]
+            args = args[:i] + ([a[:t]] if t > 1 else []) + args[i + (1 if a[t + 1:] else 2):]
             break
     o = options(sh, cmd, args, known + "T")
     if o is None:

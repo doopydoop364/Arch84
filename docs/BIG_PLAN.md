@@ -7,13 +7,13 @@ How sure we are: **device** = timed on the calculator, **emulator** = seen on th
 
 ## Where we are
 
-| | Morning of Dec 22 | Evening of Dec 22 (4ca3af4) | Dec 23 (2dc6045) | Dec 24 (eb568f6) |
+| | Morning of Dec 22 | Evening of Dec 22 (4ca3af4) | Dec 23 (2dc6045) | Dec 24 (eb568f6; pacman: faf3b81) |
 |---|---|---|---|---|
 | Launch to prompt (device) | 86 s | 54 s | about 60 s, with far more in it | not timed again |
 | Largest free memory block (device) | about 3 KB | about 27 KB | not measured (35 KB free in all) | 21 KB (38-43 KB free in all) |
 | `selftest 2` (device) | 50/50 | 50/50 | 53 of 57, 4 out of memory (e41965c) | not run again |
 | Real coreutils commands covered | 35 of 102 | 35 of 102 | not counted again | not counted again |
-| Install / remove a small package (device) | - | - | 85.8 s / 42.0 s (4fb89da) | 73.4 s / 30.0 s |
+| Install / remove a small package (device) | - | - | 85.8 s / 42.0 s (4fb89da) | 73.4 s / 30.0 s, 55 s right after a `pacman -Q` |
 
 Where the 54 s went: about 24 s before any of our code runs, 21 s loading modules, about 9 s for files, startup scripts and greeting.
 

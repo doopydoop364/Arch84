@@ -1432,3 +1432,6 @@ printf sleep yes time xargs watch sudo`.
 - Safer `rm`: `rm -r` of a folder the system needs (`DEFAULT_DIRS`, $HOME) is refused, also with -f and through `/*`; `--no-preserve-root` does it. Linux protects only `/`, but there /etc belongs to root,
   and here the everyday user may delete it. What is inside them can be deleted as before. New: `rm -I`, `cp` and `mv` with `-t DIR` and `-T`.
 - "Did you mean ...?" left out: it needs 300-400 bytes that always stay in memory, or 8 s to load a module after every typing mistake.
+- Tab: commands also after `;` `&&` `||` `(` `$(`, after `sudo`, `time`, `timeout 5`, `xargs`, `if`, `while`, `!`, `A=1`; files after every command that has nothing better, after `<file` and `2>file`;
+  `./script` and `/path` as a command, `${VAR`, programs on $PATH, package names after `pacman -S` (from the mirror's index) and `-R` `-Q` (installed), verbs and services after `systemctl`.
+  All in `A84CP`, which is only loaded at the first Tab.

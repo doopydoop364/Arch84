@@ -617,6 +617,25 @@ class CompletionTests(unittest.TestCase):
         self.assertEqual(self.sh.complete("za")[1], ["zap"])
         self.assertEqual(self.sh.complete("unalias z")[1], ["zap"])
 
+    def test_completes_everywhere(self):
+        for line in ("mkdir docs; touch docs/readme notes.txt; mkdir /games; touch /games/play", "export MYVAR=1",
+                     "mkdir -p /usr/local/bin; touch /usr/local/bin/snakes", "mkdir -p /var/lib/pacman/local/tree /var/lib/pacman/sync",
+                     "printf 'ARCH84-REPO 2\\nsnake\\t1.4\\tx\\ncalc\\t1.2\\tx\\n' > /var/lib/pacman/sync/remote.db",
+                     "mkdir -p /etc/systemd/system; touch /etc/systemd/system/hello.service"):
+            run(self.sh, self.t, line)
+        for line, start, want in (
+                ("echo a; mkd", 8, "mkdir"), ("ls && mkd", 6, "mkdir"), ("ls||mkd", 4, "mkdir"), ("echo $(mkd", 7, "mkdir"), ("(mkd", 1, "mkdir"),
+                ("if mkd", 3, "mkdir"), ("! mkd", 2, "mkdir"), ("sudo mkd", 5, "mkdir"), ("timeout 5 mkd", 10, "mkdir"),
+                ("A=1 mkd", 4, "mkdir"), ("xargs -n 1 mkd", 11, "mkdir"), ("man mkd", 4, "mkdir"), ("./do", 0, "./docs/"), ("/gam", 0, "/games/"),
+                ("/games/p", 0, "/games/play"), ("snakes", 0, "snakes"), ("echo ${MYV", 5, "${MYVAR}"), ("unset MYV", 6, "MYVAR"),
+                ("find do", 5, "docs/"), ("test -f no", 8, "notes.txt"), ("cat <no", 5, "notes.txt"), ("ls 2>no", 5, "notes.txt"),
+                ("ls 2>&1 no", 8, "notes.txt"), ("cat < notes.txt do", 16, "docs/"), ("ls;cat no", 7, "notes.txt"), ("sudo cat no", 9, "notes.txt"),
+                ("pacman -S sn", 10, "snake"), ("pacman -Sy ca", 11, "calc"), ("pacman -Rs t", 11, "tree"), ("pacman -Qi t", 11, "tree"),
+                ("pacman -U no", 10, "notes.txt"), ("systemctl resta", 10, "restart"), ("systemctl start h", 16, "hello")):
+            self.assertEqual(self.sh.complete(line), (start, [want]), line)
+        self.assertEqual(self.sh.complete("cd no")[1], [])
+        self.assertEqual(self.sh.complete("pacman -S x")[1], [])
+
     def test_spaces_and_quotes(self):
         run(self.sh, self.t, "touch 'my file'")
         self.assertEqual(self.sh.complete("cat my")[1], ["my\\ file"])

@@ -440,8 +440,10 @@ class Options(unittest.TestCase):
     def test_the_directory_first_or_never(self):
         self.r("mkdir d e; echo 1 > a; echo 2 > b; echo 3 > e/x")
         self.assertEqual(self.r("cp -t d a b; ls d"), "a  b\n")
-        self.assertEqual(self.r("mv -vtd a; ls"), "E:mv: invalid option -- 't'\na  b  d/  e/\n")
+        self.assertEqual(self.r("cp -vt d a"), "'a' -> '/home/evo/d/a'\n".replace("/home/evo", self.sh.cwd))
+        self.assertEqual(self.r("mv -ft d a; ls; echo 1 > a"), "b  d/  e/\n")
         self.assertEqual(self.r("mv -td a; ls"), "b  d/  e/\n")
+        self.assertIn("invalid option", self.r("cp b -t"))
         self.assertEqual(self.r("ls | cat; cp --target-directory=d b; echo $?"), "b\nd\ne\n0\n")
         self.assertIn("target directory 'nope'", self.r("cp -t nope b"))
         self.assertIn("missing", self.r("cp -t d"))

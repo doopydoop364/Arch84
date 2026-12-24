@@ -5,78 +5,71 @@ from A84FS import VFSError
 from A84CD import all_commands
 
 
-ARGKIND = {
-    "cd": "d", "rmdir": "d", "ls": "p", "cat": "p", "rm": "p", "cp": "p",
-    "mv": "p", "head": "p", "tail": "p", "touch": "p", "mkdir": "p",
-    "tee": "p", "edit": "p", "cut": "p", "sed": "p", "rev": "p", "nl": "p", "archive": "p", "pacman": "p", "makepkg": "p", "uniq": "p", "grep": "p", "sort": "p", "wc": "p",
-    "which": "c", "help": "c", "export": "v", "unalias": "a", "uname": "o",
-}
+# what the words after a command are: d directories, c commands, v variables, a aliases, o options, k packages,
+# s services; files for every other one
+KINDS = (" cd rmdir pushd ", " which whereis help man type command ", " export unset printenv ", " alias unalias ", " uname ", " pacman ", " systemctl ")
+# after these comes a command again
+BEFORE = " sudo time timeout xargs watch if then elif else while until do ! env nohup command "
 
 
 class Completer:
     def complete(self, text):
-        start = 0
         q = ""
-        words = []
+        words = []              # the words of this command, without where its input and output go
         i = 0
         wstart = -1
+        redir = False           # the next word is a file: after < or >
         while i < len(text):
             c = text[i]
             if q != "":
                 if c == q:
                     q = ""
-            elif c == "'" or c == '"':
-                q = c
+            elif c in "'\"\\":
                 if wstart < 0:
                     wstart = i
-            elif c == "\\":
-                if wstart < 0:
-                    wstart = i
-                i += 1
-            elif c == "|":
-                # a new command starts after a pipe
+                if c == "\\":
+                    i += 1
+                else:
+                    q = c
+            elif c in "|;&(`" and not (c == "&" and text[i - 1:i] in ("<", ">")):
+                # a new command starts here
                 words = []
                 wstart = -1
-            elif c == " " or c == "\t":
+                redir = False
+            elif c in " \t<>":
                 if wstart >= 0:
-                    words.append(text[wstart:i])
+                    if not redir and not (c in "<>" and text[wstart:i].isdigit()):      # (2> is no word)
+                        words.append(text[wstart:i])
+                    redir = False
                     wstart = -1
+                if c in "<>":
+                    redir = True
             elif wstart < 0:
                 wstart = i
             i += 1
-        if wstart < 0:
-            start = len(text)
-            word = ""
-        else:
-            start = wstart
-            word = text[wstart:]
+        start = len(text) if wstart < 0 else wstart
+        word = text[start:]
         quote = ""
         if word[:1] == "'" or word[:1] == '"':
             quote = word[:1]
             word = word[1:]     # start stays on the quote: candidates carry it
         word = word.replace("\\ ", " ")
-        prev = ""
-        if words:
-            prev = words[-1]
-        cands = []
-        if len(words) == 0 and prev == "":
-            cands = Completer.match_names(self, Completer.command_names(self), word)
+        while words and (" " + words[0] + " " in BEFORE and (words[0] != "command" or len(words) > 1) or words[0].find("=") > 0):
+            words.pop(0)
+            while words and (words[0][:1] == "-" or words[0][:1].isdigit()):
+                words.pop(0)    # options of sudo, xargs ..., the time of timeout
+        if redir:
+            cands = Completer.path_cands(self, word, False)
         elif word[:1] == "$":
-            cands = ["$" + n for n in Completer.match_names(self, list(self.k.env.keys()), word[1:])]
-        else:
-            kind = ARGKIND.get(words[0], "")
-            if prev == ">" or prev == ">>" or prev == "<":
-                kind = "p"
-            if kind == "d" or kind == "p":
-                cands = Completer.path_cands(self, word, kind == "d")
-            elif kind == "c":
+            a, b = ("${", "}") if word[1:2] == "{" else ("$", "")
+            cands = [a + n + b for n in Completer.match_names(self, list(self.k.env.keys()), word[len(a):])]
+        elif not words:
+            if "/" in word or word == "~":
+                cands = Completer.path_cands(self, word, False)
+            else:
                 cands = Completer.match_names(self, Completer.command_names(self), word)
-            elif kind == "v":
-                cands = Completer.match_names(self, list(self.k.env.keys()), word)
-            elif kind == "a":
-                cands = Completer.match_names(self, list(self.k.aliases.keys()), word)
-            elif kind == "o":
-                cands = Completer.match_names(self, ["-a", "-n", "-r", "-s"], word)
+        else:
+            cands = Completer.arguments(self, words, word)
         out = []
         for c in cands:
             if quote == "":
@@ -84,15 +77,46 @@ class Completer:
             out.append(quote + c)
         return start, out
 
+    def arguments(self, words, word):
+        kind = 0
+        while kind < 7 and " " + words[0] + " " not in KINDS[kind]:
+            kind += 1
+        if kind == 1:
+            names = Completer.command_names(self)
+        elif kind == 2:
+            names = list(self.k.env.keys())
+        elif kind == 3:
+            names = list(self.k.aliases.keys())
+        elif kind == 4:
+            names = ["-a", "-n", "-r", "-s"]
+        elif kind == 5 and len(words) > 1 and words[1][:2] in ("-S", "-R", "-Q"):
+            names = Completer.packages(self, words[1][:2] == "-S")
+        elif kind == 6:
+            names = "status start stop restart enable disable list-units cat".split(" ")
+            if len(words) > 1:
+                names = [n[:-8] for d in ("/etc/systemd/system", "/usr/lib/systemd/system") if self.vfs.isdir(d)
+                         for n in self.vfs.listdir(d) if n[-8:] == ".service"]
+        else:
+            return Completer.path_cands(self, word, kind == 0)
+        return Completer.match_names(self, names, word)
+
+    def packages(self, new):
+        # installed ones, or (new) those of the mirror's index: one "name<Tab>version<Tab>..." per line
+        if not new:
+            d = "/var/lib/pacman/local"
+            return self.vfs.listdir(d) if self.vfs.isdir(d) else []
+        f = "/var/lib/pacman/sync/remote.db"
+        return [n[:n.find("\t")] for n in self.vfs.lines(f) if "\t" in n] if self.vfs.isfile(f) else []
+
     def command_names(self):
-        names = all_commands()
-        for a in self.k.aliases:
-            if a not in names:
-                names.append(a)
+        names = all_commands() + list(self.k.aliases)
+        for d in self.k.env.get("PATH", "").split(":"):
+            if self.vfs.isdir(d):
+                names += self.vfs.listdir(d)
         return names
 
     def match_names(self, names, prefix):
-        out = [n for n in names if n.startswith(prefix)]
+        out = [n for n in set(names) if n.startswith(prefix)]
         out.sort()
         return out
 

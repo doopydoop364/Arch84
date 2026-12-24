@@ -88,8 +88,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 - [x] **Search old commands (Ctrl-R)** - Find a past command by any part of it. `value 4 | S | built in` Needs: pick a free key.
 - [ ] **Word jumps, cut, paste, undo** - Move and delete by word on the command line. `value 4 | S | built in` Needs: pick free keys.
-- [ ] **Tab after ; and &&, for ./script, /path and ${VAR** - Tab finds nothing there today (reported from code). `value 4 | S | built in` Needs: nothing.
-- [ ] **Tab for files in every command** - man, find, du, test, unset and scripts complete nothing today (reported from code). `value 4 | S | built in` Needs: nothing.
+- [x] **Tab after ; and &&, for ./script, /path and ${VAR** - Tab finds nothing there today (reported from code). `value 4 | S | built in` Needs: nothing.
+- [x] **Tab for files in every command** - man, find, du, test, unset and scripts complete nothing today (reported from code). `value 4 | S | built in` Needs: nothing.
 - [ ] **Short words that expand (abbr)** - Type gs, get git status. Great on a keypad. `value 4 | S | built in` Needs: nothing.
 - [ ] **Shortcut keys** - Your own keys that open an app or type a command. `value 4 | S | built in` Needs: nothing.
 - [ ] **Your own prompt (PS1)** _(plan)_ - Choose text and colours; it is fixed in the code now. `value 4 | S | built in` Needs: nothing.
@@ -111,7 +111,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **ls options** - -1 -R -h -d -r -t -S -F -A -i and a true ls -l. Only -a and -l exist. `value 5 | S | built in` Needs: option reader; dates and rights for some.
 - [x] **Search patterns for grep and sed** - ^ $ . * [ ] + ? | ( ). One small shared matcher, also for awk, less and [[ ]]. `value 5 | M | built in` Needs: calculator test: is there a ready-made re module.
 - [ ] **--help and --version everywhere** - Done once in the shell for every command. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** --help shows the man page of every command; no --version.
-- [ ] **cp and mv options** - -v -i -n -f -u -a -p -t -T. cp only knows -r and mv knows none. `value 4 | S | built in` Needs: option reader, yes/no question.
+- [x] **cp and mv options** - -v -i -n -f -u -a -p -t -T. `value 4 | S | built in` Needs: option reader, yes/no question.
 - [ ] **head and tail options** - -c, -n -5, -n +3, -n5, -q. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** all but -q.
 - [ ] **grep options** - -E -F -w -x -o -q -A -B -C -m -e -f -h -H -s -L -R --color --include, egrep, fgrep. `value 4 | S | built in` Needs: search patterns for some. **Partly (Dec 23):** all but -f, --color, --include.
 - [ ] **find, the rest** _(plan)_ - -maxdepth -iname -path -exec -delete -empty -size -newer -o ! ( ) -print0 and several folders. `value 4 | S | built in` Needs: option reader; commands that run commands. **Partly (Dec 23):** -maxdepth -iname -path -exec -delete -empty -size -newer -o !; not -print0.
