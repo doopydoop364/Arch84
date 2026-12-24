@@ -242,8 +242,8 @@ def words():
     for p in files:
         with open(p, errors="ignore") as f:
             keep |= ident(f.read())
-    WORDS["all"] = keep
-    WORDS["mentions"] = {m: mentions(ast.parse(read_root(m))) for m in deploy.MODULES}
+    # (both at once: the tests build in two threads, and the other one must not see half of it)
+    WORDS.update({"all": keep, "mentions": {m: mentions(ast.parse(read_root(m))) for m in deploy.MODULES}})
     return WORDS
 
 

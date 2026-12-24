@@ -26,7 +26,8 @@ def run(cmd):
 def plain(*cmd):
     def f():
         rc, out = run(PY + list(cmd))
-        return rc == 0, out[-600:]
+        i = out.find("FAIL")           # (the first failure in full: the end alone often shows only what passed)
+        return rc == 0, (out[max(0, i - 200):i + 900] + "\n...\n" if i >= 0 else "") + out[-600:]
     return f
 
 
