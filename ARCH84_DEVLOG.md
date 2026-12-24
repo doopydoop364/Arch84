@@ -1529,3 +1529,6 @@ printf sleep yes time xargs watch sudo`.
 - The keep-awake key of the bridge (X) types x there. The bridge now looks at the corners of the screen first and presses stat for CAS84.
 - x came twice when it was sent while CAS84 calculated. Probably `Calculator.keys`: it repeats a key refused with BUSY that the calculator may
   have taken. Not proven; wait for the answer before the next key.
+- One clear too many closed CAS84 (80 s to start again): it asks once now, 2nd quit ends at once.
+- Full gate on this version: 196 of 197. `quest > n; cd quest; pwd > here; quest | head -n 1` ran out of memory at 139,000. The shell and
+  packages are those of dcd1228. Measured: 3 of 6 fail at 139,000, 0 of 10 at 138,200 to 140,224. So a full gate can fail there by chance: open.

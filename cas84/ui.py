@@ -227,8 +227,8 @@ MENUS = (
     ("Graph", None),
     ("More", (("Help", None), ("Steps on, off  (mode key)", 0), ("sum(f,k,1,10)", "sum("), ("taylor(f,0,4)", "taylor("), ("prime(60)", "prime("), ("det  inv  rref  [1,2;3,4]", "det(["), ("[ ; ]  matrix", "[;]"))))
 HELP = ("Type and press enter:", "x^2-9        factor, simplify", "x^2-5x+6=0   solve", "v=pi r^2 h,r solve for r", "x+y=3,x-y=1  system",
-        "x^2<4        inequality", "", "x key: x   sto: =", "alpha: letters  vars: y", "2nd: sqrt, asin, pi, ans  1[ 2] 3;", "mode: steps on, off  up: again",
-        "2nd up, down: scroll", "clear on an empty line: end")
+        "x^2<4        inequality", "x key: x   sto: =", "alpha: letters  vars: y", "2nd: sqrt, asin, pi, ans", "2nd 1 2 3: [ ] ;", "mode: steps on, off  up: again",
+        "2nd up, down: scroll", "clear twice, 2nd quit: end")
 
 
 def press():

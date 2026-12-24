@@ -186,6 +186,13 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(set(range(210)) - rows, set())
         self.assertIn((0, 0), self.screen)
 
+    def test_help_and_menus_fit_the_screen(self):
+        self.app()
+        self.assertLessEqual(len(self.G["HELP"]), 13)
+        self.assertLessEqual(max(map(len, self.G["HELP"])), 31)
+        for name, items in self.G["MENUS"]:
+            self.assertLessEqual(max([len(t) for t, w in items or (("", ""),)]), 28)
+
     def test_clear_asks_once_before_the_end(self):
         app = self.app()
         app.paint()
