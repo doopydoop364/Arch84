@@ -44,7 +44,8 @@ BUNDLES = (
 # these when there is room: compiling takes about 4 bytes of free heap per byte of source, so all of
 # pacman in one 14 KB program needs 52 KB, more than there is after a few commands.
 GROUPS = (
-    (("A84PM", "A84PD"), ("A84B7",)),       # every pacman command (A84PX)
+    (("A84PM", "A84PD", "A84PX"), ("A84PX",)),       # every pacman command: one program to find
+    (("A84PM", "A84PD"), ("A84B7",)),       # makepkg (A84PK)
     (("A84TK", "A84PM", "A84PD", "A84YS", "A84IN"), ("A84IN",)),       # archinstall, pacstrap, with all they use
     (("A84YS", "A84PQ"), ("A84PQ",)),       # questions, pacman -Q, -Si, -Ss: the program of that name brings the table too
     (("A84PV", "A84PB"), ("A84PB",)),       # the planner makes the index when it is out of date
@@ -485,6 +486,8 @@ def merge(name, mods, read):
             c = node.value if isinstance(node, ast.Expr) else None
             if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "whole" and c.args[0].value in done:
                 continue            # whole("A84CM", ...): is here, but not in sys.modules yet, so it would load again
+            if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "together" and {x.value for x in c.args[2:]} <= set(done):
+                continue            # the same: they are in this program
             body.append(node)
         tree.body = body
         parts.append(ast.unparse(tree))

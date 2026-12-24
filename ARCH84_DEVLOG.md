@@ -1580,3 +1580,11 @@ printf sleep yes time xargs watch sudo`.
   so a low session is repeated with two longer paths. A planted leak of 12 KB still fails.
 - Calculator: `import ARC84BAK` from the Python App's shell is at the prompt after 41 s (the second system took about 5 minutes). With the save
   gone (list `A84` deleted; not a real RAM clear) `import RESTOR84` had files and prompt back after 94 s, 30 KB free.
+
+### One program less for every pacman command (2026-12-24)
+- A84PM, A84PD and A84PX are one program, `A84PX` (12.6 KB). Calculator: `pacman -Q snake` 28.3 -> 23.4 s (one run each). Emulator, 136,500 to
+  146,000: installs, removal and free memory as before.
+- Why each load costs 5 to 6 s even for the first name in the alphabet: Python first looks for a folder of that name, through all programs. A
+  name that does not exist takes 15.2 s, three searches. So every program less helps every load, about 40 ms.
+- Known: `quest` with its output sent to a file runs out of memory now and then at 138,200 to 139,000, before and after this change
+  (4 of 22 sessions each). The gate's "programs from packages" can fail because of it.
