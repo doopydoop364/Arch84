@@ -1,7 +1,7 @@
 # A84MD: ls with options, and how dates, modes and owners are shown (Arch84 module, lazily loaded). They count
 # once there are users (A84US). See Node and usual() in A84FS, and A84MO for chmod, stat ...
 from A84FS import LINK, dlen, usual
-from A84CD import pad
+from A84CD import pad, show
 
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")
 
@@ -97,11 +97,14 @@ def listing(sh, on, base, names):
         if vfs.clk is None:
             year = max([when(r[2].t)[0] for r in rows if r[2].t] or [0])
         for n, p, x in rows:
-            sh.out(long_line(sh, p, x, n + ("/" if x.is_dir and not plain else ""), plain, year, "h" in on) + "\n")
+            row = long_line(sh, p, x, n + ("/" if x.is_dir and not plain else ""), plain, year, "h" in on)
+            if x.is_dir and "0" not in on and not plain and hasattr(sh.term, "palette") and len(row) <= sh.term.cols:
+                row = row[:-1 - len(n)] + "\x03b" + n + "/"
+            sh.out(row + "\n")
     elif rows:
         out = [n + ("/" if (x.is_dir or not plain and vfs.isdir(p)) and (not plain or "F" in on or "p" in on)
                     else "@" if x.m == LINK and "F" in on else "") for n, p, x in rows]
-        sh.out(("\n" if plain or "1" in on else "  ").join(out) + "\n")
+        show(sh, out, "\n" if plain or "1" in on else "  ", "0" not in on)
 
 
 def ls(sh, args):
@@ -110,7 +113,8 @@ def ls(sh, args):
     paths = []
     for a in args:
         if a[:7] == "--color":
-            pass                        # the screen has no colours inside a line
+            if a[8:] in ("never", "no", "none"):
+                on += "0"
         elif a[:1] == "-" and len(a) > 1 and a != "--":
             for c in a[1:]:
                 if c not in "aAlhtSr1dRFp":

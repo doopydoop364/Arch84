@@ -2,46 +2,49 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'shift\tshift [N]\tdrop the first N arguments\n'
+    'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
+    'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
     "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
     'startx\tstartx\tthe desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)\n'
     'stat\tstat FILE...\tsize, mode, owner and date of files\n'
     'su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. No passwords here\n'
+)
+PAGES.append(
     'sudo\tsudo [-u USER] COMMAND | -i\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)\n'
     'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
     'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
-)
-PAGES.append(
     'tail\ttail [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
     'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
     'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
+)
+PAGES.append(
     'time\ttime COMMAND\thow long COMMAND takes\n'
     'timeout\ttimeout SECONDS COMMAND\tstop COMMAND after that time (1.5, 2m); $? is 124 then\n'
     "touch\ttouch [-c] [-d 'YYYY-MM-DD HH:MM' | -t [[CC]YY]MMDDhhmm | -r FILE] FILE...\tcreate empty files, or set the date of files to now, to -d, -t or to that of -r; -c creates nothing\n"
     'tr\ttr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET\ttranslate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \\n \\t \\012\n'
-)
-PAGES.append(
     'true\ttrue\tdo nothing, successfully\n'
     'tty\ttty\tthe name of the terminal\n'
     'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
     'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
+)
+PAGES.append(
     'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
     'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
     'uniq\tuniq [-cdui] [-f N] [-s N] [-w N] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters\n'
     'unset\tunset NAME...\tremove variables from this session only\n'
     'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
     'uptime\tuptime [-p]\ttime since Arch84 started and the calculator tick counter\n'
-)
-PAGES.append(
     'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
     'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
+)
+PAGES.append(
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
     'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
     'whereis\twhereis NAME...\tevery place a command is found\n'
     'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'
     'who\twho\twho is logged in\n'
-)
-PAGES.append(
     'whoami\twhoami\tshow the user name\n'
     'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
     'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'

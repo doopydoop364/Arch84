@@ -45,17 +45,15 @@ PAGES.append(
 PAGES.append(
     'eval\teval WORD...\trun the words as a command line\n'
     'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
-    'export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them)\n'
+    "export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them). PS1 is your prompt, also in ~/.ashrc: PS1='\\u@\\h:\\w\\$ ' with \\W folder, \\t time, \\e[32m green (31 red, 33 yellow, 34 blue, 35 pink, 36 cyan, 0 white)\n"
     'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'
     'false\tfalse\tdo nothing, unsuccessfully\n'
     'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
     'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
-    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
 )
 PAGES.append(
+    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
     'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
     'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
     'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
-    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
-    'groups\tgroups [USER]\tthe groups of a user\n'
 )

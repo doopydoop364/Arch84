@@ -37,7 +37,8 @@ NAMESPACE = "arch84"
 CHANNELS = ("testing", "stable")
 LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
-STUB = "print('Update not finished: plug in the PC,\\nthen pacman -Syu')\nfrom " + BAK_LAUNCHER + " import *\n"
+# (a comment: with a text of its own to print, 4.6 KB of the backup launcher stayed in memory. A84NF says what to do)
+STUB = "# Update not finished\nfrom " + BAK_LAUNCHER + " import *\n"
 STUB_MARK = "Update not finished"
 NOTHING_LEFT = '_LEFT = ""'
 ISO = "archiso"         # in the place of a part's name: the starter

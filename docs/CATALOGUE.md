@@ -92,8 +92,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Tab for files in every command** - man, find, du, test, unset and scripts complete nothing today (reported from code). `value 4 | S | built in` Needs: nothing.
 - [ ] **Short words that expand (abbr)** - Type gs, get git status. Great on a keypad. `value 4 | S | built in` Needs: nothing.
 - [ ] **Shortcut keys** - Your own keys that open an app or type a command. `value 4 | S | built in` Needs: nothing.
-- [ ] **Your own prompt (PS1)** _(plan)_ - Choose text and colours; it is fixed in the code now. `value 4 | S | built in` Needs: nothing.
-- [ ] **Coloured typing, ls and grep** - Unknown commands red, folders blue, matches marked, LS_COLORS. `value 4 | S | built in` Needs: screen-or-pipe flag.
+- [x] **Your own prompt (PS1)** _(plan)_ - Choose text and colours; it is fixed in the code now. `value 4 | S | built in` Needs: nothing.
+- [ ] **Coloured typing, ls and grep** - Unknown commands red, folders blue, matches marked, LS_COLORS. `value 4 | S | built in` Needs: screen-or-pipe flag. **Partly (Dec 24):** folders blue.
 - [ ] **"Did you mean...?"** - Suggest the right command, or the package that has it. `value 4 | S | built in` Needs: package list with command names.
 - [ ] **Real startup files** - /etc/profile, ~/.profile, ~/.ashrc and /etc/profile.d run as real scripts. `value 4 | S | built in` Needs: parser; keep "hold CLEAR to skip".
 - [ ] **Wrap at spaces (new)** - Long text is cut in the middle of words at the screen edge today. Break help, man and notes between words. `value 4 | S | built in` Needs: nothing.
@@ -364,7 +364,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet.
 - [ ] **`/tmp` and `/run` keep their files** after a restart.
 - [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`.
-- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right; `ls --color` is taken, but shows no colours.
+- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right; `ls` shows folders blue.
 - [ ] **`export USER=root` makes you root** in the prompt and in whoami.
 - [x] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
 - [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.

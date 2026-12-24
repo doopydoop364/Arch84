@@ -93,13 +93,14 @@ def one(args):
             done = False
         r1 = e.run(["echo more > g", "clear", "uname -v; cat f; seq 3 | grep '[2]'"])
         t = r1["stdout"]
+        said = "Update not finished" in e.run(["clear", "neofetch"])["stdout"]     # (the backup's greeting)
         good = "precious\n2\n" in t and "Synced" in t and not r1["error"]
         if done:
             good = good and "new " + NEW in t
         elif stop:
-            good = good and "development" in t         # the backup copies carry no build
+            good = good and "development" in t and said         # the backup copies carry no build
         else:
-            good = good and OLD in t
+            good = good and OLD in t and not said
         disk.stop = None
         U.install(new, disk, store)
         r2 = e.run(["clear", "cat f g; uname -v"])

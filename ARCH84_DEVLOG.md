@@ -1435,3 +1435,16 @@ printf sleep yes time xargs watch sudo`.
 - Tab: commands also after `;` `&&` `||` `(` `$(`, after `sudo`, `time`, `timeout 5`, `xargs`, `if`, `while`, `!`, `A=1`; files after every command that has nothing better, after `<file` and `2>file`;
   `./script` and `/path` as a command, `${VAR`, programs on $PATH, package names after `pacman -S` (from the mirror's index) and `-R` `-Q` (installed), verbs and services after `systemctl`.
   All in `A84CP`, which is only loaded at the first Tab.
+- `ls` shows folders in blue on the colour screen, and no name is cut at its edge any more (what I wrote above about colours was wrong: a line can have several, `CLR` in A84FS). 32 bytes more in memory.
+- `PS1`: the user's own prompt with bash's escapes and colours, in `A84P1`, which is only loaded when PS1 is set. Not in `evict`'s list: it would come back at the next prompt anyway. The first version
+  also changed `A84GX` and `A84UI` (the terminal cuts a long line without looking at colour marks): 448 bytes for everybody, and three memory checks failed. Now `A84P1` gives the terminal another
+  `echo` instead, and `A84SH` has two lines: 80 bytes. Old and new, 92 runs each near the limit: 2 and 1 fail.
+- The starter of an interrupted update (`STUB`) had a message to print. With nearly any text constant in it (12 to 96 characters tried; not at 8 and 56) 4.6 KB of the backup launcher it imports stays in
+  memory; with only a comment none does. `emu/updtest.py` at nine sizes from 134,500 to 146,000: broken at 138,500 and below before, good at all nine now. The message is in the greeting of the
+  backup copy (`A84NF`, when its name ends in BAK). Found because `ls` and PS1 together used up what was left at 139,000 and 143,500: each alone passed.
+- 2026-12-24 06:01: during `selftest 2` (36a332e) the calculator restarted by itself, 10 s after a keep-awake press that it refused as busy, and its RAM was cleared. Cause not known: 149 presses were refused
+  in the five days before, with no restart. Put back from the backup of the day before (`a84backup.py after-clear`) and the launcher.
+- After a `reboot` some builds have 5 to 9 KB less than others, whatever the size of the memory: a second block of 5,152 bytes, the spare block (`Kernel.hold_spare`) of the session before, held by a stale
+  pointer to the block itself. Seen with a memory map (`micropython.mem_info(1)`) from the prompt. Whether a build is hit is chance (other names before the start change it): 23 of 190 sessions on 36a332e, 30 of
+  190 with `ls` and PS1. Tried without success and taken out again: taking the old shell, kernel and file tree apart at a reboot (11 of 48 bad, 7 of 48 without), not holding the block again after the last
+  save (3 of 48 still have two). On the calculator (36a332e): 38 KB free after the start, 36 KB after a `reboot`.

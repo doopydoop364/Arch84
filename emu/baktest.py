@@ -14,7 +14,8 @@ import deploy
 import emu
 
 HEAP = 156880       # (at the 139,000 of the calculator with five packages `pacman -S` runs out of memory here)
-STUB = "print('Update not finished: plug in the PC')\nfrom " + deploy.BAK_LAUNCHER + " import *\n"
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from a84update import STUB
 STEPS = (
     (["echo hello > f", "grep '^h.l*o$' f", "echo ab | sed 's/\\(a\\)\\(b\\)/\\2\\1/'"], ("hello\n", "ba\n")),
     (["if [[ abc =~ b+ ]]; then echo yes; fi", "for i in 1 2; do echo n$((i*3)); done"], ("yes\n", "n3\nn6\n")),

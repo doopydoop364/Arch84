@@ -58,8 +58,27 @@ def cmd_ls(sh, args):
                     n += "/"
                 names.append(n)
         if names:
-            sh.out(("\n" if plain else "  ").join(names) + "\n")
+            show(sh, names, "\n" if plain else "  ")
     return st
+
+
+def show(sh, names, gap, color=True):
+    # names for `ls`. On the colour screen folders are blue, and no name is cut at the edge
+    w = 0 if gap == "\n" or not hasattr(sh.term, "palette") else sh.term.cols
+    row = ""
+    n = 0
+    for x in names:
+        if n:
+            n += 2
+            if w and n + len(x) > w:
+                sh.out(row + "\n")
+                row = ""
+                n = 0
+            else:
+                row += gap
+        n += len(x)
+        row += "\x03b" + x + "\x03w" if color and x[-1:] == "/" and n <= w else x
+    sh.out(row + "\n")
 
 
 def cmd_cd(sh, args):

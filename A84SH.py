@@ -82,6 +82,8 @@ class Shell(Runner):
         return normalize(path, self.cwd, self.k.env.get("HOME", HOME))
 
     def prompt(self):
+        if "PS1" in self.k.env:
+            return __import__("A84P1").ps1(self)
         home = self.k.env.get("HOME", HOME)
         p = self.cwd
         if p == home:

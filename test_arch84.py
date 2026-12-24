@@ -293,6 +293,51 @@ class ShellTests(unittest.TestCase):
         self.r("export MY_VAR=1")
         self.assertEqual(self.r("echo $MY_VAR"), "1\n")
 
+    def test_own_prompt(self):
+        def p(value):
+            self.r("PS1='" + value + "'")
+            return self.sh.prompt()
+        usual = self.sh.prompt()
+        self.assertEqual(p("\\u@\\h:\\w\\$ "), "evo@arch84:~$ ")
+        self.r("mkdir -p docs/a; cd docs/a")
+        self.assertEqual(p("\\w \\W>"), "~/docs/a a>")
+        self.r("cd /")
+        self.assertEqual(p("\\w \\W>"), "/ />")
+        self.r("cd; false")
+        self.assertEqual(p("$? ${HOME}x $NONE\\\\ $ \\q"), "0 /home/evox \\ $ q")
+        colours = "\\[\\e[1;32m\\]\\u\\[\\033[0m\\] \\[\\e[96m\\]\\W\\e[m\\$ "
+        self.assertEqual(p(colours), "evo ~$ ")
+        self.t.palette = "g"
+        self.t.cols = 32
+        self.assertEqual(p(colours), "\x03gevo\x03w \x03n~\x03w$ \x03w")
+        self.assertEqual(self.r("true"), "")
+        self.t.echo(self.sh.prompt() + "ls")
+        self.t.echo(self.sh.prompt() + "x" * 40)
+        self.assertEqual(self.t.text, "\x03gevo\x03w \x03n~\x03w$ \x03wls\nevo ~$ " + "x" * 40 + "\n")
+        del self.t.palette
+        self.sh.vfs.clk = None
+        self.assertEqual(p("[\\t]"), "[]")
+        self.r("date -s 2026-12-24 09:05:07")
+        self.assertRegex(p("\\t \\A"), "^09:05:0[789] 09:05$")
+        for bad in ("\\", "\\e", "\\e[", "\\e[31", "$", "${", "${}", "\\0", "\\e[999;x;m"):
+            p(bad + "> ")                   # whatever it gives: it does not raise
+            p(bad)
+        self.r("unset PS1")
+        self.assertEqual(self.sh.prompt(), usual)
+
+    def test_ls_in_colour(self):
+        self.r("mkdir docs d; touch notes.txt a-very-long-name-for-a-file.txt; mkdir a-directory-name-longer-than-the-screen; mkdir d/e; touch d/f")
+        self.t.palette = "b"
+        self.t.cols = 32
+        self.assertEqual(self.r("ls"), "a-directory-name-longer-than-the-screen/\na-very-long-name-for-a-file.txt\n\x03bd/\x03w  \x03bdocs/\x03w  notes.txt\n")
+        self.assertEqual(self.r("ls -a d"), self.r("ls -A d"))
+        self.assertEqual(self.r("ls d -r"), "f  \x03be/\x03w\n")
+        self.assertIn(" \x03be/\n", self.r("ls -l d"))
+        self.assertEqual(self.r("ls --color=never d"), "e/  f\n")
+        for line in ("ls | cat", "ls -l | cat", "echo $(ls)", "ls > x; cat x"):
+            self.assertNotIn("\x03", self.r(line), line)
+        del self.t.palette, self.t.cols
+
     def test_which_alias(self):
         self.assertEqual(self.r("which ls"), "ls: shell built-in command\n")
         self.assertIn("not found", self.r("which zzz"))

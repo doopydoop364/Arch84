@@ -31,7 +31,7 @@ egrep	egrep PATTERN [FILE...]	grep -E
 env	env [-i] [-u NAME] [NAME=VALUE...] [COMMAND]	run COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)
 eval	eval WORD...	run the words as a command line
 exit	exit	save and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves
-export	export [NAME[=VALUE]...]	set environment variables (no arguments: list them)
+export	export [NAME[=VALUE]...]	set environment variables (no arguments: list them). PS1 is your prompt, also in ~/.ashrc: PS1='\u@\h:\w\$ ' with \W folder, \t time, \e[32m green (31 red, 33 yellow, 34 blue, 35 pink, 36 cyan, 0 white)
 expr	expr EXPRESSION	arithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own
 false	false	do nothing, unsuccessfully
 fgrep	fgrep TEXT [FILE...]	grep -F: plain text
@@ -55,7 +55,7 @@ ln	ln -s [-fnv] TARGET... [LINK | DIR]	make a link: a name that stands for anoth
 local	local NAME[=VALUE]...	variables of this function only
 logger	logger [-t NAME] [TEXT...]	write a line in the journal (or the input)
 logout	logout	the same as exit
-ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; --color is taken, but the screen shows none
+ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; folders are blue on the screen (--color=never: not)
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
 mkdir	mkdir [-pv] DIR...	make directories; -v tells; -p makes parents too and accepts existing ones

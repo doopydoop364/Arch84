@@ -50,7 +50,7 @@ It refuses a calculator that has Arch84 already: `archinstall` works there too, 
 
 ## Pulled cable, or a bad release
 * First the `*BAK` copies are brought to the installed version, if this PC saw that one reach its prompt.
-* Then the PC sends a small `ARCH84`: it says `Update not finished: plug in the PC, then pacman -Syu` and starts the `*BAK` copies.
+* Then the PC sends a small `ARCH84` that starts the `*BAK` copies. Their greeting says `Update not finished: plug in the PC, then pacman -Syu`.
   Then the programs that differ, and the real launcher LAST. Wherever it stops, the calculator starts the old system or the
   backup, never a mix (`emu/updtest.py` stops after every program). `pacman -Syu` or `tools/a84update.py --finish` continues.
 * A new version that does not reach its prompt gets the small `ARCH84` back, so the backup starts.
