@@ -15,7 +15,7 @@ Without the PC: the bridge also keeps your files in the Archive, as they were at
 
 1. `prgm`, Python App, then the key under SHELL. (The File Manager does not list programs that are in the Archive.)
 2. Type `import RESTOR84` and press enter. `2nd` `alpha` turns the letter lock on and off, `alpha` switches between small and capital letters.
-3. It says of which day the files are, puts them back (about a minute) and starts Arch84.
+3. It says of which day the files are, puts them back and starts Arch84: 94 s in all.
 
 If there are files already it asks first; after a yes it replaces all of them, and you start `ARCH84` as usual. To start Arch84 without `ARCH84`: `import ARC84BAK`, its copy in the Archive.
 `deploy.py` or the next update brings the usual `ARCH84` back. It holds up to 45 KB of saved files; with more the bridge's log says so.

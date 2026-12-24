@@ -1578,3 +1578,5 @@ printf sleep yes time xargs watch sudo`.
 - `emu/heapcheck.py` failed once: 41,792 bytes free after a reboot. Only with a path of 62 to 69 characters and a real build id; 40 other
   sessions each for the old and the new version: never below 44,000. Another heap size does not change that layout, a longer path does,
   so a low session is repeated with two longer paths. A planted leak of 12 KB still fails.
+- Calculator: `import ARC84BAK` from the Python App's shell is at the prompt after 41 s (the second system took about 5 minutes). With the save
+  gone (list `A84` deleted; not a real RAM clear) `import RESTOR84` had files and prompt back after 94 s, 30 KB free.
