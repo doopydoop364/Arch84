@@ -117,6 +117,7 @@ gc.collect()
 rep["end_free"] = gc.mem_free()
 if "meminfo" in sys.argv:
     micropython.mem_info()
+    micropython.qstr_info()          # the table of names: never gets smaller
 rep["min_free_nogc"] = mn[0]
 rep["min_free_gc"] = mn[1]
 rep["stack_peak"] = stack[0]

@@ -1504,3 +1504,5 @@ printf sleep yes time xargs watch sudo`.
   in memory (a running program keeps its texts), so the files are a program of their own, `RESTOR8D`, whose lists are dropped as they are written: about 6 KB stay in the emulator.
   Tried with the live save gone (list `A84` deleted; not a real RAM clear): 11:06:29 enter, no question, backup copy at its prompt before 11:12, 31 KB free, then all 44 lists equal to the backup.
 - A list transfer that the calculator refuses (INVALID_DATA_PAYLOAD) has already deleted the old list of that name: seen with a wrongly packed `A84`. `a84backup.restore` run again puts it right.
+- What stays after `selftest 2` and `reboot` (12 KB on the calculator, 7 to 10 KB in the emulator; a plain `reboot`: 1 KB): the table of names of MicroPython, 14,134 -> 22,982 bytes (949 -> 1,290 names, and its
+  next size). It never gets smaller while the Python App is open: only `exit` and a new start give it back. `emu` prints it with `meminfo`.
