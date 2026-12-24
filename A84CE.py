@@ -74,8 +74,16 @@ def cmd_export(sh, args):
 
 
 def cmd_unset(sh, args):
-    for a in args:
-        sh.k.env.pop(a, None)
+    # -f: functions, -v: variables; without: the variable, or else the function of that name
+    o = args[0] if args and args[0][:1] == "-" else ""
+    if o not in ("", "-f", "-v", "--"):
+        sh.err("unset: " + o + ": invalid option")
+        return 2
+    for a in args[1:] if o else args:
+        if o != "-f" and (a in sh.k.env or o == "-v"):
+            sh.k.env.pop(a, None)
+        else:
+            sh.funcs.pop(a, None)
 
 
 def cmd_alias(sh, args):

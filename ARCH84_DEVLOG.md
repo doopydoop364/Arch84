@@ -1459,3 +1459,10 @@ printf sleep yes time xargs watch sudo`.
   the frame of a call that is alive while Arch84 waits for a key, pointed to the constants of `A84BT`. `scrub()` just before `run()` in `boot_once` looked like the answer (18 of 100 bad reboots before, 4 of
   100 with it), but on the next version it made no difference (5 of 60 without, 3 to 5 of 60 with it at four depths) and cost 70 to 464 bytes. Taken out.
 - `help` is in `A84C2` now (`man` can be left out, `help` must not go with it). In `A84C7` it made that part larger, which the backup system loads for `uname`: the check of the interrupted update failed at 139,000. Now it is good from 135,000 on.
+- 02fc9dc on the calculator: started 53 s after the last program was sent; 38.8 KB free, 37.4 KB after `reboot` (36a332e: 38 and 36). Coloured `ls`, `PS1`, `help cd`, `cowsay` 1.0 to 1.1 all good. On `main`.
+- The restart during `selftest 2` (Dec 24, 06:01): not reproduced on the PC. 28 runs of `selftest 2` (14 heap sizes, 36a332e and 02fc9dc): all end, 5 to 8 s. Stack at its deepest (lowest word that is not
+  zero in the emulator): `selftest 2` 43 KB, `selftest 3` 49, a function that calls itself 12 times 51, `ls` 32: not the stack either. Left: the bridge's key press, refused five times in a row in those ten
+  minutes (every 150 s, mostly with a USB timeout after it), the last one 10 s before the restart. Not proven. For the next try: `--keepalive 0`, and a backup first.
+- `selftest 2` does only 30 to 39 of its 61 cases at the calculator's memory size; the others are skipped for low memory.
+- `help COMMAND` goes straight to `man` (`run_words`): two programs to load, not three (27.8 s on the calculator before).
+- `unset -f NAME` did nothing, without a word. Now as in bash: `-f` a function, `-v` a variable, without them the variable or else the function.

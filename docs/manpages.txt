@@ -113,7 +113,7 @@ umount	umount PATH	only reports that / is busy: nothing else can be mounted
 unalias	unalias -a | NAME...	remove aliases; -a all
 uname	uname [-asnrvmo]	system name, host, release, build, machine
 uniq	uniq [-cdui] [-f N] [-s N] [-w N] [FILE]	collapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters
-unset	unset NAME...	remove variables from this session only
+unset	unset [-fv] NAME...	remove variables or functions (-f) from this session only
 unsetenv	unsetenv NAME...	remove variables from /etc/environment and this session
 uptime	uptime [-p]	time since Arch84 started and the calculator tick counter
 useradd	useradd [-G wheel] NAME	add a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo

@@ -32,13 +32,13 @@ PAGES.append(
     'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
     'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
     'uniq\tuniq [-cdui] [-f N] [-s N] [-w N] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters\n'
-    'unset\tunset NAME...\tremove variables from this session only\n'
+    'unset\tunset [-fv] NAME...\tremove variables or functions (-f) from this session only\n'
     'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
     'uptime\tuptime [-p]\ttime since Arch84 started and the calculator tick counter\n'
     'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
-    'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
 )
 PAGES.append(
+    'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
     'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'

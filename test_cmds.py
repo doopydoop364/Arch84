@@ -79,6 +79,33 @@ class CmdTests(unittest.TestCase):
         self.assertEqual(self.r("cat n | head -1"), "1\n")
         self.assertIn("No such file", self.r("head -x n"))
 
+    def test_unset_functions(self):
+        # -f did nothing, and said nothing
+        gone = "E:ash: command not found: f\n"
+        self.r("f(){ echo F; }")
+        self.r("f=1")
+        self.r("unset f")                   # both: the variable goes first
+        self.assertEqual(self.r("echo [$f]; f"), "[]\nF\n")
+        self.r("unset f")
+        self.assertEqual(self.r("f"), gone)
+        self.r("f(){ echo F; }")
+        self.r("f=1; unset -f f")
+        self.assertEqual(self.r("echo $f"), "1\n")
+        self.assertEqual(self.r("f"), gone)
+        self.r("f(){ echo F; }")
+        self.r("unset -v f; unset -v f")
+        self.assertEqual(self.r("f"), "F\n")
+        self.assertIn("-x: invalid option", self.r("unset -x f"))
+
+    def test_help_goes_straight_to_man(self):
+        import sys
+        sys.modules.pop("A84C2", None)
+        page = self.r("man cd")
+        self.assertEqual(self.r("help cd"), page)
+        self.assertNotIn("A84C2", sys.modules)
+        self.r("help(){ echo mine $1; }")
+        self.assertEqual(self.r("help cd"), "mine cd\n")
+
     def test_a_mistyped_command_into_dev_null(self):
         # there is nothing to put back there: it raised VFSError
         self.assertEqual(self.r("rm -r > /dev/null"), "E:rm: missing operand\n")

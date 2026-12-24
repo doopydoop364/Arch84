@@ -426,6 +426,8 @@ class Runner:
             self.err("+ " + " ".join(asg + words))
         if words[1:] == ["--help"]:
             words = self.helper("A84C2").asked(self, words)
+        elif words[0] == "help" and words[1:] and "help" not in self.funcs:
+            words = ["man"] + words[1:]     # not by way of its own part: that is one more program to load
         fn = self.find_command(words[0])
         if fn is None:
             return
