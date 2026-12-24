@@ -1,3 +1,7 @@
+#!/usr/bin/python
 # fortune [N]: any saying, or the Nth
-n=${1:-$((RANDOM % 16 + 1))}
-head -n $n /usr/share/fortune/quotes | tail -n 1
+from random import randint
+a = options("")[1]
+q = list(lines("/usr/share/fortune/quotes"))
+n = int(a[0]) if a and a[0].isdigit() else randint(1, len(q))
+print(q[min(max(n, 1), len(q)) - 1])

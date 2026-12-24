@@ -1405,3 +1405,5 @@ printf sleep yes time xargs watch sudo`.
 - The first repair (a second function and a try/except) cost 224 bytes for good, and that was enough to make "four in a row" (`emu/slottest.py`) fail at 139,000. Runs of it in folders with
   the same path length, 137,000 to 141,500, 76 each: main 6 fail, the version with the try/except 7 (main 2 in that sweep), the one that is in now 6, with 32 bytes less than main.
   What did not help: a second automatic retry of the line, a small reserved block for the installer, `help` in a module of its own. Near the limit look at `git diff` of the resident modules first.
+- A short shell script can be the slow choice: `fortune` with `$((RANDOM ...))`, `head` and `tail` took 36.5 s on the calculator, each of them a program to find. In Python (1.2) it shares
+  what `cowsay` has loaded (`cowsay` there: 12.1 s the first time, 0.9 s after that).
