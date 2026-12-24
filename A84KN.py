@@ -287,8 +287,6 @@ def boot_once(term):
     from A84SH import Shell
     from A84ST import make_storage
     sh = Shell(Kernel(make_storage(), term.post), term)
-    from A84CD import scrub
-    scrub()         # run() lies there for the whole session, on top of what the boot left on the stack
     sh.run()
     sh.k.release_spare()
     return sh.reboot

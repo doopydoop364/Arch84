@@ -1,6 +1,7 @@
 # A84MN: `man` - the manual pages (Arch84 module, lazily loaded; unloads itself after use).
 # GENERATED from docs/manpages.txt by tools/genman.py - edit that file, not this one.
 # The pages are in A84M1 ..., only the one that is asked for is loaded.
+from A84FS import VERSION
 from A84CD import COMMANDS, all_commands, roomy, unload
 
 PARTS = ("A84M1", "A84M2", "A84M3")
@@ -61,4 +62,13 @@ def run(sh, args):
     return st
 
 
+def cmd_help(sh, args):
+    if args:
+        return cmd_man(sh, args)            # help COMMAND = man COMMAND
+    names = all_commands()
+    names.sort()
+    sh.out("Arch84 " + VERSION + " commands:\n" + " ".join(names) + "\n")
+
+
 COMMANDS["man"] = cmd_man
+COMMANDS["help"] = cmd_help

@@ -1,7 +1,7 @@
 # A84C7: uname whoami hostname which keys selftest (Arch84 module, loaded on first use;
 # split from A84CE so the always-resident part stays small). Registers itself into COMMANDS.
 from A84FS import BUILD, VERSION, StorageError, VFSError
-from A84CD import COMMANDS, LAZY, all_commands, fail, load_command, need
+from A84CD import COMMANDS, LAZY, fail, need
 
 
 def cmd_uname(sh, args):
@@ -174,16 +174,7 @@ def cmd_unalias(sh, args):
     return st
 
 
-def cmd_help(sh, args):
-    if args:
-        man = load_command("man")                    # help COMMAND = man COMMAND
-        return man(sh, args) if man else sh.call(["man"])
-    names = all_commands()
-    names.sort()
-    sh.out("Arch84 " + VERSION + " commands:\n" + " ".join(names) + "\n")
-
-
 COMMANDS.update({
     "uname": cmd_uname, "whoami": cmd_whoami, "hostname": cmd_hostname,
-    "which": cmd_which, "whereis": cmd_whereis, "history": cmd_history, "unalias": cmd_unalias, "keys": cmd_keys, "selftest": cmd_selftest, "help": cmd_help,
+    "which": cmd_which, "whereis": cmd_whereis, "history": cmd_history, "unalias": cmd_unalias, "keys": cmd_keys, "selftest": cmd_selftest,
 })
