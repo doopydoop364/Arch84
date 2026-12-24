@@ -1495,3 +1495,5 @@ printf sleep yes time xargs watch sudo`.
   never removed. An update goes on when it fails. A RAM clear (two today) takes every list with it.
 - `RESTOR84` (`tools/a84rescue.py`): after each backup the bridge sends the files as a program to the Archive, which a RAM clear does not touch. It writes the lists (7 characters per number, 23 KB for 44 lists),
   reads each back and writes the meta list last. Then `ARC84BAK` starts. Emulator (`emu/rescuetest.py`): all lists the same, power cut at any point leaves no half save. Limit 45 KB: 48 KB ran in 136,000 bytes, 52 KB not.
+- pacman's loader (`A84PX.mod`) cleans up and loads a part once more when memory runs out: in about half of the cases there was enough (15 to 28 KB) but no 768 bytes in one piece. Installs that needed a second try,
+  138,000 to 140,000 bytes, 3 packages: 12 of 51 (1 failed for good) -> 6 of 51 (0). The rest is spread over the download with 15 to 20 KB free.

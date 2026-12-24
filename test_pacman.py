@@ -1,5 +1,6 @@
 """pacman / makepkg and the .ar84 package format (A84PM PD PI PB PX)."""
 import random
+import sys
 import unittest
 
 from testutil import *
@@ -1053,6 +1054,37 @@ class TabAndHelpTests(unittest.TestCase):
         self.assertEqual(LAZY["pacman"], "A84PX")
         self.assertEqual(LAZY["makepkg"], "A84PK")
         self.assertIn("pacman", all_commands())
+
+
+class LoaderTests(unittest.TestCase):
+    def load(self, *results):
+        import A84PX
+        from unittest import mock
+        results = list(results)
+        calls = []
+        real = __import__
+
+        def imp(name, *a):
+            if name != "A84ZZ":
+                return real(name, *a)
+            calls.append(name)
+            r = results.pop(0)
+            if isinstance(r, BaseException):
+                raise r
+            return r
+        # what mod() forgets after a failure stays loaded for the other tests
+        with mock.patch.dict(sys.modules), mock.patch.object(A84PX, "__import__", imp, create=True):
+            try:
+                return A84PX.mod("A84ZZ"), len(calls)
+            except (MemoryError, ImportError) as e:
+                return type(e), len(calls)
+
+    def test_a_part_that_did_not_fit_is_loaded_once_more(self):
+        self.assertEqual(self.load(MemoryError(), "module"), ("module", 2))
+        self.assertEqual(self.load(MemoryError(), MemoryError(), "never"), (MemoryError, 2))
+
+    def test_a_missing_part_is_not_looked_for_twice(self):
+        self.assertEqual(self.load(ImportError("no"), "never"), (ImportError, 1))
 
 
 if __name__ == "__main__":

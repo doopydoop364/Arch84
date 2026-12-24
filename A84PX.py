@@ -19,22 +19,26 @@ from A84PD import db_read, db_reason, mkdirs
 USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND")
 
 
-def mod(name):
+def mod(name, again=True):
     # a lazily loaded helper module; collecting first gives the compiler a clean heap
+    from A84CD import HELPERS, scrub
     gc.collect()
     had = list(sys.modules)
     try:
         return __import__(name)
-    except BaseException:
+    except BaseException as e:
         # MicroPython keeps a module whose import failed (out of memory) half-built, and
         # the helpers it had pulled in with it: later uses would hit "no attribute"
-        from A84CD import HELPERS
         for m in HELPERS.split(" "):
             m = "A84" + m + BAK
             if m not in had:                # (what was there is in use: a second copy would cost its room again)
                 sys.modules.pop(m, None)
         sys.modules.pop(name, None)
-        raise
+        if not again or not isinstance(e, MemoryError):
+            raise
+    had = None
+    scrub()             # (often there was enough, but scattered: 27 KB free, and no 768 bytes in one piece)
+    return mod(name, False)
 
 
 def lighten(names, module=""):
