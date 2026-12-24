@@ -1449,3 +1449,6 @@ printf sleep yes time xargs watch sudo`.
   190 with `ls` and PS1. Tried without success and taken out again: taking the old shell, kernel and file tree apart at a reboot (11 of 48 bad, 7 of 48 without), not holding the block again after the last
   save (3 of 48 still have two). What works: the pointer is to the small object that has the block, and `list.clear()` gives a list's block back at once (a bytearray has nothing like it). So the
   spare block is a list now: no second block in 66 layouts, 6 of 66 before. The other 3 of 66 hold the code of one unloaded module (which one is not known; not the saving parts). On the calculator (36a332e): 38 KB free after the start, 36 KB after a `reboot`.
+- Compare memory with a second `free` in the same session: it is steady at every size (the first one jitters by 150 bytes). 36a332e 97,936 bytes; with coloured `ls` 98,224; with PS1 and the list 98,304; with `help`
+  moved from `A84CD` to `A84C7` 98,080. Merging `Shell.more` and `ask`, and a shorter `show`, both came out larger. `emu/pkgtest.py` at 138,744, 139,000 and 139,256, four times each: 36a332e fails 3 of 12,
+  the new version 1 of 12, so its one failure in a full run there is chance.

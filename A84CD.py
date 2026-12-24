@@ -1,20 +1,11 @@
 # A84CD: commands (Arch84 module 7/10)
 
-from A84FS import VERSION, VFSError
+from A84FS import VFSError
 
 
 def fail(sh, cmd, arg, e):
     sh.err(cmd + ": " + arg + ": " + str(e))
     return 1
-
-
-def cmd_help(sh, args):
-    if args:
-        man = load_command("man")                    # help COMMAND = man COMMAND
-        return man(sh, args) if man else sh.call(["man"])
-    names = all_commands()
-    names.sort()
-    sh.out("Arch84 " + VERSION + " commands:\n" + " ".join(names) + "\n")
 
 
 def cmd_clear(sh, args):
@@ -184,7 +175,7 @@ def join(a, b):
 
 
 COMMANDS = {
-    "help": cmd_help, "clear": cmd_clear, "pwd": cmd_pwd, "ls": cmd_ls,
+    "clear": cmd_clear, "pwd": cmd_pwd, "ls": cmd_ls,
     "cd": cmd_cd, "mkdir": cmd_mkdir, "touch": cmd_touch, "cat": cmd_cat,
     "echo": cmd_echo,
 }
@@ -210,7 +201,7 @@ MODS = ("C2 true false arch tty logout builtin \n"
         "PK makepkg \n"
         "AX archive \n"
         "FK fsck \n"
-        "C7 uname whoami hostname which whereis history unalias keys selftest \n"
+        "C7 uname whoami hostname which whereis history unalias keys selftest help \n"
         "C8 cut tr nl seq \n"
         "C9 test [ expr \n"
         "MN man \n"

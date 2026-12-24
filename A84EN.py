@@ -25,7 +25,7 @@ def end_shell(self):
             for f in list(getattr(c, "__dict__", ())):
                 if f[:2] != "__" and f not in KEEP:
                     delattr(c, f)
-        for n in ("parse", "split_commands", "cmd_ls", "cmd_cd", "cmd_mkdir", "cmd_touch", "cmd_cat", "cmd_echo", "cmd_help"):
+        for n in ("parse", "split_commands", "cmd_ls", "cmd_cd", "cmd_mkdir", "cmd_touch", "cmd_cat", "cmd_echo"):
             if hasattr(m, n):
                 delattr(m, n)
     COMMANDS.clear()
