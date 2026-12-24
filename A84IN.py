@@ -2,10 +2,26 @@
 # pacman -S and -R change single parts; the way there is the same (A84YS.setup, A84PU).
 from A84CD import COMMANDS
 from A84FS import VFSError
+from A84PD import db_names
 from A84PM import PkgError
 from A84YS import closed, here, rows, setup
 
 STANDARD = "curl edit findutils grep less man-db sed"
+
+
+# the packages that come with the system (repo/src), with the parts of it that they need
+EXTRA = "ascii calc cmatrix coreutils-extra cowfortune cowsay diffutils files:edit:less fortune hashsums hello notes:edit:less " \
+        "quest:edit:findutils:gawk:grep:man-db:sed snake tree util-linux-extra"
+
+
+def then(sh, names):
+    # pacman, when this program has left the memory: at the next prompt
+    def once():
+        del sh.prompt
+        sh.execute("pacman -Sy --noconfirm " + names)
+        sh.flush_out()
+        return sh.prompt()
+    sh.prompt = once
 
 
 def parts():
@@ -26,9 +42,8 @@ def good_host(name):
     return 0 < len(name) < 25 and name[0] != "-" and name[-1] != "-"
 
 
-def pick(ui, want):
+def pick(ui, want, names):
     # a list to tick; None: CLEAR
-    names = parts()
     i = 0
     while True:
         k, i = ui.choose([("[x] " if n in want else "[ ] ") + n for n in names] + ["Done"], i, "ENTER ticks  CLEAR back")
@@ -51,10 +66,18 @@ def cmd_archinstall(sh, args):
     if not here("archiso"):         # the starter
         want = STANDARD.split()
         kind = "Standard"
+    extra = []
+    there = db_names(sh.vfs)
+    needs = {}
+    for x in EXTRA.split():
+        x = x.split(":")
+        if x[0] not in there:
+            needs[x[0]] = x[1:]
     i = 0
     while True:
-        k, i = ui.choose(["Host name: " + host, "Packages: " + kind, "Install", "Abort"], i, "Your files are kept")
-        if k != "enter" or i == 3:
+        k, i = ui.choose(["Host name: " + host, "Packages: " + kind, "Extras: " + (" ".join(extra) or "none"), "Install", "Abort"], i,
+                         "Your files are kept")
+        if k != "enter" or i == 4:
             ui.close()
             return 1
         if i == 0:
@@ -66,17 +89,22 @@ def cmd_archinstall(sh, args):
         elif i == 1:
             k, j = ui.choose(["Minimal: only the core", "Standard: + usual tools", "Full: everything", "Pick"], 0, "CLEAR back")
             if k == "enter":
-                new = [], STANDARD.split(), parts(), pick(ui, want) if j == 3 else None
+                new = [], STANDARD.split(), parts(), pick(ui, want, parts()) if j == 3 else None
                 if new[j] is not None:
                     want = new[j]
                     kind = ("Minimal", "Standard", "Full", str(len(want)) + " picked")[j]
+        elif i == 2:
+            new = pick(ui, extra, sorted(needs))
+            if new is not None:
+                extra = new
         else:
+            for x in extra:
+                want = want + needs[x]
             all = closed(sh.vfs, want)
             off = [n for n in parts() if n not in all]
-            more = [n for n in all if n not in want]
             body = ["Host name: " + host, "", "With: arch84 " + " ".join(all)]
-            if more:
-                body.append("(needed: " + " ".join(more) + ")")
+            if extra:
+                body.append("Then: " + " ".join(extra))
             body.append("Without: " + (" ".join(off) or "nothing"))
             ui.close()
             sh.out("\n".join(body) + "\n")
@@ -88,8 +116,14 @@ def cmd_archinstall(sh, args):
         if host != was:
             sh.vfs.write("/etc/hostname", host + "\n")
         source(sh)
+        if extra:
+            sh.vfs.write("/etc/archinstall", "rm /etc/archinstall\npacman -Sy --noconfirm " + " ".join(extra) + "\n")      # (A84BT.login)
         if not setup(sh, want, True):
-            sh.out("The packages are as you want them.\n")
+            if extra:
+                sh.vfs.remove("/etc/archinstall")
+                then(sh, " ".join(extra))
+            else:
+                sh.out("The packages are as you want them.\n")
     except (PkgError, VFSError) as e:
         sh.err("error: " + str(e))
         return 1

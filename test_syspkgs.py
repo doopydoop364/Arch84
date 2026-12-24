@@ -235,6 +235,15 @@ class LeftOutTests(unittest.TestCase):
                                "files": [], "reason": "explicit"})
         self.assertEqual(A84YS.closed(self.sh.vfs, []), ["edit", "less"])
 
+    def test_the_extra_packages(self):
+        import A84IN
+        want = []
+        for name in sorted(os.listdir("repo/src")):
+            with open("repo/src/" + name + "/PKGINFO") as f:
+                deps = " ".join(re.findall(r"^depends = (.*)$", f.read(), re.M)).split()
+            want.append(":".join([name] + [d for d in deps if d in [r[0] for r in A84YS.rows()]]))
+        self.assertEqual(A84IN.EXTRA.split(), want)
+
     def test_the_menus(self):
         import A84IN
         import A84PU
@@ -260,15 +269,15 @@ class LeftOutTests(unittest.TestCase):
         full = len(names)
         # (what is chosen, the answer at the end, the host name then, the parts without; None: nothing is asked of the computer)
         for steps, answer, host, left in (
-                ([ent(0), "my-evo", ent(1), ent(0), ent(2)], "y", "my-evo", names),
-                ([ent(1), ent(1), ent(2)], "y", "arch84", [n for n in names if n not in A84IN.STANDARD.split()]),
-                ([ent(1), ent(2), ent(2)], "y", "arch84", []),
-                ([ent(1), ent(3), ent(names.index("gawk")), ent(names.index("bc")), ent(full), ent(2)], "y", "arch84",
+                ([ent(0), "my-evo", ent(1), ent(0), ent(3)], "y", "my-evo", names),
+                ([ent(1), ent(1), ent(3)], "y", "arch84", [n for n in names if n not in A84IN.STANDARD.split()]),
+                ([ent(1), ent(2), ent(3)], "y", "arch84", []),
+                ([ent(1), ent(3), ent(names.index("gawk")), ent(names.index("bc")), ent(full), ent(3)], "y", "arch84",
                  ["bc", "man-db", "selftest", "vm"]),
-                ([ent(1), ent(3), ent(0), out, ent(2)], "y", "arch84", None),       # CLEAR forgets the ticks
-                ([ent(0), "no good", ent(0), "-x", ent(2)], "y", "arch84", None),
-                ([ent(0), "other", ent(1), ent(0), ent(2)], "", "arch84", None),
-                ([ent(0), "other", ent(3)], "y", "arch84", None), ([out], "y", "arch84", None)):
+                ([ent(1), ent(3), ent(0), out, ent(3)], "y", "arch84", None),       # CLEAR forgets the ticks
+                ([ent(0), "no good", ent(0), "-x", ent(3)], "y", "arch84", None),
+                ([ent(0), "other", ent(1), ent(0), ent(3)], "", "arch84", None),
+                ([ent(0), "other", ent(4)], "y", "arch84", None), ([out], "y", "arch84", None)):
             self.sh.vfs.write("/etc/hostname", "arch84\n")
             with mock.patch.object(A84PU, "follow") as f, mock.patch.object(A84TK, "App", Menus), \
                     mock.patch.object(self.sh, "ask", lambda q: answer), \

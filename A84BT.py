@@ -259,7 +259,7 @@ def greet(self):
 
 
 def login(self):
-    # from the loaded system to the first prompt
+    # from the loaded system to the first prompt. -> a line to run there: archinstall leaves a script for the first start
     t = self.term
     self.k.spin("Startup (hold CLEAR to skip)")
     skipped = t.safe_key(self.k.tick)
@@ -279,3 +279,6 @@ def login(self):
            + " (auto)\n")
     if not skipped:
         greet(self)
+        if self.vfs.isfile("/etc/archinstall"):
+            return ". /etc/archinstall"
+    return ""

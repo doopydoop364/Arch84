@@ -163,13 +163,12 @@ class Shell(Runner):
     def run(self):
         t = self.term
         import A84BT
-        A84BT.login(self)
+        redo = A84BT.login(self)
         A84BT = None
         unload("", "A84BT", "A84CE")        # not needed any more; A84CE loads again for `alias`, `export` ...
         self.k.release_spare()              # allocated while they were there: move it down into their place
         self.k.hold_spare()
         memerr = 0
-        redo = ""
         eofs = 0
         names = 42              # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
         try:

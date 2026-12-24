@@ -56,7 +56,7 @@ def check(rel, left, heap, backup=False):
 
 
 # archinstall: the host name, then Packages: Standard, then Install, y
-MENUS = [emu.ENTER] + [emu.BS] * 6 + emu.keys_for_lines(["my-evo"]) + [emu.DOWN, emu.ENTER, emu.DOWN, emu.ENTER, emu.DOWN, emu.ENTER] \
+MENUS = [emu.ENTER] + [emu.BS] * 6 + emu.keys_for_lines(["my-evo"]) + [emu.DOWN, emu.ENTER, emu.DOWN, emu.ENTER, emu.DOWN, emu.DOWN, emu.ENTER] \
     + emu.keys_for_lines(["y"])
 
 
@@ -154,7 +154,9 @@ def starter(heap):
         step("start", e.run([], fresh=True, exit_at_end=False, heap=heap), "type archinstall", "root@archiso ~ #")
         step("files", e.run(["echo precious > keep", "sync", "clear", "sort keep"], heap=heap), "sort is not installed: archinstall")
         step("again", e.run(["clear", "cat keep"], heap=heap), "precious", "root@archiso")
-        keys = emu.keys_for_lines(["clear", "archinstall"]) + [emu.DOWN, emu.DOWN, emu.ENTER] + emu.keys_for_lines(["y"])
+        keys = emu.keys_for_lines(["clear", "archinstall"]) \
+            + [emu.DOWN, emu.DOWN, emu.ENTER] + [emu.UP] * 4 + [emu.ENTER] + [emu.DOWN] * 3 + [emu.ENTER] \
+            + [emu.DOWN, emu.ENTER] + emu.keys_for_lines(["y"])
         step("archinstall", e.run([], keys=keys, net=net.dir, exit_at_end=False, heap=heap), "Leave the cable in")
         for i in range(100):
             if asked:
