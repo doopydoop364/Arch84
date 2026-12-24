@@ -1497,3 +1497,6 @@ printf sleep yes time xargs watch sudo`.
   reads each back and writes the meta list last. Then `ARC84BAK` starts. Emulator (`emu/rescuetest.py`): all lists the same, power cut at any point leaves no half save. Limit 45 KB: 48 KB ran in 136,000 bytes, 52 KB not.
 - pacman's loader (`A84PX.mod`) cleans up and loads a part once more when memory runs out: in about half of the cases there was enough (15 to 28 KB) but no 768 bytes in one piece. Installs that needed a second try,
   138,000 to 140,000 bytes, 3 packages: 12 of 51 (1 failed for good) -> 6 of 51 (0). The rest is spread over the download with 15 to 20 KB free.
+- `selftest 2` on the calculator with 4343177 (10:15, no key presses): finished after 27 minutes, 34/60 passed, 26 low on memory, 0 failed (73f89b1: 27 minutes, 41/61). Copying the first system and not trying parts
+  again did not make it faster there and passed fewer cases (one run each), so both are taken out; cases of parts that are not installed are still skipped. `reboot` right after it worked (this morning the calculator
+  restarted there). 26 KB free after that reboot, 35 KB before the self-test: something stays, not looked into yet.

@@ -1922,28 +1922,6 @@ class SelfTestTests(unittest.TestCase):
         self.assertIn("LOWMEM sync-ish", out)
         self.assertNotIn("FAIL", out)
 
-    def test_part_that_did_not_fit_twice_is_not_tried_again(self):
-        ran = []
-        def fake(lines):
-            ran.append(lines[0])
-            return "ash: sort: out of memory loading " + A84TS.LAZY["sort"] + "\n", CaptureTerm(), Shell(Kernel(MemStorage()), CaptureTerm())
-        cases = [("s%d" % i, ["sort f%d" % i], "x") for i in range(4)] + [("other", ["echo x | uname"], "x")]
-        real = self.with_checks([], cases=cases)
-        real_run = A84TS.run_case
-        A84TS.run_case = fake
-        try:
-            sh, t = mk()
-            out = run(sh, t, "selftest")
-        finally:
-            A84TS.run_case = real_run
-            A84TS.CHECKS, A84TS.CASES = real
-        self.assertNotIn("sort f2", ran)
-        self.assertNotIn("sort f3", ran)
-        self.assertIn("sort f1", ran)
-        self.assertIn("echo x | uname", ran)
-        self.assertIn("LOWMEM s3", out)         # still counted, never as passed
-        self.assertIn("0/5 passed, 5 lowmem", out)
-
     def test_command_that_is_not_installed_is_skipped_not_failed(self):
         import A84CD
         real = self.with_checks([], cases=[("startx", ["startx 2>&1 | cat"], "x"), ("arch", ["arch"], "evo\n")])
