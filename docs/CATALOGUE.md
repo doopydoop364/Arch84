@@ -320,7 +320,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **push and pull** _(plan)_ - Send files both ways while Arch84 runs. `value 5 | M | PC side` Needs: your yes to a bridge that does more than fetch.
 - [ ] **One arch84 command on the PC** - install, update, backup, restore, screenshot, type, logs, repair. `value 4 | M | PC side` Needs: nothing.
 - [ ] **Installer for a new person** - Finds the calculator, checks space, sends everything. `value 4 | M | PC side` Needs: evo_usb.py comes from another project and is downloaded separately. **Partly (Dec 23):** `archinstall` is the first half; the starter for an empty calculator is there (`a84update.py --starter`); it does not set up the PC side. Starter, uninstaller (`a84update.py`) and `archinstall` tried on the calculator.
-- [ ] **Health check on plug-in** - Compares installed files and *BAK copies with what should be there. `value 4 | S | PC side` Needs: read by exact name.
+- [ ] **Health check on plug-in** - Compares installed files with what should be there. `value 4 | S | PC side` Needs: read by exact name.
 - [ ] **Live screen on the PC, pictures and GIFs** - Up to about 5 pictures a second. Great for showing off. `value 4 | M | PC side` Needs: nothing; it shares the cable with the bridge.
 - [ ] **Type on the PC keyboard** - Live typing into Arch84; sending text already works. `value 4 | S | PC side` Needs: nothing.
 - [ ] **Send a picture** - Shrinks a PC picture for wallpaper, icons and the viewer. `value 4 | S | PC side` Needs: nothing.
@@ -411,7 +411,7 @@ Unknown rather than impossible: battery level, screen brightness, and calculator
 - [ ] Do the names L1-L6 work from Python?
 - [ ] Can a backup stored as a program file in the Archive be loaded back?
 - [ ] What happens on auto power-off, and how long does a full save take?
-- [ ] Do the `*BAK` copies really boot, and what must be unarchived first?
+- [x] Does `ARC84BAK` really boot? In the emulator yes, nothing has to be unarchived (`emu/rescuetest.py`)
 - [ ] How much memory is left with a normal amount of your own files?
 
 # Suggested build order

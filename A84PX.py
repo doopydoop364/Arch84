@@ -10,7 +10,7 @@
 import gc
 import sys
 from A84FS import StorageError, VFSError
-from A84CD import BAK, COMMANDS
+from A84CD import COMMANDS
 from A84KN import together
 together("A84B7", 21000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, LOCK, REMOTEDB, PkgError, split_dep
@@ -30,7 +30,7 @@ def mod(name, again=True):
         # MicroPython keeps a module whose import failed (out of memory) half-built, and
         # the helpers it had pulled in with it: later uses would hit "no attribute"
         for m in HELPERS.split(" "):
-            m = "A84" + m + BAK
+            m = "A84" + m
             if m not in had:                # (what was there is in use: a second copy would cost its room again)
                 sys.modules.pop(m, None)
         sys.modules.pop(name, None)
@@ -199,7 +199,7 @@ def transaction(sh, op, mods, rest):
     if hasattr(gc, "mem_free") and gc.mem_free() < 60000:
         # the parts of this need most of the heap: whatever other commands left loaded goes first
         from A84CD import evict
-        evict((__name__, "A84PX" + BAK, "A84PM" + BAK, "A84PD" + BAK))
+        evict((__name__, "A84PX", "A84PM", "A84PD"))
         t = sh.term
         if hasattr(t, "lines") and hasattr(t, "rows"):
             t.lines = t.lines[-t.rows:]         # the scrollback can hold 4 KB

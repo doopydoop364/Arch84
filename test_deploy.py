@@ -20,52 +20,13 @@ def source(name):
 
 
 class BackupTests(unittest.TestCase):
-    def test_names_are_valid_and_distinct(self):
-        names = [deploy.bak_name(n) for n in deploy.MODULES + [deploy.LAUNCHER]]
-        self.assertEqual(len(set(names)), len(names))
-        for n in names:
-            self.assertTrue(evo_usb.is_valid_evo_python_name(n), n)
-            self.assertLessEqual(len(n), 8)
-            self.assertTrue(n.endswith("BAK"))
-        self.assertEqual(deploy.bak_name("ARCH84"), "ARC84BAK")
-        self.assertEqual(deploy.bak_name("A84FS"), "A84FSBAK")
-        self.assertFalse(evo_usb.is_valid_evo_python_name("ARCH84BAK"))   # why the launcher is special
+    def test_the_copy_of_the_launcher_has_a_valid_name(self):
+        self.assertTrue(evo_usb.is_valid_evo_python_name(deploy.BAK_LAUNCHER))
+        self.assertFalse(evo_usb.is_valid_evo_python_name("ARCH84BAK"))   # why it is not called that
 
-    def test_every_module_reference_is_renamed(self):
-        stray = re.compile(r"\b(" + "|".join(deploy.MODULES) + r")\b")
+    def test_no_module_knows_a_second_system(self):
         for n in deploy.MODULES + [deploy.LAUNCHER]:
-            out = deploy.bak_source(source(n))
-            self.assertTrue(out.startswith(deploy.HEADER))
-            self.assertEqual(stray.findall(out), [], n)
-            compile(out, n + "BAK", "exec")
-
-    def test_original_sources_untouched_by_renaming(self):
-        text = source("A84SH")
-        deploy.bak_source(text)
-        self.assertIn("from A84FS import", text)
-        self.assertNotIn("BAK", text)
-
-    def test_backup_system_runs_standalone(self):
-        with tempfile.TemporaryDirectory() as d:
-            for n in deploy.MODULES:
-                with open(os.path.join(d, deploy.bak_name(n) + ".py"), "w") as f:
-                    f.write(deploy.bak_source(source(n)))
-            with open(os.path.join(d, "ARC84BAK.py"), "w") as f:
-                f.write(deploy.bak_source(source("ARCH84")))
-            # the originals must NOT be importable from here: only *BAK modules exist
-            self.assertFalse(any(os.path.exists(os.path.join(d, n + ".py")) for n in deploy.MODULES))
-            p = subprocess.run([sys.executable, "ARC84BAK.py"], cwd=d, timeout=60,
-                               input="pwd\nmkdir x\necho hi > x/f\ncat x/f\nselftest\nexit\n",
-                               capture_output=True, text=True,
-                               env={"PYTHONPATH": "", "PATH": os.environ.get("PATH", ""),
-                                    "PYTHONDONTWRITEBYTECODE": "1"})
-            self.assertEqual(p.returncode, 0, p.stderr)
-            self.assertIn("/home/evo", p.stdout)
-            self.assertIn("hi\n", p.stdout)
-            self.assertRegex(p.stdout, r"selftest: (\d+)/\1 passed, 0 lowmem, 0 untested")
-            self.assertNotIn("FAIL", p.stdout)
-            self.assertIn("Reached target Shutdown", p.stdout)
-            self.assertEqual(p.stderr, "")
+            self.assertNotIn("BAK", source(n), n)
 
     def test_archive_modules_flag_keeps_only_the_launcher_in_ram(self):
         p = subprocess.run([sys.executable, os.path.join(HERE, "deploy.py"), "--dry-run",
@@ -76,7 +37,7 @@ class BackupTests(unittest.TestCase):
         ram = [r[1] for r in rows if r[0] == "RAM"]
         arc = [r[1] for r in rows if r[0] == "ARC*"]
         self.assertEqual(ram, [deploy.LAUNCHER])
-        self.assertEqual(sorted(arc), sorted(deploy.MODULES))
+        self.assertEqual(sorted(arc), sorted(deploy.MODULES + [deploy.BAK_LAUNCHER]))
 
     def test_backups_are_compared_sent_and_read_back_without_listing(self):
         class Evo:
@@ -116,18 +77,12 @@ class BackupTests(unittest.TestCase):
         quiet = contextlib.redirect_stdout(io.StringIO())
         quiet.__enter__()
         try:
-            deploy._main(["--bak-only"])
-            self.assertEqual(len(e.sent), len(deploy.MODULES) + 1)
-            e.sent = []
-            deploy._main(["--bak-only"])
-            self.assertEqual(e.sent, [])                    # nothing changed, nothing written
-            e.mem["A84PXBAK"] = b"damaged"
-            deploy._main(["--bak-only"])
-            self.assertEqual(e.sent, ["A84PXBAK"])
-            e = sys.modules["evo_usb"] = Evo()
             both = ["--archive-modules", "--no-bak", "--bundle"]
             deploy._main(both)
-            self.assertEqual(e.sent[-1], "ARCH84")
+            self.assertEqual(e.sent[-2:], ["ARC84BAK", "ARCH84"])
+            self.assertEqual(e.mem["ARC84BAK"], e.mem["ARCH84"])
+            self.assertIn(b"_BUNDLES = (('A84B1'", e.mem["ARC84BAK"])
+            self.assertEqual([n for n in e.sent if n.endswith("BAK")], ["ARC84BAK"])
             self.assertEqual(len(e.sent), len(set(e.sent)))
             e.sent = []
             deploy._main(both)
@@ -138,7 +93,7 @@ class BackupTests(unittest.TestCase):
             self.assertEqual(e.sent, ["A84B7"])
             sys.modules["evo_usb"] = Evo(lose=True)
             with self.assertRaises(SystemExit):
-                deploy._main(["--bak-only"])
+                deploy._main(both)
         finally:
             quiet.__exit__(None, None, None)
             sys.modules["evo_usb"] = real
@@ -149,14 +104,13 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         for n in deploy.MODULES + [deploy.LAUNCHER]:
             self.assertIn(n, p.stdout)
-            self.assertIn(deploy.bak_name(n), p.stdout)
 
     def test_selective_dry_run_lists_only_requested_modules(self):
         p = subprocess.run([sys.executable, os.path.join(HERE, "deploy.py"),
                             "--dry-run", "--archive-modules", "--no-bak",
                             "--separate", "--only", "A84SH,A84CP"], capture_output=True, text=True, timeout=30)
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(p.stdout.splitlines(), ["ARC* A84SH  ->  -", "ARC* A84CP  ->  -"])
+        self.assertEqual(p.stdout.splitlines(), ["ARC*  A84SH", "ARC*  A84CP"])
 
     def test_help_and_unknown_options_send_nothing(self):
         out = io.StringIO()

@@ -97,6 +97,18 @@ def main():
         out = rescue(n, text, heap)
         check("all lists as they were, heap of %d" % heap, "STARTED" in out and ints(n) == was, out[-300:])
     check("and Arch84 starts with the files", *files(n))
+    # and all of it: only what is in the Archive is left, RESTOR84 starts the copy of the launcher
+    for heap in (139000, 143500):
+        n = Emu(heap=heap, cpu_s=60)
+        with open(n.sysdir + "/ARCH84.py") as f:
+            launcher = f.read()
+        for name, t in text + [("ARC84BAK", launcher), ("ARCH84", "import RESTOR84\n")]:
+            with open(n.sysdir + "/" + name + ".py", "w") as f:
+                f.write(t)
+        r = n.run(show, fresh=True)
+        out = r["stdout"].replace("\r", "").split("\n")
+        check("RESTOR84 starts Arch84 itself, heap of %d" % heap, all(w in out for w in want) and not r["error"]
+              and "skipped" not in r["stdout"], str(r["error"]) + r["stdout"][-600:] + r["stderr"][-300:])
     # with a full save the data must not stay in memory: Arch84 starts from here (it was 26 KB of 23 once)
     full = lists(e)
     full.update(("Z%04d" % i, [float(i * 7919 * (j + 1) % 1099511627776) + 0.5 for j in range(100)]) for i in range(35))

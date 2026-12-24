@@ -82,7 +82,7 @@ a package. And Python on the calculator cannot write programs; only a USB transf
   **Partly:** `tools/a84backup.py` does both from the PC; not from the calculator. Since Dec 24 the bridge also makes a backup before each update, and `import RESTOR84` restores that one without the PC.
 - [ ] After a RAM clear without the PC: Python cannot read lists in the Archive (it stops with ERROR: ARCHIVED). To try: the PC stores a
   backup as program files there, which Arch84 can load
-- [ ] One agreed way to refresh the `*BAK` copies, and a test that the backup system really boots
+- [x] The `*BAK` copies: only `ARC84BAK`, a copy of the launcher, sent with each deploy (2026-12-24); `emu/rescuetest.py` boots it
 
 ## B2. Everyday Arch commands (each checked against the real command on your PC)
 - [ ] `coreutils-extra`: sleep yes tac shuf paste join comm split sum cksum md5sum sha256sum base64 stat factor realpath fold fmt expand
@@ -207,8 +207,7 @@ other than the two approved ones (history list, and dates/permissions/owners/lin
 - RAM cleared: send the launcher again and carry on (fresh start, nothing to lose). Unknown screen or no answer: leave the calculator
   alone, finish the night on the PC, and mark those items "not tried on the calculator". Only a person can press its reset button.
 - The bridge's keep-alive key is ignored by Arch84 but types X on the home screen: clear the line before launching.
-- `*BAK` copies: send only the changed ones, then read all 57 back by exact name and compare (11 s, no file listing; done 2026-12-22).
-- Before the run: check the `*BAK` copies, keep the PC awake, and leave a known good build on the calculator at the end.
+- Before the run: keep the PC awake, and leave a known good build on the calculator at the end.
 - If the whole plan is finished before the user says stop: first one round of hunting for stray bugs and fixing them, then spend the
   rest of the time making Arch84 faster and lighter. Every speed or memory claim needs a before and after measurement.
 - Never sit and wait for the user. Anything that needs their OK (a new download, a stable release, deleting something on the calculator) is prepared as far as possible, written down for the morning, and skipped.

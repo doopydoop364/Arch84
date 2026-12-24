@@ -53,7 +53,6 @@ jobs += [("keyfuzz low memory %d" % s, plain("emu/keyfuzz.py", str(s), "1", "250
 jobs += [("cmdfuzz %d" % s, plain("emu/cmdfuzz.py", str(s), "2", "100")) for s in range(1, 24 if quick else 48, 2)]
 jobs += [("files back after a RAM clear", plain("emu/rescuetest.py")),
          ("flash repositories on device", plain("emu/flashtest.py")),
-         ("backup system on its own", plain("emu/baktest.py")),
          ("game packages on emulated device", plain("emu/gametest.py")),
          ("packages over the network", plain("emu/nettest.py")),
         ("programs from packages", plain("emu/pkgtest.py")),

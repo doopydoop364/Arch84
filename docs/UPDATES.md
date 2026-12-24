@@ -36,7 +36,7 @@ calculator, `OP_UPDATE` in `tools/a84bridge.py`, `tools/a84update.py`):
 Arch84 itself is made of packages (`A84YS.py`, `pacman -Q`). The manifest of a release says which programs belong to which part. When a
 part is added or taken away, the calculator asks for the same build again with the names of all parts it does not want
 (`CHANNEL BUILD bc,gawk`), and so does every later `pacman -Syu`. The computer then sends only what is missing and writes the choice into
-the launcher (`_LEFT`), which goes last. The backup keeps the parts that the version before had. Programs of a removed part stay in the
+the launcher (`_LEFT`), which goes last. Programs of a removed part stay in the
 Archive until they are deleted there; Arch84 no longer looks at them. `a84update.py --file`, `--back` and `deploy.py` install all parts.
 
 ## An empty calculator: the starter and `archinstall`
@@ -44,24 +44,27 @@ Like the USB stick of Arch: a very small Arch84 (9 programs, about 115 KB) that 
 1. Set up the PC side once: `python3 tools/install_bridge.py`. The PC must keep a release (`python3 tools/a84update.py --status`).
 2. Calculator plugged in, at its home screen: `python3 tools/a84update.py --starter`. (`--starter FOLDER` writes the programs to a
    folder instead, to send them with TI Connect CE; the bridge is still needed for step 3.)
-3. At `root@archiso ~ #` type `archinstall`: host name, packages (Standard is chosen), extras (snake, notes ...; installed at the first start), Install. The PC sends the rest and a backup copy.
+3. At `root@archiso ~ #` type `archinstall`: host name, packages (Standard is chosen), extras (snake, notes ...; installed at the first start), Install. The PC sends the rest.
 The starter is the same release with nearly all left out, so nothing of it is wasted. A pulled cable leaves the starter working: `archinstall` again.
 It refuses a calculator that has Arch84 already: `archinstall` works there too, and keeps the files.
 
 ## Pulled cable, or a bad release
-* First the `*BAK` copies are brought to the installed version, if this PC saw that one reach its prompt.
-* Then the PC sends a small `ARCH84` that starts the `*BAK` copies. Their greeting says `Update not finished: plug in the PC, then pacman -Syu`.
-  Then the programs that differ, and the real launcher LAST. Wherever it stops, the calculator starts the old system or the
-  backup, never a mix (`emu/updtest.py` stops after every program). `pacman -Syu` or `tools/a84update.py --finish` continues.
-* A new version that does not reach its prompt gets the small `ARCH84` back, so the backup starts.
+* `ARC84BAK` in the Archive is a copy of the launcher, for a RAM clear (docs/RAM_CLEAR.md). Both use the same programs.
+* The PC first puts a few lines in the place of both, `Update not finished. Plug in the PC and run there tools/a84update.py --finish`.
+  Then the programs that differ, then the copy, and `ARCH84` LAST. Wherever it stops, a launcher that is there has all of its
+  programs; old and new ones never start together (`emu/updtest.py` stops after every program). **So a cable pulled during an
+  update means no Arch84 until the PC has finished it.** The files are not touched. (Until 2026-12-24 a second copy of all
+  programs started then. Those 118 programs made every load slower: a start took 67 s instead of 46.)
+* A new version that does not reach its prompt: the PC sends the release before it again, if that was what ran. After a build
+  from `deploy.py` there is none; then the lines above stay, and `--back` or `deploy.py` sends a version.
 * The PC keeps the last 5 releases (`~/.local/share/arch84/releases`); `python3 tools/a84update.py --back` sends the one before.
 * A new save format: the release before it must already be able to READ it; otherwise the update needs a verified backup first,
   and `--back` past it is refused. Without this rule, going back would lose the files. (`save_format` in the manifest; the
   check comes with the first new format.)
 
 ## Releases and signatures
-`python3 tools/a84release.py --channel testing --publish`, from a clean commit. A release is one file, `arch84-BUILD.zip`: a manifest,
-the programs, and the same version as a backup system. It is signed as a whole: Ed25519 with `ssh-keygen -Y sign`, namespace
+`python3 tools/a84release.py --channel testing --publish`, from a clean commit. A release is one file, `arch84-BUILD.zip`: a manifest
+and the programs. It is signed as a whole: Ed25519 with `ssh-keygen -Y sign`, namespace
 `arch84`. The private key is `~/.config/arch84/signing_key` on the owner's PC, never in the repository. The public key is
 `repo/arch84.pub`. The PC refuses a wrong signature, program names other than Arch84's, and a release that is not the one asked
 for; the calculator never asks for an older build. The package index of our mirror is signed too (`index2.sig`), and the bridge

@@ -99,8 +99,6 @@ def cmd_neofetch(sh, args):
         p = palette(sh)
         if p != "":
             sh.out(PAD + " " + p + "\n")
-        if __name__[5:]:                # the backup copy of the system: an update was interrupted (tools/a84update.py)
-            sh.out("Update not finished: plug in\nthe PC, then pacman -Syu\n")
     finally:
         # Login uses this once. Reload it on demand instead of keeping its code
         # resident for the rest of the session.

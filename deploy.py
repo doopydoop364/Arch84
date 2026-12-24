@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Send Arch84 to the calculator.
 
-  python3 deploy.py             RAM copies (these run) + Archive backups (<name>BAK)
-  python3 deploy.py --no-bak    RAM copies only
-  python3 deploy.py --bak-only  Archive backups only
+  python3 deploy.py             everything to RAM
   python3 deploy.py --dry-run   show what would be sent
   python3 deploy.py --archive-modules --bundle   also merge the boot modules into a few programs
                                 (tools/bundle.py) and send the launcher that loads those: faster boot
   python3 deploy.py --archive-modules   modules go to the Archive, only the launcher to RAM
-  python3 deploy.py --archive-modules --no-bak --only A84CG   one module only (one that is merged with
+  python3 deploy.py --archive-modules --only A84CG   one module only (one that is merged with
                                 others, see tools/bundle.py, also needs --bundle, or --separate if bundles are not used)
 
 --archive-modules: the Python heap is sized from the calculator's FREE RAM
@@ -17,17 +15,17 @@ and the launcher cannot even compile its modules. Modules can be IMPORTED from
 the Archive (only running one directly needs RAM), so only ARCH84 stays in RAM.
 It also means a RAM clear only costs the 1.5 KB launcher.
 
-Backups live in the calculator's Archive, so they survive a RAM clear. Each
-backup is a complete second system: its imports are renamed (A84FS ->
-A84FSBAK, ...) so ARC84BAK runs on its own once the *BAK programs are
-unarchived to RAM. (ARCH84BAK would be 9 characters; names allow 8.)
+A copy of the launcher goes to the Archive as ARC84BAK, so that Arch84 starts
+without a computer after a RAM clear (docs/RAM_CLEAR.md). It uses the same
+programs as ARCH84. (Until 2026-12-24 every program had a copy, <name>BAK: 118
+more programs made every load slower, a start took 67 s instead of 46.)
+--no-bak is from that time and does nothing.
 
 Everything in the Archive is read first and only rewritten when it differs, to
 spare flash; what was sent is read back.
 evo_usb.py is used as a library and is not modified.
 """
 import os
-import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,18 +35,6 @@ MODULES = ["A84FS", "A84V1", "A84CZ", "A84CY", "A84CM", "A84CV", "A84ST", "A84SW
            "A84SH", "A84T1", "A84T2", "A84T3", "A84T4", "A84TX", "A84TS"]
 LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
-HEADER = "# BACKUP COPY made by deploy.py; imports point at the *BAK modules\n"
-
-
-def bak_name(name):
-    if name == LAUNCHER:
-        return BAK_LAUNCHER
-    return name + "BAK"
-
-
-def bak_source(text):
-    pat = re.compile(r"\b(" + "|".join(MODULES) + r")\b")
-    return HEADER + pat.sub(lambda m: m.group(1) + "BAK", text)
 
 
 def read_program(e, bn):
@@ -82,7 +68,7 @@ def put_archived_once(e, n, text):
     return True
 
 
-OPTIONS = ("--no-bak", "--bak-only", "--dry-run", "--archive-modules", "--bundle", "--separate", "--only")
+OPTIONS = ("--no-bak", "--dry-run", "--archive-modules", "--bundle", "--separate", "--only")
 
 
 def check_options(argv):
@@ -106,12 +92,10 @@ def main(argv):
 
 def _main(argv):
     check_options(argv)
-    no_bak = "--no-bak" in argv
-    bak_only = "--bak-only" in argv
     dry = "--dry-run" in argv
     arch_mods = "--archive-modules" in argv
     bundle = []
-    if "--bundle" in argv and not bak_only:
+    if "--bundle" in argv:
         if not arch_mods:
             sys.exit("--bundle needs --archive-modules (bundles in RAM would shrink the Python heap)")
         import bundle as b
@@ -139,38 +123,25 @@ def _main(argv):
         if not os.path.isfile(os.path.join(HERE, n + ".py")):
             sys.exit("missing source: " + n + ".py")
     if dry:
-        for n in names if not (bundle and no_bak) else ():
-            where = "RAM  "
-            if arch_mods and n != LAUNCHER:
-                where = "ARC* "
-            print((where if not bak_only else "-    ") + n + "  ->  "
-                  + ("-" if no_bak else "ARC  " + bak_name(n)))
+        for n in () if bundle else names:
+            print(("ARC*  " if arch_mods and n != LAUNCHER else "RAM   ") + n)
         for n, text in bundle:
             print(("RAM   " if n == LAUNCHER else "ARC*  ") + n + "  (%d B)" % len(text))
+        if LAUNCHER in names or bundle:
+            print("ARC*  " + BAK_LAUNCHER + "  (a copy of " + LAUNCHER + ")")
         return
     import evo_usb as e
-    for n in names:
-        if not e.is_valid_evo_python_name(bak_name(n)):
-            sys.exit("invalid backup name: " + bak_name(n))
-    for n in names:
-        path = os.path.join(HERE, n + ".py")
-        if not bak_only:
-            if bundle:
-                pass
-            elif arch_mods and n != LAUNCHER:
-                with open(path) as f:
-                    put_archived(e, n, f.read())
-            else:
-                e.send_file(path, n)
-        if no_bak:
-            continue
-        with open(path) as f:
-            text = bak_source(f.read())
-        sent = put_archived(e, bak_name(n), text)
-        print("backup " + bak_name(n) + (" sent, read back ok" if sent else " up to date"))
+    todo = bundle
+    if not todo:
+        todo = []
+        for n in names:
+            with open(os.path.join(HERE, n + ".py")) as f:
+                todo.append((n, f.read()))
     count = 0
-    for n, text in bundle:      # the launcher is last: it never points at bundles not sent yet
-        if n != LAUNCHER:
+    for n, text in todo:        # the launcher is last: it never points at programs not sent yet
+        if n == LAUNCHER:
+            put_archived(e, BAK_LAUNCHER, text)
+        if n != LAUNCHER and arch_mods:
             count += put_archived(e, n, text)
         else:
             p = e.build_payload(n, text)

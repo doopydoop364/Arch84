@@ -224,7 +224,6 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "SP printf sleep yes time timeout xargs watch \n")
 AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)
 RUN = []                    # a program that is running and must not be taken apart (awk)
-BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so
 
 
 def mods():
@@ -232,7 +231,7 @@ def mods():
     i = 0
     while i < len(MODS):
         j = MODS.find("\n", i)
-        yield "A84" + MODS[i:i + 2] + BAK, MODS[i + 3:j - 1].split(" ")
+        yield "A84" + MODS[i:i + 2], MODS[i + 3:j - 1].split(" ")
         i = j + 1
 
 
@@ -243,7 +242,7 @@ class Lazy:
         if i < 0 or " " in name:
             raise KeyError(name)
         i = MODS.rfind("\n", 0, i) + 1
-        return "A84" + MODS[i:i + 2] + BAK
+        return "A84" + MODS[i:i + 2]
 
     def __contains__(self, name):
         return " " not in name and MODS.find(" " + name + " ") >= 0
@@ -313,7 +312,7 @@ def evict(keep=()):
             del sys.modules[m]
             gone += 1
     for i in range(0, len(HELPERS), 3):     # (split() would need 256 bytes in one piece, just when there is none)
-        m = "A84" + HELPERS[i:i + 2] + BAK
+        m = "A84" + HELPERS[i:i + 2]
         if m in sys.modules and m not in keep:
             if RUN and hasattr(sys.modules[m], "OWN"):
                 continue                # a part of the program that is running

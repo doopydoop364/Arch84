@@ -240,7 +240,7 @@ def main(argv=None):
         if a.action != "backup":
             restore(evo, raw)
             print("restored and read back. After a RAM clear also send the launcher:\n"
-                  "  python3 deploy.py --archive-modules --no-bak --bundle")
+                  "  python3 deploy.py --archive-modules --bundle")
     return 0
 
 

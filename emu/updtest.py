@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""A system update stopped after every single program sent: the emulated calculator must boot each time, with either the
-new version or the backup, and keep its files; then the update is continued. Also `pacman -Syu` itself: it asks the bridge,
+"""A system update stopped after every single program sent: each of the two launchers must be a whole
+system or say what to do, never start a mix; then the update is continued. Also `pacman -Syu` itself: it asks the bridge,
 saves and closes. Run: python3 emu/updtest.py"""
 import os
+import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -78,7 +79,7 @@ def one(args):
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as sd:
         os.symlink(HERE, os.path.join(d, "emu"))
         disk = Disk(d)
-        for n, t in old.programs + old.bak:
+        for n, t in old.programs + [("ARC84BAK", old.programs[-1][1])]:
             disk.put(n, t)
         disk.sent = []
         disk.stop = stop
@@ -94,21 +95,24 @@ def one(args):
             done = True
         except U.UpdateError:
             done = False
-        r1 = e.run(["echo more > g", "clear", "uname -v; cat f; seq 3 | grep '[2]'"])
-        t = r1["stdout"]
-        said = "Update not finished" in e.run(["clear", "neofetch"])["stdout"]     # (the backup's greeting)
-        good = "precious\n2\n" in t and "Synced" in t and not r1["error"]
-        if done:
-            good = good and "new " + NEW in t
-        elif stop:
-            good = good and "development" in t and said         # the backup copies carry no build
+        good = True
+        for name in ("ARCH84", "ARC84BAK"):
+            text = disk.read(name).decode()
+            whole = [r.build for r in rels if text == r.programs[-1][1] and all(disk.read(n) == t.encode() for n, t in r.programs[:-1])]
+            good = good and (text == U.STUB or len(whole) == 1)
+        t = ""
+        if disk.read("ARCH84").decode() == U.STUB:
+            t = subprocess.run([e.mp, "ARCH84.py"], cwd=d, capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL).stdout
+            good = good and "Update not finished" in t and "--finish" in t and stop and not done
         else:
-            good = good and OLD in t and not said
+            r1 = e.run(["echo more > g", "clear", "uname -v; cat f; seq 3 | grep '[2]'"])
+            t = r1["stdout"] + r1["stderr"]
+            good = good and "precious\n2\n" in t and "Synced" in t and not r1["error"] and ("new " + NEW if done else OLD) in t
         disk.stop = None
         U.install(new, disk, store)
-        r2 = e.run(["clear", "cat f g; uname -v"])
-        good = good and "precious\nmore\nnew " + NEW in r2["stdout"]
-        return stop, done, list(disk.sent), good, t + r1["stderr"] + r2["stdout"] + r2["stderr"]
+        r2 = e.run(["clear", "cat f; uname -v"])
+        good = good and "precious\nnew " + NEW in r2["stdout"]
+        return stop, done, list(disk.sent), good, t + r2["stdout"] + r2["stderr"]
 
 
 def request(heap):
@@ -143,7 +147,6 @@ def request(heap):
 
 
 if __name__ == "__main__":
-    import subprocess
     tmp = tempfile.TemporaryDirectory()
     KEYS = tmp.name
     subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", KEYS + "/key"], check=True)
@@ -154,12 +157,12 @@ if __name__ == "__main__":
         DATA[b] = (z, a84release.sign(z, KEYS + "/key"))
         RELS.append(U.Release(z))
     now = dict(RELS[0].programs)
-    n = sum(1 for p, t in RELS[1].programs[:-1] if now.get(p) != t) + 2
+    n = sum(1 for p, t in RELS[1].programs[:-1] if now.get(p) != t) + 4      # (both launchers, twice)
     bad = 0
     with ThreadPoolExecutor(5) as p:
         for stop, done, sent, good, text in p.map(one, [(k, RELS) for k in range(n + 1)]):
             print("stopped after %d of %d: %s, then finished: %s" % (stop, n, "new version" if done else
-                  "backup" if stop else "old version", "ok" if good and done == (stop == n) else "FAIL " + text[-900:]))
+                  "nothing starts" if stop else "old version", "ok" if good and done == (stop == n) else "FAIL " + text[-900:]))
             bad += not good or done != (stop == n)
         for heap, good, text in p.map(request, (156880, 158500, 161000)):
             print("pacman -Syu asks, saves and closes at %d: %s" % (heap, "ok" if good else "FAIL " + text))

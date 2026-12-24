@@ -1566,3 +1566,15 @@ printf sleep yes time xargs watch sudo`.
   46.7 -> 28.3 s, `import A84V1` (two programs) 35.7 -> 21.6 s. Finding a program goes through all of them, archived ones too.
 - `pacman -Q` finds three programs (A84PX, A84B7, A84PQ); its own work is a small part. Nothing it looks for is missing.
 - So: fewer programs, not smaller ones. The backup copies, and the single modules that are also in a bundle, are the candidates.
+- The search goes by name, in alphabetical order. Eight programs, one run each: 44 ms per program before it in the alphabet (r = 0.997; order of
+  sending 0.18, size 0.20). The same tiny program: `A0TST` 4.5 and 5.9 s, `A84M0T` 9.0 and 9.3, `ZZTST` 12.1 and 12.7.
+
+### One copy of the launcher instead of a second system (2026-12-24)
+- The user agreed to it. `ARC84BAK` is now the launcher itself, in the Archive; `deploy.py` and updates keep it the same as `ARCH84`.
+  RAM clear: `import RESTOR84` or `import ARC84BAK` as before.
+- Updates: both launchers are a stub that starts nothing until all programs are there, so a pulled cable means no Arch84 until the PC
+  is back. Before, the second system started. A version that does not start is replaced by the release before it.
+- `emu/baktest.py` is gone; `emu/rescuetest.py` restores and boots with only the Archive's programs, at 139,000 and 143,500.
+- `emu/heapcheck.py` failed once: 41,792 bytes free after a reboot. Only with a path of 62 to 69 characters and a real build id; 40 other
+  sessions each for the old and the new version: never below 44,000. Another heap size does not change that layout, a longer path does,
+  so a low session is repeated with two longer paths. A planted leak of 12 KB still fails.

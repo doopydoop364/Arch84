@@ -24,13 +24,12 @@ def flat(r):
     return r["stdout"].replace("\n", "").replace(" ", "")
 
 
-def check(rel, left, heap, backup=False):
+def check(rel, left, heap):
     part = rel.without(left)
     bad = []
     with tempfile.TemporaryDirectory() as d:
         os.symlink(HERE, os.path.join(d, "emu"))
-        progs = part.bak[:-1] + [("ARCH84", part.bak[-1][1])] if backup else part.programs
-        for n, t in progs:
+        for n, t in part.programs:
             with open(os.path.join(d, n + ".py"), "w") as f:
                 f.write(t)
         e = updtest.emulator(d)
@@ -48,11 +47,10 @@ def check(rel, left, heap, backup=False):
                              ("curl", "wget x", "wget is not installed: pacman -S curl")):
             if p in left:
                 expect(p, ["clear", cmd], text)
-        if not backup:
-            expect("pacman", ["clear", "pacman -Q | wc -l"], str(len(rel.parts) + 1 - len(left)))
-            expect("required", ["clear", "pacman -R --noconfirm arch84"], "arch84 is the system itself")
+        expect("pacman", ["clear", "pacman -Q | wc -l"], str(len(rel.parts) + 1 - len(left)))
+        expect("required", ["clear", "pacman -R --noconfirm arch84"], "arch84 is the system itself")
         expect("again", ["clear", "cat keep"], "precious")
-    return "%-9s %-8s %-6s %s" % (heap or "full", "%d left" % len(left), "backup" if backup else "", "FAIL " + "\n".join(bad) if bad else "ok")
+    return "%-9s %-8s %s" % (heap or "full", "%d left" % len(left), "FAIL " + "\n".join(bad) if bad else "ok")
 
 
 # archinstall: the host name, then Packages: Standard, then Install, y
@@ -79,7 +77,7 @@ def journey(heap):
             z[b] = a84release.make(b, "testing", progs, parts=a84release.parts_of(progs))
         old = store.add(z[BUILD], a84release.sign(z[BUILD], sd + "/key"))
         core = old.without(list(old.parts))
-        for n, t in core.programs + core.bak:
+        for n, t in core.programs:
             disk.put(n, t)
         store.note(booted=BUILD)
         net.server.files["/pkgs/index2"] += (a84release.row(U.Release(z[new]), 200000) + "\n").encode()
@@ -164,10 +162,11 @@ def starter(heap):
             time.sleep(0.05)
         net.close()
         if asked:
-            for n in (0, 1, 30, 60, 40):            # the cable: what is there must start, and the same again goes on
+            for n in (0, 1, 30, 40, 20):            # the cable: what is there must start, and the same again goes on
                 disk.stop = len(disk.sent) + n
                 try:
                     U.install(asked[0], disk, store)
+                    good.append(False)              # (all was sent: nothing was interrupted)
                 except U.UpdateError:
                     pass
                 step("cable %d" % n, e.run(["clear", "cat keep"], heap=heap), "precious", "root@archiso")
@@ -176,7 +175,7 @@ def starter(heap):
             log.append("the update: " + str(good[-1]))
             step("installed", e.run(["clear", "cat keep; echo ab | sed s/a/x/; awk 1"], heap=heap), "precious", "xb", "pacman -S gawk", "evo@arch84")
             names = {f[:-3] for f in os.listdir(d) if f.endswith(".py")}
-            want = {n for n, t in asked[0].programs + asked[0].bak}
+            want = {n for n, t in asked[0].programs} | {"ARC84BAK"}
             log.append("programs: missing %s, too many %s, left out %s" % (sorted(want - names), sorted(names - want), U.installed_left(disk)))
             good.append(want == names and "archiso" not in U.installed_left(disk))
     return "%-9d starter (%d programs), archinstall, pulled cable  %s" % (heap, first, "ok" if all(good) else
@@ -187,7 +186,7 @@ def main():
     rel = U.Release(a84release.make(BUILD, "testing"))
     every = sorted(rel.parts)
     some = ["desktop", "gawk", "makepkg", "selftest", "vm"]
-    jobs = [(rel, every, 0), (rel, every, 139000), (rel, some, 139000), (rel, [], 139000), (rel, every, 0, True)]
+    jobs = [(rel, every, 0), (rel, every, 139000), (rel, some, 139000), (rel, [], 139000)]
     with ThreadPoolExecutor(4) as pool:
         far = [pool.submit(journey, h) for h in (139000, 141000)]
         far += [pool.submit(starter, h) for h in (139000, 141000, 158500)]

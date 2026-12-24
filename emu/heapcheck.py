@@ -28,11 +28,14 @@ SESSIONS = (["seq 60 > n", "sed -n 's/^5/x/p' n | tail -n 1", "pacman -Q", "for 
             ["cat /etc/passwd", "for i in 1 2; do echo $i; done", "df"])
 
 
-def again(heap=158500, before=SESSIONS[0]):
+def again(heap=158500, before=SESSIONS[0], longer=0):
     # a reboot from inside must give back what the commands before it loaded. About one in 30 keeps 6 KB (a module: some
     # stale pointer; which one depends on the commands and even on the length of the path of this folder), so main() looks
     # at five sessions: the middle one must be good, and none may be far off
-    r = emu.Emu(cpu_s=60).run(before + ["reboot", "clear", "free -l"], fresh=True, heap=heap)
+    e = emu.Emu(cpu_s=60)
+    if longer:
+        e.runner = emu.HERE + "/." * (longer // 2)
+    r = e.run(before + ["reboot", "clear", "free -l"], fresh=True, heap=heap)
     m = re.search(r"Mem:\s+\d+\s+\d+\s+(\d+)\s+largest block: (\d+)", r["stdout"])
     return (int(m.group(1)), int(m.group(2))) if m else None
 
@@ -70,7 +73,13 @@ def main():
         print("in use, heap %d: free/largest %s, saved %s: %s" % (heap, mem, kept, "ok" if ok else "FAILED " + str(err or "")))
     with ThreadPoolExecutor(5) as p:
         mem = list(p.map(lambda b: again(before=b), SESSIONS))
-    free = sorted(m[0] if m else 0 for m in mem)
+    free = [m[0] if m else 0 for m in mem]
+    for i, f in enumerate(free):
+        if f < 44000:           # a stale pointer is gone with another layout, a real leak is not: both others must be good
+            more = [again(before=SESSIONS[i], longer=n) for n in (16, 32)]
+            print("session %d kept memory: %d; with a longer path: %s" % (i + 1, f, more))
+            free[i] = min(m[0] if m else 0 for m in more)
+    free.sort()
     ok = free[2] >= 50000 and free[0] >= 44000
     bad += not ok
     print("after a reboot from the prompt:", free, "ok" if ok else "FAILED")

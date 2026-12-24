@@ -110,7 +110,7 @@ class Emu:
             lf = self.listdir
             runner = "profile_run.py" if profile else "run.py"
             cmd = [self.mp, "-X", "heapsize=%d" % (heap or self.heap),
-                   os.path.join(HERE, runner), kf, lf, rf]
+                   os.path.join(getattr(self, "runner", HERE), runner), kf, lf, rf]
             if shots:
                 cmd.append("shots")
             if nodraw:

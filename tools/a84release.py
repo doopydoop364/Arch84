@@ -19,7 +19,6 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [HERE, ROOT]
 import a84update
 import bundle
-import deploy
 
 KEY = os.path.expanduser("~/.config/arch84/signing_key")
 OUT = os.path.join(ROOT, "repo", "sys")
@@ -61,14 +60,11 @@ def starter_of(programs):
     return {"programs": list(STARTER), "modules": sorted(n[3:] for n, t in programs[:-1] if n not in inside | away | set(STARTER))}
 
 
-def make(build, channel, programs=None, bak=None, version=None, parts=None):
+def make(build, channel, programs=None, version=None, parts=None):
     """-> the zip's bytes; the same tree always gives the same bytes"""
     if programs is None:
         programs = bundle.build(stamp=build)
         parts = parts_of(programs)
-    if bak is None:
-        # the backup system is not merged (deploy.py --bak-only sends the same)
-        bak = [(deploy.bak_name(n), deploy.bak_source(bundle.read_root(n))) for n in deploy.MODULES + [deploy.LAUNCHER]]
     if version is None:
         from A84FS import VERSION as version
     out = io.BytesIO()
@@ -77,11 +73,10 @@ def make(build, channel, programs=None, bak=None, version=None, parts=None):
     def add(name, text):
         z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), text.encode(), zipfile.ZIP_DEFLATED)
     add("manifest.json", json.dumps({"version": version, "build": build, "channel": channel, "save_format": 2, "parts": parts or {}, "starter": starter_of(programs) if parts else None,
-                                     "programs": [n for n, t in programs], "bak": [n for n, t in bak]}))
+                                     "programs": [n for n, t in programs], "bak": [a84update.BAK_LAUNCHER]}))      # (updaters before 2026-12-24 want one)
     for n, t in programs:
         add("programs/" + n + ".py", t)
-    for n, t in bak:
-        add("bak/" + n + ".py", t)
+    add("bak/" + a84update.BAK_LAUNCHER + ".py", programs[-1][1])
     z.close()
     return out.getvalue()
 

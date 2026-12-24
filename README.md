@@ -9,7 +9,7 @@ management on top of a small persistent VFS.
   compiles within the calculator's tiny Python heap (see `ARCH84_DEVLOG.md`).
 * `test_*.py` desktop tests (`python3 test_arch84.py`, `test_storage.py`,
   `test_bigfiles.py`, `test_deploy.py`, `test_net.py`, `test_blobs.py`); the `selftest` command runs checks on the device.
-* `deploy.py` sends the modules to the calculator (plus Archive backups, `<name>BAK`).
+* `deploy.py` sends the modules to the calculator (and a copy of the launcher, `ARC84BAK`, for after a RAM clear).
 
 Deploying needs `evo_usb.py` from https://github.com/Evo-Programming/evo_usb_py placed in this
 folder (it is not part of this repository).

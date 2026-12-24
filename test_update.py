@@ -30,8 +30,9 @@ def programs(build, **other):
     return sorted(p.items()) + [launcher(build)]
 
 
-def baks(build):
-    return [(n + "BAK", "# bak\n" + t) for n, t in programs(build)[:-1]] + [("ARC84BAK", "launcher " + build)]
+def on_it(progs):
+    """what is on a calculator with these programs"""
+    return dict(progs + [("ARC84BAK", progs[-1][1])])
 
 
 class Cable(Exception):
@@ -92,8 +93,8 @@ class Base(unittest.TestCase):
     def tearDown(self):
         self.d.cleanup()
 
-    def zip(self, build, channel="testing", progs=None, bak=None):
-        data = a84release.make(build, channel, progs or programs(build), bak or baks(build), "0.0.9")
+    def zip(self, build, channel="testing", progs=None):
+        data = a84release.make(build, channel, progs or programs(build), "0.0.9")
         return data, a84release.sign(data, self.key)
 
 
@@ -130,8 +131,6 @@ class SignatureTests(Base):
                     programs(B2), [("A84C7BAK", "x")] + programs(B1)):
             with self.assertRaises(U.UpdateError):
                 self.store.add(*self.zip(B1, progs=bad))
-        with self.assertRaises(U.UpdateError):
-            self.store.add(*self.zip(B1, bak=baks(B1) + [("A84C7", "x")]))
 
 
 class InstallTests(Base):
@@ -142,57 +141,77 @@ class InstallTests(Base):
         self.store.note(booted=B1)
 
     def calc(self, **kw):
-        return Fake(dict(programs(B1) + baks(B1)), **kw)
+        return Fake(on_it(programs(B1)), **kw)
 
     def test_the_stub_is_first_and_the_launcher_last_and_only_changes_are_sent(self):
         c = self.calc()
         self.assertTrue(U.run(self.new, c, self.store))
-        self.assertEqual(c.log, ["ARCH84", "A84C7", "A84ZZ", "ARCH84"])
+        self.assertEqual(c.log, ["ARCH84", "ARC84BAK", "A84C7", "A84ZZ", "ARC84BAK", "ARCH84"])
         self.assertEqual({n: c.files[n] for n, t in self.new.programs}, dict(self.new.programs))
         self.assertEqual((self.store.state["booted"], self.store.state["pending"]), (B2, None))
         c.log = []
         self.assertTrue(U.run(self.new, c, self.store))
         self.assertEqual(c.log, [])
 
-    def test_a_pulled_cable_leaves_the_old_system_or_the_backup_and_the_next_try_finishes(self):
-        for stop in range(0, 4):
+    def test_a_pulled_cable_never_leaves_a_launcher_with_other_programs(self):
+        for stop in range(0, 6):
             c = self.calc(stop=stop)
             with self.assertRaises(U.UpdateError):
                 U.run(self.new, c, self.store)
-            if stop:
-                self.assertIn(U.STUB_MARK, c.files["ARCH84"])
-            else:
-                self.assertEqual(c.files["ARCH84"], launcher(B1)[1])
-            self.assertEqual({n: c.files[n] for n, t in baks(B1)}, dict(baks(B1)))
+            for n in ("ARCH84", "ARC84BAK"):
+                whole = [r for r in (self.old, self.new) if c.files[n] == r.programs[-1][1]]
+                if whole:
+                    self.assertLessEqual(set(whole[0].programs[:-1]), set(c.files.items()), (stop, n))
+                else:
+                    self.assertEqual(c.files[n], U.STUB)
+            self.assertEqual(c.files["ARCH84"] == U.STUB, stop > 0)
             self.assertEqual(self.store.state["pending"], B2)
             c.stop = None
             self.assertTrue(U.run(self.new, c, self.store))
-            self.assertEqual(c.files["ARCH84"], launcher(B2)[1])
+            self.assertEqual(c.files, on_it(self.new.programs))
+            self.store.note(booted=B1)
 
-    def test_the_version_that_works_becomes_the_backup_before_anything_changes(self):
+    def test_the_stub_starts_nothing(self):
+        self.assertNotIn("import", U.STUB)
+        self.assertIn(U.STUB_MARK, U.STUB)
+        self.assertTrue(all(len(x) <= 32 for x in U.re.findall(r'"([^"]*)"', U.STUB)))
+
+    def test_a_version_that_does_not_start_is_replaced_by_the_one_before(self):
         c = self.calc()
-        c.files["A84PXBAK"] = "an older one"
-        U.run(self.new, c, self.store)
-        self.assertEqual(c.log[:2], ["A84PXBAK", "ARCH84"])
-        self.assertEqual(c.files["A84PXBAK"], dict(baks(B1))["A84PXBAK"])
+        good = programs(B1)[-1][1]
+        c.start = lambda: c.files["ARCH84"] == good
+        self.assertFalse(U.run(self.new, c, self.store))
+        self.assertLessEqual(set(on_it(self.old.programs).items()), set(c.files.items()))
+        self.assertEqual([self.store.state[k] for k in ("booted", "failed", "pending")], [B1, B2, None])
 
-    def test_a_version_that_never_started_does_not_become_the_backup(self):
+    def test_when_nothing_starts_the_old_one_stays_and_without_one_both_say_so(self):
         c = self.calc(boots=False)
         self.assertFalse(U.run(self.new, c, self.store))
-        self.assertIn(U.STUB_MARK, c.files["ARCH84"])
-        self.assertEqual(self.store.state["booted"], B1)
-        c.boots = True
-        c.files["ARCH84"] = launcher(B2)[1]             # put there by hand, never seen working
-        c.log = []
-        new3 = self.store.add(*self.zip(B3))
-        U.run(new3, c, self.store)
-        self.assertNotIn("A84C7BAK", c.log)
+        self.assertEqual((c.files["ARCH84"], c.files["ARC84BAK"]), (launcher(B1)[1], launcher(B1)[1]))     # (it worked before)
+        self.assertEqual((self.store.state["booted"], self.store.state["pending"]), (B1, None))
+        c = Fake(on_it(programs("")), boots=False)          # sent by deploy.py: the release that worked once is not what was there
+        self.assertFalse(U.run(self.new, c, self.store))
+        self.assertEqual((c.files["ARCH84"], c.files["ARC84BAK"], c.files["A84C7"]), (U.STUB, U.STUB, "2 new\n"))
 
-    def test_without_a_backup_copy_nothing_is_sent(self):
-        c = Fake(dict(programs("")))
-        with self.assertRaisesRegex(U.UpdateError, "backup"):
-            U.run(self.new, c, self.store)
-        self.assertEqual(c.log, [])
+    def test_the_second_system_of_older_releases_is_not_sent(self):
+        import io
+        import json
+        import zipfile
+        data = self.zip(B3)[0]
+        out = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(data)) as a, zipfile.ZipFile(out, "w") as b:
+            m = json.loads(a.read("manifest.json"))
+            m["bak"] = ["A84C7BAK", "ARC84BAK"]
+            b.writestr("manifest.json", json.dumps(m))
+            for n in a.namelist():
+                if n.startswith("programs/"):
+                    b.writestr(n, a.read(n))
+            for n in m["bak"]:
+                b.writestr("bak/" + n + ".py", "import A84FSBAK")
+        rel = self.store.add(out.getvalue(), a84release.sign(out.getvalue(), self.key))
+        c = self.calc()
+        self.assertTrue(U.run(rel, c, self.store))
+        self.assertEqual(c.files, on_it(rel.programs))
 
     def test_old_releases_go_but_not_the_ones_in_use(self):
         for i in range(4, 12):
@@ -212,8 +231,7 @@ class PartsTests(Base):
     def full(self, build, **other):
         progs = programs(build, **{"A84BC": "bc\n", "A84TS": "test\n", **other})
         progs[-1] = ("ARCH84", progs[-1][1] + '_LEFT = ""\n')
-        bak = [(n + "BAK", "# bak\n" + t) for n, t in progs[:-1]] + [("ARC84BAK", "launcher " + build + '\n_LEFT = ""\n')]
-        data = a84release.make(build, "testing", progs, bak, "0.0.9", PARTS)
+        data = a84release.make(build, "testing", progs, "0.0.9", PARTS)
         return self.store.add(data, a84release.sign(data, self.key))
 
     def setUp(self):
@@ -225,9 +243,7 @@ class PartsTests(Base):
     def test_what_is_left_out_and_what_cannot_be(self):
         r = self.new.without(["selftest", "bc"])
         self.assertEqual([n for n, t in r.programs], ["A84B1", "A84C7", "A84PX", "ARCH84"])
-        self.assertEqual([n for n, t in r.bak], ["A84B1BAK", "A84C7BAK", "A84PXBAK", "ARC84BAK"])
         self.assertIn('_LEFT = " bc BC BX selftest TS "\n', r.programs[-1][1])
-        self.assertIn('_LEFT = " bc BC BX selftest TS "\n', r.bak[-1][1])
         self.assertEqual(len(self.new.programs), 6)         # (the release itself stays whole)
         for bad in (["bc"], ["arch84"], ["nope"], [""], ['x" ']):
             with self.assertRaises(U.UpdateError):
@@ -255,7 +271,7 @@ class PartsTests(Base):
             self.assertEqual(calc.files, dict(small.programs))
         some = rel.without(["selftest"])
         self.assertTrue(U.run(some, calc, self.store))
-        self.assertEqual(calc.files, dict(some.programs + some.bak))      # with a backup, which a starter has not
+        self.assertEqual(calc.files, on_it(some.programs))      # with a copy of the launcher, which a starter has not
         for there in (some, self.old):
             calc = Fake(dict(there.programs))
             with self.assertRaisesRegex(U.UpdateError, "already"):
@@ -265,31 +281,31 @@ class PartsTests(Base):
             with self.assertRaisesRegex(U.UpdateError, "bad starter"):
                 self.full(B3)
 
-    def test_adding_a_part_to_the_same_build_sends_it_and_keeps_the_backup(self):
+    def test_adding_a_part_to_the_same_build_sends_it(self):
         some = self.new.without(["selftest", "bc"])
-        calc = Fake(dict(some.programs + self.old.bak))
+        calc = Fake(on_it(some.programs))
         self.store.note(booted=B2, backup=B1)
         self.assertEqual(U.installed_left(calc), ["bc", "selftest"])
         self.assertTrue(U.run(self.new.without(["selftest"]), calc, self.store))
-        self.assertEqual(calc.log, ["A84BC", "ARCH84"])
+        self.assertEqual(calc.log, ["A84BC", "ARC84BAK", "ARCH84"])
         self.assertEqual(U.installed_left(calc), ["selftest"])
         calc.log = []
         self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))      # taking it away again
-        self.assertEqual(calc.log, ["ARCH84"])
+        self.assertEqual(calc.log, ["ARC84BAK", "ARCH84"])
         calc.log = []
         self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))
         self.assertEqual(calc.log, [])
 
-    def test_an_update_does_not_bring_parts_back_and_neither_does_the_backup(self):
+    def test_an_update_does_not_bring_parts_back_and_neither_does_the_copy(self):
         calc = Fake(dict(self.old.without(["selftest", "bc"]).programs + [("ARC84BAK", "very old")]))
         self.assertTrue(U.run(self.new.without(["selftest", "bc"]), calc, self.store))
         self.assertEqual([n for n in calc.files if n[3:5] in ("BC", "TS")], [])
         self.assertIn("bc BC", calc.files["ARC84BAK"])
-        self.assertIn("launcher " + B1, calc.files["ARC84BAK"])
+        self.assertEqual(calc.files["ARC84BAK"], calc.files["ARCH84"])
 
     def test_after_an_interruption_the_same_parts_stay_away(self):
         for stop in range(8):
-            calc = Fake(dict(self.old.without(["selftest"]).programs + self.old.bak), stop=stop)
+            calc = Fake(on_it(self.old.without(["selftest"]).programs), stop=stop)
             self.store.note(booted=B1, pending=None, pending_left=None)
             try:
                 U.run(self.new.without(["selftest", "bc"]), calc, self.store)
@@ -400,7 +416,7 @@ class CalculatorSideTests(Base):
         files["/sys/" + U.zip_name(B2)] = self.data
         files["/sys/" + U.zip_name(B2) + ".sig"] = self.sig
         self.rig = N.Rig(files)
-        self.calc = Fake(dict(programs(B1) + baks(B1)))
+        self.calc = Fake(on_it(programs(B1)))
         self.store.note(booted=None)
         self.rig.bridge.updater = U.Updater(self.rig.bridge.http_get, self.calc, self.store, self.rig.server.base + "/sys/")
         self.rig.run("mkdir -p /etc/pacman.d")
@@ -477,7 +493,6 @@ class ReleaseTests(unittest.TestCase):
         data = a84release.make(B1, "testing")
         self.assertEqual(data, a84release.make(B1, "testing"))
         r = U.Release(data)
-        self.assertEqual(len(r.bak), len(deploy.MODULES) + 1)
         self.assertIn('_BUILD = "%s"' % B1, r.programs[-1][1])
         self.assertLess(len(data), U.MAXZIP)
         import A84YS
@@ -492,7 +507,7 @@ class ReleaseTests(unittest.TestCase):
 class SavedFilesTests(Base):
     def test_every_update_backs_up_the_files_first(self):
         old, new = (self.store.add(*self.zip("170000000%d.%s" % (i, c * 7))) for i, c in ((1, "a"), (2, "b")))
-        calc = Fake(dict(old.programs + old.bak))
+        calc = Fake(on_it(old.programs))
         self.store.note(booted=old.build)
         self.assertTrue(U.run(new, calc, self.store))
         self.assertEqual(calc.saved, [0])

@@ -8,7 +8,7 @@ from A84CD import all_commands
 from A84UI import strip
 
 PARTS = 4
-PARTMODS = ("A84T1", "A84T2", "A84T3", "A84T4")     # literal names: the BAK copies rename them
+PARTMODS = ("A84T1", "A84T2", "A84T3", "A84T4")
 # test hooks (desktop tests): replace the checks / cases instead of loading the
 # generated parts A84T1..A84T4
 CHECKS = None
