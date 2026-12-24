@@ -1395,3 +1395,8 @@ printf sleep yes time xargs watch sudo`.
   (`A84K` programs). To try: installed files that only point there. Not worth it for `remote.db` alone (4 KB, but 5-10 s more for each pacman).
 - Measured on the calculator, 2026-12-24: reading a package out of its `A84K` program takes 8.8 s and 11 KB of memory for the moment (43,920 -> 33,072 free), the same file out of lists
   1.4 s. So installed files stay in lists; pointing into the Archive would only pay for something as large as `quest` (9.5 KB, about 17 KB of RAM). Not built.
+- Correction: most of the "installs that run out near the limit" and of the keys that landed in the command line were the emulator. Its picture for the bridge changed only when a key was
+  asked for and never said that a frame was gone, so the bridge went on typing after a finished download, and the next command was garbled. Now a wiped screen is gone at once
+  (`ti_system.wiped`). `pacman -Sy coreutils-extra`, 51 runs: always works from 138,000 bytes, never below 137,000 (the calculator has about 147,000).
+  Measured again with it: moving file text away first (28 failures instead of 19) and going on with the old index when memory is short (21) do not help; neither was kept.
+  The buffers before the request and `A84NT.hush` stay: a request that fails half way is real, if rare.

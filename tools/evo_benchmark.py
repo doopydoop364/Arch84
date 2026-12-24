@@ -23,7 +23,7 @@ def corpora():
         "source_A84FS": (ROOT / "A84FS.py").read_bytes(),
         "source_A84SH": (ROOT / "A84SH.py").read_bytes(),
         "document_NETWORK": (ROOT / "docs/NETWORK.md").read_bytes(),
-        "package_fortune": (ROOT / "repo/pkgs/fortune-1.0.ar84").read_bytes(),
+        "package_fortune": (ROOT / "repo/pkgs/fortune-1.1.ar84").read_bytes(),
     }
 
 

@@ -39,6 +39,12 @@ NETDIR = None
 NETF = [None, "", False]        # keys file, last frame sent, a key is down
 
 
+def wiped():
+    if NETDIR is not None and NETF[1] != "":
+        NETF[1] = ""
+        os.remove(NETDIR + "/screen")
+
+
 def net_key():
     if NETF[2]:
         NETF[2] = False

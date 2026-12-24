@@ -17,6 +17,10 @@ def fill_rect(x, y, w, h):
         raise ValueError("Height or width cannot be negative.")
     CALLS += 1
     PIXELS += max(w, 0) * max(h, 0)
+    if h == 240:                # a wiped screen has no frame for the bridge on it any more, at once
+        LAST.clear()
+        import ti_system
+        ti_system.wiped()
 
 
 def draw_text(x, y, text):
