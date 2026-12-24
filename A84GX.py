@@ -18,8 +18,7 @@ CURH = 16   # cursor block height (glyph box without the descender)
 COL = {"w": (225, 225, 225), "g": (0, 200, 0), "r": (235, 60, 60),
        "y": (230, 200, 0), "b": (90, 150, 255), "d": (125, 125, 125),
        "m": (200, 80, 220), "n": (0, 190, 200)}      # m magenta, n cyan
-# the palette neofetch shows (the colours this terminal really draws with, in this order)
-PALETTE = "rgybmnw"
+# "^": 14 cells of a picture (draw_row), its text is no text
 # a segment whose colour is "#x" is a solid block of colour x (text: spaces)
 TAGS = {"[  OK  ]": "g", "[FAILED]": "r", "[ WARN ]": "y",
         "[ FIX  ]": "y"}
@@ -70,7 +69,7 @@ def line_segs(line):
             segs.append((parts[0], "w"))
         for p in parts[1:]:
             c = p[:1]
-            if c not in COL:
+            if c not in COL and c != "^":
                 c = "w"
             if BLK in p:
                 segs.extend(block_runs(p[1:], c))
@@ -127,6 +126,8 @@ class GfxTerm(TiTerm):
     # nothing flickers; a full row costs one erase plus ONE draw_text per
     # colour (the font is monospace, other colours' cells are spaces); a row
     # that was blank (or never drawn after reset) is not erased at all.
+    palette = "rgybmnw"     # the colours this terminal really draws with, as neofetch shows them
+
     def __init__(self, ti, td):
         TiTerm.__init__(self, ti)
         self.td = td
@@ -152,27 +153,6 @@ class GfxTerm(TiTerm):
         self.ti.disp_clr()
         for line in self.lines[-(self.rows - 1):]:
             print(strip(line))
-
-    def show_rows(self, rows):
-        # a full-screen text frame (the network request, see A84NT): row 0 is a banner in green,
-        # the others are white text the PC reads from a screenshot. Call end_frame() when done.
-        td = self.td
-        self.reset()
-        self.setc(COL["g"])
-        td.draw_text(0, TEXT_DY, rows[0])
-        self.setc(COL["w"])
-        for i in range(1, len(rows)):
-            td.draw_text(0, i * CH + TEXT_DY, rows[i])
-        self.stale = True
-
-    def end_frame(self):
-        # give the screen back to the terminal: the next paint starts from a clean screen
-        self.stale = True
-        self.prev = []
-
-    def palette(self):
-        # the colours this terminal can really draw (neofetch shows them as blocks)
-        return PALETTE
 
     def setc(self, c):
         if self.col != c:
@@ -202,6 +182,18 @@ class GfxTerm(TiTerm):
                 td.fill_rect(k * CW, y, CW * n, CURH)
                 k += n
                 continue
+            if c == "^":
+                # a row of the logo (A84NF.SOLID): 6 strips, 3 pixels high, in two halves; then 2 letters in the arch
+                self.setc(COL["n"])
+                for i in range(12):
+                    a = ord(text[i & 14]) * 2 - 96
+                    h = ord(text[i | 1]) * 2 - 96
+                    td.fill_rect(70 + h if i & 1 else a, y + i // 2 * 3, 70 - h - a, 3)
+                k += n
+                if text[12] != " ":
+                    self.setc(COL["y"])
+                    td.draw_text(60, y + 16, text[12:])
+                continue
             if c == "c":
                 self.setc((225, 225, 225))
                 td.fill_rect(k * CW, y, CW * n, CURH)
@@ -228,7 +220,7 @@ class GfxTerm(TiTerm):
             return False
         for j in range(len(r)):
             if len(old[j][0]) != len(r[j][0]) or old[j][1] == "c" or r[j][1] == "c" \
-                    or old[j][1][0] == "#" or r[j][1][0] == "#":
+                    or old[j][1][0] in "#^" or r[j][1][0] in "#^":
                 return False
         px = 0
         for j in range(len(r)):

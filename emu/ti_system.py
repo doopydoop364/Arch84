@@ -44,7 +44,7 @@ def net_key():
         NETF[2] = False
         return 0                # (released between two presses)
     import ti_draw
-    ys = sorted(ti_draw.LAST)
+    ys = sorted(y for y in ti_draw.LAST if y % 18 == 2)        # (the 84 of the logo is between two rows)
     if ys and ti_draw.LAST[ys[0]][1][:4] == "NET " and ti_draw.LAST[ys[1]][1] != NETF[1]:
         NETF[1] = ti_draw.LAST[ys[1]][1]
         f = open(NETDIR + "/new", "w")

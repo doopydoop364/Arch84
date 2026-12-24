@@ -129,9 +129,18 @@ def utf8_split(data):
 
 def show(sh, ftype, seq, payload, banner):
     term = sh.term
-    if not hasattr(term, "show_rows"):
+    td = getattr(term, "td", None)
+    if td is None:
         raise NoNet("the network needs the color terminal")
-    term.show_rows([banner] + frame_rows(build(ftype, seq, payload)))
+    # the whole screen: row 0 is a banner in green, the others are white text the PC reads from a screenshot
+    rows = [banner] + frame_rows(build(ftype, seq, payload))
+    term.reset()
+    td.set_color(0, 200, 0)
+    for i in range(len(rows)):
+        td.draw_text(0, i * 18 + 20, rows[i])
+        if i == 0:
+            td.set_color(225, 225, 225)
+    term.stale = True               # (until the next paint)
 
 
 def resync(buf, n):

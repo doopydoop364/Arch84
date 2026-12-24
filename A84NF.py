@@ -1,5 +1,5 @@
-# A84NF: neofetch (Arch84 module, lazily loaded): the login greeting. The small Arch logo on
-# the left (the bite holds an "84"), system facts on the right, in color, and a row of
+# A84NF: neofetch (Arch84 module, lazily loaded): the login greeting. The Arch logo on
+# the left (the arch holds an "84"; drawn on the color screen, letters elsewhere), system facts on the right, in color, and a row of
 # solid color blocks that are the colors the terminal really draws with (it asks the
 # terminal for its palette; a text-only terminal has none, so the row is left out).
 # The shell runs it once after login unless ~/.hushlogin exists; `neofetch` runs it by hand.
@@ -13,14 +13,25 @@ LOGO = ("      /\\      ",
         "  /   ,,   \\  ",
         " /   |84|   \\ ",
         "/_-''    ''-_\\")
+# the same as a picture (A84GX.draw_row, "^"): for each of the 6 strips of a row the left edge and half the width of
+# the arch, + 48, in steps of 2 pixels from the middle and the edge; then the text in the arch
+SOLID = ('R0Q0P0P0O0N0  ',
+         'M0L0K0K0J0I0  ',
+         'H0G0G0F0E0D0  ',
+         'C0B0B0A0@0?0  ',
+         '>0>4=5<6;7:7  ',
+         '97978777675884',
+         '5;4?3C2G1L0Q  ')
 W = 14                  # logo width (the rows above are padded to it)
 PAD = " " * W
 ART = "n"               # logo / label color (cyan, like Arch)
 
 
-def logo_row(i):
+def logo_row(i, solid):
     if i >= len(LOGO):
         return PAD + " "
+    if solid:
+        return CLR + "^" + SOLID[i] + CLR + "w "
     r = LOGO[i][:W]
     j = r.find("84")
     if j < 0:
@@ -72,7 +83,7 @@ def palette(sh):
     # solid blocks (2 cells each) of the colors the terminal reports; "" if it has none
     pal = ""
     if hasattr(sh.term, "palette"):
-        pal = sh.term.palette()
+        pal = sh.term.palette
     out = ""
     for c in pal[:7]:
         out += CLR + c + BLK + BLK
@@ -82,8 +93,9 @@ def palette(sh):
 def cmd_neofetch(sh, args):
     try:
         info = facts(sh)
+        solid = hasattr(sh.term, "palette") and sh._sink is None
         for i in range(max(len(info), len(LOGO))):
-            sh.out(logo_row(i) + (info[i] if i < len(info) else "") + "\n")
+            sh.out(logo_row(i, solid) + (info[i] if i < len(info) else "") + "\n")
         p = palette(sh)
         if p != "":
             sh.out(PAD + " " + p + "\n")

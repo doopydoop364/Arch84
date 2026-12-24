@@ -298,7 +298,7 @@ class BlockTests(unittest.TestCase):
 
     def test_the_palette_is_the_terminals_real_colour_table(self):
         t, td = new_term()
-        pal = t.palette()
+        pal = t.palette
         self.assertGreaterEqual(len(pal), 7)
         for c in pal:
             self.assertIn(c, COL)

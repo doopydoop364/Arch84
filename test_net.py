@@ -60,6 +60,27 @@ class SimTerm(T.CaptureTerm):
         self.rows = None
         self.frames = 0
 
+    # what A84NS.show does with the real terminal and its display; the frame counts when it is complete
+    td = property(lambda self: self)
+    prev = property(lambda self: [], lambda self, v: self.end_frame())
+
+    def set_stale(self, v):
+        if self.new:
+            self.show_rows(self.new)
+            self.new = []
+    stale = property(None, set_stale)
+    new = ()
+
+    def reset(self):
+        self.new = []
+
+    def set_color(self, r, g, b):
+        pass
+
+    def draw_text(self, x, y, text):
+        assert (x, y) == (0, len(self.new) * 18 + 20)
+        self.new.append(text)
+
     def show_rows(self, rows):
         self.rows = list(rows)
         self.frames += 1

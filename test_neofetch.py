@@ -44,21 +44,50 @@ class NeofetchTests(unittest.TestCase):
     def test_palette_is_the_terminals_own_colours_as_solid_blocks(self):
         sh, t = T.mk()
         self.assertNotIn(BLK, T.run(sh, t, "neofetch"))        # a terminal without colour: no palette row
-        t.palette = lambda: "rgbd"                             # a terminal that reports its colours
+        t.palette = "rgbd"                             # a terminal that reports its colours
         out = T.run(sh, t, "neofetch")
         last = out.split("\n")[-2]
         self.assertEqual(last, " " * 15 + CLR + "r" + BLK * 2 + CLR + "g" + BLK * 2
                          + CLR + "b" + BLK * 2 + CLR + "d" + BLK * 2)
-        t.palette = lambda: "rgybmnwdddd"                      # more colours than fit: the first 7
+        t.palette = "rgybmnwdddd"                      # more colours than fit: the first 7
         last = T.run(sh, t, "neofetch").split("\n")[-2]
         self.assertEqual(last.count(BLK), 14)
         self.assertLessEqual(len(strip(last)), 31)
 
+    def test_the_colour_screen_draws_the_logo(self):
+        import A84NF
+        from A84GX import GfxTerm
+        rects = []
+        texts = []
+
+        class Td:
+            set_color = staticmethod(lambda *c: None)
+            fill_rect = staticmethod(lambda *a: rects.append(a))
+            draw_text = staticmethod(lambda *a: texts.append(a))
+        sh, t = T.mk()
+        t.palette = "r"
+        out = T.run(sh, t, "neofetch").split("\n")
+        g = GfxTerm(None, Td)
+        for i, row in enumerate(out[:7]):
+            self.assertEqual(len(A84NF.SOLID[i]), A84NF.W)
+            self.assertEqual(strip(row)[:15], " " * 15)          # leaving Arch84 prints the lines as text
+            g.draw_row(i * 18, line_segs(row))
+        on = {(x + dx, y + dy) for x, y, w, h in rects for dx in range(w) for dy in range(h)}
+        self.assertTrue(all(w > 1 for x, y, w, h in rects))        # (the calculator refuses 1)
+        self.assertTrue(all(0 <= x < 140 and 0 <= y < 126 for x, y in on))
+        self.assertEqual(on, {(139 - x, y) for x, y in on})      # symmetric
+        (x, y, s), = [a for a in texts if a[2] == "84"]
+        box = {(x + dx, y - 18 + dy) for dx in range(20) for dy in range(11)}
+        self.assertFalse(box & on)                               # the 84 stands free ...
+        self.assertEqual(x + 10, 70)
+        self.assertIn((70, 72), on)                              # ... in the arch
+        self.assertNotIn(CLR + "^", T.run(sh, t, "neofetch | cat"))
+
     def test_real_terminal_palette_is_its_colour_table(self):
         from A84GX import GfxTerm, COL
         t = GfxTerm(None, None)
-        self.assertEqual(t.palette(), "rgybmnw")
-        for c in t.palette():
+        self.assertEqual(t.palette, "rgybmnw")
+        for c in t.palette:
             self.assertIn(c, COL)
 
     def test_disk_shows_the_saved_copy(self):

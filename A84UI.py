@@ -13,6 +13,8 @@ def strip(s):
     s = s.replace(ERR, "")
     i = s.find(CLR)
     while i >= 0:
+        if s[i + 1:i + 2] == "^":
+            s = s[:i + 2] + " " * 14 + s[i + 16:]       # (a picture, A84GX.draw_row)
         s = s[:i] + s[i + 2:]
         i = s.find(CLR)
     return s.replace(BLK, "#")

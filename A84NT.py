@@ -150,7 +150,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
                     done = expect >= total
                     show(sh, T_STATUS, seq, bytes((expect >> 8, expect & 255, 1 if done else 0, p[2])), banner)
                     if done:
-                        term.end_frame()
+                        give_back(term)
                         return
             if left > 0:                    # the next frame may already have started behind this one
                 j = resync(fb, left)
@@ -166,11 +166,17 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
             show(sh, T_STATUS, seq, bytes((expect >> 8, expect & 255, 0, 0, told)), banner)
 
 
+def give_back(term):
+    # the screen, after a request: the next paint starts from a clean one
+    term.stale = True
+    term.prev = []
+
+
 def receive(sh, seq, sink, banner, wait=40.0, idle=20.0):
     try:
         wait_for_answer(sh, seq, sink, banner, wait, idle)
     except BaseException:
-        sh.term.end_frame()         # whatever went wrong (timeout, CLEAR, memory), give the screen back:
+        give_back(sh.term)         # whatever went wrong (timeout, CLEAR, memory), give the screen back:
         raise                       # the bridge sees it and stops typing
 
 
