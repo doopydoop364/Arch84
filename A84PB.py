@@ -167,14 +167,21 @@ def choose(sh, op, mods, rest):
             if n == "arch84":
                 raise PkgError("arch84 is the system: pacman -Syu")
             group = ()
-            if newest(vfs, split_dep(n)[0]) is None:
+            b = newest(vfs, split_dep(n)[0])
+            if b is None:
                 group = members(vfs, n)
                 if not group and db_read(vfs, n, False) is None:
                     from A84YS import change
                     if change(sh, op, rest):
                         return None, (), (), 0, 0       # (done, or about to be)
             for x in group or (n,):
-                plan(vfs, x, files, [], 0, asdep)
+                if group:
+                    b = newest(vfs, x)
+                m = db_read(vfs, x, False)
+                if m and b and vkey(b[0]) > vkey(m["version"]):
+                    plan(vfs, x + "=" + b[0], files, [], 0, asdep)      # one that is here: the newer version
+                else:
+                    plan(vfs, x, files, [], 0, asdep)
             named += group or (n,)
     size = down = 0
     if files:

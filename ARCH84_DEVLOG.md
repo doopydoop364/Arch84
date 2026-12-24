@@ -1407,3 +1407,5 @@ printf sleep yes time xargs watch sudo`.
   What did not help: a second automatic retry of the line, a small reserved block for the installer, `help` in a module of its own. Near the limit look at `git diff` of the resident modules first.
 - A short shell script can be the slow choice: `fortune` with `$((RANDOM ...))`, `head` and `tail` took 36.5 s on the calculator, each of them a program to find. In Python (1.2) it shares
   what `cowsay` has loaded (`cowsay` there: 12.1 s the first time, 0.9 s after that).
+- `pacman -S NAME` said "is up to date" for an installed package with a newer version in the index (only `-Su` upgraded). It takes the newest now, as on Arch.
+  Three pacman queries in one line took over 3 minutes on the calculator: pacman leaves memory after each command, and the next one finds its programs again.

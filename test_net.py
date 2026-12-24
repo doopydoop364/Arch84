@@ -6,6 +6,9 @@ import collections
 import gzip
 import http.server
 import os
+import shutil
+import io
+import contextlib
 import random
 import sys
 import tempfile
@@ -748,6 +751,28 @@ class PackageTests(unittest.TestCase):
         self.assertTrue(vfs.isfile(cached))                     # (100 s of key presses)
         self.assertIn("installed snake 1.4", self.rig.run("pacman -S --noconfirm snake"))
         self.assertFalse(vfs.exists(cached))
+
+    def test_naming_an_installed_package_brings_its_newer_version(self):
+        import mkrepo
+        f = self.rig.server.files
+        self.rig.run("pacman -Sy")
+        self.rig.run("pacman -S --noconfirm hello")
+        self.assertEqual(self.rig.run("pacman -S --noconfirm hello"), "hello is up to date\nnothing to do\n")
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(os.path.join("repo", "src", "hello"), d + "/src/hello")
+            with open(d + "/src/hello/PKGINFO") as g:
+                info = g.read()
+            with open(d + "/src/hello/PKGINFO", "w") as g:
+                g.write(info.replace("version = 1.0", "version = 1.1"))
+            with contextlib.redirect_stdout(io.StringIO()):
+                mkrepo.build_all(d + "/src", d + "/pkgs")
+            for n in ("index2", "hello-1.1.ar84"):
+                with open(d + "/pkgs/" + n, "rb") as g:
+                    f["/pkgs/" + n] = g.read()
+        self.rig.bridge.cache.clear()
+        out = self.rig.run("pacman -Sy --noconfirm hello")
+        self.assertIn("upgraded hello 1.0 -> 1.1", out)
+        self.assertEqual(self.rig.run("pacman -Q hello"), "hello 1.1\n")
 
     def test_the_system_goes_first_when_it_brings_the_packages(self):
         f = self.rig.server.files
