@@ -84,6 +84,7 @@ CASES2 = [
     ("sh: type command", ["type cd; command echo a"], "cd is a shell builtin\na\n"),
     ("printf", ["printf '%03d|%s\\n' 7 a"], "007|a\n"),
     ("xargs sudo", ["echo a b | xargs -n 1 sudo echo"], "a\nb\n"),
+    ("timeout", ["timeout 0.1 sleep 9; echo $?; timeout 9 echo a"], "124\na\n"),
     ("yes", ["yes | head -n 2"], "y\ny\n"),
     ("sleep time", ["sleep 0; time true 2> /tmp/t; grep -c real /tmp/t"], "1\n"),
     ("python -c", ["python -c 'print(6*7, argv)' a"], "42 ['-c', 'a']\n"),

@@ -1753,7 +1753,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 242)
+        self.assertEqual(total, 243)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

@@ -62,4 +62,5 @@ CASES = [
     'big wc -c\x1f3232 b\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fwc -c b',
     'big grep -c\x1f32\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fgrep -c xxxx b',
     'big tail\x1fend\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcp b c\x1fecho end >> c\x1ftail -n 1 c',
+    'big head\x1fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fhead -n 1 b',
 ]

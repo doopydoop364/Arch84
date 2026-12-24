@@ -204,6 +204,19 @@ alias a='b c'; alias -p
 alias x="it's"; alias
 alias -q
 ls --color=never
+timeout 0.2 sleep 3; echo $?
+timeout 5 false; echo $?
+timeout 0 echo a
+timeout 5 echo a b | tr a c
+timeout 2>/dev/null; echo $?
+timeout x sleep 1 2>/dev/null; echo $?
+timeout 5 2>/dev/null; echo $?
+timeout 0.2 timeout 5 sleep 3; echo $?; echo b
+timeout 5 timeout 0.2 sleep 3; echo $?; sleep 0.1; echo b
+timeout 0.3 sleep 3 | wc -l; echo c
+for i in 1 2; do timeout 0.1 sleep 2; echo $i $?; done
+printf 'while true; do echo x > /dev/null; done\n' > s; timeout 0.3 sh s; echo $?; echo d | cat
+timeout 0.3 sleep 0.1 && echo in time
 ls --color=auto f g
 ls --colour f
 head -n x f

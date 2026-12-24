@@ -1427,3 +1427,5 @@ printf sleep yes time xargs watch sudo`.
 - More options that Linux has: `seq -f`, `env -i` and `-u`, `alias -p` (and `'` inside an alias is written the way a shell can read it), `history -d` and `-w`, `touch -t`, `ls --color` (taken; the screen has
   no colours inside a line of output). `history -q` and the like are refused now, not read as a number. 29 new lines in `test_text_vs_real.py` compare them with the real commands. Free memory is the same.
 - On the calculator: `pacman -S fortune` right after a `pacman -Q` 55 s (73 alone), `-R` 30 s, a whole `pacman -Syu` 133 s from the answer to the new prompt.
+- `timeout SECONDS COMMAND` (in `A84SP`): for that long `sh.poll` is a function that also looks at the clock, so it stops where CLEAR does: loops, waiting, between commands. A single long command that
+  never polls runs to its end. 13 lines compared with the real one. Not done on purpose: `chgrp` (a group is its user here).

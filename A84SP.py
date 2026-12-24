@@ -142,6 +142,47 @@ def cmd_time(sh, args):
     return st
 
 
+TIMED = []                  # one entry for each `timeout` that runs
+
+
+def cmd_timeout(sh, args):
+    # the time is looked at where CLEAR is: in loops, between commands, while waiting
+    try:
+        limit = seconds(args[0]) * 1000
+    except (ValueError, IndexError):
+        sh.err("timeout: invalid time interval '" + args[0] + "'" if args else "usage: timeout SECONDS COMMAND")
+        return 125
+    if len(args) < 2:
+        sh.err("usage: timeout SECONDS COMMAND")
+        return 125
+    t0 = now_ms()
+    before = sh.poll
+    nested = TIMED[:]
+    TIMED.append(1)
+    was = sh._loop, sh._depth, sh._sink, sh.stdin
+    late = []
+
+    def poll(now=False):
+        before(now)
+        if limit and (ms_since(t0) or 0) >= limit:
+            late.append(1)
+            raise KeyboardInterrupt()
+    sh.poll = poll
+    try:
+        return sh.call(args[1:])
+    except KeyboardInterrupt:
+        if not late:
+            raise                   # CLEAR
+        sh._loop, sh._depth, sh._sink, sh.stdin = was
+        return 124
+    finally:
+        TIMED.pop()
+        if nested:
+            sh.poll = before
+        else:
+            del sh.poll             # the class has it
+
+
 def cmd_xargs(sh, args):
     size = 0
     mark = None
@@ -205,5 +246,5 @@ def cmd_watch(sh, args):
         pause(sh, wait)
 
 
-COMMANDS.update({"printf": cmd_printf, "sleep": cmd_sleep, "yes": cmd_yes, "time": cmd_time, "xargs": cmd_xargs,
+COMMANDS.update({"printf": cmd_printf, "sleep": cmd_sleep, "yes": cmd_yes, "time": cmd_time, "timeout": cmd_timeout, "xargs": cmd_xargs,
                  "watch": cmd_watch})

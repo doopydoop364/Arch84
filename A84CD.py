@@ -210,7 +210,7 @@ MODS = ("C2 true false arch tty logout builtin \n"
         "LN ln readlink \n"
         "MO stat file chmod chown \n"
         "GO getopts pushd popd dirs \n"
-        "SP printf sleep yes time xargs watch \n")
+        "SP printf sleep yes time timeout xargs watch \n")
 AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)
 RUN = []                    # a program that is running and must not be taken apart (awk)
 BAK = __name__[5:]          # "BAK" in the backup copy of the system (deploy.py), whose modules end so

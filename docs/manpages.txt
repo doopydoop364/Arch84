@@ -103,6 +103,7 @@ tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N 
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true
 time	time COMMAND	how long COMMAND takes
+timeout	timeout SECONDS COMMAND	stop COMMAND after that time (1.5, 2m); $? is 124 then
 touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -t [[CC]YY]MMDDhhmm | -r FILE] FILE...	create empty files, or set the date of files to now, to -d, -t or to that of -r; -c creates nothing
 tr	tr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET	translate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \n \t \012
 true	true	do nothing, successfully

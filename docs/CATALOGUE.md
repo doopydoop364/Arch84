@@ -132,7 +132,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 - [x] **less and more** _(plan)_ - Scroll and search any file or pipe. Old output is lost after a short scrollback now. `value 5 | M | built in` Needs: nothing.
 - [ ] **fzf** _(plan)_ - Pick from any list by typing a few letters: history, files, packages. `value 5 | S | built in` Needs: nothing; saves the most typing of anything here.
-- [ ] **sleep, usleep, yes, timeout** _(plan)_ - Wait, repeat, limit. `value 4 | S | package` Needs: cancel. **Partly (Dec 23):** all but timeout and usleep.
+- [ ] **sleep, usleep, yes, timeout** _(plan)_ - Wait, repeat, limit. `value 4 | S | package` Needs: cancel. **Partly (Dec 23):** all but usleep.
 - [x] **xargs** _(plan)_ - Turn lines into arguments, -n -I -0 -r. `value 4 | S | built in` Needs: commands that run commands.
 - [x] **tree** _(plan)_ - Draw the folder tree. `value 4 | S | package` Needs: nothing as a built-in; program packages otherwise.
 - [x] **bc, dc** _(plan)_ - Maths with decimals and big numbers in pipes. `value 4 | M | package` Needs: program packages; share code with calc.

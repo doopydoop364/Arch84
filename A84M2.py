@@ -2,13 +2,6 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
-    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
-    'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
-    'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
-    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
-    'groups\tgroups [USER]\tthe groups of a user\n'
-)
-PAGES.append(
     'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
     'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
     'history\thistory [N | -c | -d N | -w]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now\n'
@@ -60,4 +53,12 @@ PAGES.append(
     'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
     "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
     'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
+)
+PAGES.append(
+    'seq\tseq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them\n'
+    'set\tset [-eux] [--] [ARG...]\t-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
+    'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
+    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
+    'shift\tshift [N]\tdrop the first N arguments\n'
+    'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
 )
