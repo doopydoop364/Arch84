@@ -1379,3 +1379,6 @@ printf sleep yes time xargs watch sudo`.
   be elsewhere.
 - The shell could hang at the prompt for ever (cmdfuzz 6): with a user who is not root, the prompt reads the host name, which needs `A84UA`; when that did not fit, the prompt was tried
   again and again with the same full memory. It now drops the loaded commands first.
+- On the calculator, 2026-12-23 23:40, build 1798086029.1fd3353: the table of names grew by itself between two commands (1,253 names, then 40 more cost 368 bytes instead of 5 KB).
+- `sort`, `date`, `uniq`, `cut`, `wc`, `expr`, `seq` were compared with the GNU ones over 30,000 random cases. Left as they are: `sort -k1b` with `b` only on a key's end, `-V` with a
+  leading ".", `expr` reports an error behind `|` even when the left side counts, `date -d '... 00:00 -1 day'`.

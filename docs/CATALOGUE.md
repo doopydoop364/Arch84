@@ -101,7 +101,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Bring back a cleared line** - CLEAR wipes a long line for good today. `value 3 | S | built in` Needs: nothing.
 - [ ] **Reuse last word, open the line in edit** - Alt-. and Ctrl-X Ctrl-E, plus fc. `value 3 | S | built in` Needs: pick free keys.
 - [ ] **!!, !$, !42, ^old^new** - Reuse earlier commands, including sudo !!. `value 3 | S | built in` Needs: the ! key.
-- [ ] **history N, -d, -w, -a, -r** - Every option except -c is ignored now. `value 3 | S | built in` Needs: nothing; goes well with the separate history list (A12).
+- [ ] **history N, -d, -w, -a, -r** - Every option except -c is ignored now. `value 3 | S | built in` Needs: nothing; goes well with the separate history list (A12). **Partly (Dec 23):** history N; no -d -w -a -r.
 - [ ] **Tab for options and packages** - ls -, pacman -S na, later systemctl units. `value 3 | M | built in` Needs: must avoid a 4 s wait on the first Tab.
 - [ ] **Prompt theme** _(plan)_ - Red after a failure, git branch, how long it took. `value 3 | S | package` Needs: own prompt.
 - [ ] **Pick symbols from a table** - A pop-up grid for rare characters, Greek and maths signs. `value 3 | S | built in` Needs: calculator test of which characters the font has.
@@ -121,11 +121,11 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **rm, mkdir, rmdir options** - rm -i -I -v -d, mkdir -v -m, rmdir -p. `value 3 | S | built in` Needs: yes/no question.
 - [ ] **cat options** - -n -b -s -A -E -T. `value 3 | S | built in` Needs: option reader.
 - [x] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns.
-- [ ] **sort options** - -k -t -o -c -f -h -V -R -b -s and decimals. `value 3 | S | built in` Needs: option reader.
-- [ ] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader.
+- [x] **sort options** - -k -t -o -c -f -h -V -R -b -s and decimals. `value 3 | S | built in` Needs: option reader.
+- [ ] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader. **Partly (Dec 23):** cut has all of them; tr only -d.
 - [x] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
-- [ ] **Readable sizes** - du -h -a -c -d, df -h with total and free, free -h -m -s, uptime -p -s, uname -m -o -v -sr. `value 3 | S | built in` Needs: option reader; free storage is only an estimate.
-- [ ] **env X=1 CMD, env -i, unalias -a, which -a, alias -p** - Ignored or refused today. `value 3 | S | built in` Needs: option reader.
+- [ ] **Readable sizes** - du -h -a -c -d, df -h with total and free, free -h -m -s, uptime -p -s, uname -m -o -v -sr. `value 3 | S | built in` Needs: option reader; free storage is only an estimate. **Partly (Dec 23):** du and uname have all; df -h, free -h -m and uptime -p -s change nothing.
+- [ ] **env X=1 CMD, env -i, unalias -a, which -a, alias -p** - Ignored or refused today. `value 3 | S | built in` Needs: option reader. **Partly (Dec 23):** all but env -i and alias -p.
 - [ ] **edit: recovery copy** - Keep unsaved text if memory runs out. Cannot survive a RAM clear. `value 3 | S | built in` Needs: the save bug fix (A1).
 
 ## 6. New everyday commands
@@ -349,9 +349,9 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Silent wrong answers from `tr`:** `[:lower:]` to `[:upper:]` turns foo into fpp; `tr -s` and `tr -cd` change nothing.
 - [x] **Silent wrong answers from `grep` and `sed`:** patterns such as `^foo`, `[0-9]` or `[a-z]*` never match. The help says plain text only, but there is no warning.
 - [x] **Wrong lines:** `tail -n +3` prints the last 3 lines, `head -n -2` prints nothing, `sed 2,1d` deletes nothing, `sed 2p f g` starts counting again for each file, and `\n` in a sed replacement becomes the letter n.
-- [ ] **Wrong maths:** `expr -7 / 2` gives -4 (real: -3), and `expr -7 % 3` gives 2 (real: -1).
+- [x] **Wrong maths:** `expr -7 / 2` gives -4 (real: -3), and `expr -7 % 3` gives 2 (real: -1).
 - [ ] **Options become files or folders:** `mkdir -v zz` makes a folder called `-v`, and `touch -c nope` makes `-c` and `nope`. **Partly (Dec 23):** touch is right; `mkdir -v` still makes a folder called -v.
-- [ ] **Options become file names:** `cat -n`, `head -n1`, `tail -c`, `rm -v`, `rm -i`, `cut -s`, `nl -ba`, `du -h`. `rm -i` complains and then deletes without asking. `cp -v`, `cp -a`, `cp -rf` and `mv -v` do nothing but complain. **Partly (Dec 23):** head and tail are right; cat, rm, cut, nl and du are not.
+- [x] **Options become file names:** `cat -n`, `head -n1`, `tail -c`, `rm -v`, `rm -i`, `cut -s`, `nl -ba`, `du -h`. `rm -i` complains and then deletes without asking. `cp -v`, `cp -a`, `cp -rf` and `mv -v` do nothing but complain.
 - [ ] **`find` accepts nonsense:** `-type x` lists everything, and a second folder is ignored.
 - [ ] **Empty and spaced variables:** `cp f $EMPTY` copies f onto itself and says OK; `cat $V` with "f g" looks for one file. **Partly (Dec 23):** `cp f $EMPTY` refuses now.
 - [x] **`${NOPE:-x}` and `${#HOME}` give nothing**, with no error. `$@`, `$*`, `$$` and `$!` print as they are.
@@ -363,8 +363,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Version order:** 1.a10 is not offered as an update to 1.a9; real `vercmp` says it is newer. `1:3.0-1` is refused.
 - [ ] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet.
 - [ ] **`/tmp` and `/run` keep their files** after a restart.
-- [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`.
-- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`.
+- [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** history 2, env X=1 and hostname NAME are right; uptime -p, neofetch --anything and df / are not.
+- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right but `ls --color`.
 - [ ] **`export USER=root` makes you root** in the prompt and in whoami.
 - [ ] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
 - [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.
@@ -484,9 +484,9 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 ### From 5. The commands you already have, finished
 
-- [ ] **uniq, wc, nl, rev options** - uniq -u -i -f -s -w, wc -m -L, nl -b -w -s. `value 2 | S | built in` Needs: option reader.
-- [ ] **seq and expr, the rest** - seq -w -s -f, decimals, more than 2000; expr with several operators, length, substr, index, match. `value 2 | S | built in` Needs: option reader.
-- [ ] **touch, basename, dirname, tee, sync options** - touch -c -d -t -r, basename -a -s, dirname A B, tee -i, sync FILE. `value 2 | S | built in` Needs: file dates for some.
+- [ ] **uniq, wc, nl, rev options** - uniq -u -i -f -s -w, wc -m -L, nl -b -w -s. `value 2 | S | built in` Needs: option reader. **Partly (Dec 23):** uniq -u -i, wc -m -L, nl -b -w -s; no uniq -f -s -w.
+- [ ] **seq and expr, the rest** - seq -w -s -f, decimals, more than 2000; expr with several operators, length, substr, index, match. `value 2 | S | built in` Needs: option reader. **Partly (Dec 23):** all but seq -f, expr match and :.
+- [ ] **touch, basename, dirname, tee, sync options** - touch -c -d -t -r, basename -a -s, dirname A B, tee -i, sync FILE. `value 2 | S | built in` Needs: file dates for some. **Partly (Dec 23):** touch -c -r, basename, dirname, tee -i; no touch -t.
 - [ ] **Screenful editor help and syntax colour** - A nano-style bottom bar and coloured scripts. `value 2 | S | built in` Needs: one extra draw call per colour per row.
 - [ ] **Exact messages and result codes** - Match the real wording and numbers, such as 126. `value 1 | S | built in` Needs: file rights.
 
@@ -510,7 +510,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 ### From 8. A real system: services, users, logs, clock
 
-- [ ] **hostname NAME, hostnamectl, timedatectl, localectl, hwclock** - Change name, time zone and keys by command. `value 2 | S | built in` Needs: nothing.
+- [ ] **hostname NAME, hostnamectl, timedatectl, localectl, hwclock** - Change name, time zone and keys by command. `value 2 | S | built in` Needs: nothing. **Partly (Dec 23):** hostname NAME.
 - [ ] **useradd, userdel, usermod, passwd, groupadd, chsh, visudo** - Manage accounts. `value 2 | M | package` Needs: accounts. **Partly (Dec 23):** useradd userdel.
 - [ ] **last, lastlog** - Login and crash history. `value 2 | S | package` Needs: journal.
 - [ ] **User services, tmpfiles.d, logout hooks** - Smaller systemd features. `value 2 | S | package` Needs: systemctl.
