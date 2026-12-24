@@ -2,9 +2,24 @@
 # pacman (Arch84 module, lazily loaded). No output here: A84PX prints. The index itself is made by A84PV.
 import sys
 from A84PM import unesc
+import A84FS
 from A84FS import VFSError
 from A84PM import REPO, SYNCDB, PkgError, dep_ok, slot, split_dep, vkey
 from A84PD import PARTS, db_names, db_read, remote_rows
+
+
+# the parts of the system (A84YS.TABLE): their names are enough here, loading the table took the room that a plan needs
+OWN = " arch84 archive bc curl desktop edit findutils gawk grep less makepkg man-db sed selftest vm "
+
+
+def own(name):
+    # an installed part of the system? Noted for A84PI
+    name = " " + name + " "
+    if name not in OWN or name in A84FS.LEFT:
+        return False
+    if name[1:-1] not in PARTS:
+        PARTS.append(name[1:-1])
+    return True
 
 
 def index(vfs):
@@ -90,10 +105,8 @@ def safe(vfs, files):
     for o in new:                       # (-U: plan() has not looked at these)
         for d in new[o][1]:
             n = split_dep(d)[0]
-            if n not in new and n not in PARTS and db_read(vfs, n, False) is None:
-                from A84YS import part
-                if part(n):
-                    PARTS.append(n)
+            if n not in new and db_read(vfs, n, False) is None:
+                own(n)
     for o in db_names(vfs):
         if o in new:
             deps = new[o][1]
@@ -115,18 +128,13 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
     if depth > 8 or name in seen:
         raise PkgError("dependency loop at " + name)
     have = db_read(vfs, name, False)
-    if have is not None and dep_ok(token, have["version"]):
+    if have is not None and dep_ok(token, have["version"]) or have is None and own(name):
         return
     best = newest(vfs, name) if name != "arch84" else None
     if best is None and have is not None:
         raise PkgError("needs " + token + ", this is " + have["version"] + " (update the system)")
     if best is None:
-        # a part of the system? `A84PG.parts` looks when the planner has left: its table and the search through the index
-        # are too much at the same time (800 bytes were left with quest, which needs six parts)
         import A84YS
-        if A84YS.part(name):
-            PARTS.append(name)
-            return
         raise PkgError(A84YS.missing(name))
     if not dep_ok(token, best[0]):
         raise PkgError("cannot satisfy " + token + " (repository has " + best[0] + ")")

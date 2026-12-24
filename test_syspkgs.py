@@ -37,6 +37,10 @@ class TableTests(unittest.TestCase):
         self.rows = list(A84YS.rows())
         self.owner = {"A84" + m: n for n, needs, mods, d in self.rows for m in mods}
 
+    def test_the_planner_knows_the_names(self):
+        import A84PB
+        self.assertEqual(A84PB.OWN.split(), [r[0] for r in A84YS.rows()])
+
     def test_every_module_is_in_one_package(self):
         every = ["A84" + m for n, needs, mods, d in self.rows for m in mods]
         self.assertEqual(len(every), len(set(every)))

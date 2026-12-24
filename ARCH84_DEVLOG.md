@@ -1347,6 +1347,9 @@ printf sleep yes time xargs watch sudo`.
 - OPEN: `emu/slottest.py` fails at 137,500 with `quest` (the largest package, 9.5 KB). At 138,000, 139,000 (the calculator) and 140,000 all of it passes, 12 of 12 layouts. Since the
   index making was split off (`A84PV`). Before the split 137,500 passed and 136,500 failed too, but `emu/baktest.py` failed (4 of 4 layouts; with the split it passes).
   Not to be merged into main before this is solved; the limit stays where it is.
+  Later the same evening: the planner knows the names of the system's parts itself (`A84PB.own`) and never loads `A84YS` for them; it does not run out any more. What is left is
+  `A84PI.install`: about 10 KB free when `quest`'s files are written. The version before the split has 800 bytes less there and fails too once a few bytes move, so its passes were luck.
+  Without effect: packages in two programs, dropping the checking half of the installer before writing.
 - Tried for it, with the same layouts each time: looking up the parts of the system after planning (worse, 4 of 7 fail), packages in several smaller programs (worse), reporting "out of
   memory" instead of downloading (worse), one program for the two halves in the normal build (kept), the file writer loaded before the package's text (kept: `diffutils` passes everywhere).
 - How to compare memory: the emulator's addresses are shuffled by Linux at every start, so the same code passes and fails. `PYTHONHASHSEED=0 setarch -R` makes a run repeatable, and the
