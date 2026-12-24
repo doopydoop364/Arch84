@@ -1466,3 +1466,5 @@ printf sleep yes time xargs watch sudo`.
 - `selftest 2` does only 30 to 39 of its 61 cases at the calculator's memory size; the others are skipped for low memory.
 - `help COMMAND` goes straight to `man` (`run_words`): two programs to load, not three (27.8 s on the calculator before).
 - `unset -f NAME` did nothing, without a word. Now as in bash: `-f` a function, `-v` a variable, without them the variable or else the function.
+- The full run then failed in two checks that are close to the limit (`quest` at 137,500 and 139,000). `quest` at 28 heap sizes from 137,500: 3 bad in 02fc9dc, 5 with these changes (128 bytes more in
+  memory). Memory won back: `Lazy.__iter__` (not used) and `Kernel.fix_system_files` (only `fsck` called it) are gone, `mkdir` and `touch` share one loop. In use 98,048 bytes (02fc9dc 98,080), 3 of 28 bad.

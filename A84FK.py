@@ -176,7 +176,8 @@ def check_system(sh, out, repair):
         return 0
     out.append("system files missing: " + " ".join(miss))
     if repair:
-        out.append("  repaired " + str(sh.k.fix_system_files()))
+        from A84KN import boot_part
+        out.append("  repaired " + str(boot_part().fix_system_files(sh.k)))
     return 1
 
 

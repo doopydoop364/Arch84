@@ -175,9 +175,6 @@ class Kernel:
         if self.log is not None:
             self.log(msg + "\n")
 
-    def fix_system_files(self):
-        return boot_part().fix_system_files(self)
-
     def procfs(self, path):
         # the generated /proc and /dev files (A84PF, loaded on demand); None if unavailable
         try:
