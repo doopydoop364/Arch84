@@ -1520,3 +1520,12 @@ printf sleep yes time xargs watch sudo`.
 - `quest | head` in the folder ~/quest is at the limit at 139,000 (4-8 KB left while a level is read; `test` and `eval` take turns in
   memory, 13 loads). Tried and taken out: 14,000 / 11,000 / 8,000 instead of 18,000 in load_command (no load less, coreutils-extra
   failed), 16,000 for a feed inside a feed (no load less, one coreutils-extra install failed), level files of three levels (nothing better).
+
+### CAS84 on the calculator (2026-12-24)
+- `cas84/`: starter 308 bytes in RAM, program 55 KB in the Archive in 400-character pieces. About 80 s from enter to its screen (81 s measured),
+  answers in 1 to 4 s. 50 KB free of 139,000 in the emulator (`emu/castest.py`).
+- `ti_draw.fill_rect(x, y, w, h)` leaves out the first row and the first column: (0, 0, 320, 210) paints x 1..319, y 1..209, and a
+  line of height 2 is 1 thick. `fill` in `ui.py` asks for one more at the top and left; -1 is accepted.
+- The keep-awake key of the bridge (X) types x there. The bridge now looks at the corners of the screen first and presses stat for CAS84.
+- x came twice when it was sent while CAS84 calculated. Probably `Calculator.keys`: it repeats a key refused with BUSY that the calculator may
+  have taken. Not proven; wait for the answer before the next key.

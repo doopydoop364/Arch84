@@ -117,6 +117,9 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] `files`: file manager on the arrow keys
 - [x] `calc`: variables, fractions, history
 - [ ] `units`, `const`, `notes`, `todo`
+- [x] `solve`, `stats`, `chem`
+- [x] CAS84: algebra as a program of its own, without Arch84 (`cas84/`)
+- [ ] The same algebra as a package
   **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do

@@ -42,6 +42,8 @@ from A84NT import T_REQ, T_STATUS, T_DATA, T_FIN
 
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
+CAS84_KEY = 0x20            # stat: CAS84 ignores it (the one above types x there)
+CAS84_COLOURS = 0x29AA, 0x10A4      # its bar and its background, RGB565
 PAUSE = 0.35                # seconds after a chunk: the calculator unpacks it and may write a list, deaf to keys meanwhile
 FILL = [5] * 4              # after a chunk: a frame that lost a key takes these, not the start of the next one
 CHUNK = 220                 # raw bytes per DATA frame: about one key in 800 gets lost, and its chunk with it
@@ -506,11 +508,19 @@ class Keepalive(threading.Thread):
                 log.warning("keepalive failed: %s", e)
 
 
+def awake_key(raw):
+    # raw: the screen, RGB565. The bottom corners of CAS84 have a colour of their own on each of its screens
+    at = [raw[(y * 320 + x) * 2:(y * 320 + x) * 2 + 2] for x, y in ((318, 236), (318, 232), (1, 238))]
+    return CAS84_KEY if all(int.from_bytes(b, "little") in CAS84_COLOURS for b in at) else KEEPALIVE_KEY
+
+
 def press_keys():
+    import a84screen
     import evo_usb
     from usblock import usb_lock
+    key = awake_key(a84screen.grab())
     with usb_lock():
-        evo_usb.send_scancodes([KEEPALIVE_KEY], delay=0.0)
+        evo_usb.send_scancodes([key], delay=0.0)
 
 
 def load_hosts(extra):

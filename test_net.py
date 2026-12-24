@@ -1024,6 +1024,14 @@ class RobustnessTests(unittest.TestCase):
             self.assertNotIn(key, table)
         self.assertNotIn(key, A84NT.KEYS)
 
+    def test_the_keepalive_key_types_nothing_in_cas84(self):
+        def screen(*c):
+            return b"".join(v.to_bytes(2, "little") for v in c) * (320 * 240 // len(c))
+        self.assertEqual(a84bridge.awake_key(screen(0)), a84bridge.KEEPALIVE_KEY)
+        self.assertEqual(a84bridge.awake_key(screen(0xFFDF)), a84bridge.KEEPALIVE_KEY)
+        for c in a84bridge.CAS84_COLOURS:
+            self.assertEqual(csc.CSC[a84bridge.awake_key(screen(c))], 33)
+
     def test_stray_keys_before_the_answer_are_ignored(self):
         rig = Rig()
         try:

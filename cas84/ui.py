@@ -5,6 +5,7 @@ import ti_system as T
 W = 10                  # a character
 BACK = (18, 22, 34)
 BAR = (40, 52, 84)
+LINE = (30, 37, 58)
 WHITE = (240, 240, 245)
 GREEN = (130, 225, 150)
 BLUE = (120, 190, 255)
@@ -191,7 +192,7 @@ def fill(x, y, w, h):
     w = min(w, 320 - x)
     h = min(h, 240 - y)
     if w > 1 and h > 1:
-        D.fill_rect(x, y, w, h)
+        D.fill_rect(x - 1, y - 1, w + 1, h + 1)     # (the first row and column of a rectangle stay as they were)
 
 
 def draw(b, x, y, c, top=0, end=240):
@@ -215,7 +216,7 @@ def draw(b, x, y, c, top=0, end=240):
 LET = (41, 42, 43, 51, 52, 53, 54, 55, 61, 62, 63, 64, 65, 71, 72, 73, 74, 75, 81, 82, 83, 84, 85, 91, 92, 93)
 KEYS = {32: "x", 41: "x", 42: "/", 51: "^", 52: "sin(", 53: "cos(", 54: "tan(", 55: "/", 61: "^2", 62: ",", 63: "(", 64: ")", 65: "*",
         71: "log(", 72: "7", 73: "8", 74: "9", 75: "-", 81: "ln(", 82: "4", 83: "5", 84: "6", 85: "+", 91: "=", 92: "1", 93: "2",
-        94: "3", 95: "<", 102: "0", 103: ".", 104: "-", 44: "y", 33: "="}
+        94: "3", 95: "<", 102: "0", 103: ".", 104: "-", 44: "y"}
 KEYS2 = {52: "asin(", 53: "acos(", 54: "atan(", 61: "sqrt(", 71: "10^(", 81: "e^(", 92: "[", 93: "]", 94: ";", 55: "e", 51: "pi", 104: "ans", 95: ">", 65: "abs("}
 MENUS = (
     ("Solve", ((" =   equation", "="), ("x^2-5x+6=0", "x^2-5x+6=0"), (" ,   next equation / letter", ","), (" <   inequality", "<"),
@@ -226,8 +227,16 @@ MENUS = (
     ("Graph", None),
     ("More", (("Help", None), ("Steps on, off  (mode key)", 0), ("sum(f,k,1,10)", "sum("), ("taylor(f,0,4)", "taylor("), ("prime(60)", "prime("), ("det  inv  rref  [1,2;3,4]", "det(["), ("[ ; ]  matrix", "[;]"))))
 HELP = ("Type and press enter:", "x^2-9        factor, simplify", "x^2-5x+6=0   solve", "v=pi r^2 h,r solve for r", "x+y=3,x-y=1  system",
-        "x^2<4        inequality", "", "x key: x   sto or stat: =", "alpha: letters  vars: y", "2nd: sqrt, asin, pi, ans  1[ 2] 3;", "mode: steps on, off  up: again",
+        "x^2<4        inequality", "", "x key: x   sto: =", "alpha: letters  vars: y", "2nd: sqrt, asin, pi, ans  1[ 2] 3;", "mode: steps on, off  up: again",
         "2nd up, down: scroll", "clear on an empty line: end")
+
+
+def press():
+    # the bridge on the PC presses stat (33) now and then to keep the calculator awake: not a key here
+    k = 33
+    while k == 33:
+        k = T.get_key(1)
+    return k
 
 
 class App:
@@ -243,6 +252,8 @@ class App:
         self.note = ""
 
     def bar(self):
+        color(BACK)
+        fill(0, 188, 320, 2)
         color(BAR)
         fill(0, 190, 320, 20)
         color(WHITE)
@@ -285,7 +296,7 @@ class App:
                 color(BLUE)
                 k = max(10, y * y // n)
                 fill(317, (y - k) * (n - y - self.off) // (n - y), 3, k)
-        color((30, 37, 58))
+        color(LINE)
         fill(0, y, 320, h)
         x = 8
         cx = 0
@@ -295,18 +306,19 @@ class App:
         if b[0] > 300:
             x = min(8, 290 - cx)
         draw(b, x, y + 3 + b[1], WHITE, y, 188)
+        self.note = ""
         self.state()
 
     def state(self):
+        # 2nd or alpha pressed: a box at the right end of the line
         t = {"alpha": "a", "lock": "A", "2nd": "2"}.get(self.mod, "")
-        if t:
-            color(BLUE)
-            fill(304, 0, 16, 18)
+        if t or self.note:
+            y = 188 - self.h
+            color(BLUE if t else LINE)
+            fill(304, y, 16, self.h)
             color(BACK)
-            D.draw_text(307, 20, t)
-        elif self.note:
-            color(BACK)
-            fill(304, 0, 16, 18)
+            if t:
+                D.draw_text(307, y + 22, t)
         self.note = t
 
     def put(self, t):
@@ -366,7 +378,7 @@ class App:
                     D.draw_text(16, 190 - h + 22 + k * 18, str(k + 1) + " " + items[k][0])
             full = False
             was = n
-            k = T.get_key(1)
+            k = press()
             if k == 25:
                 n = (n - 1) % len(items)
             elif k == 34:
@@ -395,7 +407,7 @@ class App:
             color(BLUE if i in (0,) else WHITE)
             if HELP[i]:
                 D.draw_text(6, 18 + i * 16, HELP[i])
-        T.get_key(1)
+        press()
         self.bar()
 
     def graph(self):
@@ -455,7 +467,7 @@ class App:
                     if y is not None and 3 < y < 186:
                         color(RED)
                         fill(t * 2 - 2, y - 2, 6, 6)
-                k = T.get_key(1)
+                k = press()
                 if k in (24, 26):
                     t = 80 if t is None else max(0, min(160, t + (2 if k == 26 else -2)))
                     continue
@@ -540,6 +552,6 @@ class App:
     def run(self):
         self.bar()
         self.paint()
-        while self.key(T.get_key(1)):
+        while self.key(press()):
             pass
         T.disp_clr()

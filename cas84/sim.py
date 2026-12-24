@@ -6,8 +6,8 @@ im = Image.new("RGB", (320, 240)); dr = ImageDraw.Draw(im); col = [(0, 0, 0)]
 d = types.ModuleType("ti_draw"); t = types.ModuleType("ti_system"); calls = [0]
 def fr(x, y, w, h):
     assert w > 1 and h > 1 and all(isinstance(v, int) for v in (x, y, w, h)), (x, y, w, h)
-    assert x >= 0 and y >= 0 and x + w <= 320, (x, y, w, h); calls[0] += 1
-    dr.rectangle((x, y, x + w - 1, y + h - 1), fill=col[0])
+    assert x >= -1 and y >= -1 and x + w <= 320, (x, y, w, h); calls[0] += 1
+    dr.rectangle((x + 1, y + 1, x + w - 1, y + h - 1), fill=col[0])      # as the calculator: not the first row and column
 def tx(x, y, s):
     calls[0] += 1
     for i, c in enumerate(s): dr.text((x + i * 10, y - 21), c, fill=col[0], font=F)

@@ -122,9 +122,16 @@ class ScreenTests(unittest.TestCase):
         test = self
 
         def fill(x, y, w, h):
-            test.assertTrue(w > 1 and h > 1 and x >= 0 and y >= 0 and x + w <= 320 and y + h <= 240, (x, y, w, h))
+            test.assertTrue(w > 1 and h > 1 and x >= -1 and y >= -1 and x + w <= 320 and y + h <= 240, (x, y, w, h))
             test.assertTrue(all(isinstance(v, int) for v in (x, y, w, h)))
-        D.fill_rect = fill
+        self.screen = {}
+
+        def paint(x, y, w, h):
+            fill(x, y, w, h)            # the calculator leaves out the first row and column
+            for j in range(y + 1, y + h):
+                for i in range(x + 1, x + w, 40):
+                    test.screen[i // 40, j] = 1
+        D.fill_rect = paint
         D.set_color = lambda r, g, b: None
         D.draw_text = lambda x, y, t: self.texts.append(t)
         T = types.ModuleType("ti_system")
@@ -156,6 +163,28 @@ class ScreenTests(unittest.TestCase):
             R = random.Random(seed)
             app = self.app([R.choice(codes) for i in range(400)])
             app.run()
+
+    def test_the_key_of_the_bridge_changes_nothing(self):
+        # tools/a84bridge.py presses stat (33) to keep the calculator awake: also after 2nd, in a menu and in help
+        app = self.app([32, 33, 21, 33, 61, 33, 11, 33, 92, 33, 74, 33, 15, 33, 92, 33, 45, 33, 105])
+        app.run()
+        self.assertEqual(app.old, ["xsqrt(=9"])
+        # the bridge knows the screen by these colours
+        sys.path.insert(0, os.path.join(HERE, "tools"))
+        try:
+            import a84bridge
+        finally:
+            sys.path.pop(0)
+        short = tuple((r >> 3) << 11 | (g >> 2) << 5 | b >> 3 for r, g, b in (self.G["BAR"], self.G["BACK"]))
+        self.assertEqual(short, a84bridge.CAS84_COLOURS)
+
+    def test_no_row_keeps_what_was_there(self):
+        app = self.app([45])
+        app.bar()
+        app.paint()
+        rows = {j for i, j in self.screen}
+        self.assertEqual(set(range(210)) - rows, set())
+        self.assertIn((0, 0), self.screen)
 
     def test_scrolling_stops_at_both_ends(self):
         app = self.app()
