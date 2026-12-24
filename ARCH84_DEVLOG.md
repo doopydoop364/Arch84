@@ -1458,4 +1458,4 @@ printf sleep yes time xargs watch sudo`.
 - Seen, not solved: a script read the memory of the stopped emulator (`/proc/PID/mem`; it is the script's own child) and followed the pointers back from the text of `A84BT`: one slot of the C stack, always in
   the frame of a call that is alive while Arch84 waits for a key, pointed to the constants of `A84BT`. `scrub()` just before `run()` in `boot_once` looked like the answer (18 of 100 bad reboots before, 4 of
   100 with it), but on the next version it made no difference (5 of 60 without, 3 to 5 of 60 with it at four depths) and cost 70 to 464 bytes. Taken out.
-- `help` is in `A84MN` now, beside `man`. In `A84C7` it made that part larger, which the backup system loads for `uname`: the check of the interrupted update failed at 139,000. Now it is good from 135,000 on.
+- `help` is in `A84C2` now (`man` can be left out, `help` must not go with it). In `A84C7` it made that part larger, which the backup system loads for `uname`: the check of the interrupted update failed at 139,000. Now it is good from 135,000 on.

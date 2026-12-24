@@ -1,4 +1,5 @@
-# A84C2: true false arch tty logout builtin (Arch84 module, lazily loaded). Registers itself into COMMANDS.
+# A84C2: true false arch tty logout builtin help (Arch84 module, lazily loaded). Registers itself into COMMANDS.
+from A84FS import VERSION
 from A84CD import COMMANDS, all_commands
 
 
@@ -37,4 +38,13 @@ def cmd_builtin(sh, args):
     return sh.call(["command"] + args) if args else 0
 
 
-COMMANDS.update({"true": cmd_true, "false": cmd_false, "arch": cmd_arch, "tty": cmd_tty, "logout": cmd_logout, "builtin": cmd_builtin})
+def cmd_help(sh, args):
+    if args:
+        return sh.call(["man"] + args)      # help COMMAND = man COMMAND
+    names = all_commands()
+    names.sort()
+    sh.out("Arch84 " + VERSION + " commands:\n" + " ".join(names) + "\n")
+
+
+COMMANDS.update({"true": cmd_true, "false": cmd_false, "arch": cmd_arch, "tty": cmd_tty, "logout": cmd_logout, "builtin": cmd_builtin,
+                 "help": cmd_help})
