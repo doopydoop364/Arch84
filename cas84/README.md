@@ -16,7 +16,7 @@ An algebra program for the TI-84 Evo's Python App. It does not need Arch84.
 | `prime(360)`, `gcd(12,18)`, `lcm(12,18)` | whole numbers |
 
 Keys: the five keys under the screen are the menus. `mode` turns the steps on and off. `2nd` + up / down scrolls, up / down brings
-back earlier lines, `sto` types `=`, `2nd` + `1` `2` `3` type `[` `]` `;`. `clear` on an empty line ends it.
+back earlier lines, `sto` types `=`, `2nd` + `1` `2` `3` type `[` `]` `;`. `clear` twice on an empty line ends it, `2nd` + `mode` at once.
 
 - `core.py` the algebra (no screen), `ui.py` the screen, `sim.py` the screen as a picture on the PC.
 - `python3 cas84/build.py OUTDIR` writes `CAS84.py` (the starter, for RAM: the Python App lists only that) and `CAS84D.py`

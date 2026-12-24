@@ -241,6 +241,7 @@ def press():
 
 class App:
     def __init__(self):
+        self.bye = False
         self.s = ""
         self.at = 0
         self.mod = ""
@@ -494,6 +495,8 @@ class App:
     def key(self, k):
         # -> False: the end. What changed is painted here
         m = self.mod
+        if k != 45:
+            self.bye = False
         if k == 21:
             self.mod = "" if m == "2nd" else "2nd"
         elif k == 31:
@@ -509,6 +512,8 @@ class App:
                 self.menu(k - 11)
                 self.paint()
                 return True
+            if k == 22 and m == "2nd":      # quit
+                return False
             if k == 22:                     # mode
                 self.steps()
                 self.paint()
@@ -518,8 +523,15 @@ class App:
                 self.paint()
                 return True
             if k == 45:
-                if not self.s:
-                    return False
+                if not self.s:              # (one clear too many is quick, a new start takes 80 s)
+                    if self.bye:
+                        return False
+                    self.bye = True
+                    color(LINE)
+                    fill(0, 188 - self.h, 320, self.h)
+                    color(GREY)
+                    D.draw_text(8, 184, "clear again: end")
+                    return True
                 self.s = ""
                 self.at = 0
             elif k == 23:

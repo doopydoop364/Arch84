@@ -186,6 +186,22 @@ class ScreenTests(unittest.TestCase):
         self.assertEqual(set(range(210)) - rows, set())
         self.assertIn((0, 0), self.screen)
 
+    def test_clear_asks_once_before_the_end(self):
+        app = self.app()
+        app.paint()
+        app.s, app.at = "x", 1
+        self.assertTrue(app.key(45))
+        self.assertEqual(app.s, "")
+        self.assertTrue(app.key(45))
+        self.assertIn("clear again: end", self.texts)
+        self.assertTrue(app.key(32))
+        self.assertTrue(app.key(45) and app.key(45))
+        self.assertFalse(app.key(45))
+        app = self.app()
+        app.paint()
+        app.key(21)
+        self.assertFalse(app.key(22))
+
     def test_scrolling_stops_at_both_ends(self):
         app = self.app()
         for i in range(8):
