@@ -138,7 +138,7 @@ class PacmanTests(unittest.TestCase):
         for line, want in ((". /etc/archinstall", ["grow", ". /etc/archinstall"]), ("", ["exit"])):
             did.clear()
             self.sh.running = True
-            with mock.patch("builtins._seen", ["", 1 << 80], create=True), mock.patch("A84BT.login", return_value=line), mock.patch.object(A84NM, "grow", lambda k: did.append("grow")), \
+            with mock.patch("A84BT.login", return_value=line), mock.patch.object(A84NM, "grow", lambda k, now: did.append("grow") or 9999), \
                     mock.patch.object(self.sh, "execute", execute), \
                     mock.patch.object(self.sh, "term", mock.MagicMock(**{"readline.side_effect": EOFError})):
                 self.sh.run()

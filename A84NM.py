@@ -14,23 +14,33 @@ def number():
         return id(n) >> 3
 
 
-def grow(k):
+def grow(k, now=False):
+    # -> the length of the list of programs from which to try again (A84SH.run). now: whatever the number is
+    if not hasattr(gc, "mem_free") or k.grown:
+        return 9999
+    import builtins
+    left = FULL - number()                      # (below 0: a large command made it grow)
+    for n in dir(builtins):
+        if n == "_seen":
+            left += id(n) >> 3                  # (one of the launcher's names. Counted here: a line for it there cost 2.3 KB)
+    if left > 220 and not now:
+        return len(_seen[0]) + 3 * (left // 70 - 2)     # (a program brings some 70 names)
     if k.reclaim is not None:
         k.reclaim()
     k.release_spare()
-    if hasattr(gc, "mem_free"):
-        free = gc.mem_free()
-        try:
-            for i in range(FULL - number() + _seen[1]):     # (none: a large command made it grow)
-                getattr(k, "~" + chr(33 + i % 90) + chr(33 + i // 90), None)
-                if i % 16 == 15:
-                    gc.collect()
-                    if gc.mem_free() < free - 5000:
-                        break
-            k.__class__.grown = True
-        except MemoryError:
-            pass
+    free = gc.mem_free()
+    try:
+        for i in range(left):
+            getattr(k, "~" + chr(33 + i % 90) + chr(33 + i // 90), None)
+            if i % 16 == 15:
+                gc.collect()
+                if gc.mem_free() < free - 5000:
+                    break
+        k.__class__.grown = True
+    except MemoryError:
+        pass
     k.hold_spare()
+    return 9999 if k.grown else len(_seen[0]) + 3
 
 
 def fresh(x):

@@ -36,8 +36,7 @@ if _BUNDLES != ():
     # A program that compiled itself would keep all of its text until its last line.
     import builtins
     _imp0 = __import__
-    # the programs loaded so far, and the number of a name: they are counted up (A84SH.run, A84NM)
-    builtins._seen = _seen = [""] + [id(n) >> 3 for n in (lambda **k: k)(**{"~": 0})]
+    builtins._seen = _seen = [""]           # the programs loaded so far (A84SH.run, A84NM)
 
     def _imp(n, *a):
         if _LEFT and " " + n[3:] + " " in _LEFT:

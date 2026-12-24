@@ -1373,3 +1373,6 @@ printf sleep yes time xargs watch sudo`.
 - The table of names again: `A84NM.grow` was started after 14 loaded programs, by guess. When the table had already grown by itself, it did not notice and added 600 made-up names (5 KB,
   until the calculator leaves Python; names survive `reboot`). MicroPython numbers its names, and `id()` of one as a dictionary key is its number: so they are counted now, from the
   launcher's on, and `Kernel.grown` stays true after a reboot. Free after a reboot, worst of five sessions: 43.5 -> 49.8 KB, the same in folders of three path lengths.
+- First version of that put one line with a `lambda` and a list comprehension into the launcher, to note the number of its names: 2.3 KB less at the prompt, all session long (the launcher
+  is never unloaded), and the backup system ran out of memory in `pacman -Sy`. Now `A84NM` finds the number by itself (`_seen` in `dir(builtins)`). Nothing goes into the launcher that can
+  be elsewhere.
