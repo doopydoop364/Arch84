@@ -22,7 +22,29 @@ answer = sys.argv[4]
 def input(p):
     print(p + answer)
     return answer
-exec(open(sys.argv[2]).read(), {"input": input})
+import builtins
+import gc
+
+
+class Started:
+    pass
+
+
+def imp(name, *a):
+    if name == "ARC84BAK":
+        gc.collect()
+        print("STARTED", gc.mem_alloc() - before)       # what RESTOR84 leaves in memory
+        return Started
+    return real(name, *a)
+
+
+real = builtins.__import__
+builtins.__import__ = imp
+builtins.input = input
+sys.path.insert(0, sys.argv[2])
+gc.collect()
+before = gc.mem_alloc()
+import RESTOR84
 """
 
 
@@ -41,10 +63,10 @@ def ints(e):
 
 def rescue(e, text, heap, cut=0, answer="no"):
     with tempfile.TemporaryDirectory() as d:
-        for n, t in (("r.py", text), ("run.py", RUN)):
-            with open(os.path.join(d, n), "w") as f:
+        for n, t in text + [("run", RUN)]:
+            with open(os.path.join(d, n + ".py"), "w") as f:
                 f.write(t)
-        p = subprocess.run([e.mp, "-X", "heapsize=%d" % heap, d + "/run.py", e.listdir, d + "/r.py", str(cut), answer], cwd=ROOT,
+        p = subprocess.run([e.mp, "-X", "heapsize=%d" % heap, d + "/run.py", e.listdir, d, str(cut), answer], cwd=ROOT,
                            capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
     return p.stdout + p.stderr
 
@@ -68,26 +90,34 @@ def main():
     e.run(["seq 700 > big", "mkdir -p a/b; echo 'it is \\ \" here' > a/b/c", "echo x > y; rm y"], fresh=True)
     check("files made", *files(e))
     was = ints(e)
-    text = a84rescue.program(lists(e), "2026-12-24-101726")
-    check("%d lists, %d bytes" % (len(was), len(text)), all(32 <= ord(c) < 127 or c == "\n" for c in text) and "\\" not in text)
+    text = a84rescue.programs(lists(e), "2026-12-24-101726")
+    check("%d lists, %d bytes" % (len(was), len(text[0][1])), all(32 <= ord(c) < 127 or c == "\n" for n, t in text for c in t) and "\\" not in text[0][1])
     for heap in (143500, 110000, 90000):
         n = Emu(heap=143500)                            # (nothing in it)
         out = rescue(n, text, heap)
-        check("all lists as they were, heap of %d" % heap, "Done. Now run ARC84BAK" in out and ints(n) == was, out[-300:])
+        check("all lists as they were, heap of %d" % heap, "STARTED" in out and ints(n) == was, out[-300:])
     check("and Arch84 starts with the files", *files(n))
+    # with a full save the data must not stay in memory: Arch84 starts from here (it was 26 KB of 23 once)
+    full = lists(e)
+    full.update(("Z%04d" % i, [float(i * 7919 * (j + 1) % 1099511627776) + 0.5 for j in range(100)]) for i in range(35))
+    text2 = a84rescue.programs(full, "2026-12-24-101726")
+    size = len(text2[0][1])
+    out = rescue(Emu(heap=143500), text2, 143500)
+    left = int(out.split("STARTED ")[-1].split()[0]) if "STARTED" in out else size
+    check("%d bytes restored, %d stay in memory" % (size, left), size > 25000 and left < 10000, out[-300:])
     n = Emu(heap=143500)
     k = len(was)
     for cut in (1, 2, k // 2, k):
         rescue(n, text, 143500, cut)
         check("switched off after %d lists: no half save" % cut, len(lists(n).get("A84", [])) < 6)
     out = rescue(n, text, 143500)
-    check("then again", "Done." in out and ints(n) == was, out[-300:])
+    check("then again", "STARTED" in out and ints(n) == was, out[-300:])
     n.run(["echo new > new"])
     now = lists(n)
     check("not without a yes", "Replace ALL" in rescue(n, text, 143500) and lists(n) == now and now != lists(e))
     out = rescue(n, text, 143500, answer="yes")
     ok, after = files(n)
-    check("yes: the files of the backup, without the new one", "Done." in out and ok, after)
+    check("yes: the files of the backup, without the new one", "Done. Now run ARCH84" in out and "STARTED" not in out and ok, after)
     print("ALL OK" if not bad else "%d FAILED" % bad)
     return 1 if bad else 0
 

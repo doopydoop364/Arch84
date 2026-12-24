@@ -250,13 +250,14 @@ class Calculator:
         import a84backup
         import a84rescue
         raw = a84backup.check(self.e, d)[0]
-        t = a84rescue.program({n: a84backup.numbers(self.e, b) for n, b in raw.items()}, d.name.replace("auto-", ""))
-        there = self.read(a84rescue.NAME)
-        if there is not None and a84rescue.MARK.encode() not in there:
+        new = a84rescue.programs({n: a84backup.numbers(self.e, b) for n, b in raw.items()}, d.name.replace("auto-", ""))
+        there = [self.read(n) for n, t in new]
+        if any(b is not None and a84rescue.MARK.encode() not in b for b in there):
             raise UpdateError("another program has that name")
-        if there is None or t.encode() not in there:
-            self.put(a84rescue.NAME, t)
-            log.info("%s: %d bytes", a84rescue.NAME, len(t))
+        for (n, t), b in zip(new, there):
+            if t.encode() not in (b or b""):
+                self.put(n, t)
+                log.info("%s: %d bytes", n, len(t))
 
     @staticmethod
     def patient(f, *a, **kw):

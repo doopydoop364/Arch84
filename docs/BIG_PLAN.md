@@ -79,7 +79,7 @@ a package. And Python on the calculator cannot write programs; only a USB transf
 
 ## B1. Don't lose anything
 - [ ] `backup` / `restore`: the whole filesystem to and from the PC, with a tested restore
-  **Partly:** `tools/a84backup.py` does both from the PC; not from the calculator. Since Dec 24 the bridge also makes a backup before each update.
+  **Partly:** `tools/a84backup.py` does both from the PC; not from the calculator. Since Dec 24 the bridge also makes a backup before each update, and `import RESTOR84` restores that one without the PC.
 - [ ] After a RAM clear without the PC: Python cannot read lists in the Archive (it stops with ERROR: ARCHIVED). To try: the PC stores a
   backup as program files there, which Arch84 can load
 - [ ] One agreed way to refresh the `*BAK` copies, and a test that the backup system really boots

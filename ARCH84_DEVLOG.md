@@ -1500,3 +1500,7 @@ printf sleep yes time xargs watch sudo`.
 - `selftest 2` on the calculator with 4343177 (10:15, no key presses): finished after 27 minutes, 34/60 passed, 26 low on memory, 0 failed (73f89b1: 27 minutes, 41/61). Copying the first system and not trying parts
   again did not make it faster there and passed fewer cases (one run each), so both are taken out; cases of parts that are not installed are still skipped. `reboot` right after it worked (this morning the calculator
   restarted there). 26 KB free after that reboot, 35 KB before the self-test: something stays, not looked into yet.
+- `RESTOR84` on the calculator: the File Manager does not list archived programs, but the Python App's SHELL imports them, so `import RESTOR84` it is. It starts `ARC84BAK` itself now. As one program it left 26 KB
+  in memory (a running program keeps its texts), so the files are a program of their own, `RESTOR8D`, whose lists are dropped as they are written: about 6 KB stay in the emulator.
+  Tried with the live save gone (list `A84` deleted; not a real RAM clear): 11:06:29 enter, no question, backup copy at its prompt before 11:12, 31 KB free, then all 44 lists equal to the backup.
+- A list transfer that the calculator refuses (INVALID_DATA_PAYLOAD) has already deleted the old list of that name: seen with a wrongly packed `A84`. `a84backup.restore` run again puts it right.

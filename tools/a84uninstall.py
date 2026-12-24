@@ -49,7 +49,7 @@ def program_names():
     """every A84xx there can be (bundles and modules of old versions too), copies first, the launcher last"""
     chars = string.digits + string.ascii_uppercase
     two = [a + b for a in chars for b in chars]
-    return ["A84" + x for x in two] + ["A84" + x + "BAK" for x in two] + ["RESTOR84", "ARC84BAK", "ARCH84"]
+    return ["A84" + x for x in two] + ["A84" + x + "BAK" for x in two] + ["RESTOR84", "RESTOR8D", "ARC84BAK", "ARCH84"]
 
 
 def series(evo, names):
