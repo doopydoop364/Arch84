@@ -1472,3 +1472,6 @@ printf sleep yes time xargs watch sudo`.
 - Tried, no use: `make_room` keeps only the visible lines of the terminal and copies them (16 bad of 100).
 - 73f89b1 on the calculator and on `main`: `help ls` 20.4 s (`help cd` was 27.8 s in 02fc9dc), `unset -f` good, 38 KB free after the start.
 - After ten commands with unsaved files the shell says "Files not saved yet: type sync" (then every ten). 144 bytes in memory.
+- The full run on 4211227 had one failure: `pacman -Sy coreutils-extra` at 139,000 ran out of memory three times. It is chance, and not from the reminder: 60 sizes from 137,000, 20 bad in 73f89b1, 15 in
+  4211227; at 139,000 again and again with 12 at a time, more than one try needed in 4 of 24 (73f89b1) and 8 of 48 (4211227), never more than three. The same code at the same size differs from run to run (timing).
+- Tried, no use: dropping `take_lock` and `A84NT.call` before the download (17 bad of 60). `requirers` and `db_remove` cannot go: `db_write` and an upgrade need them.
