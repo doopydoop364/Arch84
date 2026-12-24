@@ -13,7 +13,7 @@ sys.path.insert(0, ".")
 from A84FS import ERR
 from A84FS import dtext
 from A84MS import MemStorage
-from A84KN import Kernel
+from A84KN import Kernel, boot_part
 from A84SH import Shell
 
 NAMES = ["a", "b", "c", "d/e", "d", "d/f", "g.txt", ".h", "x y", "é", "/tmp/t", "~/n", "../a", ".", "..", "/", "a/b/c", "/proc/version", "/proc/mounts", "/dev/null", "/proc/nope", "/dev"]
@@ -135,7 +135,7 @@ def main():
         if len(sys.argv) > 3 and int(sys.argv[3]) == i:
             print("LINE", line, "\nOUT", t.t)
         print(i, h(line), sh.status, h(t.t), len(t.t), t.t[:60].replace("\n", "|") if "internal" in t.t or "EXC" in t.t else "")
-    k.fix_system_files()        # what the next boot repairs anyway
+    boot_part().fix_system_files(k)    # what the next boot repairs anyway
     k.sync()
     before = dump(k.vfs)
     k = sh = t = r = None       # one kernel at a time, like the device

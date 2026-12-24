@@ -102,21 +102,17 @@ def need(sh, cmd, args):
     return True
 
 
-def each(sh, cmd, what, fn, args):
-    st = 0
-    for a in args:
-        try:
-            fn(sh.resolve(a))
-        except VFSError as e:
-            st = fail(sh, cmd, "cannot " + what + " '" + a + "'", e)
-    return st
-
-
 def cmd_mkdir(sh, args):
     if not args or "-" in [a[:1] for a in args]:
         from A84CG import mkdir
         return mkdir(sh, args)
-    return each(sh, "mkdir", "create directory", sh.vfs.mkdir, args)
+    st = 0
+    for a in args:
+        try:
+            sh.vfs.mkdir(sh.resolve(a))
+        except VFSError as e:
+            st = fail(sh, "mkdir", "cannot create directory '" + a + "'", e)
+    return st
 
 
 def cmd_touch(sh, args):
@@ -126,7 +122,13 @@ def cmd_touch(sh, args):
         load_command("stat")
         from A84MO import touch
         return touch(sh, args)
-    return each(sh, "touch", "touch", sh.vfs.touch, args)
+    st = 0
+    for a in args:
+        try:
+            sh.vfs.touch(sh.resolve(a))
+        except VFSError as e:
+            st = fail(sh, "touch", "cannot touch '" + a + "'", e)
+    return st
 
 
 def cmd_cat(sh, args):
