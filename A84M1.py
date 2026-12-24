@@ -29,7 +29,7 @@ PAGES.append(
 )
 PAGES.append(
     "date\tdate [-s 'YYYY-MM-DD HH:MM[:SS]'] [-d DATE | -r FILE] [-I] [+FORMAT]\tshow or set the date; the calculator has no clock, so it is kept from the moment you set it. -d shows another one ('tomorrow', '2026-12-24 +2 weeks', '3 days ago', @SECONDS), -r that of a file. FORMAT: %F %T %Y %m %d %H %M %S %a %A %b %B %j %s\n"
-    'df\tdf\traw and stored size of the filesystem and how many lists it uses\n'
+    'df\tdf [-hk] [PATH]\traw and stored size of the filesystem and how many lists it uses\n'
     'dirname\tdirname PATH...\teverything but the last part of a path\n'
     'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
     'du\tdu [-ashc] [-d N] [PATH...]\tcharacters used by files; -s only totals, -a files too, -h like 12K, -c a sum at the end, -d N at most N folders deep\n'
@@ -42,13 +42,13 @@ PAGES.append(
     'eval\teval WORD...\trun the words as a command line\n'
     'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
     'export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them)\n'
-    'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH; each part is an argument of its own\n'
+    'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'
 )
 PAGES.append(
     'false\tfalse\tdo nothing, unsuccessfully\n'
     'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
     'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
-    'free\tfree\theap memory: total, used, free\n'
+    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
     'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
     'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
 )

@@ -68,6 +68,14 @@ def run(sh, args):
     return st
 
 
+def asked(sh, words):
+    # NAME --help: its page
+    n = words[0]
+    if n not in sh.funcs and n != "echo" and n in all_commands():
+        return ["man", n]
+    return words
+
+
 COMMANDS["man"] = cmd_man
 """
 

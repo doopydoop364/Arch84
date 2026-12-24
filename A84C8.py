@@ -87,18 +87,37 @@ def cmd_cut(sh, args):
     return st
 
 
+KINDS = {"lower": "a-z", "upper": "A-Z", "digit": "0-9", "alpha": "A-Za-z", "alnum": "0-9A-Za-z", "blank": "\t ", "space": "\t-\r ",
+         "punct": "!-/:-@[-`{-~", "xdigit": "0-9A-Fa-f", "cntrl": "\x00-\x1f\x7f", "print": " -~", "graph": "!-~"}
+
+
 def expand(s):
-    # tr set: ranges a-z and the escapes \n \t \\
+    # tr set: ranges a-z, [:upper:] and the escapes \\n \\t \\r \\012
     out = ""
     i = 0
     while i < len(s):
         c = s[i]
+        if s[i:i + 2] == "[:" and s.find(":]", i) > 0:
+            j = s.find(":]", i)
+            if s[i + 2:j] not in KINDS:
+                raise ValueError("invalid character class '" + s[i + 2:j] + "'")
+            out += expand(KINDS[s[i + 2:j]])
+            i = j + 2
+            continue
         if c == "\\" and i + 1 < len(s):
-            c = {"n": "\n", "t": "\t"}.get(s[i + 1], s[i + 1])
             i += 1
+            c = {"n": "\n", "t": "\t", "r": "\r"}.get(s[i], s[i])
+            if "0" <= c <= "7":
+                c = int(c)
+                for _ in "12":
+                    if "0" <= s[i + 1:i + 2] <= "7":
+                        i += 1
+                        c = c * 8 + int(s[i])
+                c = chr(c & 255)
         if i + 2 < len(s) and s[i + 1] == "-":
-            hi = s[i + 2]
-            for k in range(ord(c), ord(hi) + 1):
+            if s[i + 2] < c:
+                raise ValueError("range-endpoints of '" + s[i:i + 3] + "' are in reverse order")
+            for k in range(ord(c), ord(s[i + 2]) + 1):
                 out += chr(k)
             i += 3
             continue
@@ -108,31 +127,60 @@ def expand(s):
 
 
 def cmd_tr(sh, args):
-    delete = False
-    sets = []
-    for a in args:
-        if a == "-d" and not sets:
-            delete = True
-        else:
-            sets.append(a)
-    if len(sets) != (1 if delete else 2):
-        sh.err("usage: tr SET1 SET2 | tr -d SET   (reads standard input)")
+    let = ""
+    while args and args[0][:1] == "-" and len(args[0]) > 1:
+        a = args[0]
+        args = args[1:]
+        if a == "--":
+            break
+        for c in a[1:]:
+            if c not in "cCdst":
+                sh.err("tr: invalid option -- '" + c + "'")
+                return 2
+        let += a[1:].lower()
+    dele = "d" in let
+    squ = "s" in let
+    if not (len(args) == 2 and dele <= squ or len(args) == 1 and (dele != squ)):
+        sh.err("usage: tr [-cst] SET1 SET2 | tr -d [-c] SET | tr -s [-c] SET   (reads standard input)")
         return 2
-    a = expand(sets[0])
-    b = ""
-    if not delete:
-        b = expand(sets[1])
-        if b == "":
-            sh.err("tr: SET2 is empty")
-            return 2
+    try:
+        a = expand(args[0])
+        b = expand(args[-1])
+    except ValueError as e:
+        sh.err("tr: " + str(e))
+        return 1
+    to = len(args) == 2 and not dele        # translate
+    if to and not b:
+        sh.err("tr: SET2 is empty")
+        return 2
+    inv = "c" in let
+    if inv:
+        a = "".join([c for c in set(a)])
+    elif to:
+        if "t" in let:
+            a = a[:len(b)]
+        m = {}
+        for k in range(len(a)):
+            m[a[k]] = b[k] if k < len(b) else b[-1]
+    last = ""
     for line in sh.lines("-"):
         out = ""
         for c in line + "\n":
-            k = a.find(c)
-            if k < 0:
-                out += c
-            elif not delete:
-                out += b[k] if k < len(b) else b[-1]
+            hit = (c in a) != inv
+            if hit and dele:
+                continue
+            if hit and to:
+                if inv:                     # its place among all the characters that are not in SET1
+                    k = ord(c) - len([x for x in a if x < c]) if len(b) > 1 or "t" in let else 0
+                    if k < len(b) or "t" not in let:
+                        c = b[k] if k < len(b) else b[-1]
+                else:
+                    c = m[c]
+            if squ:
+                if c == last and (c in b if len(args) == 2 else hit):
+                    continue
+                last = c
+            out += c
         sh.out(out)
     return 0
 

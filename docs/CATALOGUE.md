@@ -110,7 +110,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 - [x] **ls options** - -1 -R -h -d -r -t -S -F -A -i and a true ls -l. Only -a and -l exist. `value 5 | S | built in` Needs: option reader; dates and rights for some.
 - [x] **Search patterns for grep and sed** - ^ $ . * [ ] + ? | ( ). One small shared matcher, also for awk, less and [[ ]]. `value 5 | M | built in` Needs: calculator test: is there a ready-made re module.
-- [ ] **--help and --version everywhere** - Done once in the shell for every command. `value 4 | S | built in` Needs: option reader.
+- [ ] **--help and --version everywhere** - Done once in the shell for every command. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** --help shows the man page of every command; no --version.
 - [ ] **cp and mv options** - -v -i -n -f -u -a -p -t -T. cp only knows -r and mv knows none. `value 4 | S | built in` Needs: option reader, yes/no question.
 - [ ] **head and tail options** - -c, -n -5, -n +3, -n5, -q. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** all but -q.
 - [ ] **grep options** - -E -F -w -x -o -q -A -B -C -m -e -f -h -H -s -L -R --color --include, egrep, fgrep. `value 4 | S | built in` Needs: search patterns for some. **Partly (Dec 23):** all but -f, --color, --include.
@@ -122,9 +122,9 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **cat options** - -n -b -s -A -E -T. `value 3 | S | built in` Needs: option reader.
 - [x] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns.
 - [x] **sort options** - -k -t -o -c -f -h -V -R -b -s and decimals. `value 3 | S | built in` Needs: option reader.
-- [ ] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader. **Partly (Dec 23):** cut has all of them; tr only -d.
+- [x] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader.
 - [x] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
-- [ ] **Readable sizes** - du -h -a -c -d, df -h with total and free, free -h -m -s, uptime -p -s, uname -m -o -v -sr. `value 3 | S | built in` Needs: option reader; free storage is only an estimate. **Partly (Dec 23):** du and uname have all; df -h, free -h -m and uptime -p -s change nothing.
+- [ ] **Readable sizes** - du -h -a -c -d, df -h with total and free, free -h -m -s, uptime -p -s, uname -m -o -v -sr. `value 3 | S | built in` Needs: option reader; free storage is only an estimate. **Partly (Dec 23):** all but free -s and uptime -s (df shows no free space).
 - [ ] **env X=1 CMD, env -i, unalias -a, which -a, alias -p** - Ignored or refused today. `value 3 | S | built in` Needs: option reader. **Partly (Dec 23):** all but env -i and alias -p.
 - [ ] **edit: recovery copy** - Keep unsaved text if memory runs out. Cannot survive a RAM clear. `value 3 | S | built in` Needs: the save bug fix (A1).
 
@@ -342,7 +342,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **`cat > file` wipes the file.** It empties the file and then says "missing operand". This loses data.
 - [ ] **A startup file can shut Arch84 on every start.** `true; exit` in `~/.profile` ends it before you ever see a prompt, `true && poweroff` does too, and `true; reboot` sets off a restart each time. Only the first word of a line is checked. Way out: hold CLEAR during start.
 - [x] **A script can close all of Arch84.** `echo in; exit 3` in a script shuts the system down. A line that begins with `exit` is refused instead, and the script carries on. Same cause as above, so fix both inside the shutdown code.
-- [ ] **`poweroff --help` switches off**, and `reboot --help` restarts.
+- [x] **`poweroff --help` switches off**, and `reboot --help` restarts.
 - [x] **`pacman -Su` breaks other packages.** An app that needs `lib<2.0` is left with lib 2.0. Real pacman refuses.
 - [x] **`pacman -Su` overwrites a config file you edited**, with no `.pacnew` and no warning.
 - [x] **`ls | wc -l` says 1**, and `ls | grep f` prints everything, because all names are on one line.
@@ -363,7 +363,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Version order:** 1.a10 is not offered as an update to 1.a9; real `vercmp` says it is newer. `1:3.0-1` is refused.
 - [ ] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet.
 - [ ] **`/tmp` and `/run` keep their files** after a restart.
-- [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** history 2, env X=1 and hostname NAME are right; uptime -p, neofetch --anything and df / are not.
+- [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`.
 - [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right but `ls --color`.
 - [ ] **`export USER=root` makes you root** in the prompt and in whoami.
 - [ ] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
@@ -484,8 +484,8 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 ### From 5. The commands you already have, finished
 
-- [ ] **uniq, wc, nl, rev options** - uniq -u -i -f -s -w, wc -m -L, nl -b -w -s. `value 2 | S | built in` Needs: option reader. **Partly (Dec 23):** uniq -u -i, wc -m -L, nl -b -w -s; no uniq -f -s -w.
-- [ ] **seq and expr, the rest** - seq -w -s -f, decimals, more than 2000; expr with several operators, length, substr, index, match. `value 2 | S | built in` Needs: option reader. **Partly (Dec 23):** all but seq -f, expr match and :.
+- [x] **uniq, wc, nl, rev options** - uniq -u -i -f -s -w, wc -m -L, nl -b -w -s. `value 2 | S | built in` Needs: option reader.
+- [ ] **seq and expr, the rest** - seq -w -s -f, decimals, more than 2000; expr with several operators, length, substr, index, match. `value 2 | S | built in` Needs: option reader. **Partly (Dec 23):** all but seq -f.
 - [ ] **touch, basename, dirname, tee, sync options** - touch -c -d -t -r, basename -a -s, dirname A B, tee -i, sync FILE. `value 2 | S | built in` Needs: file dates for some. **Partly (Dec 23):** touch -c -r, basename, dirname, tee -i; no touch -t.
 - [ ] **Screenful editor help and syntax colour** - A nano-style bottom bar and coloured scripts. `value 2 | S | built in` Needs: one extra draw call per colour per row.
 - [ ] **Exact messages and result codes** - Match the real wording and numbers, such as 126. `value 1 | S | built in` Needs: file rights.

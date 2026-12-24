@@ -191,6 +191,33 @@ class TextOptions(unittest.TestCase):
         self.assertIn("sort: f:2: disorder: a:9", self.r("sort -c f"))
         self.assertIn("invalid key 'x'", self.r("sort -k x f"))
 
+    def test_tr_options(self):
+        self.same(("echo aabbcc | tr -s ab", "abcc\n"), ("echo aabb | tr -s a-z A-Z", "AB\n"), ("echo 'Hi 84!' | tr -cd '[:digit:]'", "84"),
+                  ("echo Hi | tr '[:lower:]' '[:upper:]'", "HI\n"), ("echo 'a1 b2' | tr -cs a-z '\\n'", "a\nb\n"), ("echo abc | tr -t abc x", "xbc\n"),
+                  ("echo aXbb | tr -ds X b", "ab\n"), ("echo a-b | tr -- - _", "a_b\n"), ("echo ab | tr -ct a X", "ab\n"), ("echo a | tr a '\\102'", "B\n"))
+        self.assertIn("reverse order", self.r("echo a | tr z-a x"))
+        self.assertIn("invalid character class 'x'", self.r("echo a | tr '[:x:]' x"))
+
+    def test_uniq_skips_and_compares(self):
+        self.r("printf 'a 1 x\\nb 1 x\\nb 2 x\\nB 2 y\\n' > f")
+        self.same(("uniq -f1 f", "a 1 x\nb 2 x\nB 2 y\n"), ("uniq -w 1 -i f", "a 1 x\nb 1 x\n"), ("uniq -s 2 -c f", "      2 a 1 x\n      1 b 2 x\n      1 B 2 y\n"))
+        self.assertIn("invalid number 'x'", self.r("uniq -f x f"))
+
+    def test_expr_match(self):
+        self.same(("expr abc : 'a.'", "2\n"), ("expr match a.txt '.*\\.\\(.*\\)'", "txt\n"), ("expr abc : x; echo $?", "0\n1\n"), ("expr 1 + abc : 'a*'", "2\n"))
+
+    def test_help_everywhere(self):
+        for c in ("ls", "seq", "poweroff", "cd"):
+            self.assertIn("usage: " + c, self.r(c + " --help"))
+        self.same(("echo --help", "--help\n"), ("f() { echo mine $1; }; f --help", "mine --help\n"))
+
+    def test_sizes(self):
+        self.r("seq 900 > f")
+        self.assertIn("K", self.r("df -h /").split("\n")[1])
+        self.assertIn("No such file", self.r("df /nix"))
+        self.assertIn("invalid option -- 'x'", self.r("df -x"))
+        self.assertIn("up ", self.r("uptime -p"))
+
     def test_date_formats(self):
         self.same(("date -d 2026-12-24 '+%A %-d %B %Y, %j'", "Thursday 24 December 2026, 358\n"),
                   ("date -d '2026-07-04 13:05' '+%I:%M %p %s'", "01:05 PM 1783170300\n"), ("date -Iseconds -d @0", "1970-01-01T00:00:00+00:00\n"),

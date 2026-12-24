@@ -102,7 +102,8 @@ def cmd_bracket(sh, args):
     return cmd_test(sh, args[:-1])
 
 
-RANK = ("|",), ("&",), ("<", "<=", "=", "==", "!=", ">=", ">"), ("+", "-"), ("*", "/", "%")
+RE = [None]
+RANK = ("|",), ("&",), ("<", "<=", "=", "==", "!=", ">=", ">"), ("+", "-"), ("*", "/", "%"), (":",)
 
 
 def whole(s):
@@ -121,8 +122,10 @@ def term(a):
         if not a or a.pop(0) != ")":
             raise ValueError("syntax error: expecting ')'")
         return v
-    if w in ("length", "index", "substr") and a:
+    if w in ("length", "index", "substr", "match") and a:
         s = term(a)
+        if w == "match":
+            return match(s, term(a))
         if w == "length":
             return str(len(s))
         x = term(a)
@@ -132,6 +135,19 @@ def term(a):
         n = whole(term(a))
         return s[x - 1:x - 1 + n] if x and n and x > 0 and n > 0 else ""
     return w
+
+
+def match(s, p):
+    # from the start of s: what is in \\( \\), or else how many characters
+    from A84RE import PatternError
+    try:
+        p = RE[0]("A84RE").Pattern(p)
+    except PatternError as e:
+        raise ValueError(str(e))
+    m = p.at(s, 0)
+    if p.n > 1:
+        return s[m[2]:m[3]] if m and m[2] is not None and m[2] >= 0 else ""
+    return str(m[1] if m else 0)
 
 
 def level(a, n):
@@ -150,6 +166,8 @@ def level(a, n):
                 v = "0" if z or w in ("", "0") or y == 0 else v
             elif z:
                 v = w or "0"
+        elif n == 5:
+            v = match(v, w)
         elif n == 2:
             if x is None or y is None:
                 x = v
@@ -174,6 +192,7 @@ def level(a, n):
 
 def cmd_expr(sh, args):
     a = list(args)
+    RE[0] = sh.helper
     try:
         if not a:
             raise ValueError("missing operand")

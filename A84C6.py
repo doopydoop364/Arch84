@@ -7,34 +7,59 @@ from A84CD import COMMANDS, fail, need, pad
 
 def cmd_uniq(sh, args):
     let = ""
+    num = {}
     files = []
-    for a in args:
-        if a[:1] == "-" and len(a) > 1:
-            for c in a[1:]:
-                if c not in "cdui":
-                    sh.err("uniq: invalid option -- '" + c + "'")
-                    return 2
-                let += c
-        else:
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a[:1] != "-" or len(a) < 2:
             files.append(a)
+            continue
+        for i in range(1, len(a)):
+            c = a[i]
+            if c in "fsw":
+                v = a[i + 1:] or (args.pop(0) if args else "")
+                if not v.isdigit():
+                    sh.err("uniq: -" + c + ": invalid number '" + v + "'")
+                    return 2
+                num[c] = int(v)
+                break
+            if c not in "cdui":
+                sh.err("uniq: invalid option -- '" + c + "'")
+                return 2
+            let += c
     if not files:
         files = ["-"]
     if len(files) > 1:
         sh.err("uniq: extra operand '" + files[1] + "'")
         return 2
 
+    def key(s):
+        # what is compared
+        i = 0
+        for _ in range(num.get("f", 0)):
+            while s[i:i + 1] in (" ", "\t"):
+                i += 1
+            while s[i:i + 1] not in ("", " ", "\t"):
+                i += 1
+        i += num.get("s", 0)
+        s = s[i:i + num["w"]] if "w" in num else s[i:]
+        return s.lower() if "i" in let else s
+
     def show():
         if n and not (n < 2 and "d" in let or n > 1 and "u" in let):
             sh.out((pad(n, 7) + " " if "c" in let else "") + prev + "\n")
     try:
-        prev = None
+        prev = last = None
         n = 0
         for line in sh.lines(files[0]):
-            if n and (line == prev or "i" in let and line.lower() == prev.lower()):
+            k = key(line)
+            if n and k == last:
                 n += 1
                 continue
             show()
             prev = line
+            last = k
             n = 1
         show()
     except VFSError as e:

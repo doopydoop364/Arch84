@@ -24,21 +24,21 @@ PAGES.append(
     'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
     'time\ttime COMMAND\thow long COMMAND takes\n'
     "touch\ttouch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...\tcreate empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing\n"
-    'tr\ttr SET1 SET2   or   tr -d SET\ttranslate or delete characters read from standard input; sets may use ranges a-z and \\n\n'
-    'true\ttrue\tdo nothing, successfully\n'
+    'tr\ttr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET\ttranslate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \\n \\t \\012\n'
 )
 PAGES.append(
+    'true\ttrue\tdo nothing, successfully\n'
     'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
     'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
     'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
     'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
-    'uniq\tuniq [-cdui] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case\n'
+    'uniq\tuniq [-cdui] [-f N] [-s N] [-w N] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters\n'
     'unset\tunset NAME...\tremove variables from this session only\n'
     'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
-    'uptime\tuptime\ttime since Arch84 started and the calculator tick counter\n'
-    'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
+    'uptime\tuptime [-p]\ttime since Arch84 started and the calculator tick counter\n'
 )
 PAGES.append(
+    'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
     'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
@@ -47,5 +47,7 @@ PAGES.append(
     'who\twho\twho is logged in\n'
     'whoami\twhoami\tshow the user name\n'
     'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
+)
+PAGES.append(
     'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'
 )

@@ -85,7 +85,38 @@ def cmd_du(sh, args):
     return st
 
 
+def units(sh, cmd, args, more=""):
+    # -h K with a letter, -k and -m whole ones -> [the text of a size, what else was asked]
+    u = 1
+    rest = []
+    for a in args:
+        if a[:1] != "-":
+            rest.append(a)
+            continue
+        for c in a[1:]:
+            if c in more:
+                rest.append("-" + c)
+            elif c in "bkmh":
+                u = {"b": 1, "k": 1024, "m": 1048576, "h": 0}[c]
+            else:
+                sh.err(cmd + ": invalid option -- '" + c + "'")
+                return None, None
+    return (lambda n: str(n // u) if u else str(n) if n < 1024 else human(n)), rest
+
+
+def human(n):
+    n = (n * 10 + 1023) // 1024                 # (rounded up, as df does)
+    return (str(n // 10) + "." + str(n % 10) if n < 100 else str((n + 9) // 10)) + "K"
+
+
 def cmd_df(sh, args):
+    size, files = units(sh, "df", args)
+    if size is None:
+        return 1
+    for f in files:
+        if not sh.vfs.exists(sh.resolve(f)):
+            sh.err("df: " + f + ": No such file or directory")
+            return 1
     sh.k.release_spare()        # same buffers as a save: use the reserved block
     try:
         raw, stored = whole("A84CY", "save").fs_measure(sh.vfs)
@@ -94,11 +125,14 @@ def cmd_df(sh, args):
     per = DATA_ELEMS * ELEM_BYTES
     sh.out("Filesystem  " + pad("Raw", 6) + " " + pad("Stored", 6) + " "
            + pad("Blk", 3) + "\n")
-    sh.out("rootfs      " + pad(raw, 6) + " " + pad(stored, 6) + " "
+    sh.out("rootfs      " + pad(size(raw), 6) + " " + pad(size(stored), 6) + " "
            + pad((stored + per - 1) // per, 3) + "\n")
 
 
 def cmd_free(sh, args):
+    size, rest = units(sh, "free", args, "l")
+    if size is None:
+        return 1
     try:
         import gc
         gc.collect()
@@ -108,8 +142,8 @@ def cmd_free(sh, args):
         sh.err("free: no memory information available")
         return 1
     sh.out("    " + pad("total", 8) + pad("used", 8) + pad("free", 8) + "\n")
-    sh.out("Mem:" + pad(f + a, 8) + pad(a, 8) + pad(f, 8) + "\n")
-    if "-l" in args:
+    sh.out("Mem:" + pad(size(f + a), 8) + pad(size(a), 8) + pad(size(f), 8) + "\n")
+    if "-l" in rest:
         sh.out("largest block: " + str(largest_block(f)) + "\n")
 
 
@@ -163,6 +197,14 @@ def cmd_uptime(sh, args):
     now = now_ms()
     if up is None or now is None:
         sh.err("uptime: no clock available")
+        return 1
+    if args and args[0] in ("-p", "--pretty"):
+        m = up // 60000
+        sh.out("up " + (", ".join([str(n) + " " + w + ("" if n == 1 else "s") for n, w in ((m // 1440, "day"), (m // 60 % 24, "hour"),
+                                                                                       (m % 60, "minute")) if n]) or "0 minutes") + "\n")
+        return 0
+    if args:
+        sh.err("uptime: invalid option '" + args[0] + "'")
         return 1
     sh.out("up " + hms(up) + "\n")
     sh.out("calculator ticks " + hms(now) + "\n")

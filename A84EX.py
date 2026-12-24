@@ -424,6 +424,8 @@ class Runner:
             return
         if "x" in self.opts:
             self.err("+ " + " ".join(asg + words))
+        if words[1:] == ["--help"]:
+            words = self.helper("A84MN").asked(self, words)
         fn = self.find_command(words[0])
         if fn is None:
             return
