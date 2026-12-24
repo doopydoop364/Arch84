@@ -171,7 +171,7 @@ class Shell(Runner):
         memerr = 0
         eofs = 0
         # (what archinstall left to do installs packages: the table of names grows first, or it may find no room after that)
-        names = 0 if redo else 42       # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
+        names = 0 if redo else 24       # length of the list of loaded programs (ARCH84), 3 for each: one `pacman -S` brings 190 names
         try:
             seen = _seen
         except NameError:

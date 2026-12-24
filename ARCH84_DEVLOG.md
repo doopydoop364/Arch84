@@ -1382,5 +1382,8 @@ printf sleep yes time xargs watch sudo`.
 - On the calculator, 2026-12-23 23:40, build 1798086029.1fd3353: the table of names grew by itself between two commands (1,253 names, then 40 more cost 368 bytes instead of 5 KB).
 - `sort`, `date`, `uniq`, `cut`, `wc`, `expr`, `seq` were compared with the GNU ones over 30,000 random cases. Left as they are: `sort -k1b` with `b` only on a key's end, `-V` with a
   leading ".", `expr` reports an error behind `|` even when the left side counts, `date -d '... 00:00 -1 day'`.
-- `NAME --help` shows the man page of NAME (`A84MN.asked`; the shell itself only got 54 characters for it: the whole test written into `A84EX` cost 6 KB in one of the five sessions).
+- `NAME --help` shows the man page of NAME (`A84C2.asked`, as `man` is a package that can be missing; the shell itself only got 54 characters for it: the whole test written into `A84EX` cost 6 KB in one of the five sessions).
   `tr`, `uniq` and `expr :` compared with the GNU ones: 21,600 random cases, no difference. The sessions of `heapcheck` end with `free -l`: when `A84C4` grows, they all look worse.
+- The first look at the table of names came after 14 loaded programs, too late: `pacman -S` alone brings 190 names. With the larger `tr`, `uniq` and `free` the table was full at the wrong
+  moment, and `exit` could not save (`slottest.saved_at_exit`, 25 heaps of 134,000-140,000 in three folders: 74 of 75 before, 63 with them, 74 with the first look after 8 programs).
+- When tracing at the prompt: a print with a new text as a keyword makes a new name each time, and at a full table that alone looks like an endless loop.
