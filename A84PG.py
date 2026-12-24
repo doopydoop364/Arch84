@@ -3,6 +3,8 @@
 import gc
 import sys
 from A84KN import together
+from A84PD import PARTS
+from A84PM import PkgError
 from A84PX import drop_net, lighten, mod, net
 
 
@@ -83,6 +85,17 @@ def shipped(sh, file):
 def drop(vfs, path):
     if vfs.isfile(path):
         vfs.remove(path)
+
+
+def parts():
+    # what the planner found in no repository has to be an installed part of the system
+    import A84YS
+    for n in PARTS:
+        if not A84YS.part(n):
+            raise PkgError(A84YS.missing(n))
+    A84YS = None
+    if getattr(sys.implementation, "name", "") != "cpython":
+        sys.modules.pop("A84YS", None)          # the installer needs its room
 
 
 def install(sh, files, asdep, down):

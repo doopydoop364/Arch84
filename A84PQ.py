@@ -164,10 +164,10 @@ def clean(sh, mod, everything):
             n += 1
             sh.out("removed " + f + "\n")
     if vfs.isfile(SYNCDB):
-        pb = mod("A84PB")
-        flash = pb.flash_used(vfs)
+        pv = mod("A84PV")
+        flash = pv.flash_used(vfs)
         vfs.remove(SYNCDB)
         if flash:
-            pb.sync(vfs, True)              # (the index is what remembers that there are flash repositories)
+            pv.sync(vfs, True)              # (the index is what remembers that there are flash repositories)
     sh.out("cache cleaned: " + str(n) + " packages, " + str(chars) + " chars\n")
     return 0

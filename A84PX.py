@@ -105,7 +105,7 @@ def uninstall(sh, mods, rest):
     return 0
 
 
-def refresh(sh):
+def refresh(sh, look):
     net()
     n, why = mod("A84PC").refresh(sh)
     drop_net()
@@ -114,6 +114,10 @@ def refresh(sh):
             sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
     else:
         sh.out("downloaded the package index (" + str(n) + " packages)\n")
+    n, bad = mod("A84PV").sync(sh.vfs, look)
+    if getattr(sys.implementation, "name", "") != "cpython":
+        sys.modules.pop("A84PV", None)
+    sh.out("synchronized " + str(n) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
 
 
 def change(sh, op, mods, rest):
@@ -123,10 +127,15 @@ def change(sh, op, mods, rest):
     if op == "S" and "c" in mods:
         return mod("A84PQ").clean(sh, mod, "cc" in mods)
     if op == "S" and "y" in mods:         # before the planner is loaded: downloading needs the room
-        refresh(sh)
+        refresh(sh, "yy" in mods)
+        if "u" not in mods and not rest:
+            return 0
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     if files is None:
         return 0
+    if mod("A84PD").PARTS:
+        sys.modules.pop("A84PB", None)
+        mod("A84PG").parts()
     if down and "u" in mods and not rest and not (sh._starting or sh._depth):
         pu = mod("A84PU")
         o = pu.offer(vfs, pu.channel(vfs))
@@ -244,7 +253,7 @@ def run_pacman(sh, args):
     return 1
 
 
-PKG_MODULES = ("A84PX", "A84PB", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PC", "A84PN", "A84YS", "A84BM")
+PKG_MODULES = ("A84PX", "A84PB", "A84PV", "A84PG", "A84PD", "A84PI", "A84PR", "A84PS", "A84PQ", "A84PM", "A84PL", "A84PC", "A84PN", "A84YS", "A84BM")
 
 
 def unload_pacman():
