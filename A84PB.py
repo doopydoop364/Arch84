@@ -11,8 +11,8 @@ def index(vfs):
     from A84PV import sync
     sync(vfs)
     sync = None
-    if getattr(sys.implementation, "name", "") != "cpython":
-        sys.modules.pop("A84PV", None)      # its room is needed for the plan
+    if getattr(sys.implementation, "name", "") != "cpython" and sys.modules.get("A84PV") is not sys.modules.get("A84PB"):
+        sys.modules.pop("A84PV", None)      # its room is needed for the plan (tools/bundle.py makes one program of the two)
 
 
 def repo(vfs):
@@ -123,9 +123,11 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
     if best is None:
         # a part of the system? `A84PG.parts` looks when the planner has left: its table and the search through the index
         # are too much at the same time (800 bytes were left with quest, which needs six parts)
-        if name not in PARTS:
+        import A84YS
+        if A84YS.part(name):
             PARTS.append(name)
-        return
+            return
+        raise PkgError(A84YS.missing(name))
     if not dep_ok(token, best[0]):
         raise PkgError("cannot satisfy " + token + " (repository has " + best[0] + ")")
     seen.append(name)

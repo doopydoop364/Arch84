@@ -133,9 +133,6 @@ def change(sh, op, mods, rest):
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     if files is None:
         return 0
-    if mod("A84PD").PARTS:
-        sys.modules.pop("A84PB", None)
-        mod("A84PG").parts()
     if down and "u" in mods and not rest and not (sh._starting or sh._depth):
         pu = mod("A84PU")
         o = pu.offer(vfs, pu.channel(vfs))
@@ -153,6 +150,7 @@ def change(sh, op, mods, rest):
             return 1
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
+        sys.modules.pop("A84PV", None)
         if down and getattr(sys.implementation, "name", "") != "cpython":
             sys.modules.pop("A84PS", None)
         pg = mod("A84PG")

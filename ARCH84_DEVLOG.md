@@ -1344,7 +1344,12 @@ printf sleep yes time xargs watch sudo`.
   no longer installed at 137,500; drawing and giving back the request screen is now part of the network program (`A84NS.show`), so there is as much memory as before.
 - The index of the local repository is a program of its own (`A84PV`): a plain `pacman -Sy` no longer loads the planner. The backup system at 156,880 without a PC failed in about half
   of the layouts, before this day's changes too; now it does not.
-- What `quest` ran out of memory on (it needs seven parts of the system): the table of parts was loaded while the planner still searched the index, 800 bytes were left. The planner
-  now only notes the names; `A84PG.parts` looks them up when it has left the memory.
+- OPEN: `emu/slottest.py` fails at 137,500 with `quest` (the largest package, 9.5 KB). At 138,000, 139,000 (the calculator) and 140,000 all of it passes, 12 of 12 layouts. Since the
+  index making was split off (`A84PV`). Before the split 137,500 passed and 136,500 failed too, but `emu/baktest.py` failed (4 of 4 layouts; with the split it passes).
+  Not to be merged into main before this is solved; the limit stays where it is.
+- Tried for it, with the same layouts each time: looking up the parts of the system after planning (worse, 4 of 7 fail), packages in several smaller programs (worse), reporting "out of
+  memory" instead of downloading (worse), one program for the two halves in the normal build (kept), the file writer loaded before the package's text (kept: `diffutils` passes everywhere).
+- How to compare memory: the emulator's addresses are shuffled by Linux at every start, so the same code passes and fails. `PYTHONHASHSEED=0 setarch -R` makes a run repeatable, and the
+  length of an environment variable (48 characters more each time) chooses the layout: the same layouts for the old and the new code, several of them.
 - The calculator went off at 19:32 on 2026-12-23 while it showed its home screen, 15 s after the bridge's last key press; when it was back it showed a charging battery. Probably
   empty after hours of being kept awake over a USB port; not proven.
