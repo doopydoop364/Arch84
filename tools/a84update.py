@@ -238,6 +238,25 @@ class Calculator:
             log.info("files backed up: %s", d or "nothing saved yet")
         except (Exception, SystemExit) as e:
             log.warning("files NOT backed up: %r", e)
+            return
+        try:
+            if d:
+                self.rescue(d)
+        except (Exception, SystemExit) as e:
+            log.warning("no RESTOR84: %r", e)
+
+    def rescue(self, d):
+        # the same files as a program in the Archive (a84rescue): after a RAM clear without a computer
+        import a84backup
+        import a84rescue
+        raw = a84backup.check(self.e, d)[0]
+        t = a84rescue.program({n: a84backup.numbers(self.e, b) for n, b in raw.items()}, d.name.replace("auto-", ""))
+        there = self.read(a84rescue.NAME)
+        if there is not None and a84rescue.MARK.encode() not in there:
+            raise UpdateError("another program has that name")
+        if there is None or t.encode() not in there:
+            self.put(a84rescue.NAME, t)
+            log.info("%s: %d bytes", a84rescue.NAME, len(t))
 
     @staticmethod
     def patient(f, *a, **kw):

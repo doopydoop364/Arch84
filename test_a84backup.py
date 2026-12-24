@@ -118,6 +118,50 @@ class BackupTests(unittest.TestCase):
             B.auto(evo, self.d, keep=1)
         self.assertEqual([d.name for d in self.d.iterdir()], [a.name])
 
+    def test_the_program_that_brings_the_files_back(self):
+        import a84rescue
+        import a84update as U
+
+        class Calc(U.Calculator):
+            def __init__(self, evo):
+                self.e = evo
+                self.there = None
+                self.puts = 0
+
+            def read(self, name):
+                assert name == "RESTOR84"
+                return self.there
+
+            def put(self, name, text, archive=True):
+                assert archive
+                self.there = text.encode()
+                self.puts += 1
+        c = Calc(Evo(self.system("echo one > one")))
+        with mock.patch.object(B.auto, "__defaults__", (self.d, 10)):
+            with self.assertLogs(U.log, "INFO"):
+                c.save_files()
+                self.assertEqual(c.puts, 1)
+                c.save_files()
+            self.assertEqual(c.puts, 1)             # nothing changed: the Archive is not written again
+            c.there = b"print('mine')"
+            with self.assertLogs(U.log, "WARNING") as l:
+                c.save_files()
+            self.assertIn("another program", l.output[0])
+            self.assertEqual(c.there, b"print('mine')")
+        lists = {n: B.numbers(c.e, b) for n, b in c.e.mem.items()}
+        t = a84rescue.program(lists, "today")
+        got = {}
+        with mock.patch.dict(sys.modules, ti_sys=mock.Mock(store_list=got.__setitem__, recall_list=got.__getitem__)):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                exec(t, {})
+        self.assertIn("Done.", out.getvalue())
+        self.assertEqual({n: [int(x) for x in v] for n, v in got.items()}, {n: [int(x) for x in v] for n, v in lists.items()})
+        self.assertEqual(list(got)[0], "A84")       # (not live while the rest is written)
+        with self.assertRaises(ValueError):
+            a84rescue.program({"A84": [-1.5]}, "today")
+        with self.assertRaises(ValueError):
+            a84rescue.program({"S%d" % i: [1.5] * 100 for i in range(90)} | lists, "today")
+
     def test_nothing_saved_yet(self):
         self.assertIsNone(B.auto(Evo({}), self.d))
         self.assertEqual(list(self.d.iterdir()), [])

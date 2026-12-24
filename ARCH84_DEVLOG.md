@@ -1493,3 +1493,5 @@ printf sleep yes time xargs watch sudo`.
 - 4343177 on the calculator: started in 56 s, 38 KB free, `reboot`, `date`, `ntpdate` work.
 - The bridge backs up the files (the lists) before each update, while Arch84 is closed: `a84backup.auto`, 7 to 8 s, `~/Arch84Backups/auto-<date>`, not when nothing changed, the last 10 stay, those made by hand are
   never removed. An update goes on when it fails. A RAM clear (two today) takes every list with it.
+- `RESTOR84` (`tools/a84rescue.py`): after each backup the bridge sends the files as a program to the Archive, which a RAM clear does not touch. It writes the lists (7 characters per number, 23 KB for 44 lists),
+  reads each back and writes the meta list last. Then `ARC84BAK` starts. Emulator (`emu/rescuetest.py`): all lists the same, power cut at any point leaves no half save. Limit 45 KB: 48 KB ran in 136,000 bytes, 52 KB not.
