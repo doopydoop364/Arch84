@@ -148,6 +148,12 @@ class MetaTests(unittest.TestCase):
         self.assertFalse(self.v.exists("/home/evo/nope"))
         self.assertIn("invalid date", self.r("touch -d 2024-02-30 f"))
         self.assertIn("invalid option", self.r("touch -x f"))
+        for t, want in (("202402291230", "2024-02-29 12:30"), ("2502281230.45", "2025-02-28 12:30")):
+            self.assertEqual(self.r("touch -t " + t + " f"), "")
+            self.assertIn("Modify: " + want, self.r("stat f"))
+        for t in ("13010000", "2024", "202402301230", "abcdefgh", "202402291230.99", "20240229123"):
+            self.assertIn("invalid date format '" + t + "'", self.r("touch -t " + t + " f"))
+        self.assertIn("2025-02-28 12:30", self.r("stat f"))
 
     def test_archives_keep_them(self):
         self.r("mkdir d")

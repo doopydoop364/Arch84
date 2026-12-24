@@ -6,7 +6,32 @@ from A84CD import COMMANDS, need
 
 
 def cmd_env(sh, args):
-    # env [NAME=value...] [COMMAND]
+    # env [-i] [-u NAME] [NAME=value...] [COMMAND]
+    if args and args[0][:1] == "-":
+        env = sh.k.env
+        keep = dict(env)
+        i = 0
+        try:
+            while i < len(args) and args[i][:1] == "-":
+                a = args[i]
+                i += 1
+                if a == "-i" or a == "-":
+                    env.clear()
+                elif a[:2] == "-u" and (a[2:] or i < len(args)):
+                    env.pop(a[2:] or args[i], None)
+                    i += not a[2:]
+                else:
+                    sh.err("env: " + ("option requires an argument -- 'u'" if a == "-u" else "invalid option " + a))
+                    return 125
+            if i < len(args) and args[-1].find("=") > 0:        # no command: with those, the list
+                for a in args[i:]:
+                    n, _, v = a.partition("=")
+                    env[n] = v
+                i = len(args)
+            return cmd_env(sh, args[i:])
+        finally:
+            env.clear()
+            env.update(keep)
     i = 0
     while i < len(args) and args[i].find("=") > 0:
         i += 1
@@ -54,11 +79,14 @@ def cmd_unset(sh, args):
 
 
 def cmd_alias(sh, args):
-    if not args:
+    if args and args[0][:1] == "-" and args[0] != "-p":
+        sh.err("alias: " + args[0] + ": invalid option")
+        return 2
+    if not args or args[0] == "-p":
         names = list(sh.k.aliases.keys())
         names.sort()
         for n in names:
-            sh.out("alias " + n + "='" + sh.k.aliases[n] + "'\n")
+            sh.out("alias " + n + "='" + sh.k.aliases[n].replace("'", "'\\''") + "'\n")
         return
     for a in args:
         i = a.find("=")

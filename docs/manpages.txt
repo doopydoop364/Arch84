@@ -1,7 +1,7 @@
 .	. FILE [ARG...]	same as source
 :	:	do nothing, successfully
 [	[ EXPR ]	same as test; the last argument must be ]
-alias	alias [NAME[=VALUE]...]	list or define aliases (first word of a command)
+alias	alias [-p] [NAME[=VALUE]...]	list or define aliases (first word of a command)
 arch	arch	the machine, as uname -m
 archinstall	archinstall	menus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept
 archive	archive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME	pack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.
@@ -28,7 +28,7 @@ du	du [-ashc] [-d N] [PATH...]	characters used by files; -s only totals, -a file
 echo	echo [-n] [-e] [WORD...]	print the words; -n no new line, -e knows \n and \t
 edit	edit FILE	full-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace
 egrep	egrep PATTERN [FILE...]	grep -E
-env	env [NAME=VALUE...] [COMMAND]	run COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)
+env	env [-i] [-u NAME] [NAME=VALUE...] [COMMAND]	run COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)
 eval	eval WORD...	run the words as a command line
 exit	exit	save and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves
 export	export [NAME[=VALUE]...]	set environment variables (no arguments: list them)
@@ -44,7 +44,7 @@ groups	groups [USER]	the groups of a user
 grep	grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]	print lines that match. Patterns: . [a-z] * ^ $ \(a\|b\); -E: + ? {2,3} ( | ) without \. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around
 head	head [-n N] [-c N] [FILE...]	first N lines (default 10); -n -N: all but the last N
 help	help [COMMAND]	list all commands, or show the page of one
-history	history [-c | N]	numbered command history; the last N, -c clears it
+history	history [N | -c | -d N | -w]	numbered command history; the last N, -c clears it, -d takes line N out, -w saves it now
 hostname	hostname [NAME]	show or set the host name (/etc/hostname)
 id	id [-u | -un] [USER]	the number, name and groups of a user
 journalctl	journalctl [-b] [-r] [-n N] [-u UNIT]	the journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it
@@ -55,7 +55,7 @@ ln	ln -s [-fnv] TARGET... [LINK | DIR]	make a link: a name that stands for anoth
 local	local NAME[=VALUE]...	variables of this function only
 logger	logger [-t NAME] [TEXT...]	write a line in the journal (or the input)
 logout	logout	the same as exit
-ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below
+ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; --color is taken, but the screen shows none
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
 mkdir	mkdir [-pv] DIR...	make directories; -v tells; -p makes parents too and accepts existing ones
@@ -85,7 +85,7 @@ rm	rm [-rfivd] PATH...	remove files; -r directories too, -f ignores missing name
 rmdir	rmdir [-pv] DIR...	remove empty directories; -p their parents too
 sed	sed [-nEi] SCRIPT [FILE...]	edit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \1 in new. -n prints only with p, -E as in grep, -i changes the file
 selftest	selftest	run the built-in tests in a sandbox (needs free memory; reboot first)
-seq	seq [-w] [-s STRING] [FIRST [STEP]] LAST	print numbers (at most 2000), also decimals; -w all equally wide, -s what is between them
+seq	seq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST	print numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them
 set	set [-eux] [--] [ARG...]	-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...
 setenv	setenv NAME=VALUE...	set variables system-wide: updates /etc/environment (read at every startup) and this session
 sh	sh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE	run a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one
@@ -103,7 +103,7 @@ tail	tail [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N 
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true
 time	time COMMAND	how long COMMAND takes
-touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...	create empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing
+touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -t [[CC]YY]MMDDhhmm | -r FILE] FILE...	create empty files, or set the date of files to now, to -d, -t or to that of -r; -c creates nothing
 tr	tr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET	translate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \n \t \012
 true	true	do nothing, successfully
 tty	tty	the name of the terminal

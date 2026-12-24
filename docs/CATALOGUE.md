@@ -101,7 +101,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Bring back a cleared line** - CLEAR wipes a long line for good today. `value 3 | S | built in` Needs: nothing.
 - [ ] **Reuse last word, open the line in edit** - Alt-. and Ctrl-X Ctrl-E, plus fc. `value 3 | S | built in` Needs: pick free keys.
 - [ ] **!!, !$, !42, ^old^new** - Reuse earlier commands, including sudo !!. `value 3 | S | built in` Needs: the ! key.
-- [ ] **history N, -d, -w, -a, -r** - Every option except -c is ignored now. `value 3 | S | built in` Needs: nothing; goes well with the separate history list (A12). **Partly (Dec 23):** history N; no -d -w -a -r.
+- [ ] **history N, -d, -w, -a, -r** - Every option except -c is ignored now. `value 3 | S | built in` Needs: nothing; goes well with the separate history list (A12). **Partly (Dec 24):** all but -a and -r.
 - [ ] **Tab for options and packages** - ls -, pacman -S na, later systemctl units. `value 3 | M | built in` Needs: must avoid a 4 s wait on the first Tab.
 - [ ] **Prompt theme** _(plan)_ - Red after a failure, git branch, how long it took. `value 3 | S | package` Needs: own prompt.
 - [ ] **Pick symbols from a table** - A pop-up grid for rare characters, Greek and maths signs. `value 3 | S | built in` Needs: calculator test of which characters the font has.
@@ -125,7 +125,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader.
 - [x] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
 - [ ] **Readable sizes** - du -h -a -c -d, df -h with total and free, free -h -m -s, uptime -p -s, uname -m -o -v -sr. `value 3 | S | built in` Needs: option reader; free storage is only an estimate. **Partly (Dec 23):** all but free -s and uptime -s (df shows no free space).
-- [ ] **env X=1 CMD, env -i, unalias -a, which -a, alias -p** - Ignored or refused today. `value 3 | S | built in` Needs: option reader. **Partly (Dec 23):** all but env -i and alias -p.
+- [x] **env X=1 CMD, env -i, unalias -a, which -a, alias -p** - Ignored or refused today. `value 3 | S | built in` Needs: option reader.
 - [ ] **edit: recovery copy** - Keep unsaved text if memory runs out. Cannot survive a RAM clear. `value 3 | S | built in` Needs: the save bug fix (A1).
 
 ## 6. New everyday commands
@@ -364,7 +364,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet.
 - [ ] **`/tmp` and `/run` keep their files** after a restart.
 - [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`.
-- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right but `ls --color`.
+- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right; `ls --color` is taken, but shows no colours.
 - [ ] **`export USER=root` makes you root** in the prompt and in whoami.
 - [x] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
 - [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.

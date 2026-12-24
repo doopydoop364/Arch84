@@ -11,7 +11,7 @@ PAGES.append(
 PAGES.append(
     'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
     'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
-    'history\thistory [-c | N]\tnumbered command history; the last N, -c clears it\n'
+    'history\thistory [N | -c | -d N | -w]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now\n'
     'hostname\thostname [NAME]\tshow or set the host name (/etc/hostname)\n'
     'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
     'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
@@ -24,7 +24,7 @@ PAGES.append(
     'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
     'logger\tlogger [-t NAME] [TEXT...]\twrite a line in the journal (or the input)\n'
     'logout\tlogout\tthe same as exit\n'
-    'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below\n'
+    'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; --color is taken, but the screen shows none\n'
     'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
 )
 PAGES.append(

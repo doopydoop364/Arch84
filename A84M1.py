@@ -5,7 +5,7 @@ PAGES.append(
     '.\t. FILE [ARG...]\tsame as source\n'
     ':\t:\tdo nothing, successfully\n'
     '[\t[ EXPR ]\tsame as test; the last argument must be ]\n'
-    'alias\talias [NAME[=VALUE]...]\tlist or define aliases (first word of a command)\n'
+    'alias\talias [-p] [NAME[=VALUE]...]\tlist or define aliases (first word of a command)\n'
     'arch\tarch\tthe machine, as uname -m\n'
     'archinstall\tarchinstall\tmenus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept\n'
     'archive\tarchive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME\tpack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.\n'
@@ -40,10 +40,10 @@ PAGES.append(
     'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
     'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace\n'
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
-    'env\tenv [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
-    'eval\teval WORD...\trun the words as a command line\n'
+    'env\tenv [-i] [-u NAME] [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
 )
 PAGES.append(
+    'eval\teval WORD...\trun the words as a command line\n'
     'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
     'export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them)\n'
     'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'

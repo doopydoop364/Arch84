@@ -47,7 +47,7 @@ def touch(sh, args):
         i += 1
         if a == "-c":
             make = False
-        elif (a == "-d" or a == "-r") and i < len(args):
+        elif (a == "-d" or a == "-r" or a == "-t") and i < len(args):
             v = args[i]
             i += 1
             if a == "-r":
@@ -58,9 +58,19 @@ def touch(sh, args):
                 t = n.t
             else:
                 from A84C5 import parse_stamp
-                st = parse_stamp((v if " " in v else v + " 00:00").split(" "))
+                if a == "-t":               # [[CC]YY]MMDDhhmm[.ss]
+                    d, _, s = v.partition(".")
+                    if len(d) == 8:
+                        d = str(when((sh.vfs.clk or 0) // 60)[0]) + d
+                    elif len(d) == 10:
+                        d = "20" + d
+                    st = parse_stamp([d[:4] + "-" + d[4:6] + "-" + d[6:8], d[8:10] + ":" + d[10:] + ":" + (s or "0")]) \
+                        if len(d) == 12 and d.isdigit() else None
+                else:
+                    st = parse_stamp((v if " " in v else v + " 00:00").split(" "))
                 if st is None or st[0] < DAY0:
-                    sh.err("touch: invalid date '" + v + "', use 'YYYY-MM-DD HH:MM', from 2020 on")
+                    sh.err("touch: invalid date format '" + v + "'" if a == "-t" else
+                           "touch: invalid date '" + v + "', use 'YYYY-MM-DD HH:MM', from 2020 on")
                     return 1
                 t = (st[0] - DAY0) * 1440 + st[1] // 60
         elif a[:1] == "-":

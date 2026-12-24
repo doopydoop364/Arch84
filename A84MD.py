@@ -109,7 +109,9 @@ def ls(sh, args):
     on = ""
     paths = []
     for a in args:
-        if a[:1] == "-" and len(a) > 1 and a != "--":
+        if a[:7] == "--color":
+            pass                        # the screen has no colours inside a line
+        elif a[:1] == "-" and len(a) > 1 and a != "--":
             for c in a[1:]:
                 if c not in "aAlhtSr1dRFp":
                     sh.err("ls: invalid option -- '" + c + "'")

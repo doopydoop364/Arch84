@@ -1,7 +1,7 @@
 # A84C7: uname whoami hostname which keys selftest (Arch84 module, loaded on first use;
 # split from A84CE so the always-resident part stays small). Registers itself into COMMANDS.
-from A84FS import BUILD, VERSION, VFSError
-from A84CD import COMMANDS, LAZY, need
+from A84FS import BUILD, VERSION, StorageError, VFSError
+from A84CD import COMMANDS, LAZY, fail, need
 
 
 def cmd_uname(sh, args):
@@ -134,6 +134,23 @@ def cmd_history(sh, args):
         return
     h = sh.k.history
     n = len(h)
+    if args and args[0] == "-w":
+        try:
+            sh.k.save_history()
+        except (StorageError, VFSError) as e:
+            return fail(sh, "history", "-w", e)
+        return
+    if args and args[0][:2] == "-d":
+        a = args[0][2:] or (args[1] if len(args) > 1 else "")
+        if not a.isdigit() or not 0 < int(a) <= n:
+            sh.err("history: " + a + ": history position out of range")
+            return 1
+        del h[int(a) - 1]
+        sh.k.hist_new = True
+        return
+    if args and args[0][:1] == "-":
+        sh.err("history: " + args[0] + ": invalid option")
+        return 2
     if args:
         try:
             n = int(args[0])

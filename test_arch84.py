@@ -369,6 +369,20 @@ class ShellTests(unittest.TestCase):
         self.sh.k.add_history("ls")
         self.sh.k.add_history("pwd")
         self.assertEqual(self.r("history"), "1  ls\n2  pwd\n")
+        self.assertIn("history position out of range", self.r("history -d 3"))
+        self.assertIn("history position out of range", self.r("history -d x"))
+        self.sh.k.hist_new = False
+        self.assertEqual(self.r("history -d 1"), "")
+        self.assertEqual(self.r("history"), "1  pwd\n")
+        self.assertTrue(self.sh.k.hist_new)
+        self.assertEqual(self.r("history -w"), "")
+
+        def full():
+            raise StorageError("full")
+        self.sh.k.save_history = full
+        self.assertIn("history: -w: full", self.r("history -w"))
+        del self.sh.k.save_history
+        self.assertIn("invalid option", self.r("history -q"))
         self.r("history -c")
         self.assertEqual(self.r("history"), "")
 

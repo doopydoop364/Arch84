@@ -1424,3 +1424,6 @@ printf sleep yes time xargs watch sudo`.
 - The bridge lost an update: Arch84 had closed and said "the computer updates", and nothing came. A key press that the calculator refuses as busy (the keepalive) leaves the link out of step, and
   the next read times out some 5 s later. That was a picture of the screen in the middle of an answer, `deliver` ended with an exception, and the request already counted as seen. Now a failed picture is
   taken again (`see`), keys that time out count as lost, and there is no keepalive while an answer is on its way. Nothing was harmed: programs are only sent after that point.
+- More options that Linux has: `seq -f`, `env -i` and `-u`, `alias -p` (and `'` inside an alias is written the way a shell can read it), `history -d` and `-w`, `touch -t`, `ls --color` (taken; the screen has
+  no colours inside a line of output). `history -q` and the like are refused now, not read as a number. 29 new lines in `test_text_vs_real.py` compare them with the real commands. Free memory is the same.
+- On the calculator: `pacman -S fortune` right after a `pacman -Q` 55 s (73 alone), `-R` 30 s, a whole `pacman -Syu` 133 s from the answer to the new prompt.

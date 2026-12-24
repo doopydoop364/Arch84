@@ -244,10 +244,33 @@ def cat(sh, args):
     return number(sh, "cat", files, how, end)
 
 
+def seq_format(sh, f):
+    # is it text with one of %e %f %g in it (also with flags, width, precision)?
+    left = f.replace("%%", "")
+    i = left.find("%")
+    say = ""
+    if i < 0:
+        say = "has no % directive"
+    else:
+        j = i + 1
+        while j < len(left) and left[j] in "-+ #0123456789.":
+            j += 1
+        if j == len(left):
+            say = "ends in %"
+        elif left[j] not in "eEfFgG":
+            say = "has unknown %" + left[j] + " directive"
+        elif "%" in left[j:]:
+            say = "has too many % directives"
+    if say:
+        sh.err("seq: format '" + f + "' " + say)
+    return not say
+
+
 def cmd_seq(sh, args):
     # decimals as whole numbers of the smallest place: 0.1 three times is 0.3
     glue = "\n"
     wide = False
+    form = None
     nums = []
     args = list(args)
     while args:
@@ -256,10 +279,17 @@ def cmd_seq(sh, args):
             wide = True
         elif a[:2] == "-s" and (a[2:] or args):
             glue = expand(a[2:] or args.pop(0))
+        elif a[:9] == "--format=" or a[:2] == "-f" and (a[2:] or args):
+            form = a[9:] if a[1] == "-" else a[2:] or args.pop(0)
+            if not seq_format(sh, form):
+                return 1
         else:
             nums.append(a)
     if not 0 < len(nums) < 4:
-        sh.err("usage: seq [-w] [-s STRING] [FIRST [INCREMENT]] LAST")
+        sh.err("usage: seq [-w | -f FORMAT] [-s STRING] [FIRST [INCREMENT]] LAST")
+        return 1
+    if form and wide:
+        sh.err("seq: -w and -f do not go together")
         return 1
     if len(nums) == 1:
         nums.insert(0, "1")
@@ -291,7 +321,7 @@ def cmd_seq(sh, args):
         return 0
     size = max([len((nums[i].split(".")[0] or "0")) for i in (0, 2)]) + (show + 1 if show else 0) if wide else 0
     for i in range(n + 1):
-        s = text(first + i * step)
+        s = text(first + i * step) if form is None else form % ((first + i * step) / 10 ** p)
         if len(s) < size:
             s = "-" + "0" * (size - len(s)) + s[1:] if s[0] == "-" else "0" * (size - len(s)) + s
         sh.out(s + (glue if i < n else "\n"))

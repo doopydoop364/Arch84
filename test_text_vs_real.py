@@ -174,6 +174,38 @@ tail -n 1 nosuch f
 seq 100 | tail -n +98
 seq 100 | head -n -97
 seq 100 | tail -n 2
+seq -f %03g 3
+seq -f 'a%.2fb' 1 0.5 2
+seq -f %g%% 2
+seq -f x 2
+seq -f %d 2
+seq -f %g%g 2
+seq -f % 2
+seq -f %5
+seq -w -f %g 2
+seq -f %e 2
+seq -f %.3E 1 0.25 2
+seq -s, -f '<%5g>' 2
+seq -f %g 100000 500000 1100000
+seq -f%-4g. 2
+seq -f %+g -1 1
+seq -f '%%%g%%' -0.5 0.5 0.5
+seq --format=%g. 2
+env -i A=1 env
+env -i B=2 A=1 env | sort
+env -i
+env -u HOME -i B=2 env
+env -i A=1 B=2 env -u A
+export A=5; env -i true; echo $A
+A=1; export A; env -i B=1 env; env | grep '^A='
+env -u
+env -q
+alias a='b c'; alias -p
+alias x="it's"; alias
+alias -q
+ls --color=never
+ls --color=auto f g
+ls --colour f
 head -n x f
 '''.strip("\n").split("\n")
 
