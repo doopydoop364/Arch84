@@ -1411,6 +1411,6 @@ printf sleep yes time xargs watch sudo`.
   Three pacman queries in one line took over 3 minutes on the calculator: pacman leaves memory after each command, and the next one finds its programs again.
 - `pacman -S` of a small package found 10 programs, one after the other, 5-10 s each; `-R` 5. The undo log (`A84TR`) is in the installer's program and in the remover's now: 8 or 9, and 4.
   78 runs each from 137,000 to 147,000: 6 fail (11 before), none from 139,250 up. The list writer inside `A84PG` as well saved one more, but more installs needed a second try (12 instead of 5): dropped.
-  Before, on the calculator: `pacman -S fortune` 85.8 s, `-R` 42.0 s.
+  On the calculator: `pacman -S fortune` 85.8 -> 73.4 s, `-R` 42.0 -> 30.0 s.
 - "four in a row" at exactly 139,000 bytes, in a folder with the path length of this worktree, is a coin flip: 8 of 16 runs fail with 4fb89da, 6 of 16 with this; at 138,750, 139,250 and
-  139,500 none of 96. When only this one fails in `run_all.py`, compare with main like that before looking for a cause.
+  139,500 none of 96. In the worktree itself: 5 of 10 with the old table, 9 of 10 with the new one, none of 20 each at 138,750 and 139,250. When only this one fails in `run_all.py`, compare with main like that before looking for a cause.
