@@ -42,6 +42,12 @@ def shipped(sh, file):
     name = "A84K" + slot(file)
     if len(name) == 4:
         return None
+    for r in remote_rows(vfs):      # (before the text is in memory too: reading the index was where quest ran out)
+        if r[2] == file:
+            r = r[3], r[4]
+            break
+    else:
+        return None
     w = None
     if vfs.store is not None:
         from A84BM import BlobWriter    # (before the text is in memory: together they were the tightest moment)
@@ -60,10 +66,7 @@ def shipped(sh, file):
     for t in text:
         s.add(t)
         n += len(t)
-    for r in remote_rows(vfs):
-        if r[2] == file and r[3] == n and r[4] == s.hex():
-            break
-    else:
+    if r != (n, s.hex()):
         return None
     mkdirs(vfs, REPO, [])
     path = REPO + "/" + file
