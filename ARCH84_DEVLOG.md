@@ -1385,5 +1385,7 @@ printf sleep yes time xargs watch sudo`.
 - `NAME --help` shows the man page of NAME (`A84C2.asked`, as `man` is a package that can be missing; the shell itself only got 54 characters for it: the whole test written into `A84EX` cost 6 KB in one of the five sessions).
   `tr`, `uniq` and `expr :` compared with the GNU ones: 21,600 random cases, no difference. The sessions of `heapcheck` end with `free -l`: when `A84C4` grows, they all look worse.
 - The first look at the table of names came after 14 loaded programs, too late: `pacman -S` alone brings 190 names. With the larger `tr`, `uniq` and `free` the table was full at the wrong
-  moment, and `exit` could not save (`slottest.saved_at_exit`, 25 heaps of 134,000-140,000 in three folders: 74 of 75 before, 63 with them, 74 with the first look after 8 programs).
+  moment, and `exit` could not save (`slottest.saved_at_exit`, 25 heaps of 134,000-140,000 in three folders: 74 of 75 before, 63 with them, 74 with the first look after 8 programs). But
+  that look costs a program load or two in sessions without pacman, too: so it is after 14 again, and `pacman` counts as 6 more.
 - When tracing at the prompt: a print with a new text as a keyword makes a new name each time, and at a full table that alone looks like an endless loop.
+- A prompt that never fits is now a plain `$ `, and when no line can be read either, the shell saves and leaves (it tried for ever, with the unsaved work in it).

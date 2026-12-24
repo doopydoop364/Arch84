@@ -171,7 +171,7 @@ class Shell(Runner):
         memerr = 0
         eofs = 0
         # (what archinstall left to do installs packages: the table of names grows first, or it may find no room after that)
-        names = 0 if redo else 24       # length of the list of loaded programs (ARCH84), 3 for each: one `pacman -S` brings 190 names
+        names = 0 if redo else 42       # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8 (pacman adds more)
         try:
             seen = _seen
         except NameError:
@@ -187,7 +187,7 @@ class Shell(Runner):
                     names = grow(self.k, redo)
                     grow = None
                     unload("", "A84NM")
-                prompt = self.prompt()
+                prompt = self.prompt() if memerr < 3 else "$ "
                 line = redo or t.readline(prompt, self.new_editor())
                 redo = ""
             except EOFError:
@@ -201,11 +201,14 @@ class Shell(Runner):
                 # mismatch: free garbage and retry before giving up the terminal
                 evict()         # (without it this went on forever: reading the host name for the prompt can need A84UA)
                 memerr += 1
-                if memerr < 4:
+                if memerr == 4:
+                    self.warn(ERR + "ash: low memory\n")
+                if memerr < 8:
                     continue
-                memerr = 0
-                self.warn(ERR + "ash: low memory\n")
-                continue
+                eofs += 1               # not even a line can be read: save and leave, not for ever
+                if eofs > 5:
+                    break
+                line = "exit"
             except Exception as e:
                 # key/display API mismatch: degrade to input() instead of dying
                 print("terminal error:", repr(e))

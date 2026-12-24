@@ -147,6 +147,33 @@ class PacmanTests(unittest.TestCase):
             self.sh.run()
         self.assertEqual(did, ["prompt", "evict", "prompt"])
 
+    def test_a_prompt_that_never_fits(self):
+        # a plain one takes its place; when no line can be read either, the shell saves and leaves
+        from unittest import mock
+        import A84SH
+        asked = []
+        ran = []
+
+        def readline(prompt, ed):
+            asked.append(prompt)
+            if self.full:
+                if len(asked) > 99:
+                    raise KeyboardInterrupt
+                raise MemoryError
+            self.sh.running = False
+            return "sync"
+        for self.full, want in ((False, ["sync"]), (True, ["exit"] * 5)):
+            del asked[:], ran[:]
+            term = mock.MagicMock()
+            term.readline = readline
+            with mock.patch("A84BT.login", return_value=""), mock.patch.object(A84SH, "evict", lambda *a: None), \
+                    mock.patch.object(self.sh, "prompt", side_effect=MemoryError), mock.patch.object(self.sh, "term", term), \
+                    mock.patch.object(self.sh, "execute", lambda line, more: ran.append(line)):
+                self.sh.running = True
+                self.sh.run()
+            self.assertEqual(ran, want)
+            self.assertEqual(set(asked), {"$ "})
+
     def test_the_table_of_names_grows_before_the_first_start_installs(self):
         # it needs 5 KB in one piece: after an installation there may be none, and then no program loads, not even to save
         from unittest import mock
