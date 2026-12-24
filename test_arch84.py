@@ -1721,25 +1721,9 @@ def real_total():
 
 
 class EvictTests(unittest.TestCase):
-    def test_running_out_of_memory_while_making_room(self):
-        from unittest import mock
+    def test_the_helper_names_can_be_cut_by_position(self):
         import A84CD
-        sh, t = mk()
-        run(sh, t, "echo b > f; sort f; wc f")
-        real, left = A84CD.mods, [2]
-
-        def mods():
-            for i, x in enumerate(real()):
-                if left[0] and i == 9:
-                    left[0] -= 1
-                    raise MemoryError
-                yield x
-        with mock.patch.object(A84CD, "mods", mods):
-            A84CD.evict()
-        self.assertEqual(left, [0])
-        self.assertEqual(run(sh, t, "sort f"), "b\n")
-        with mock.patch.object(A84CD, "mods", side_effect=MemoryError):
-            self.assertEqual(A84CD.evict(), 0)
+        self.assertEqual([A84CD.HELPERS[i:i + 2] for i in range(0, len(A84CD.HELPERS), 3)], A84CD.HELPERS.split(" "))
 
 
 class SelfTestTests(unittest.TestCase):

@@ -1400,7 +1400,8 @@ printf sleep yes time xargs watch sudo`.
   (`ti_system.wiped`). `pacman -Sy coreutils-extra`, 51 runs: always works from 138,000 bytes, never below 137,000 (the calculator has about 147,000).
   Measured again with it: moving file text away first (28 failures instead of 19) and going on with the old index when memory is short (21) do not help; neither was kept.
   The buffers before the request and `A84NT.hush` stay: a request that fails half way is real, if rare.
-- `A84CD.evict`, which makes room when nothing fits any more, could run out of memory itself, and then the session ended with a traceback instead of the last save (keyfuzz 201 at 110,000).
-  It goes on with the room it has made so far now, up to four times, and never raises. 88 fuzz runs from 104,000 to 114,000: from 106,000 up none ends badly.
-- "four in a row" (four installs in one session, `emu/slottest.py`) fails now and then at 139,000: 2 of 69 runs from 137,000 to 142,500, the same as before this day's changes, and in the
-  same folder it goes either way. It is always one block of about 500 bytes with 10 KB free in pieces. A second automatic retry of the line did not help (4 of 69) and was not kept.
+- `A84CD.evict`, which makes room when nothing fits any more, ran out of memory itself: `HELPERS.split(" ")` wants 256 bytes in one piece. The session ended with a traceback instead of
+  the last save (keyfuzz 201 at 110,000). It cuts the names by position now: 36 fuzz runs from 106,000 to 114,000, none ends badly.
+- The first repair (a second function and a try/except) cost 224 bytes for good, and that was enough to make "four in a row" (`emu/slottest.py`) fail at 139,000. Runs of it in folders with
+  the same path length, 137,000 to 141,500, 76 each: main 6 fail, the version with the try/except 7 (main 2 in that sweep), the one that is in now 6, with 32 bytes less than main.
+  What did not help: a second automatic retry of the line, a small reserved block for the installer, `help` in a module of its own. Near the limit look at `git diff` of the resident modules first.

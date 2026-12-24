@@ -293,30 +293,19 @@ def unload(command, *gone):
 def evict(keep=()):
     # Lazy command modules stay resident once loaded. When the heap is too full to
     # compile the next one, drop them all (they reload on demand) and collect. keep: modules in use
-    # (Called when there is no memory: it can run out itself. What went so far makes the room to go on)
-    import gc
-    for i in range(4):
-        try:
-            return drop(keep)
-        except MemoryError:
-            gc.collect()
-    return 0
-
-
-def drop(keep):
     import sys
     import gc
     gone = 0
     for m, names in mods():
         if m in keep:
             continue
-        if m in sys.modules:            # (first: a command without its module would never be loaded again)
-            del sys.modules[m]
-            gone += 1
         for n in names:
             COMMANDS.pop(n, None)
-    for m in HELPERS.split(" "):
-        m = "A84" + m + BAK
+        if m in sys.modules:
+            del sys.modules[m]
+            gone += 1
+    for i in range(0, len(HELPERS), 3):     # (split() would need 256 bytes in one piece, just when there is none)
+        m = "A84" + HELPERS[i:i + 2] + BAK
         if m in sys.modules and m not in keep:
             if RUN and hasattr(sys.modules[m], "OWN"):
                 continue                # a part of the program that is running
