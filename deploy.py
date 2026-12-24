@@ -64,6 +64,12 @@ def read_program(e, bn):
 
 
 def put_archived(e, n, text):
+    # the calculator may stop to defragment its Archive (about a minute, after an uninstall for example): wait, then go on
+    from a84update import Calculator
+    return Calculator.patient(put_archived_once, e, n, text)
+
+
+def put_archived_once(e, n, text):
     # -> True when it had to be sent. Rewriting everything each time wears the flash and in the end
     # makes the calculator stop to defragment its Archive. What was sent is read back.
     want = text.encode()

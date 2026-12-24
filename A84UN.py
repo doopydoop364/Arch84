@@ -9,8 +9,8 @@ def cmd_uninstall(sh, args):
     if args:
         sh.err("usage: uninstall")
         return 1
-    sh.out("This deletes Arch84 from the calculator: its programs, their backups, all packages and all files. "
-           "The computer keeps a copy of the files.\n")
+    sh.out("This deletes Arch84 from this\ncalculator: programs, backups,\npackages and all files.\n"
+           "The computer keeps a copy of\nthe files.\n")
     a = sh.ask("Type uninstall to go on: ")
     if a is None or a.strip().lower() != "uninstall":
         sh.out("nothing was deleted\n")
@@ -35,7 +35,7 @@ def cmd_uninstall(sh, args):
     if st != 0:
         sh.err("error: nothing was deleted: " + A84NT.explain(st, data))
         return 1
-    sh.out("Leave the cable in for about 5 minutes: the computer deletes Arch84.\n")
+    sh.out("Leave the cable in: the computer\ndeletes Arch84 (3 minutes).\n")
     sh.shutdown("exit") or sh.shutdown("exit")      # (it was saved above; the computer is waiting)
     return 0
 

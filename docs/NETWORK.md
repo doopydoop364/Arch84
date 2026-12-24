@@ -93,7 +93,7 @@ are rescanned for the next `SYNC`.
 
 Short cut, when nothing gets lost: a calculator whose request number is above 16000001 knows flag 64 on the last DATA frame. It clears its
 screen and is done, without FIN and STATUS; the bridge sees that the frame is gone. No filler keys follow that frame (nobody listens any
-more: they would be typed into the command line). If the frame stays, the bridge asks with a FIN as before. Updates (`OP_UPDATE`) always use
+more: they would be typed into the command line). If the frame stays, the bridge asks with a FIN as before. Updates and `uninstall` (`OP_UPDATE`, `OP_UNINSTALL`) always use
 the FIN, because there a cancelled request must not look like a delivered one.
 
 Operations (`A84NT.OP_*`): 1 PING, 2 TIME (epoch, UTC offset, zone), 3 GET url (the whole body; the calculator

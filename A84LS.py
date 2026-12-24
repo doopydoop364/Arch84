@@ -8,11 +8,11 @@ KEEP = 240          # screen rows in memory
 
 
 def folded(s, cols):
-    # a line as screen rows, broken at spaces where that wastes little
+    # a line as screen rows, broken at spaces; only a word longer than a row breaks inside
     s = s.replace("\t", "    ")
     while len(s) > cols:
-        k = s.rfind(" ", cols // 2, cols + 1)
-        if k < 0:
+        k = s.rfind(" ", 0, cols + 1)
+        if s[:k + 1].strip() == "":
             yield s[:cols]
             s = s[cols:]
         else:

@@ -245,7 +245,16 @@ class LeftOutTests(unittest.TestCase):
         A84CD.COMMANDS.update(self.was[1])
 
     def r(self, line):
-        return T.run(self.sh, self.t, line)
+        from unittest import mock
+        with mock.patch.object(A84CD, "evict"):         # (the tests hold references to the modules)
+            return T.run(self.sh, self.t, line)
+
+    def next_prompt(self):
+        # an update starts there (A84YS.later)
+        from unittest import mock
+        if "prompt" in vars(self.sh):
+            with mock.patch.object(A84CD, "evict"):
+                self.sh.prompt()
 
     def test_their_commands(self):
         self.assertIn("awk is not installed: pacman -S gawk\n", self.r("awk 1 /etc/hostname"))
@@ -369,6 +378,7 @@ class LeftOutTests(unittest.TestCase):
                     mock.patch.object(self.sh, "ask", lambda q: answer), \
                     mock.patch.object(self.sh.term, "translate", None, create=True):
                 A84IN.cmd_archinstall(self.sh, [])
+                self.next_prompt()
             self.assertEqual(steps, [])
             self.assertEqual(self.sh.k.hostname(), host)
             self.assertEqual(f.called, left is not None)

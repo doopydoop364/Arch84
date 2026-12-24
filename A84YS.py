@@ -107,10 +107,9 @@ def change(sh, op, names):
     if left != was:
         if sh._starting or sh._depth:
             raise PkgError("the system can only be changed from the prompt")
-        import A84PU
         sh.out(("Packages: " + " ".join([n for n in was if n not in left]) if op == "S" else
                 "Without: " + " ".join(names) + "\nTheir programs stay in the Archive until you delete them there.") + "\n")
-        A84PU.follow(sh, SURE[0], False, left)
+        later(sh, SURE[0], False, left)
     return True
 
 
@@ -137,9 +136,17 @@ def setup(sh, want, sure):
         return False
     if sh._starting or sh._depth:
         raise PkgError("the system can only be changed from the prompt")
-    import A84PU
-    A84PU.follow(sh, sure, False, left)
+    later(sh, sure, False, left)
     return True
+
+
+def later(sh, *how):
+    # A84PU.follow, at the next prompt. The updater does not fit beside pacman or archinstall, and a function of this
+    # module would keep them all in memory: this one has globals of its own
+    g = {"sh": sh, "how": how}
+    exec("def go():\n del sh.prompt\n from A84CD import evict\n evict()\n try:\n  import A84PU\n  A84PU.follow(sh, *how)\n"
+         " except MemoryError:\n  sh.err('error: not enough memory: not updated')\n return sh.prompt()\n", g)
+    sh.prompt = g["go"]
 
 
 def which(sh, cmd):

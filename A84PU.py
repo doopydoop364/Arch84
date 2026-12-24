@@ -72,6 +72,7 @@ def update(sh, sure, idle, left=None):
         return 1
     if left is None:
         left = [w for w in A84FS.LEFT.split() if w[0] >= "a"]
+    sh.term.lines = []          # (kept lines split the free memory; the system closes anyway)
     gc.collect()
     import A84NT
     try:

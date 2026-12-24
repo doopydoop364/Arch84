@@ -20,14 +20,38 @@ def strip(s):
     return s.replace(BLK, "#")
 
 
+def row_end(s, i, cols):
+    # where the row that starts at i ends: after the last space that fits; only a word longer than a row breaks inside
+    k = i + cols
+    if k < len(s) and s[k] != " ":
+        j = s.rfind(" ", i, k) + 1
+        if s[i:j].strip() != "":
+            return j
+    return k
+
+
 def wrap(s, cols):
-    if s == "":
-        return [""]
+    # rows of a line that is too long. A colour marker takes no room, and the next row goes on in the same colour
     out = []
+    c = ""
+    t = strip(s)
     i = 0
-    while i < len(s):
-        out.append(s[i:i + cols])
-        i += cols
+    while i < len(t):
+        n = row_end(t, i, cols) - i
+        i += n
+        r = c
+        m = s.find(CLR)
+        while 0 <= m <= n:
+            c = s[m:m + 2]
+            r += s[:m + 2]
+            s = s[m + 2:]
+            n -= m
+            m = s.find(CLR)
+        out.append(r + s[:n])
+        s = s[n:]
+        if s[:1] == " ":                # (the row ended with a word)
+            s = s[1:]
+            i += 1
     return out
 
 
@@ -72,8 +96,9 @@ class TiTerm:
             mark = ERR
             text = text[1:]
         for line in text.split("\n"):
-            if CLR in line and len(strip(line)) <= self.cols:
-                self.lines.append(mark + line)      # coloured line: it fits, keep its markers whole
+            # (nothing is allocated for a line that fits: what is made before a line that stays splits the free memory)
+            if len(line) <= self.cols or CLR in line and len(strip(line)) <= self.cols:
+                self.lines.append(mark + line)
                 continue
             for part in wrap(line, self.cols):
                 self.lines.append(mark + part)
@@ -190,9 +215,10 @@ class TiTerm:
         area = self.rows - 1
         maxin = area - 1
         if len(inrows) > maxin:
-            crow = (len(prompt) + ed.pos) // self.cols
-            end = max(crow + 1, maxin)
-            inrows = inrows[end - maxin:end]
+            n = len(prompt) + ed.pos
+            while len(inrows) > maxin and len("".join(inrows[:-1])) > n:
+                inrows.pop()            # (rows after the cursor's)
+            inrows = inrows[-maxin:]
         out = [strip(l) for l in self.shown(area - len(inrows))]
         out.extend(inrows)
         while len(out) < area:

@@ -2029,6 +2029,57 @@ class GfxTests(unittest.TestCase):
         self.assertEqual(line_segs("hello [x@y]"), [("hello [x@y]", "w")])
         self.assertEqual(line_segs(""), [("", "w")])
 
+    def test_no_word_breaks_that_fits_in_a_row(self):
+        import random
+        from A84GX import wrap_segs
+        from A84UI import strip, wrap
+        self.assertEqual(wrap("This deletes Arch84 from the calculator: its", 32), ["This deletes Arch84 from the ", "calculator: its"])
+        self.assertEqual(wrap("abc defghijkl", 5), ["abc ", "defgh", "ijkl"])
+        self.assertEqual(wrap("12345 789", 5), ["12345", "789"])
+        self.assertEqual(wrap("      abcdefgh", 8), ["      ab", "cdefgh"])      # (indented: no word before it)
+        r = random.Random(5)
+        for _ in range(3000):
+            s = "x" + "".join(r.choice("abcdef   ") for _ in range(r.randrange(90)))
+            cols = r.randrange(6, 33)
+            rows = wrap(s, cols)
+            self.assertEqual("".join(rows).replace(" ", ""), s.replace(" ", ""))      # nothing is lost
+            self.assertLessEqual(max(map(len, rows)), cols)
+            for a, b in zip(rows, rows[1:]):
+                if a[-1] != " " and b[0] != " " and a + b in s:                     # broken inside a word: longer than a row, or
+                    self.assertNotIn(" ", a.strip(), (s, cols))     # alone behind an indent
+            col = "".join("\x03" + r.choice("rgb") + ch if r.random() < 0.3 else ch for ch in s)
+            self.assertEqual("".join(strip(x) for x in wrap(col, cols)).replace(" ", ""), s.replace(" ", ""))
+            self.assertLessEqual(max(len(strip(x)) for x in wrap(col, cols)), cols)
+            cur = r.randrange(len(s))
+            segs = [(s[:cur], "w"), (s[cur], "c"), (s[cur + 1:], "w")]
+            typed = ["".join(x for x, c in row) for row in wrap_segs(segs, cols)]
+            self.assertEqual("".join(typed), s)                     # (every space has its place there, for the cursor)
+            self.assertLessEqual(max(map(len, typed)), cols)
+
+    def test_a_row_goes_on_in_the_colour_of_the_last(self):
+        from A84GX import line_segs
+        from A84UI import wrap
+        rows = [line_segs(x) for x in wrap("ab \x03gcdef gh\x03w ij", 8)]
+        self.assertEqual(rows, [[("ab ", "w"), ("cdef ", "g")], [("gh", "g"), (" ij", "w")]])
+
+    def test_the_cursor_stays_in_sight_on_a_very_long_line(self):
+        from A84GX import GfxTerm
+        t = GfxTerm(None, None)
+        seen = []
+        t.paint = seen.append
+
+        class Ed:
+            hint = ""
+
+            def suggest(self):
+                return None
+        ed = Ed()
+        ed.buf = "word another " * 40
+        for ed.pos in range(0, len(ed.buf) + 1, 7):
+            t.draw("$ ", ed)
+            self.assertEqual(sum(c == "c" for row in seen[-1] for x, c in row), 1, ed.pos)
+            self.assertEqual(len(seen[-1]), t.rows)
+
     def test_wrap_segs(self):
         rows = wrap_segs([("abcd", "w"), ("efgh", "g")], 6)
         self.assertEqual(rows, [[("abcd", "w"), ("ef", "g")], [("gh", "g")]])

@@ -54,7 +54,7 @@ def one(job):
         text = "\n".join(r.get("screen", [])) + r["stderr"]
         w = known.get(want, want)
         # (short answers must be a whole line: the command itself is on the screen too)
-        ok = any(ln.strip() == w or len(w) > 4 and w in ln and cmd not in ln for ln in text.split("\n"))
+        ok = any(ln.strip() == w or len(w) > 4 and w in ln and cmd not in ln for ln in text.split("\n") + [" ".join(text.split()).replace(cmd, "")])
         out.append((cmd, ok and "memory" not in text and r["error"] is None, text))
     return heap, out
 

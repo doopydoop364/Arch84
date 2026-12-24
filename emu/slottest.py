@@ -27,8 +27,8 @@ def one(job):
         for n in range(1, 4 if heap < 150000 else 2):       # (as in nettest.install: an install now and then runs out there)
             r = e.run(["clear", "pacman -S --noconfirm " + pkg, "pacman -Qk " + pkg], exit_at_end=False)
             text = "\n".join(r.get("screen", [])) + r["stderr"]
-            flat = text.replace("\n", "")
-            ok = pkg + ": " in flat and " total files, 0 altered" in flat and r["error"] is None
+            flat = "".join(text.split())        # (a line breaks at a space, and that one is not shown)
+            ok = pkg + ":" in flat and "totalfiles,0altered" in flat and r["error"] is None
             if ok:
                 break
         out.append("%d %-20s %s" % (heap, pkg, ("ok" if n == 1 else "ok, try %d" % n) if ok else "FAIL\n" + text[-500:]))
@@ -42,7 +42,7 @@ def no_cable(heap):
     """a new system that was never plugged in: the index came with the build, as the packages did"""
     e = Emu(heap=heap, cpu_s=60, packs=True)
     r = e.run(["pacman -S --noconfirm snake", "clear", "pacman -Qk snake"], fresh=True, exit_at_end=False)
-    ok = "snake: 2 total files, 0 altered" in r["stdout"].replace("\r", "") + "\n".join(r.get("screen", [])) and r["error"] is None
+    ok = "snake:2totalfiles,0altered" in "".join((r["stdout"] + "\n".join(r.get("screen", []))).split()) and r["error"] is None
     return "%d %-20s %s" % (heap, "without a cable", "ok" if ok else "FAIL\n" + r["stdout"][-500:] + r["stderr"][-500:])
 
 
@@ -72,10 +72,11 @@ def questions(heap):
                "tree /etc | tail -n 1 >> o", "pacman -Q | grep -c tree >> o", "pacman -R --noconfirm tree >> o", "pacman -Qm >> o; echo end >> o"],
               fresh=True, exit_at_end=False)
     # (one line: only the last screen can be seen)
-    out = e.run(["clear", "tr '\\n' '|' < o"], heap=170000)["stdout"].replace("\r", "").replace("\n", "")
-    want = ("installed tree 1.", "|tree 1.", "Name        : calc", " director", "|1|removed tree 1.2")
+    out = e.run(["clear", "tr '\\n' '|' < o"], heap=170000)["stdout"]
+    out = "".join(out.split())
+    want = ("installedtree1.", "|tree1.", "Name:calc", "director", "|1|removedtree1.2")
     missing = [w for w in want if w not in out]
-    ok = not missing and r["error"] is None and "removed tree 1.2|end|" in out
+    ok = not missing and r["error"] is None and "removedtree1.2|end|" in out
     return "%d %-20s %s" % (heap, "questions between", "ok" if ok else "FAIL missing: %s %s\n%s" % (missing, r["error"], out[-600:]))
 
 

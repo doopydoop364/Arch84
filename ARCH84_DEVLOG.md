@@ -1532,3 +1532,22 @@ printf sleep yes time xargs watch sudo`.
 - One clear too many closed CAS84 (80 s to start again): it asks once now, 2nd quit ends at once.
 - Full gate on this version: 196 of 197. `quest > n; cd quest; pwd > here; quest | head -n 1` ran out of memory at 139,000. The shell and
   packages are those of dcd1228. Measured: 3 of 6 fail at 139,000, 0 of 10 at 138,200 to 140,224. So a full gate can fail there by chance: open.
+
+### Network without the FIN, `uninstall`, words that stay whole (2026-12-24)
+- A request that gets 19 bytes back: 8.63 s -> 3.37 s (`ping -c 10` on the calculator, before and after, each within 0.02 s). Two causes: the
+  FIN and STATUS frames, and 3.6 s in which the bridge waited for a status although the next request was on the screen already.
+- The four filler keys after a chunk must not follow the last one: the calculator has stopped listening, they would be typed at the prompt.
+- Packages come with the system, so a better compression would hardly help: what is left are small requests. (Estimate over all 19 packages:
+  LZSS 37.8 KB, LZMA 27.6 KB; not built.)
+- The Python app's list opens at the program that ran last. After CAS84 an update would have started CAS84: the updater now reads the
+  list and moves to ARCH84.
+- `uninstall` on the calculator: 253 programs and 61 lists, 1,495 KB, gone 2 min 42 s after the confirmation. CAS84 stays.
+- Lines break at spaces, in the output, on the line that is typed and in `less`. Costs 160 bytes at the prompt.
+- The first version of that raised the memory an update of a core-only system needs from 138,000 to 141,000 (13 heap sizes, the same with and
+  without it; dead code of the same size did no harm). Reason: lists made before a line that is kept push that line up, and the kept lines
+  split the free memory. A line that fits makes nothing now.
+- What failed there was compiling A84PU while archinstall was still loaded. A84YS.later starts the updater at the next prompt, from a function
+  with globals of its own, when all of that has gone. 138,150 to 140,850: 10 of 10 with and without the word wrap; below 138,000 archinstall
+  itself does not fit, before and after.
+- After an uninstall the calculator defragments its Archive for about a minute and refuses everything: deploy.py waits and goes on.
+- Full gate: 196 of 197; the last (`quest | tail`, looked for text across the old line break) passes since its check was changed.

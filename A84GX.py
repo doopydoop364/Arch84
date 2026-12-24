@@ -6,7 +6,7 @@
 # fill_rect(x, y, w, h), draw_text(x, y_baseline, text), set_color(r, g, b);
 # draw calls show immediately (paint_buffer/show_draw are not usable).
 from A84FS import BLK, CLR, ERR, TD, TI
-from A84UI import TiTerm, strip
+from A84UI import TiTerm, row_end, strip
 
 GX_COLS = 32
 GX_ROWS = 11      # 9 log/input rows + hint row + mode indicator row
@@ -93,19 +93,23 @@ def line_segs(line):
 
 
 def wrap_segs(segs, cols):
-    rows = [[]]
-    n = 0
-    for text, c in segs:
-        while text != "":
-            part = text[:cols - n]
-            rows[-1].append((part, c))
-            n += len(part)
-            text = text[len(part):]
-            if n >= cols:
-                rows.append([])
-                n = 0
-    if len(rows) > 1 and rows[-1] == []:
-        rows.pop()
+    # rows of [(text, colour)], broken like the lines of output (A84UI.row_end)
+    s = ""
+    for t, c in segs:
+        s += t
+    rows = []
+    i = 0
+    while i < len(s) or not rows:
+        k = row_end(s, i, cols)
+        r = []
+        at = 0
+        for t, c in segs:
+            part = t[max(0, i - at):max(0, k - at)]
+            if part != "":
+                r.append((part, c))
+            at += len(t)
+        rows.append(r)
+        i = k
     return rows
 
 
@@ -307,9 +311,9 @@ class GfxTerm(TiTerm):
         area = self.rows - 2          # last two rows: hint, mode indicator
         maxin = area - 1
         if len(inrows) > maxin:
-            crow = (len(prompt) + pos) // self.cols
-            end = max(crow + 1, maxin)
-            inrows = inrows[end - maxin:end]
+            while len(inrows) > maxin and "c" not in [c for t, c in inrows[-1]]:
+                inrows.pop()            # (rows after the cursor's)
+            inrows = inrows[-maxin:]
         out = [line_segs(l) for l in self.shown(area - len(inrows))]
         out.extend(inrows)
         while len(out) < area:

@@ -79,7 +79,11 @@ After a change to `tools/a84bridge.py` or `tools/a84update.py`, run `tools/insta
 (a calculator update was once cut short by an old one). Much writing can make the calculator defragment its Archive; it is then
 busy for some minutes and the updater waits.
 
-## Taking Arch84 off: `tools/a84uninstall.py`
-`exit`, leave the Python app, then on the PC `python3 tools/a84uninstall.py` lists every program, backup and list of Arch84 (2 minutes; it asks for
+## Taking Arch84 off: `uninstall`, or `tools/a84uninstall.py`
+On the calculator, plugged in and with the bridge running: `uninstall`, then type `uninstall` again. Arch84 saves and closes; the bridge copies
+the files to `~/Arch84Backups`, then deletes every program, backup and list of Arch84 (about 3 minutes, leave the cable in). Any other answer, a
+cancelled request or a missing computer deletes nothing. Python on the calculator cannot delete programs, so it does not work without a computer.
+
+By hand: `exit`, leave the Python app, then on the PC `python3 tools/a84uninstall.py` lists every program, backup and list of Arch84 (2 minutes; it asks for
 exact names). With `--delete` it first saves the files to `~/Arch84Backups`, then deletes, one by one, checking each. What Arch84 did not make stays.
 Deleting works from the home screen only: with the Python app open the calculator refused it, and later all of USB, until a reset. Never cut the tool off.
