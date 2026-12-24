@@ -1490,3 +1490,6 @@ printf sleep yes time xargs watch sudo`.
 - After it `reboot` did not fit in memory (`A84C5`, 9.6 KB, most of it `date`), and right after the second `reboot` the calculator restarted by itself: RAM cleared. Restored from the backup of 09:17. It is the
   second restart (06:01 was the first), both with memory almost used up. `reboot` and `poweroff` are in the small `A84C2` now. Emulator, 11 sizes from 141,500 to 145,000, after `selftest 2`: `reboot` did not fit
   at 2 or more before, at 0 now; free afterwards 20-28 KB before, 27-33 KB now. Why the calculator restarts instead of giving a MemoryError is not known; the emulator does not show it.
+- 4343177 on the calculator: started in 56 s, 38 KB free, `reboot`, `date`, `ntpdate` work.
+- The bridge backs up the files (the lists) before each update, while Arch84 is closed: `a84backup.auto`, 7 to 8 s, `~/Arch84Backups/auto-<date>`, not when nothing changed, the last 10 stay, those made by hand are
+  never removed. An update goes on when it fails. A RAM clear (two today) takes every list with it.

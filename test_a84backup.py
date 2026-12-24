@@ -3,9 +3,11 @@ import contextlib
 import io
 import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tools"))
@@ -86,6 +88,39 @@ class BackupTests(unittest.TestCase):
 
     def text(self, evo, p):
         return B.load({n: B.numbers(evo, b) for n, b in evo.mem.items()}).read(p)
+
+    def test_automatic_backups(self):
+        evo = Evo(self.system("echo one > one"))
+        mine = self.d / "2026-12-24-091731"
+        mine.mkdir()
+        a = B.auto(evo, self.d)
+        self.assertTrue(a.name.startswith("auto-"))
+        self.assertEqual((a / "files/home/evo/one").read_text(), "one\n")
+        self.assertEqual(B.auto(evo, self.d), a)                # nothing changed: no second copy
+        for i in range(12):                                     # (older ones)
+            shutil.copytree(a, self.d / ("auto-2026-01-%02d-000000" % (i + 1)))
+        evo = Evo(self.system("echo two > two"))
+        with mock.patch.object(B.datetime, "datetime") as dt:
+            dt.now.return_value.strftime.return_value = "2099-01-01-000000"
+            b = B.auto(evo, self.d)
+        left = sorted(d.name for d in self.d.glob("auto-*"))
+        self.assertEqual(len(left), 10)
+        self.assertEqual(left[-2:], [a.name, b.name])           # the oldest went
+        self.assertTrue(mine.is_dir())                          # and never one made by hand
+        self.assertEqual(evo.sent, [])                          # the calculator is only read
+
+    def test_a_damaged_save_pushes_no_good_backup_out(self):
+        evo = Evo(self.system("echo one > one"))
+        a = B.auto(evo, self.d, keep=1)
+        n = [n for n in evo.mem if n != "A84"][0]
+        evo.mem[n] = container(n, [1.5] * 100)
+        with self.assertRaises(ValueError):
+            B.auto(evo, self.d, keep=1)
+        self.assertEqual([d.name for d in self.d.iterdir()], [a.name])
+
+    def test_nothing_saved_yet(self):
+        self.assertIsNone(B.auto(Evo({}), self.d))
+        self.assertEqual(list(self.d.iterdir()), [])
 
     def test_numbers_of_a_real_list(self):
         raw = bytes.fromhex("e5" "000000502663689319010923" "000000000000007519010223" "000000000000000015010023"

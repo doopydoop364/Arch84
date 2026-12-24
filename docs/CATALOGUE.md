@@ -42,7 +42,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Safer rm** - Ask before deleting whole folders and protect /etc and /home. rm -rf /etc runs silently today. `value 4 | S | built in` **Done (Dec 24):** the folders the system needs stay (--no-preserve-root removes them), -I asks once.
 - [ ] **Snapshots** - Named restore points of your files, and one automatically before each pacman change. `value 4 | M | built in` Needs: enough RAM for a second copy.
 - [ ] **Read a backup on the PC** - List, open or edit files inside a backup, so nothing is locked in the calculator. `value 4 | S | PC side` Needs: backup.
-- [ ] **Automatic dated backups** - The PC offers a backup when you plug in and keeps the last few. `value 4 | S | PC side` Needs: backup; only from the home screen.
+- [ ] **Automatic dated backups** - The PC offers a backup when you plug in and keeps the last few. `value 4 | S | PC side` Needs: backup; only from the home screen. **Partly (Dec 24):** the bridge makes one before each update (`~/Arch84Backups/auto-<date>`, the last 10).
 - [ ] **Rescue mode** - A small shell that opens when something fails to load, with repair hints. `value 4 | S | built in` Needs: nothing.
 - [ ] **Crash notes** - Records the command and free memory when something fails, to read later. `value 4 | S | built in` Needs: must work when memory is almost gone.
 - [ ] **OS update check (new)** - TI's OS 7.1 reportedly uses a different kind of Python module file. Check that Arch84 still installs and runs before you update the calculator. `value 4 | S | PC side` Needs: nothing; stay on 7.0 until checked.

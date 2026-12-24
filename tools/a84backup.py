@@ -8,7 +8,7 @@
 
 Type `exit` in Arch84 first: any USB transfer closes the Python app, and unsaved work with it.
 Everything is asked for by exact name (listing the calculator's files can freeze it) and nothing
-is ever deleted. A backup has the raw lists (lists/) and, to look at, the files (files/).
+is ever deleted there. The bridge makes one by itself before each update (auto-<date>, the last 10 stay). A backup has the raw lists (lists/) and, to look at, the files (files/).
 """
 import argparse
 import datetime
@@ -144,6 +144,26 @@ def save(evo, raw, dest):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return vfs
+
+
+def auto(evo, home=HOME, keep=10):
+    """what the bridge does before each update, while Arch84 is closed: a backup named auto-<date>, unless the newest one is the
+    same; of these the last `keep` stay. Raises (and removes nothing) when the save cannot be read. -> its folder or None"""
+    raw = fetch(evo)
+    if raw is None:
+        return None
+    old = sorted(Path(home).glob("auto-*"))
+    if old:
+        try:
+            if check(evo, old[-1])[0] == raw:
+                return old[-1]
+        except (ValueError, OSError):
+            pass
+    dest = Path(home) / ("auto-" + datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S"))
+    save(evo, raw, dest)
+    for d in old[:max(0, len(old) + 1 - keep)]:
+        shutil.rmtree(d, ignore_errors=True)
+    return dest
 
 
 def check(evo, src):

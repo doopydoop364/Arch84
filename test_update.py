@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path[:0] = [".", "tools"]
 import a84release
@@ -45,6 +46,7 @@ class Fake:
         self.boots = boots
         self.log = []
         self.at = "pyshell"
+        self.saved = []
 
     def read(self, name):
         t = self.files.get(name)
@@ -58,6 +60,10 @@ class Fake:
 
     def lock(self):
         return contextlib.nullcontext()
+
+    def save_files(self):
+        assert self.at == "home"        # (it closes a running Arch84)
+        self.saved.append(len(self.log))    # (how much had been sent by then)
 
     def leave(self):
         self.at = "home"
@@ -439,6 +445,25 @@ class ReleaseTests(unittest.TestCase):
         self.assertFalse({n[3:5] for n, t in core.programs[:-1]} & {m for x in A84YS.rows() for m in x[2]})
         print("core only: %d programs, %d KB of %d" % (len(core.programs), sum(len(t) for n, t in core.programs) // 1024,
                                                       sum(len(t) for n, t in r.programs) // 1024))
+
+
+class SavedFilesTests(Base):
+    def test_every_update_backs_up_the_files_first(self):
+        old, new = (self.store.add(*self.zip("170000000%d.%s" % (i, c * 7))) for i, c in ((1, "a"), (2, "b")))
+        calc = Fake(dict(old.programs + old.bak))
+        self.store.note(booted=old.build)
+        self.assertTrue(U.run(new, calc, self.store))
+        self.assertEqual(calc.saved, [0])
+
+    def test_an_update_goes_on_when_the_backup_fails(self):
+        import a84backup
+        calc = U.Calculator()
+        for err in (ValueError("damaged"), RuntimeError("NF"), SystemExit("no"), OSError("disk full")):
+            def auto(evo):
+                raise err
+            with mock.patch.object(a84backup, "auto", auto), self.assertLogs(U.log, "WARNING") as l:
+                calc.save_files()
+            self.assertIn("NOT backed up", l.output[0])
 
 
 class BusyTests(unittest.TestCase):

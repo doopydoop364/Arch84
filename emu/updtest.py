@@ -58,6 +58,9 @@ class Disk:
     def leave(self):
         pass
 
+    def save_files(self):
+        pass
+
     def start(self):
         return True
 

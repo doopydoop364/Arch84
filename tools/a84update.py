@@ -229,6 +229,16 @@ class Calculator:
         from usblock import usb_lock
         return usb_lock(timeout=600)
 
+    def save_files(self):
+        # a RAM clear takes all files of Arch84 with it: a copy of them, now that it is closed anyway (8 s). The update
+        # does not touch them, so it goes on without one
+        try:
+            import a84backup
+            d = self.patient(a84backup.auto, self.e)
+            log.info("files backed up: %s", d or "nothing saved yet")
+        except (Exception, SystemExit) as e:
+            log.warning("files NOT backed up: %r", e)
+
     @staticmethod
     def patient(f, *a, **kw):
         # It is busy for a moment after a key press or a large program, and for about ten minutes when it
@@ -433,6 +443,7 @@ def run(rel, calc, store):
     """the whole update, from the Python shell or the home screen to the new prompt"""
     calc.leave()
     with calc.lock():
+        calc.save_files()
         same = installed_build(calc) == rel.build and store.load(rel.build).without(installed_left(calc)).programs[-1]
         sent = install(rel, calc, store)
     log.info("%d programs sent, starting", sent)
