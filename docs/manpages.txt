@@ -8,14 +8,14 @@ awk	awk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]	for each line: '{
 basename	basename PATH [SUFFIX]	last part of a path, minus SUFFIX
 bc	bc [-l] [FILE...]	a calculator with any number of digits: scale=20; 1/3. + - * / % ^ sqrt(), names, a[i], if while for, define f(x) {return x^2}, ibase obase, last or . is the result before. -l: s c a l e (sine, cosine, atan, ln, e^x). quit or CLEAR leaves
 break	break [N]	leave the loop (N: that many loops)
-cat	cat [FILE...]	print files, or the input. cat > FILE writes what you type; CLEAR on an empty line ends it
+cat	cat [-nbsE] [FILE...]	print files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it
 cd	cd [DIR | -]	change directory (default: home; -: the one before)
 chmod	chmod [-R] MODE FILE...	change modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)
 chown	chown [-R] USER FILE...	change the owner (evo or root); -R for all below
 clear	clear	clear the screen and the scrollback
 command	command [-v] NAME [ARG...]	run NAME, not a function of that name; -v tells what NAME is
 continue	continue [N]	go on with the next round of the loop
-cp	cp [-r] SRC... DEST	copy files; -r copies directories (files share their text, so copies are cheap)
+cp	cp [-rinuvp] SRC... DEST	copy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)
 curl	curl [-s] URL	print a web page through the PC bridge
 cut	cut -d C -f LIST | -c LIST [FILE...]	print chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-
 date	date [-s 'YYYY-MM-DD HH:MM[:SS]']	show or set the date; the calculator has no clock, so it is kept from the moment you set it
@@ -54,13 +54,13 @@ logger	logger [-t NAME] [TEXT...]	write a line in the journal (or the input)
 ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
-mkdir	mkdir [-p] DIR...	make directories; -p makes parents too and accepts existing ones
+mkdir	mkdir [-pv] DIR...	make directories; -v tells; -p makes parents too and accepts existing ones
 more	more FILE...	the same as less
 mount	mount	show the root filesystem and where it is stored
-mv	mv SRC... DEST	move or rename
+mv	mv [-inuv] SRC... DEST	move or rename; options as for cp
 neofetch	neofetch	show the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)
 net	net	show the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from
-nl	nl [FILE...]	number lines
+nl	nl [-b a|t|n] [FILE...]	number lines; empty ones only with -b a
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'
 pacstrap	pacstrap [/mnt] base [PART...]	Arch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer
@@ -77,8 +77,8 @@ readlink	readlink [-f] FILE...	where a link points; -f the full path with no lin
 reboot	reboot	save and restart Arch84
 return	return [N]	leave a function with status N
 rev	rev [FILE...]	reverse each line
-rm	rm [-rf] PATH...	remove files; -r directories too, -f ignores missing names
-rmdir	rmdir DIR...	remove empty directories
+rm	rm [-rfivd] PATH...	remove files; -r directories too, -f ignores missing names, -i asks, -v tells, -d empty directories too
+rmdir	rmdir [-pv] DIR...	remove empty directories; -p their parents too
 sed	sed [-nEi] SCRIPT [FILE...]	edit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \1 in new. -n prints only with p, -E as in grep, -i changes the file
 selftest	selftest	run the built-in tests in a sandbox (needs free memory; reboot first)
 seq	seq [FIRST [STEP]] LAST	print numbers (at most 2000)

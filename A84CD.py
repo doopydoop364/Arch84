@@ -95,6 +95,9 @@ def need(sh, cmd, args):
 def cmd_mkdir(sh, args):
     parents = "-p" in args
     args = [a for a in args if a != "-p"]
+    if [a for a in args if a[:1] == "-"]:
+        from A84CG import mkdir
+        return mkdir(sh, ["-p"] + args if parents else args)
     if not need(sh, "mkdir", args):
         return 1
     st = 0
@@ -137,6 +140,9 @@ def cmd_cat(sh, args):
         args = ["-"]
     if not need(sh, "cat", args):
         return 1
+    if len(args[0]) > 1 and args[0][0] == "-":
+        from A84C8 import cat
+        return cat(sh, args)
     st = 0
     for a in args:
         try:

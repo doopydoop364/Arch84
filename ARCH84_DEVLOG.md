@@ -1353,3 +1353,6 @@ printf sleep yes time xargs watch sudo`.
   length of an environment variable (48 characters more each time) chooses the layout: the same layouts for the old and the new code, several of them.
 - The calculator went off at 19:32 on 2026-12-23 while it showed its home screen, 15 s after the bridge's last key press; when it was back it showed a charging battery. Probably
   empty after hours of being kept awake over a USB port; not proven.
+- `cp mv rm rmdir mkdir cat nl` take their usual options (`-i -n -u -v -p -d -b -s -E`), an unknown one is an error: `mkdir -v` made a directory `-v`, `cp f nodir/` made a file.
+- `tools/a84uninstall.py --delete` on the calculator, 2026-12-23 20:31: 250 programs deleted, no USB error, Archive free 1,086,992 -> 2,418,156 bytes. It found no lists (114 in the
+  evening): RAM was empty after the battery had run down.

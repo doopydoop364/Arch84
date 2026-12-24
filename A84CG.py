@@ -115,52 +115,87 @@ def rm_tree(vfs, path):
         vfs.remove(order.pop())
 
 
+def options(sh, cmd, args, known):
+    # -> (the letters given, the names), or None after a complaint
+    got = ""
+    names = []
+    for n in range(len(args)):
+        a = args[n]
+        if a == "--":
+            names += args[n + 1:]
+            break
+        if len(a) < 2 or a[0] != "-":
+            names.append(a)
+            continue
+        for c in LONG.get(a, a[1:]):
+            if c not in known:
+                sh.err(cmd + ": " + ("unrecognized option '" + a + "'" if a[1] == "-" else "invalid option -- '" + c + "'"))
+                return None
+            got += c
+    return got, names
+
+
+LONG = {"--recursive": "r", "--force": "f", "--verbose": "v", "--interactive": "i", "--no-clobber": "n", "--update": "u",
+        "--parents": "p", "--dir": "d", "--archive": "a"}
+
+
+def yes(sh, question):
+    a = sh.ask(question + "? ")
+    return a is not None and a.strip()[:1].lower() == "y"
+
+
+def quoted(path):
+    return "'" + path + "'"
+
+
 def cmd_rm(sh, args):
-    rec = False
-    force = False
-    files = []
-    opts = True
-    for a in args:
-        if opts and a == "--":
-            opts = False
-        elif opts and len(a) > 1 and a[0] == "-" and a.strip("rRf-") == "" and a.strip("-") != "":
-            for c in a:
-                if c == "r" or c == "R":
-                    rec = True
-                elif c == "f":
-                    force = True
-        else:
-            files.append(a)
+    o = options(sh, "rm", args, "rRfivd")
+    if o is None:
+        return 1
+    o, files = o
     if not files:
-        if not force:
+        if "f" not in o:
             sh.err("rm: missing operand")
             return 1
         return 0
     st = 0
+    vfs = sh.vfs
     for a in files:
         path = sh.resolve(a)
         try:
-            if sh.vfs.isdir(path) and not sh.vfs.islink(path):
-                if not rec:
-                    raise VFSError("Is a directory")
-                path = sh.vfs.real(path)
-                if path == "/" or (sh.vfs.real(sh.cwd) + "/").startswith(path + "/"):
+            folder = vfs.isdir(path) and not vfs.islink(path)
+            if folder:
+                if "r" not in o.lower() and ("d" not in o or vfs.listdir(path)):
+                    raise VFSError("Directory not empty" if "d" in o else "Is a directory")
+                path = vfs.real(path)
+                if path == "/" or (vfs.real(sh.cwd) + "/").startswith(path + "/"):
                     raise VFSError("refusing to remove cwd or /")
-                rm_tree(sh.vfs, path)
-            elif force and sh.vfs.get(path, False) is None:
+            elif "f" in o and vfs.get(path, False) is None:
                 continue
+            # (the last one of -i and -f counts)
+            if o.rfind("i") > o.rfind("f") and vfs.get(path, False) is not None and not yes(
+                    sh, "rm: remove " + ("directory " if folder else "file ") + quoted(a)):
+                continue
+            if folder:
+                rm_tree(vfs, path)
             else:
-                sh.vfs.remove(path)
+                vfs.remove(path)
+            if "v" in o:
+                sh.out("removed " + ("directory " if folder else "") + quoted(a) + "\n")
         except VFSError as e:
-            st = fail(sh, "rm", "cannot remove '" + a + "'", e)
+            st = fail(sh, "rm", "cannot remove " + quoted(a), e)
     return st
 
 
 def cmd_rmdir(sh, args):
-    if not need(sh, "rmdir", args):
+    o = options(sh, "rmdir", args, "pv")
+    if o is None or not need(sh, "rmdir", o[1]):
         return 1
+    o, todo = o
     st = 0
-    for a in args:
+    todo = [a.rstrip("/") or "/" for a in todo]
+    while todo:
+        a = todo.pop(0)
         path = sh.resolve(a)
         try:
             if not sh.vfs.isdir(path) or sh.vfs.islink(path):
@@ -169,9 +204,35 @@ def cmd_rmdir(sh, args):
                 raise VFSError("No such file or directory")
             if (sh.vfs.real(sh.cwd) + "/").startswith(sh.vfs.real(path) + "/"):
                 raise VFSError("is the current directory")
+            if "v" in o:
+                sh.out("rmdir: removing directory, " + quoted(a) + "\n")
             sh.vfs.remove(path)
+            if "p" in o and "/" in a.strip("/"):        # a/b/c, then a/b, then a
+                todo.insert(0, a[:a.rfind("/")])
         except VFSError as e:
-            st = fail(sh, "rmdir", "failed to remove '" + a + "'", e)
+            st = fail(sh, "rmdir", "failed to remove " + quoted(a), e)
+    return st
+
+
+def mkdir(sh, args):
+    # mkdir with more than -p (A84CD.cmd_mkdir has the rest)
+    o = options(sh, "mkdir", args, "pv")
+    if o is None or not need(sh, "mkdir", o[1]):
+        return 1
+    st = 0
+    for a in o[1]:
+        todo = [a]
+        if "p" in o[0]:
+            parts = a.split("/")
+            todo = [t for t in ["/".join(parts[:n + 1]) for n in range(len(parts))] if t and not sh.vfs.isdir(sh.resolve(t))]
+        for t in todo:
+            try:
+                sh.vfs.mkdir(sh.resolve(t))
+                if "v" in o[0]:
+                    sh.out("mkdir: created directory " + quoted(t) + "\n")
+            except VFSError as e:
+                st = fail(sh, "mkdir", "cannot create directory " + quoted(t), e)
+                break
     return st
 
 
@@ -208,62 +269,92 @@ def copy_tree(vfs, src, dst):
             vfs.copyfile(s, d)
 
 
+def target(sh, cmd, args, known):
+    # the common part of cp and mv -> (letters, [(source, its path, where it goes)], the directory or None), or None
+    o = options(sh, cmd, args, known)
+    if o is None:
+        return None
+    o, names = o
+    if len(names) < 2:
+        sh.err(cmd + ": missing " + ("destination file operand after " + quoted(names[0]) if names else "file operand"))
+        return None
+    dst = names.pop()
+    folder = sh.vfs.isdir(sh.resolve(dst))
+    if len(names) > 1 and not folder:
+        sh.err(cmd + ": target '" + dst + "' is not a directory")
+        return None
+    out = []
+    for s in names:
+        out.append((s, sh.resolve(s), dest_for(sh, s, dst), dst))
+    return o, out
+
+
+def wanted(sh, cmd, o, sp, dp, dst):
+    # may dp be written? -n -i -u, and a name that ends in "/" is a directory
+    vfs = sh.vfs
+    if dst[-1:] == "/" and not vfs.isdir(sh.resolve(dst)) and not vfs.isdir(sp) and vfs.get(sp, False) is not None:
+        raise VFSError("'" + dst + "' is not a directory")
+    old = vfs.get(dp, False)
+    new = vfs.get(sp, False)
+    if old is None or new is None or old.is_dir:
+        return True
+    if "u" in o and new.t <= old.t:
+        return False
+    k = max(o.rfind("n"), o.rfind("i"), o.rfind("f"))        # (the last one counts)
+    if k < 0 or o[k] == "f":
+        return True
+    return o[k] == "i" and yes(sh, cmd + ": overwrite " + quoted(dp))
+
+
 def cmd_cp(sh, args):
-    rec = False
-    rest = []
-    for a in args:
-        if a == "-r" or a == "-R":
-            rec = True
-        else:
-            rest.append(a)
-    args = rest
-    if len(args) < 2:
-        sh.err("cp: missing file operand")
+    o = target(sh, "cp", args, "rRafinuvp")
+    if o is None:
         return 1
-    srcs = args[:-1]
-    dst = args[-1]
-    if len(srcs) > 1 and not sh.vfs.isdir(sh.resolve(dst)):
-        sh.err("cp: target '" + dst + "' is not a directory")
-        return 1
+    o, todo = o
+    rec = "r" in o or "R" in o or "a" in o
     st = 0
-    for s in srcs:
+    for s, sp, dp, dst in todo:
         try:
-            sp = sh.resolve(s)
-            dp = dest_for(sh, s, dst)
+            if sh.vfs.isdir(sp) and not rec:
+                raise VFSError("omitting directory")
+            if not wanted(sh, "cp", o, sp, dp, dst):
+                continue
+            t = sh.vfs.get(sp, False)
             if rec and sh.vfs.islink(sp):
                 copy_tree(sh.vfs, sp, dp)
             elif sh.vfs.isdir(sp):
-                if not rec:
-                    raise VFSError("omitting directory")
                 sp = sh.vfs.real(sp)
                 if (sh.vfs.real(dp) + "/").startswith(sp.rstrip("/") + "/"):
                     raise VFSError("cannot copy a directory into itself")
                 copy_tree(sh.vfs, sp, dp)
             else:
                 sh.vfs.copyfile(sp, dp)   # shares the pieces
+                if ("p" in o or "a" in o) and sh.vfs.get(dp).t != t.t:
+                    sh.vfs.get(dp).t = sh.vfs.get(sp).t
+            if "v" in o:
+                sh.out(quoted(s) + " -> " + quoted(dp) + "\n")
         except VFSError as e:
-            st = fail(sh, "cp", "cannot copy '" + s + "'", e)
+            st = fail(sh, "cp", "cannot copy " + quoted(s), e)
     return st
 
 
 def cmd_mv(sh, args):
-    if len(args) < 2:
-        sh.err("mv: missing file operand")
+    o = target(sh, "mv", args, "finuv")
+    if o is None:
         return 1
-    srcs = args[:-1]
-    dst = args[-1]
-    if len(srcs) > 1 and not sh.vfs.isdir(sh.resolve(dst)):
-        sh.err("mv: target '" + dst + "' is not a directory")
-        return 1
+    o, todo = o
     st = 0
-    for s in srcs:
+    for s, sp, dp, dst in todo:
         try:
-            sp = sh.resolve(s)
             if (sh.vfs.real(sh.cwd) + "/").startswith(sh.vfs.real(sp, False) + "/"):
                 raise VFSError("is the current directory")
-            sh.vfs.rename(sp, dest_for(sh, s, dst))
+            if not wanted(sh, "mv", o, sp, dp, dst):
+                continue
+            sh.vfs.rename(sp, dp)
+            if "v" in o:
+                sh.out("renamed " + quoted(s) + " -> " + quoted(dp) + "\n")
         except VFSError as e:
-            st = fail(sh, "mv", "cannot move '" + s + "'", e)
+            st = fail(sh, "mv", "cannot move " + quoted(s), e)
     return st
 
 

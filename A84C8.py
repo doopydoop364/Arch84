@@ -133,19 +133,63 @@ def cmd_tr(sh, args):
     return 0
 
 
-def cmd_nl(sh, args):
-    files = args or ["-"]
+def number(sh, cmd, files, how, end=""):
+    # how: "a" all lines get a number, "t" all but empty ones, "n" none; s in it: only one of several empty lines
     n = 0
     st = 0
-    for f in files:
+    last = "x"
+    for f in files or ["-"]:
         try:
             for line in sh.lines(f):
-                n += 1
-                sh.out(pad(n, 6) + "\t" + line + "\n")
+                if "s" in how and line == last == "":
+                    continue
+                last = line
+                if "a" in how or "t" in how and line:
+                    n += 1
+                    line = pad(n, 6) + "\t" + line
+                elif cmd == "nl":
+                    line = "       "
+                sh.out(line + end + "\n")
         except VFSError as e:
-            sh.err("nl: " + f + ": " + str(e))
+            sh.err(cmd + ": " + f + ": " + str(e))
             st = 1
     return st
+
+
+def cmd_nl(sh, args):
+    how = "t"
+    args = list(args)
+    while args and args[0][:2] == "-b":
+        a = args.pop(0)[2:] or (args.pop(0) if args else "")
+        if a not in ("a", "t", "n"):
+            sh.err("nl: invalid body numbering style: '" + a + "'")
+            return 1
+        how = a
+    return number(sh, "nl", args, how)
+
+
+def cat(sh, args):
+    # cat with options (A84CD.cmd_cat has the rest)
+    how = "n"
+    end = ""
+    files = []
+    for a in args:
+        if len(a) > 1 and a[0] == "-":
+            for c in a[1:]:
+                if c == "n":
+                    how = how if "t" in how else how.replace("n", "a")
+                elif c == "b":
+                    how = "t" + how[1:]
+                elif c == "s":
+                    how += "s"
+                elif c == "E" or c == "A":
+                    end = "$"
+                elif c != "u":
+                    sh.err("cat: invalid option -- '" + c + "'")
+                    return 1
+        else:
+            files.append(a)
+    return number(sh, "cat", files, how, end)
 
 
 def cmd_seq(sh, args):

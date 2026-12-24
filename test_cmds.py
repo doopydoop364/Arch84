@@ -260,6 +260,88 @@ class SedTests(unittest.TestCase):
         self.assertEqual(self.r("echo 5 | sed 's/5/&&/'"), "55\n")
 
 
+
+class Options(unittest.TestCase):
+    def setUp(self):
+        self.sh, self.t = mk()
+        self.r("cd /tmp")
+
+    def r(self, line, answer=None):
+        self.t.text = ""
+        self.asked = []
+        self.sh.ask = lambda q: self.asked.append(q) or answer
+        self.sh.execute(line)
+        return self.t.text
+
+    def test_mkdir(self):
+        self.assertEqual(self.r("mkdir -v a"), "mkdir: created directory 'a'\n")
+        self.assertEqual(self.r("ls"), "a/\n")
+        self.assertEqual(self.r("mkdir -pv a/b/c"), "mkdir: created directory 'a/b'\nmkdir: created directory 'a/b/c'\n")
+        self.assertEqual(self.r("mkdir -p -v /tmp/a/b"), "")
+        self.assertIn("invalid option -- 'x'", self.r("mkdir -x"))
+        self.assertIn("exists", self.r("mkdir -v a"))
+        self.r("mkdir -- -v")
+        self.assertIn("-v", self.r("ls"))
+
+    def test_cp(self):
+        self.r("echo one > f; echo two > g; mkdir d")
+        self.assertIn("not a directory", self.r("cp f nodir/"))
+        self.assertIn("not a directory", self.r("mv f nodir/"))
+        self.assertIn("No such file", self.r("cat nodir"))
+        self.assertEqual(self.r("cp -n f g; cat g"), "two\n")
+        self.assertEqual(self.r("cp -i f g; cat g", "n"), "two\n")
+        self.assertEqual(self.asked, ["cp: overwrite '/tmp/g'? "])
+        self.assertEqual(self.r("cp -i f g; cat g", "y"), "one\n")
+        self.assertEqual(self.r("cp -v f d"), "'f' -> '/tmp/d/f'\n")
+        self.assertEqual(self.r("cp -if f d", None), "")
+        self.assertEqual(self.asked, [])
+        self.assertIn("invalid option", self.r("cp -z f g"))
+        self.assertIn("omitting directory", self.r("cp d e"))
+        self.assertEqual(self.r("cp -r d new/; ls new"), "f\n")
+        self.assertIn("after 'f'", self.r("cp f"))
+
+    def test_update_and_times(self):
+        self.r("echo old > f; echo newer > g")
+        self.sh.vfs.get("/tmp/f").t = 5
+        self.sh.vfs.get("/tmp/g").t = 9
+        self.assertEqual(self.r("cp -u f g; cat g"), "newer\n")
+        self.r("cp -p f h; cp -u g f")
+        self.assertEqual(self.sh.vfs.get("/tmp/h").t, 5)
+        self.assertEqual(self.r("cat f"), "newer\n")
+
+    def test_mv(self):
+        self.r("echo one > f; echo two > g")
+        self.assertEqual(self.r("mv -n f g; cat f g"), "one\ntwo\n")
+        self.assertEqual(self.r("mv -i f g; cat f g", "n"), "one\ntwo\n")
+        self.assertEqual(self.r("mv -v f g; cat g"), "renamed 'f' -> '/tmp/g'\none\n")
+
+    def test_rm(self):
+        self.r("echo one > f; mkdir d e; echo x > e/x")
+        self.assertEqual(self.r("rm -i f; cat f", "n"), "one\n")
+        self.assertEqual(self.r("rm -v f"), "removed 'f'\n")
+        self.assertEqual(self.r("rm -d d; ls"), "e/\n")
+        self.assertIn("not empty", self.r("rm -d e"))
+        self.assertEqual(self.r("rm -ri e; ls", "y"), "")
+        self.assertIn("invalid option", self.r("rm -x f"))
+        self.assertEqual(self.r("rm -f nothing"), "")
+
+    def test_rmdir(self):
+        self.r("mkdir -p a/b/c")
+        self.assertEqual(self.r("rmdir -p a/b/c; ls"), "")
+        self.r("mkdir -p a/b/c; echo x > a/f")
+        self.assertIn("'a': Directory not empty", self.r("rmdir -p a/b/c/"))
+
+    def test_cat_and_nl(self):
+        self.r("printf 'a\\n\\n\\nb\\n' > f")
+        self.assertEqual(self.r("cat -n f"), "     1\ta\n     2\t\n     3\t\n     4\tb\n")
+        self.assertEqual(self.r("cat -b f"), "     1\ta\n\n\n     2\tb\n")
+        self.assertEqual(self.r("cat -sE f"), "a$\n$\nb$\n")
+        self.assertEqual(self.r("cat f | cat -n | tail -n 1"), "     4\tb\n")
+        self.assertIn("invalid option", self.r("cat -q f"))
+        self.assertEqual(self.r("nl f"), "     1\ta\n       \n       \n     2\tb\n")
+        self.assertEqual(self.r("nl -ba f | tail -n 1"), "     4\tb\n")
+
+
 if __name__ == "__main__":
     unittest.main()
 
