@@ -1447,4 +1447,5 @@ printf sleep yes time xargs watch sudo`.
 - After a `reboot` some builds have 5 to 9 KB less than others, whatever the size of the memory: a second block of 5,152 bytes, the spare block (`Kernel.hold_spare`) of the session before, held by a stale
   pointer to the block itself. Seen with a memory map (`micropython.mem_info(1)`) from the prompt. Whether a build is hit is chance (other names before the start change it): 23 of 190 sessions on 36a332e, 30 of
   190 with `ls` and PS1. Tried without success and taken out again: taking the old shell, kernel and file tree apart at a reboot (11 of 48 bad, 7 of 48 without), not holding the block again after the last
-  save (3 of 48 still have two). On the calculator (36a332e): 38 KB free after the start, 36 KB after a `reboot`.
+  save (3 of 48 still have two). What works: the pointer is to the small object that has the block, and `list.clear()` gives a list's block back at once (a bytearray has nothing like it). So the
+  spare block is a list now: no second block in 66 layouts, 6 of 66 before. The other 3 of 66 hold the code of one unloaded module (which one is not known; not the saving parts). On the calculator (36a332e): 38 KB free after the start, 36 KB after a `reboot`.

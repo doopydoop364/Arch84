@@ -127,11 +127,14 @@ class Kernel:
         # before a save so those buffers land in it.
         if self.spare is None:
             try:
-                self.spare = bytearray(3072 if self.grown else SPARE)
+                # (a list: clear() gives its block back even when a stale pointer keeps the list)
+                self.spare = [0] * ((3072 if self.grown else SPARE) // 4)
             except MemoryError:
                 self.spare = None
 
     def release_spare(self):
+        if self.spare:
+            self.spare.clear()
         self.spare = None
         import gc
         gc.collect()
@@ -285,6 +288,7 @@ def boot_once(term):
     from A84ST import make_storage
     sh = Shell(Kernel(make_storage(), term.post), term)
     sh.run()
+    sh.k.release_spare()
     return sh.reboot
 
 
