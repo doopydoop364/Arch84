@@ -1512,3 +1512,11 @@ printf sleep yes time xargs watch sudo`.
 - dfad831 on the calculator: `grep --color`, `head -v`, `history 2` work, 41.7 KB free; the update sent 6 programs, made the backup and renewed `RESTOR8D` by itself.
 - Packages `solve` (equations up to x^2 and systems, exact, with the steps), `stats` (as 1-Var Stats; `-l`: line through points) and `chem` (`element`, `molar`). Atomic weights and electronegativities: PubChem's
   periodic table (public data), the usual IUPAC value where it gives a digit less. Tests with known answers: `test_school.py`; as one package it was 12.5 KB.
+
+### Startup files dropped what the start uses next (2026-12-24)
+- With less than 26 KB free, `feed` made room before /etc/profile: neofetch and alias (part of A84B2) went, and both were loaded a
+  second time as programs of their own. 3.8 KB less at the prompt. Seen in the emulator at every heap below 137,050 and at a few above.
+  Now nothing is dropped while `_starting`. quest after four other packages: failed at 136,900-137,500, now installs from 136,100.
+- `quest | head` in the folder ~/quest is at the limit at 139,000 (4-8 KB left while a level is read; `test` and `eval` take turns in
+  memory, 13 loads). Tried and taken out: 14,000 / 11,000 / 8,000 instead of 18,000 in load_command (no load less, coreutils-extra
+  failed), 16,000 for a feed inside a feed (no load less, one coreutils-extra install failed), level files of three levels (nothing better).

@@ -131,18 +131,15 @@ class NeofetchTests(unittest.TestCase):
 class StartupMemoryTests(unittest.TestCase):
     def test_startup_files_do_not_drop_what_is_used_next(self):
         # with less than 26 KB free, feed() dropped neofetch and alias, and both loaded a second time (3.8 KB, two programs)
-        import sys
         from unittest import mock
         import A84EX
         import test_arch84 as T
         sh, t = T.mk()
         with mock.patch.object(A84EX, "room") as room:
-            with mock.patch.dict(sys.modules, {"A84BT": A84BT}):
-                sh.feed(["alias a=b"])
+            sh.vfs.write("/home/evo/.ashrc", "alias a=b\n")
+            sh.startup()
             self.assertEqual(room.call_count, 0)
-            gone = {k: v for k, v in sys.modules.items() if k != "A84BT"}
-            with mock.patch.dict(sys.modules, gone, clear=True):
-                sh.feed(["alias a=c"])
+            sh.feed(["alias a=c"])
             self.assertEqual(room.call_count, 1)        # a script after the start still makes room
         self.assertEqual(sh.k.aliases["a"], "c")
 

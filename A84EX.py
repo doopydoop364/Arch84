@@ -130,8 +130,7 @@ class Runner:
     def feed(self, lines):
         # run a script's lines; a command may go over several. Returns how many failed.
         # (not while the system starts: what is loaded then is used next, and came with the others. Its second copy cost 3.8 KB)
-        import sys
-        if "A84BT" not in sys.modules:
+        if not self._starting:
             room(16000 if self._depth > 1 else 26000)
         it = iter(lines)
 
