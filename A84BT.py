@@ -41,7 +41,7 @@ def boot(self):
     bad = "[FAILED] "
     got = None
     migrated = False
-    self.spin("Loading filesystem")
+    self.pend("Loading filesystem")
     got, err = load_fs(self)
     if err is not None and "out of memory" in err:
         # a load can fail only because of garbage / fragmentation at this
@@ -78,18 +78,18 @@ def boot(self):
         mark_saved(self.vfs)            # the loaded tree is the saved one
     if migrated and self.sync_ok:
         self.say("[ FIX  ] Upgrading filesystem to v2")
-    self.spin("Checking system files")
+    self.pend("Checking system files")
     n = fix_system_files(self)
     if n:
         self.say("[ FIX  ] Repaired " + str(n) + " system files")
     else:
         self.say(ok + "Checked system files")
-    self.spin("Mounting VFS root")
+    self.pend("Mounting VFS root")
     if self.vfs.isdir("/") and self.vfs.isdir(HOME):
         self.say(ok + "Mounted VFS root")
     else:
         self.say(bad + "Mounted VFS root: no /home/evo")
-    self.spin("Loading history")
+    self.pend("Loading history")
     load_history(self)
     self.say(ok + "Loaded history (" + str(len(self.history)) + ")")
     if migrated and self.sync_ok:

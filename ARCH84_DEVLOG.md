@@ -1476,4 +1476,6 @@ printf sleep yes time xargs watch sudo`.
   4211227; at 139,000 again and again with 12 at a time, more than one try needed in 4 of 24 (73f89b1) and 8 of 48 (4211227), never more than three. The same code at the same size differs from run to run (timing).
 - Tried, no use: dropping `take_lock` and `A84NT.call` before the download (17 bad of 60). `requirers` and `db_remove` cannot go: `db_write` and an upgrade need them.
 - The next full run failed in "game packages" at 139,000 (snake + cmatrix out of memory). At 23 sizes and 8 times at 139,000: 2 bad of 38 in 73f89b1, 6 of 38 with the reminder. So its 144 bytes were won back:
-  `Shell.startup` (only the boot calls it) is in `A84BT` now, `Kernel.pend` was `spin` by another name. In use 97,904 bytes (73f89b1 98,000).
+  `Shell.startup` (only the boot calls it) is in `A84BT` now. In use 98,016 bytes (73f89b1 98,000).
+- Undone: `Kernel.pend` replaced by `spin` as well (97,904 bytes). With both, `pacman -S tree` in a session with questions before it failed at 16 of 24 sizes from 142,012 to 144,956 (the calculator's), with
+  either one alone at none. The full run found it. Fewer bytes are not always better: measure the tight checks at many sizes.
