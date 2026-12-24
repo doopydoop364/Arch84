@@ -1,2 +1,3 @@
-test -z "$1" && head -n 1 /usr/share/fortune/quotes
-test -n "$1" && head -n $1 /usr/share/fortune/quotes | tail -n 1
+# fortune [N]: any saying, or the Nth
+n=${1:-$((RANDOM % 16 + 1))}
+head -n $n /usr/share/fortune/quotes | tail -n 1

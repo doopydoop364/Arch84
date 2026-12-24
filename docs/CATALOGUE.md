@@ -279,7 +279,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Starfield, bouncing logo, screensaver after idle** _(plan)_ - Must not hide a network request. `value 3 | S | package` Needs: one effect first.
 - [ ] **Game of Life** - About 32x20 cells. `value 3 | S | package` Needs: program packages.
 - [ ] **Fire, plasma, spinning cube** - Perhaps 2-5 frames a second (guess). `value 3 | M | package` Needs: graphics test.
-- [ ] **cowsay and fortune, done right** - Several words, pipes, box that fits, random quotes. `value 3 | S | package` Needs: shell language and $RANDOM.
+- [x] **cowsay and fortune, done right** - Several words, pipes, box that fits, random quotes. `value 3 | S | package` Needs: shell language and $RANDOM.
 - [ ] **Turtle graphics** - Draw with forward and turn, good for learning. `value 3 | M | package` Needs: graphics test.
 - [ ] **Slides** - Show a text file as coloured slides. `value 3 | S | package` Needs: program packages.
 - [ ] **ASCII art editor** - Logos and banners. `value 3 | S | package` Needs: program packages.
@@ -366,7 +366,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`.
 - [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right but `ls --color`.
 - [ ] **`export USER=root` makes you root** in the prompt and in whoami.
-- [ ] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
+- [x] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
 - [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.
 - [x] **Smaller ones:** `find -name '[fg]'` finds nothing; `basename -s .txt a.txt` prints `-s`; `dirname a/b c/d` prints only the first; `touch -d yesterday f` makes three files; `ls l g` shows the folder before the file; `cat n n` puts pieces without a newline on separate lines; `pacman -Ss aa zzzz` ignores the second word.
 - [ ] **`wc -c` counts characters, not bytes**, so an accented e counts as 1 instead of 2.

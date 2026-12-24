@@ -1,2 +1,2 @@
-version = 1.0
-desc = Prints a saying: fortune, or fortune N for the Nth one
+version = 1.1
+desc = Prints a saying: any one, or fortune N for the Nth

@@ -565,20 +565,19 @@ class PackageTests(unittest.TestCase):
         self.assertIn("downloaded the package index (%d packages)" % n, out)
         self.assertIn("synchronized %d packages" % n, out)
         out = self.rig.run("pacman -Ss cow")
-        self.assertIn("cowsay 1.0", out)
-        self.assertIn("cowfortune 1.0", out)
+        self.assertIn("cowsay 1.1", out)
+        self.assertIn("cowfortune 1.1", out)
         self.assertIn("Repository  : net", self.rig.run("pacman -Si cowsay"))
 
     def test_s_installs_a_package_and_its_dependencies_from_the_mirror(self):
         self.rig.run("pacman -Sy")
         out = self.rig.run("pacman -S cowfortune")
-        self.assertIn("installed cowsay 1.0", out)
-        self.assertIn("installed fortune 1.0", out)
-        self.assertIn("installed cowfortune 1.0", out)
-        self.assertEqual(self.rig.run("pacman -Qm"), "cowfortune 1.0\ncowsay 1.0\nfortune 1.0\n")
+        self.assertIn("installed cowsay 1.1", out)
+        self.assertIn("installed fortune 1.1", out)
+        self.assertIn("installed cowfortune 1.1", out)
+        self.assertEqual(self.rig.run("pacman -Qm"), "cowfortune 1.1\ncowsay 1.1\nfortune 1.1\n")
         out = self.rig.run("cowfortune")
-        self.assertIn("very patient computer", out)         # fortune 2 ...
-        self.assertIn("< moo >", out)                       # ... and the cow
+        self.assertRegex(out, r"^ _+\n[</] \S")             # what fortune said, in the balloon
         self.assertIn("(oo)", out)
         self.assertIn("-w |", out)
 
@@ -588,8 +587,15 @@ class PackageTests(unittest.TestCase):
         self.assertIn("Hello from the Arch84 repository!", self.rig.run("hello"))
         out = self.rig.run("ascii")
         self.assertIn("(95 printable characters)", out)
-        self.assertEqual(self.rig.run("pacman -S fortune"), "installed fortune 1.0 (2 files)\n")
-        self.assertEqual(self.rig.run("fortune"), "The best RAM is the RAM you did not need.\n")
+        self.assertEqual(self.rig.run("pacman -S fortune"), "installed fortune 1.1 (2 files)\n")
+        self.assertEqual(self.rig.run("fortune 1"), "The best RAM is the RAM you did not need.\n")
+        said = set(self.rig.run("fortune; echo $?") for _ in range(30))
+        self.assertGreater(len(said), 3)
+        self.assertTrue(all(x.endswith(".\n0\n") for x in said), said)
+        self.rig.run("pacman -S cowsay")
+        self.assertEqual(self.rig.run("cowsay moo moo").split("\n")[:3], [" _________", "< moo moo >", " ---------"])
+        self.assertEqual(self.rig.run("fortune 2 | cowsay").split("\n")[1:4],
+                         ["/ A calculator is just a   \\", "| very small, very patient |", "\\ computer.                /"])
 
     def test_the_download_is_not_kept_after_installing_and_a_reinstall_downloads_it_again(self):
         self.rig.run("pacman -Sy")
@@ -630,9 +636,9 @@ class PackageTests(unittest.TestCase):
         self.rig.bridge.deliver = lambda seq, resp, h=0: sent.append(len(resp)) or real(seq, resp, h)
         self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
         self.assertEqual(sent, [4])
-        self.assertIn("cowsay 1.0", self.rig.run("pacman -Ss cow"))
+        self.assertIn("cowsay 1.1", self.rig.run("pacman -Ss cow"))
         f = self.rig.server.files
-        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
+        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.1\tcowsay-1.1", b"cowsay\t1.5\tcowsay-1.5")
         self.rig.bridge.cache.clear()
         self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
         self.assertLess(sent[1], 300)               # only what changed
@@ -649,7 +655,7 @@ class PackageTests(unittest.TestCase):
     def test_changes_that_do_not_add_up_get_the_whole_index(self):
         self.rig.run("pacman -Sy")
         f = self.rig.server.files
-        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
+        f["/pkgs/index2"] = f["/pkgs/index2"].replace(b"cowsay\t1.1\tcowsay-1.1", b"cowsay\t1.5\tcowsay-1.5")
         self.rig.bridge.cache.clear()
         real = a84bridge.index_diff
         a84bridge.index_diff = lambda a, b: real(a, b).replace(b"\n=1 ", b"\n=2 ", 1)
@@ -747,7 +753,7 @@ class PackageTests(unittest.TestCase):
         f = self.rig.server.files
         self.rig.run("pacman -Sy")
         self.rig.run("pacman -S --noconfirm cowsay")
-        f["/pkgs/index2"] = (f["/pkgs/index2"].replace(b"cowsay\t1.0\tcowsay-1.0", b"cowsay\t1.5\tcowsay-1.5")
+        f["/pkgs/index2"] = (f["/pkgs/index2"].replace(b"cowsay\t1.1\tcowsay-1.1", b"cowsay\t1.5\tcowsay-1.5")
                              + b"arch84\t0.0.9\t1999999999.abcdef0\t5000\ttesting\t\t\t\t\tArch84 itself\n")
         self.rig.sh.vfs.write("/etc/pacman.conf", "channel = testing\n")
         self.rig.bridge.cache.clear()
@@ -775,7 +781,7 @@ class PackageTests(unittest.TestCase):
     def test_a_mirror_with_only_the_old_index(self):
         del self.rig.server.files["/pkgs/index2"]
         self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
-        self.assertIn("cowsay 1.0", self.rig.run("pacman -Ss cow"))
+        self.assertIn("cowsay 1.1", self.rig.run("pacman -Ss cow"))
         self.assertIn("installed hello 1.0", self.rig.run("pacman -S hello"))
 
     def test_a_group_a_command_and_the_system(self):
