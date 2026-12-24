@@ -1376,3 +1376,5 @@ printf sleep yes time xargs watch sudo`.
 - First version of that put one line with a `lambda` and a list comprehension into the launcher, to note the number of its names: 2.3 KB less at the prompt, all session long (the launcher
   is never unloaded), and the backup system ran out of memory in `pacman -Sy`. Now `A84NM` finds the number by itself (`_seen` in `dir(builtins)`). Nothing goes into the launcher that can
   be elsewhere.
+- The shell could hang at the prompt for ever (cmdfuzz 6): with a user who is not root, the prompt reads the host name, which needs `A84UA`; when that did not fit, the prompt was tried
+  again and again with the same full memory. It now drops the loaded commands first.

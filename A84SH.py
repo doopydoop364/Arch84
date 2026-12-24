@@ -199,8 +199,7 @@ class Shell(Runner):
             except MemoryError:
                 # a transient shortage while typing/drawing is not an API
                 # mismatch: free garbage and retry before giving up the terminal
-                import gc
-                gc.collect()
+                evict()         # (without it this went on forever: reading the host name for the prompt can need A84UA)
                 memerr += 1
                 if memerr < 4:
                     continue

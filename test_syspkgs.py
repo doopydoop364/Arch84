@@ -126,6 +126,27 @@ class PacmanTests(unittest.TestCase):
             self.assertIn("target not found: nothing", self.r("pacman -S nothing"))
         self.assertIn("installed", self.r("pacman -Qi hello").lower())
 
+    def test_a_prompt_that_does_not_fit_makes_room(self):
+        # with a user who is not root the prompt can need another program (A84UA): it was tried again for ever, with the same memory
+        from unittest import mock
+        import A84SH
+        did = []
+
+        def prompt():
+            did.append("prompt")
+            if len(did) > 9:
+                raise KeyboardInterrupt
+            if "evict" not in did:
+                raise MemoryError
+            self.sh.running = False
+            return "$ "
+        with mock.patch("A84BT.login", return_value=""), mock.patch.object(A84SH, "evict", lambda *a: did.append("evict")), \
+                mock.patch.object(self.sh, "prompt", prompt), mock.patch.object(self.sh, "execute", lambda *a: None), \
+                mock.patch.object(self.sh, "term", mock.MagicMock(**{"readline.return_value": ""})):
+            self.sh.running = True
+            self.sh.run()
+        self.assertEqual(did, ["prompt", "evict", "prompt"])
+
     def test_the_table_of_names_grows_before_the_first_start_installs(self):
         # it needs 5 KB in one piece: after an installation there may be none, and then no program loads, not even to save
         from unittest import mock
