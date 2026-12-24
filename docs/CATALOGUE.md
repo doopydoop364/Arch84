@@ -237,6 +237,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` Needs: a set clock, program packages.
 - [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
 - [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
+- [ ] **Algebra like a CAS** (asked for Dec 24) - `solve` goes further: factor, expand, simplify; x^3 and higher with nice answers, decimals otherwise; x below a fraction. Later: roots, logs, sin, inequalities, derivatives. Not everything a TI-Nspire does. `value 4 | M | package` Needs: solve.
 - [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `stats`: all but the histogram.
 - [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.

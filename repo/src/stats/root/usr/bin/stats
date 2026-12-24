@@ -2,6 +2,7 @@
 # stats [NUMBER...]: mean, median, quartiles (as the calculator's 1-Var Stats), deviation. Without numbers: from a pipe or <
 # stats -l X,Y X,Y ...: the line through points
 import math
+
 o = {}
 a = argv[1:]
 if a and a[0] == "-l":
@@ -19,26 +20,6 @@ def show(name, x):
 def middle(v):
     n = len(v)
     return (v[(n - 1) // 2] + v[n // 2]) / 2
-
-
-def one(v):
-    v.sort()
-    n = len(v)
-    m = sum(v) / n
-    q = sum([(x - m) ** 2 for x in v])
-    show("n", n)
-    show("sum", sum(v))
-    show("mean", m)
-    if n > 1:
-        show("Sx", math.sqrt(q / (n - 1)))
-    show("sigma", math.sqrt(q / n))
-    show("min", v[0])
-    if n > 1:
-        show("Q1", middle(v[:n // 2]))
-    show("median", middle(v))
-    if n > 1:
-        show("Q3", middle(v[(n + 1) // 2:]))
-    show("max", v[-1])
 
 
 def line(p):
@@ -60,6 +41,30 @@ def line(p):
         show("r", xy / math.sqrt(xx * yy))
 
 
+def five(v, n):
+    show("min", v[0])
+    if n > 1:
+        show("Q1", middle(v[:n // 2]))
+    show("median", middle(v))
+    if n > 1:
+        show("Q3", middle(v[(n + 1) // 2:]))
+    show("max", v[-1])
+
+
+def one(v):
+    v.sort()
+    n = len(v)
+    m = sum(v) / n
+    q = sum([(x - m) ** 2 for x in v])
+    show("n", n)
+    show("sum", sum(v))
+    show("mean", m)
+    if n > 1:
+        show("Sx", math.sqrt(q / (n - 1)))
+    show("sigma", math.sqrt(q / n))
+    five(v, n)
+
+
 try:
     if "l" in o:
         v = []
@@ -71,7 +76,9 @@ try:
 except ValueError:
     sh.err("stats: not " + ("points X,Y" if "l" in o else "a number") + ": " + " ".join(a)[:40])
     exit(1)
+
 if not v:
     sh.err("usage: stats NUMBER...   stats -l X,Y X,Y ...")
     exit(1)
+
 (line if "l" in o else one)(v)
