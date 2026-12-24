@@ -44,7 +44,7 @@ Like the USB stick of Arch: a very small Arch84 (9 programs, about 115 KB) that 
 1. Set up the PC side once: `python3 tools/install_bridge.py`. The PC must keep a release (`python3 tools/a84update.py --status`).
 2. Calculator plugged in, at its home screen: `python3 tools/a84update.py --starter`. (`--starter FOLDER` writes the programs to a
    folder instead, to send them with TI Connect CE; the bridge is still needed for step 3.)
-3. At `root@archiso ~ #` type `archinstall`: host name, packages (Standard is chosen), Install. The PC sends the rest and a backup copy.
+3. At `root@archiso ~ #` type `archinstall`: host name, packages (Standard is chosen), extras (snake, notes ...; installed at the first start), Install. The PC sends the rest and a backup copy.
 The starter is the same release with nearly all left out, so nothing of it is wasted. A pulled cable leaves the starter working: `archinstall` again.
 It refuses a calculator that has Arch84 already: `archinstall` works there too, and keeps the files.
 
@@ -78,3 +78,8 @@ progress.
 After a change to `tools/a84bridge.py` or `tools/a84update.py`, run `tools/install_bridge.py` again: the service uses its own copy
 (a calculator update was once cut short by an old one). Much writing can make the calculator defragment its Archive; it is then
 busy for some minutes and the updater waits.
+
+## Taking Arch84 off: `tools/a84uninstall.py`
+`exit`, leave the Python app, then on the PC `python3 tools/a84uninstall.py` lists every program, backup and list of Arch84 (2 minutes; it asks for
+exact names). With `--delete` it first saves the files to `~/Arch84Backups`, then deletes, one by one, checking each. What Arch84 did not make stays.
+Deleting works from the home screen only: with the Python app open the calculator refused it, and later all of USB, until a reset. Never cut the tool off.

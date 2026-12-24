@@ -1335,3 +1335,16 @@ printf sleep yes time xargs watch sudo`.
   (139,000, 141,000 and 158,500). It carries its channel along. Changing the parts of a calculator without a backup now sends the backup too. Not tried on a calculator: it needs an empty one.
 - On the calculator (eaaff27): `archinstall` opens in about 20 s (over a minute before). A real installation from its menus (Pick, without selftest): one program sent, files kept.
 - Wish that came out of it: the list shows only the 14 parts of the system, not the 16 packages (snake, notes ...). They come with the system as programs, so archinstall could offer them too.
+- `archinstall` has a page "Extras" with the 16 packages. What they need of the system is added to the parts; `/etc/archinstall`, a script that removes itself and installs them, is the
+  first command of the new system (`A84BT.login`).
+- **Deleting over USB works** (measured with own test items: a list in RAM, an archived list, an archived program): 0.2 s each, Archive space free at once, link fine. From the home
+  screen. The older notes ("hangs the link") come from deletes while the Python app was open, in a loop, inside `timeout`: a USB command that is cut off leaves half an answer behind.
+- `tools/a84uninstall.py`: takes Arch84 off the calculator, and only Arch84. On this one it finds 251 programs and 114 lists, 1.4 MB.
+- neofetch draws the Arch logo as a picture on the color screen: 42 strips of 3 pixels, "84" in the arch (`A84GX.draw_row`). Text screens and pipes keep the letters. It cost 450 bytes of memory for good, and `quest`
+  no longer installed at 137,500; drawing and giving back the request screen is now part of the network program (`A84NS.show`), so there is as much memory as before.
+- The index of the local repository is a program of its own (`A84PV`): a plain `pacman -Sy` no longer loads the planner. The backup system at 156,880 without a PC failed in about half
+  of the layouts, before this day's changes too; now it does not.
+- What `quest` ran out of memory on (it needs seven parts of the system): the table of parts was loaded while the planner still searched the index, 800 bytes were left. The planner
+  now only notes the names; `A84PG.parts` looks them up when it has left the memory.
+- The calculator went off at 19:32 on 2026-12-23 while it showed its home screen, 15 s after the bridge's last key press; when it was back it showed a charging battery. Probably
+  empty after hours of being kept awake over a USB port; not proven.
