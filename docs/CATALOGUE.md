@@ -238,7 +238,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
 - [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
 - [x] **CAS84, algebra without Arch84** (asked for Dec 24) - A program of its own in the Python App: equations, systems, inequalities, factoring, derivatives, integrals, limits, sums, matrices, graphs, with the steps and formulas as in a book. `value 5 | L | own program` **Done (Dec 24):** `cas84/`.
-- [ ] **Algebra like a CAS inside Arch84** (asked for Dec 24) - The same algebra as a package. As one program it needs 90 KB and Arch84 leaves 41, so in parts or without some of it. `value 4 | M | package` Needs: CAS84.
+- [ ] **`cas`: CAS84 from Arch84** (asked for Dec 24) - The same algebra beside the shell does not fit: loaded it takes 55 KB (the base and equations alone 36), Arch84 leaves 41. Instead a command that saves, closes Arch84, runs CAS84 and starts Arch84 again (not tried yet; CAS84 alone takes 80 s to start). `value 4 | S | package` Needs: CAS84.
 - [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `stats`: all but the histogram.
 - [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.

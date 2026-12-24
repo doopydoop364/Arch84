@@ -119,7 +119,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] `units`, `const`, `notes`, `todo`
 - [x] `solve`, `stats`, `chem`
 - [x] CAS84: algebra as a program of its own, without Arch84 (`cas84/`)
-- [ ] The same algebra as a package
+- [ ] `cas`: save, close Arch84, run CAS84, come back (beside the shell it does not fit: 55 KB, 41 free)
   **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do
