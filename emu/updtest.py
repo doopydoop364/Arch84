@@ -25,12 +25,12 @@ OLD, NEW = "1700000001.aaaaaaa", "1700000002.bbbbbbb"
 def newer(name):
     # the new version: a change in a merged part that is always loaded, in one loaded on demand, and a new kernel line
     s = bundle.read_root(name)
-    if name == "A84CD":
-        return s.replace('sh.out("Arch84 " + VERSION + " commands:', 'sh.out("New Arch84 " + VERSION + " commands:')
-    if name == "A84C7":
-        return s.replace('parts.append(BUILD or "development")', 'parts.append("new " + BUILD)')
-    if name == "A84RM":
-        return s + "\nNEW = 1\n"
+    for module, a, b in (("A84CD", 'sh.out("Arch84 " + VERSION + " commands:', 'sh.out("New Arch84 " + VERSION + " commands:'),
+                         ("A84C7", '"v": BUILD or "development"', '"v": "new " + BUILD'), ("A84RM", "", "")):
+        if name == module:
+            if a not in s:
+                raise ValueError(name + " has no " + a + " any more: this test needs a change it can see")
+            return s.replace(a, b) if a else s + "\nNEW = 1\n"
     return s
 
 

@@ -21,7 +21,7 @@ from A84GX import *
 import A84TS
 import A84KN
 from testutil import FakeTI, ti_store, save_vfs, put_v1, bad_version
-import A84SX, A84FD, A84C2, A84C3, A84C4, A84C5, A84C6
+import A84SX, A84FD, A84SO, A84C2, A84C3, A84C4, A84C5, A84C6
 from A84C5 import days_from_civil, civil_from_days
 from A84CD import *
 from A84SH import *
@@ -1157,7 +1157,7 @@ class SpinnerTests(unittest.TestCase):
         self.assertEqual(term.prev[1][1], ("  OK  ", "g"))
 
 
-LAZYMODS = ("A84C2", "A84FD", "A84C3", "A84C4", "A84C5", "A84C6")
+LAZYMODS = ("A84C2", "A84FD", "A84SO", "A84C3", "A84C4", "A84C5", "A84C6")
 
 
 class KeyHelpTests(unittest.TestCase):
@@ -1337,7 +1337,7 @@ class LazyCommandTests(unittest.TestCase):
             self.assertNotIn("find", COMMANDS)
             self.assertNotIn("wc", COMMANDS)           # other pieces still unloaded
             self.assertEqual(run(sh, t, "wc -l f"), "1 f\n")
-            for n in ("sort", "wc", "basename", "dirname"):
+            for n in ("wc", "basename", "dirname"):
                 self.assertIn(n, COMMANDS)
         finally:
             self.restore(saved, mod)

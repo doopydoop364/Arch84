@@ -113,7 +113,38 @@ def cmd_selftest(sh, args):
         unload_selftest()
 
 
+def cmd_history(sh, args):
+    if args and args[0] == "-c":
+        while sh.k.history:
+            sh.k.history.pop()
+        sh.k.hist_new = True
+        return
+    h = sh.k.history
+    n = len(h)
+    if args:
+        try:
+            n = int(args[0])
+        except ValueError:
+            sh.err("history: " + args[0] + ": numeric argument required")
+            return 1
+    for i in range(max(0, len(h) - n), len(h)):
+        sh.out(str(i + 1) + "  " + h[i] + "\n")
+
+
+def cmd_unalias(sh, args):
+    if not need(sh, "unalias", args):
+        return 1
+    st = 0
+    for a in list(sh.k.aliases) if args[0] == "-a" else args:
+        if a in sh.k.aliases:
+            del sh.k.aliases[a]
+        else:
+            sh.err("unalias: " + a + ": not found")
+            st = 1
+    return st
+
+
 COMMANDS.update({
     "uname": cmd_uname, "whoami": cmd_whoami, "hostname": cmd_hostname,
-    "which": cmd_which, "keys": cmd_keys, "selftest": cmd_selftest,
+    "which": cmd_which, "history": cmd_history, "unalias": cmd_unalias, "keys": cmd_keys, "selftest": cmd_selftest,
 })

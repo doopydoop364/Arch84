@@ -5,24 +5,6 @@ from A84PE import isname
 from A84CD import COMMANDS, need
 
 
-def cmd_history(sh, args):
-    if args and args[0] == "-c":
-        while sh.k.history:
-            sh.k.history.pop()
-        sh.k.hist_new = True
-        return
-    h = sh.k.history
-    n = len(h)
-    if args:
-        try:
-            n = int(args[0])
-        except ValueError:
-            sh.err("history: " + args[0] + ": numeric argument required")
-            return 1
-    for i in range(max(0, len(h) - n), len(h)):
-        sh.out(str(i + 1) + "  " + h[i] + "\n")
-
-
 def cmd_env(sh, args):
     # env [NAME=value...] [COMMAND]
     i = 0
@@ -90,20 +72,7 @@ def cmd_alias(sh, args):
             sh.k.aliases[a[:i]] = a[i + 1:]
 
 
-def cmd_unalias(sh, args):
-    if not need(sh, "unalias", args):
-        return 1
-    st = 0
-    for a in list(sh.k.aliases) if args[0] == "-a" else args:
-        if a in sh.k.aliases:
-            del sh.k.aliases[a]
-        else:
-            sh.err("unalias: " + a + ": not found")
-            st = 1
-    return st
-
-
 COMMANDS.update({
-    "history": cmd_history, "env": cmd_env, "export": cmd_export, "unset": cmd_unset,
-    "alias": cmd_alias, "unalias": cmd_unalias,
+    "env": cmd_env, "export": cmd_export, "unset": cmd_unset,
+    "alias": cmd_alias,
 })
