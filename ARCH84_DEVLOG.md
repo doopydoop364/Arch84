@@ -1560,3 +1560,9 @@ printf sleep yes time xargs watch sudo`.
 - Emulator, 137,000 to 143,000: 850 bytes more at the prompt at each size. Calculator, `free` after the start, one run each: 35,456 -> 36,432.
 - `pacman -Qk snake` takes 48 s on the calculator, before and after. To do.
 - Full gate: 197 of 197.
+
+### The number of programs on the calculator decides how fast everything loads (2026-12-24)
+- Calculator, one run each, 254 Arch84 programs (136 and 118 `*BAK`) -> 136 (the `*BAK` deleted): start 67 -> 46 s, `pacman -Q snake`
+  46.7 -> 28.3 s, `import A84V1` (two programs) 35.7 -> 21.6 s. Finding a program goes through all of them, archived ones too.
+- `pacman -Q` finds three programs (A84PX, A84B7, A84PQ); its own work is a small part. Nothing it looks for is missing.
+- So: fewer programs, not smaller ones. The backup copies, and the single modules that are also in a bundle, are the candidates.
