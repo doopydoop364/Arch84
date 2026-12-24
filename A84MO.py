@@ -202,4 +202,37 @@ def cmd_chown(sh, args):
     return each(sh, "chown", args, lambda m, u, d: (m, n))
 
 
-COMMANDS.update({"stat": cmd_stat, "chmod": cmd_chmod, "chown": cmd_chown})
+def kind(vfs, p, n):
+    # what is in a file, by its first piece
+    if n.is_dir:
+        return "directory"
+    if n.m == LINK:
+        return "symbolic link to " + n.data
+    if not dlen(n.data):
+        return "empty"
+    head = ""
+    for head in vfs.lines(p):
+        break
+    if head[:2] == "#!":
+        return ("Python" if "python" in head else "shell") + " script, text executable"
+    if head[:7] == "ARCH84-":
+        return "Arch84 package or index"
+    for c in head:
+        if ord(c) > 126:
+            return "Unicode text, UTF-8 text"
+        if c < " " and c not in "\t\r\x1b":
+            return "data"
+    return "ASCII text"
+
+
+def cmd_file(sh, args):
+    if not args:
+        sh.err("usage: file FILE...")
+        return 1
+    for f in args:
+        p = sh.resolve(f)
+        n = sh.vfs.get(p, False)
+        sh.out(f + ": " + ("cannot open '" + f + "' (No such file or directory)" if n is None else kind(sh.vfs, p, n)) + "\n")
+
+
+COMMANDS.update({"stat": cmd_stat, "file": cmd_file, "chmod": cmd_chmod, "chown": cmd_chown})

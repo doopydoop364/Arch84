@@ -66,6 +66,19 @@ def cmd_which(sh, args):
     return st
 
 
+def cmd_whereis(sh, args):
+    if not need(sh, "whereis", args):
+        return 1
+    for a in args:
+        got = [a + ":"]
+        if a in COMMANDS or a in LAZY:
+            got.append("built-in")
+        for d in ("/bin", "/usr/bin", "/usr/local/bin"):
+            if sh.vfs.isfile(d + "/" + a):
+                got.append(d + "/" + a)
+        sh.out(" ".join(got) + "\n")
+
+
 def cmd_keys(sh, args):
     sh.out("alpha=1 letter  2nd+alpha=lock\n"
            "2nd then letter = UPPER\n"
@@ -146,5 +159,5 @@ def cmd_unalias(sh, args):
 
 COMMANDS.update({
     "uname": cmd_uname, "whoami": cmd_whoami, "hostname": cmd_hostname,
-    "which": cmd_which, "history": cmd_history, "unalias": cmd_unalias, "keys": cmd_keys, "selftest": cmd_selftest,
+    "which": cmd_which, "whereis": cmd_whereis, "history": cmd_history, "unalias": cmd_unalias, "keys": cmd_keys, "selftest": cmd_selftest,
 })

@@ -51,4 +51,5 @@ CASES = [
     'export bad\x1f~not a valid identifier\x1fexport 1x=3',
     'vars\x1fevo /home/evo /usr/local/bin:/usr/bin:/bin\n\x1fecho $USER $HOME $PATH',
     'quotes\x1fa  b c d\n\x1fecho \'a  b\' "c d"',
+    'tilde\x1f/home/evo\n\x1fecho ~',
 ]

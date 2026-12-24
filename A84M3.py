@@ -2,6 +2,7 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'seq\tseq [-w] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -s what is between them\n'
     'set\tset [-eux] [--] [ARG...]\t-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
     'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
     'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
@@ -28,6 +29,7 @@ PAGES.append(
 )
 PAGES.append(
     'true\ttrue\tdo nothing, successfully\n'
+    'tty\ttty\tthe name of the terminal\n'
     'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
     'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
     'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
@@ -43,11 +45,12 @@ PAGES.append(
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
     'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
+    'whereis\twhereis NAME...\tevery place a command is found\n'
     'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'
     'who\twho\twho is logged in\n'
-    'whoami\twhoami\tshow the user name\n'
-    'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
 )
 PAGES.append(
+    'whoami\twhoami\tshow the user name\n'
+    'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
     'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'
 )

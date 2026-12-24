@@ -174,7 +174,7 @@ COMMANDS = {
 # Commands that live in lazily loaded modules: known by name only, loaded on first use, so they cost
 # nothing until you run one. One line per module: its name without "A84", then its commands, each with a
 # space on both sides. (One string, not a table: it is always in memory.)
-MODS = ("C2 true false \n"
+MODS = ("C2 true false arch tty logout builtin \n"
         "FD find \n"
         "AK awk \n"
         "BC bc \n"
@@ -191,7 +191,7 @@ MODS = ("C2 true false \n"
         "PK makepkg \n"
         "AX archive \n"
         "FK fsck \n"
-        "C7 uname whoami hostname which history unalias keys selftest \n"
+        "C7 uname whoami hostname which whereis history unalias keys selftest \n"
         "C8 cut tr nl seq \n"
         "C9 test [ expr \n"
         "MN man \n"
@@ -208,7 +208,7 @@ MODS = ("C2 true false \n"
         "PY python \n"
         "LS less more \n"
         "LN ln readlink \n"
-        "MO stat chmod chown \n"
+        "MO stat file chmod chown \n"
         "GO getopts pushd popd dirs \n"
         "SP printf sleep yes time xargs watch \n")
 AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)

@@ -2,26 +2,32 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
+    'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
+    'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
     'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
     'groups\tgroups [USER]\tthe groups of a user\n'
+)
+PAGES.append(
     'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
     'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
     'history\thistory [-c | N]\tnumbered command history; the last N, -c clears it\n'
     'hostname\thostname [NAME]\tshow or set the host name (/etc/hostname)\n'
     'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
     'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
-)
-PAGES.append(
     'keys\tkeys\thow to type symbols on the calculator keys\n'
     'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'
+)
+PAGES.append(
     'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
     'ln\tln -s [-fnv] TARGET... [LINK | DIR]\tmake a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to\n'
     'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
     'logger\tlogger [-t NAME] [TEXT...]\twrite a line in the journal (or the input)\n'
+    'logout\tlogout\tthe same as exit\n'
     'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below\n'
+    'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
 )
 PAGES.append(
-    'makepkg\tmakepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]\tpack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84\n'
     'man\tman [COMMAND | -k WORD]\tmanual page of a command; -k lists pages mentioning WORD\n'
     'mkdir\tmkdir [-pv] DIR...\tmake directories; -v tells; -p makes parents too and accepts existing ones\n'
     'more\tmore FILE...\tthe same as less\n'
@@ -30,25 +36,23 @@ PAGES.append(
     'neofetch\tneofetch\tshow the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)\n'
     'net\tnet\tshow the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from\n'
     'nl\tnl [-b a|t|n] [FILE...]\tnumber lines; empty ones only with -b a\n'
-)
-PAGES.append(
     "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
     "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'\n"
+)
+PAGES.append(
     'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'
     'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
     'popd\tpopd\tback to the directory pushd remembered\n'
     'poweroff\tpoweroff\tsave and leave Arch84\n'
-)
-PAGES.append(
     'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'
     'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
     'pushd\tpushd [DIR]\tgo to DIR and remember this one; alone: swap with the last remembered one\n'
     'pwd\tpwd\tprint the current directory\n'
     'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
-    'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
-    'readlink\treadlink [-f] FILE...\twhere a link points; -f the full path with no links in it\n'
 )
 PAGES.append(
+    'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
+    'readlink\treadlink [-f] FILE...\twhere a link points; -f the full path with no links in it\n'
     'reboot\treboot\tsave and restart Arch84\n'
     'return\treturn [N]\tleave a function with status N\n'
     'rev\trev [FILE...]\treverse each line\n'
@@ -56,5 +60,4 @@ PAGES.append(
     'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
     "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
     'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
-    'seq\tseq [-w] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -s what is between them\n'
 )

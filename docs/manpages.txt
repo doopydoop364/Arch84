@@ -2,12 +2,14 @@
 :	:	do nothing, successfully
 [	[ EXPR ]	same as test; the last argument must be ]
 alias	alias [NAME[=VALUE]...]	list or define aliases (first word of a command)
+arch	arch	the machine, as uname -m
 archinstall	archinstall	menus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept
 archive	archive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME	pack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.
 awk	awk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]	for each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.
 basename	basename PATH [SUFFIX] | basename -a [-s SUFFIX] PATH...	last part of a path, minus SUFFIX; -a and -s take several paths
 bc	bc [-l] [FILE...]	a calculator with any number of digits: scale=20; 1/3. + - * / % ^ sqrt(), names, a[i], if while for, define f(x) {return x^2}, ibase obase, last or . is the result before. -l: s c a l e (sine, cosine, atan, ln, e^x). quit or CLEAR leaves
 break	break [N]	leave the loop (N: that many loops)
+builtin	builtin NAME [ARG...]	run the command NAME of the shell, not a function of that name
 cat	cat [-nbsE] [FILE...]	print files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it
 cd	cd [DIR | -]	change directory (default: home; -: the one before)
 chmod	chmod [-R] MODE FILE...	change modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)
@@ -33,6 +35,7 @@ export	export [NAME[=VALUE]...]	set environment variables (no arguments: list th
 expr	expr EXPRESSION	arithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own
 false	false	do nothing, unsuccessfully
 fgrep	fgrep TEXT [FILE...]	grep -F: plain text
+file	file FILE...	say what is in a file: text, script, folder, link, empty
 find	find [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \;|+] [-quit]	list files below PATH that fit; join tests with -a -o ! \( \). +N is more than N, -N less
 free	free [-hbkml]	heap memory: total, used, free; -h in K, -l the largest free piece
 fsck	fsck [-r]	check the saved filesystem, archives, packages and system files; -r repairs what is safe
@@ -51,6 +54,7 @@ let	let EXPR...	whole-number maths: let n=n+1. Same as ((n=n+1))
 ln	ln -s [-fnv] TARGET... [LINK | DIR]	make a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to
 local	local NAME[=VALUE]...	variables of this function only
 logger	logger [-t NAME] [TEXT...]	write a line in the journal (or the input)
+logout	logout	the same as exit
 ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
@@ -102,6 +106,7 @@ time	time COMMAND	how long COMMAND takes
 touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -r FILE] FILE...	create empty files, or set the date of files to now, to -d or to that of -r; -c creates nothing
 tr	tr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET	translate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \n \t \012
 true	true	do nothing, successfully
+tty	tty	the name of the terminal
 type	type NAME...	what a name is: builtin, function, alias or file
 umount	umount PATH	only reports that / is busy: nothing else can be mounted
 unalias	unalias -a | NAME...	remove aliases; -a all
@@ -115,6 +120,7 @@ userdel	userdel [-r] NAME	remove a user; -r: their home too. Without other users
 watch	watch [-n SECONDS] COMMAND	run COMMAND again and again; hold CLEAR to stop
 wc	wc [-lwcmL] [FILE...]	lines, words, characters; -L the longest line
 wget	wget [-q] [-O FILE] URL	download a web page or file through the PC bridge (see net); -O names the file, -q is quiet
+whereis	whereis NAME...	every place a command is found
 which	which [-a] NAME...	what a command name refers to (alias, built-in, or a file on PATH); -a all of them
 who	who	who is logged in
 whoami	whoami	show the user name

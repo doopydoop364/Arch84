@@ -218,6 +218,14 @@ class TextOptions(unittest.TestCase):
         self.assertIn("invalid option -- 'x'", self.r("df -x"))
         self.assertIn("up ", self.r("uptime -p"))
 
+    def test_small_ones(self):
+        self.r("echo hi > t; echo '#!/usr/bin/python' > p; ln -s t l; mkdir d; touch e; echo h\u00e9 > u; echo x > /usr/bin/zz")
+        self.assertEqual(self.r("file t p l d e u no"), "t: ASCII text\np: Python script, text executable\nl: symbolic link to t\nd: directory\ne: empty\n"
+                         "u: Unicode text, UTF-8 text\nno: cannot open 'no' (No such file or directory)\n")
+        self.same(("arch", "evo\n"), ("whereis ls zz no", "ls: built-in\nzz: /usr/bin/zz\nno:\n"), ("tty", "/dev/tty\n"),
+                  ("echo() { :; }; builtin echo yes", "yes\n"))
+        self.assertIn("not a shell builtin", self.r("builtin zz"))
+
     def test_date_formats(self):
         self.same(("date -d 2026-12-24 '+%A %-d %B %Y, %j'", "Thursday 24 December 2026, 358\n"),
                   ("date -d '2026-07-04 13:05' '+%I:%M %p %s'", "01:05 PM 1783170300\n"), ("date -Iseconds -d @0", "1970-01-01T00:00:00+00:00\n"),

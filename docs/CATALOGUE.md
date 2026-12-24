@@ -495,10 +495,10 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **patch, diff3** - Apply or merge changes. `value 2 | M | package` Needs: diff.
 - [ ] **jq** _(plan)_ - Pick values out of JSON. `value 2 | M | package` Needs: program packages.
 - [ ] **od, hexdump, xxd, strings** _(plan)_ - Look at raw characters. `value 2 | S | package` Needs: program packages. **Partly (Dec 23):** hexdump.
-- [ ] **csplit, tsort, mktemp, truncate, install, dd, shred, factor, nproc, arch, tty, link, unlink, pathchk** _(plan, most of them)_ - The small rest of coreutils; factor also suits maths class. `value 2 | S | package` Needs: program packages. **Partly (Dec 23):** tsort mktemp truncate factor nproc.
+- [ ] **csplit, tsort, mktemp, truncate, install, dd, shred, factor, nproc, arch, tty, link, unlink, pathchk** _(plan, most of them)_ - The small rest of coreutils; factor also suits maths class. `value 2 | S | package` Needs: program packages. **Partly (Dec 24):** tsort mktemp truncate factor nproc arch tty.
 - [ ] **rename, whereis, look, locate, updatedb** _(plan, some)_ - Rename many files, find programs and words. `value 2 | S | package` Needs: program packages. **Partly (Dec 23):** look.
 - [ ] **bat, eza** - Prettier cat and ls. `value 2 | S | package` Needs: coloured ls and less first.
-- [ ] **shutdown, halt, logout, exit aliases** - Other names for leaving, with -r, -c and a --help that does not switch off. `value 2 | S | built in` Needs: nothing.
+- [ ] **shutdown, halt, logout, exit aliases** - Other names for leaving, with -r, -c and a --help that does not switch off. `value 2 | S | built in` Needs: nothing. **Partly (Dec 24):** logout; --help everywhere.
 - [ ] **script (record a session)** - Save what you typed and saw to a file. `value 2 | S | package` Needs: nothing.
 - [ ] **Split screen** - Two panes of about four rows each. `value 2 | M | package` Needs: tabs.
 - [ ] **ed, m4, expect, getent, lsof, mesg, wall (new)** - Classic tools almost nobody will type here; listed for completeness. `value 1 | M | package` Needs: program packages.
