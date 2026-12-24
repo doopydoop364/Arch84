@@ -1452,3 +1452,6 @@ printf sleep yes time xargs watch sudo`.
 - Compare memory with a second `free` in the same session: it is steady at every size (the first one jitters by 150 bytes). 36a332e 97,936 bytes; with coloured `ls` 98,224; with PS1 and the list 98,304; with `help`
   moved from `A84CD` to `A84C7` 98,080. Merging `Shell.more` and `ask`, and a shorter `show`, both came out larger. `emu/pkgtest.py` at 138,744, 139,000 and 139,256, four times each: 36a332e fails 3 of 12,
   the new version 1 of 12, so its one failure in a full run there is chance.
+- The other case after a `reboot` (3 of 66 layouts, 5 KB) is not an old module: it is the source text of `A84BT`, which a reboot loads again as a program of its own (block sizes 1296, 928, 624, 528, 368, 304
+  match its `_T`). Tried without success and not kept: `scrub()` in `unload` (4 of 66), and calling `A84BT.login` from a helper instead of from `Shell.run` (5 of 66). Open. The full run of the commit "help is
+  loaded when it is typed" has one failure because of it: middle of five sessions 49,216 bytes, limit 50,000; worst 47,648 (36a332e: 47,616). Not pushed.
