@@ -1481,3 +1481,7 @@ printf sleep yes time xargs watch sudo`.
   either one alone at none. The full run found it. Fewer bytes are not always better: measure the tight checks at many sizes.
 - The full run on fc4d095 failed in three checks (`quest`, slots, interrupted update). The reminder for unsaved files is taken out (third try); the code is that of 73f89b1 again. If it comes back, then in a part
   that is not always in memory.
+- `selftest`: every case made a new system with the boot part (8 KB), and a command whose part does not fit was loaded up to 4 times in each of its cases (8 to 11 s each on the calculator). Now the first tree is
+  copied, and a part that did not fit in two cases is not tried again (its cases still count as LOWMEM). Loads over all four quarters 1,374 -> 907, cases passed 92 -> 101 of 243 (four sizes from 142,500 to 145,500).
+  By quarter: loads 241/230/404/499 -> 90/158/188/471, passed 26/35/19/12 -> 34/32/25/11.
+- `awk` leaves 2 KB in memory after it is unloaded, once (a second and third run add nothing): most likely its names, which MicroPython keeps.

@@ -2,9 +2,11 @@
 # Runs every command in a throwaway shell (MemStorage, fresh VFS per case);
 # the real filesystem and saved storage are never touched.
 from A84MS import MemStorage
+import A84KN
 from A84KN import Kernel
 from A84SH import Shell
-from A84CD import all_commands
+from A84CD import BAK, LAZY, all_commands, unload
+from A84FS import VFS, Node
 from A84UI import strip
 
 PARTS = 4
@@ -83,9 +85,48 @@ def drop_part(p):
     settle()
 
 
+FIRST = []          # the tree of a new system and the lines of its boot
+
+
+def copy(d):
+    n = Node(d.is_dir, d.data)
+    if d.is_dir:
+        for c in d.children:
+            n.children[c] = copy(d.children[c])
+    return n
+
+
+class Quick:
+    # stands in for the boot part (A84BT): that one takes 8 KB, so it is loaded for the first case only
+    @staticmethod
+    def boot(k):
+        v = k.vfs = VFS()
+        v.root = copy(FIRST[0])
+        v.proc = k.procfs
+        v.store = k.storage
+        v.dirty = True
+        k.boot_msgs = list(FIRST[1])
+
+
+def new_kernel():
+    if not FIRST:
+        k = Kernel(MemStorage())
+        FIRST.extend((copy(k.vfs.root), k.boot_msgs))
+        k = None
+        unload("", "A84BT" + BAK)
+    real = A84KN.boot_part
+    A84KN.boot_part = lambda: Quick
+    try:
+        k = Kernel(MemStorage())
+    finally:
+        A84KN.boot_part = real
+    k.release_spare()       # (the outer one still has its own)
+    return k
+
+
 def run_case(lines):
     cap = Cap()
-    k = Kernel(MemStorage())
+    k = new_kernel()
     sh = Shell(k, cap)
     out = ""
     for line in lines:
@@ -156,6 +197,16 @@ def attempt(fn):
     return "fail", got
 
 
+def too_big(lines, big):
+    # does a line start with a command whose part has not fitted twice? (8 to 11 s for each try on the calculator)
+    for line in lines:
+        for c in line.split("|"):
+            w = c.strip().split(" ")[0]
+            if w in LAZY and big.count(LAZY[w]) > 1:
+                return True
+    return False
+
+
 def case_fn(lines, want):
     def f():
         got, cap, s2 = run_case(lines)
@@ -191,6 +242,7 @@ def selftest(sh, args):
     partial = part > 0 or only != ""
     fails = []
     lows = []
+    big = []            # parts that did not fit
     used = ["selftest"]
     done = 0
     for p in range(1, PARTS + 1):
@@ -224,8 +276,13 @@ def selftest(sh, args):
                 sh.flush_out()
             if want is None:
                 st, got = attempt(check_fn(x))
+            elif too_big(x, big):
+                st, got = "lowmem", "(as before)"
             else:
                 st, got = attempt(case_fn(x, want))
+                i = got.find("memory loading ")
+                if st == "lowmem" and i >= 0:
+                    big.append(got[i + 15:].split("\n")[0])
             if st == "ok":
                 if res:
                     sh.out("ok " + str(n) + " " + label + freek() + "\n")

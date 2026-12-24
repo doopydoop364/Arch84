@@ -1922,6 +1922,37 @@ class SelfTestTests(unittest.TestCase):
         self.assertIn("LOWMEM sync-ish", out)
         self.assertNotIn("FAIL", out)
 
+    def test_part_that_did_not_fit_twice_is_not_tried_again(self):
+        ran = []
+        def fake(lines):
+            ran.append(lines[0])
+            return "ash: sort: out of memory loading " + A84TS.LAZY["sort"] + "\n", CaptureTerm(), Shell(Kernel(MemStorage()), CaptureTerm())
+        cases = [("s%d" % i, ["sort f%d" % i], "x") for i in range(4)] + [("other", ["echo x | uname"], "x")]
+        real = self.with_checks([], cases=cases)
+        real_run = A84TS.run_case
+        A84TS.run_case = fake
+        try:
+            sh, t = mk()
+            out = run(sh, t, "selftest")
+        finally:
+            A84TS.run_case = real_run
+            A84TS.CHECKS, A84TS.CASES = real
+        self.assertNotIn("sort f2", ran)
+        self.assertNotIn("sort f3", ran)
+        self.assertIn("sort f1", ran)
+        self.assertIn("echo x | uname", ran)
+        self.assertIn("LOWMEM s3", out)         # still counted, never as passed
+        self.assertIn("0/5 passed, 5 lowmem", out)
+
+    def test_every_case_gets_a_clean_new_system(self):
+        A84TS.run_case(["echo x > /etc/hostname", "rm /etc/version", "mkdir /new"])
+        out, cap, s2 = A84TS.run_case(["cat /etc/hostname; ls -d /new /etc/version"])
+        self.assertIn("arch84", out)
+        self.assertIn("/etc/version", out)
+        self.assertNotIn("\n/new", out)
+        a = Kernel(MemStorage()).vfs
+        self.assertEqual(sorted(a.listdir("/etc")), sorted(s2.k.vfs.listdir("/etc")))
+
     def test_storage_checks_run_before_the_lazy_module_loads(self):
         import sys
         order = []
