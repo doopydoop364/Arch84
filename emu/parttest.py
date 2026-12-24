@@ -173,6 +173,7 @@ def starter(heap):
                 step("cable %d" % n, e.run(["clear", "cat keep"], heap=heap), "precious", "root@archiso")
             disk.stop = None
             good.append(U.run(asked[0], disk, store))
+            log.append("the update: " + str(good[-1]))
             step("installed", e.run(["clear", "cat keep; echo ab | sed s/a/x/; awk 1"], heap=heap), "precious", "xb", "pacman -S gawk", "evo@arch84")
             names = {f[:-3] for f in os.listdir(d) if f.endswith(".py")}
             want = {n for n, t in asked[0].programs + asked[0].bak}

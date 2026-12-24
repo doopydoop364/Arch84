@@ -1363,3 +1363,6 @@ printf sleep yes time xargs watch sudo`.
   the extra `snake`, 101 programs sent, first start, `snake` installed by the first command. 20:35:36 "y", 20:39:04 the new prompt (50 s of it the calculator defragmenting its Archive),
   20:43 snake there. Found on the way: the starter's screen was not recognised by `a84update` (fixed); a Down key right after the menu opened was missed and an Enter counted twice.
 - To do: the first `pacman -Sy` takes 96 s for a list that is the same as the one of the build, then the network screen stays for more than a minute while packages are installed.
+- Not saved after archinstall with extras (emulator, 140,000-141,000; not seen on the calculator): "allocating 1280 bytes" is MicroPython's table of names, 1,280 entries, 5,136 bytes in
+  one piece. The largest piece was 4,928 of 45 KB free after the extras were installed, so no program loaded any more, the one that saves included. The table now grows before the first
+  start does what archinstall left (`A84SH.run`). When a failure says 1280 with much free memory, it is this.

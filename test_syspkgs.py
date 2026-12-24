@@ -110,6 +110,24 @@ class PacmanTests(unittest.TestCase):
     def r(self, line):
         return T.run(self.sh, self.t, line)
 
+    def test_the_table_of_names_grows_before_the_first_start_installs(self):
+        # it needs 5 KB in one piece: after an installation there may be none, and then no program loads, not even to save
+        from unittest import mock
+        import A84NM
+        did = []
+
+        def execute(line, more=None):
+            did.append(line)
+            self.sh.running = False
+        for line, want in ((". /etc/archinstall", ["grow", ". /etc/archinstall"]), ("", ["exit"])):
+            did.clear()
+            self.sh.running = True
+            with mock.patch("A84BT.login", return_value=line), mock.patch.object(A84NM, "grow", lambda k: did.append("grow") or 9999), \
+                    mock.patch.object(self.sh, "execute", execute), \
+                    mock.patch.object(self.sh, "term", mock.MagicMock(**{"readline.side_effect": EOFError})):
+                self.sh.run()
+            self.assertEqual(did, want)
+
     def test_q_lists_the_system_too(self):
         out = self.r("pacman -Q").split("\n")
         self.assertEqual(out[:-1], [r[0] + " " + VERSION for r in A84YS.rows()])

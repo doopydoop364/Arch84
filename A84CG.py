@@ -227,6 +227,8 @@ def mkdir(sh, args):
             todo = [t for t in ["/".join(parts[:n + 1]) for n in range(len(parts))] if t and not sh.vfs.isdir(sh.resolve(t))]
         for t in todo:
             try:
+                if "p" in o[0] and sh.vfs.exists(sh.resolve(t)):
+                    raise VFSError("Not a directory")
                 sh.vfs.mkdir(sh.resolve(t))
                 if "v" in o[0]:
                     sh.out("mkdir: created directory " + quoted(t) + "\n")

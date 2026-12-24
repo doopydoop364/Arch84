@@ -170,7 +170,8 @@ class Shell(Runner):
         self.k.hold_spare()
         memerr = 0
         eofs = 0
-        names = 42              # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
+        # (what archinstall left to do installs packages: the table of names grows first, or it may find no room after that)
+        names = 0 if redo else 42       # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
         try:
             seen = _seen
         except NameError:

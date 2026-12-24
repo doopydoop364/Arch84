@@ -93,27 +93,13 @@ def need(sh, cmd, args):
 
 
 def cmd_mkdir(sh, args):
-    parents = "-p" in args
-    args = [a for a in args if a != "-p"]
-    if [a for a in args if a[:1] == "-"]:
+    if not args or "-" in [a[:1] for a in args]:
         from A84CG import mkdir
-        return mkdir(sh, ["-p"] + args if parents else args)
-    if not need(sh, "mkdir", args):
-        return 1
+        return mkdir(sh, args)
     st = 0
     for a in args:
         try:
-            p = sh.resolve(a)
-            if parents:
-                cur = ""
-                for part in p.split("/")[1:]:
-                    cur += "/" + part
-                    if not sh.vfs.exists(cur):
-                        sh.vfs.mkdir(cur)
-                    elif not sh.vfs.isdir(cur):
-                        raise VFSError("Not a directory")
-            else:
-                sh.vfs.mkdir(p)
+            sh.vfs.mkdir(sh.resolve(a))
         except VFSError as e:
             st = fail(sh, "mkdir", "cannot create directory '" + a + "'", e)
     return st
