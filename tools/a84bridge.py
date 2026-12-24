@@ -46,6 +46,8 @@ CAS84_KEY = 0x20            # stat: CAS84 ignores it (the one above types x ther
 CAS84_COLOURS = 0x29AA, 0x10A4      # its bar and its background, RGB565
 PAUSE = 0.35                # seconds after a chunk: the calculator unpacks it and may write a list, deaf to keys meanwhile
 FILL = [5] * 4              # after a chunk: a frame that lost a key takes these, not the start of the next one
+LAST = 64                   # flag of the last chunk: no FIN needed. Only for requests numbered above:
+LAST_SEQ = 16000001
 CHUNK = 220                 # raw bytes per DATA frame: about one key in 800 gets lost, and its chunk with it
 MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
@@ -320,7 +322,9 @@ class Bridge:
         # a download ("...#+") may refer to earlier bytes: older versions of Arch84 cannot unpack that
         self.busy = True
         try:
-            ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0)
+            ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0,
+                              # an update must not take a cancelled request for a delivered one: there a FIN asks
+                              seq > LAST_SEQ and payload[0] != A84NT.OP_UPDATE)
         except BaseException:
             if self.updater is not None:
                 self.updater.rel = None     # nobody knows whether the calculator heard the answer
@@ -338,7 +342,8 @@ class Bridge:
         return True
 
     def send_frame(self, ftype, seq, payload):
-        self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload) + (FILL if ftype == T_DATA else []))
+        self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload) + (
+            FILL if ftype == T_DATA and not payload[2] & LAST else []))    # (after the last one they would end up in the command line)
 
     def see(self):
         """The frame on the screen. One picture that fails (the calculator was busy, the link out of step after a key press
@@ -356,12 +361,13 @@ class Bridge:
         """The frame of this request; None when it is really gone (one that is just being drawn cannot be read)."""
         for i in range(4):
             fr = self.see()
-            if fr is not None and fr[1] == seq:
-                return fr
+            if fr is not None:
+                return fr if fr[1] == seq else None     # (its next request is up already)
             self.sleep(0.4)
         return None
 
-    def deliver(self, seq, resp, history=0):
+    def deliver(self, seq, resp, history=0, quick=False):
+        # quick: this calculator knows LAST
         size = CHUNK
         chunks = chunk_payloads(resp, size, history=history)
         total = len(chunks)
@@ -395,8 +401,21 @@ class Bridge:
                             break
                     if i == end:
                         break
-                    self.send_frame(T_DATA, seq, chunks[i])
+                    c = chunks[i]
+                    if quick and i == total - 1:
+                        c = c[:2] + bytes((c[2] | LAST,)) + c[3:]
+                    self.send_frame(T_DATA, seq, c)
                     self.sleep(PAUSE)
+                if quick and missing < 0 and end == total:
+                    for _ in range(4):
+                        cur = self.look(seq)
+                        if cur is None:
+                            return True                # it has everything
+                        if cur[0] == T_STATUS and cur[2][3:4] == b"\0" and cur[2] != told:
+                            told = cur[2]
+                            missing = (told[0] << 8) | told[1]
+                            break
+                        self.sleep(0.4)                # (nothing came of it? then ask with a FIN)
             if missing >= 0:
                 self.lost += 1
                 log.info("seq %d: chunk %d of %d got lost", seq, missing, total)

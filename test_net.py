@@ -447,7 +447,7 @@ class BridgeUnitTests(unittest.TestCase):
         t.end_frame()
         self.assertFalse(b.poll_once())                            # the screen shows no request
         t.show_rows(["NET"] + A84NT.frame_rows(A84NT.build(A84NT.T_REQ, 77, bytes((A84NT.OP_ECHO,)) + b"x")))
-        b.deliver = lambda seq, resp, history: True
+        b.deliver = lambda seq, resp, history, quick=False: True
         self.assertTrue(b.poll_once())
         self.assertFalse(b.poll_once())                            # same seq: not served again
 
@@ -534,6 +534,9 @@ class ProtocolTests(unittest.TestCase):
             if self.rig.bridge.served == 3:
                 break
             time.sleep(0.02)
+        t0 = time.time()
+        while self.rig.bridge.served < 3 and time.time() - t0 < 5:      # (the calculator is done before the bridge knows)
+            time.sleep(0.01)
         self.assertEqual(self.rig.bridge.served, 3)
 
 
@@ -638,7 +641,7 @@ class PackageTests(unittest.TestCase):
         self.rig.run("pacman -Sy")
         sent = []
         real = self.rig.bridge.deliver
-        self.rig.bridge.deliver = lambda seq, resp, h=0: sent.append(len(resp)) or real(seq, resp, h)
+        self.rig.bridge.deliver = lambda seq, resp, *a: sent.append(len(resp)) or real(seq, resp, *a)
         self.assertIn("downloaded the package index", self.rig.run("pacman -Sy"))
         self.assertEqual(sent, [4])
         self.assertIn("cowsay 1.1", self.rig.run("pacman -Ss cow"))
@@ -849,6 +852,84 @@ class PackageTests(unittest.TestCase):
         finally:
             A84NT.ms_since = real
             rig.close()
+
+
+class LastChunkTests(unittest.TestCase):
+    """the last chunk says that it is the last: no FIN and no STATUS when nothing gets lost"""
+    TEXT = "".join(chr(33 + (i * i * 7) % 90) for i in range(700)).encode()
+
+    def rig(self, spoil=None):
+        import types
+        # spoil(number of the frame, type, payload, symbols) -> the symbols that arrive
+        rig = Rig({"/f": self.TEXT}, bridge=False)
+        self.addCleanup(rig.close)
+        self.sent = []
+
+        def send(ftype, seq, payload):
+            self.sent.append((ftype, payload))
+            n = len(self.sent) - 1
+            real_keys = rig.keys.send
+            rig.bridge.keys = types.SimpleNamespace(send=lambda syms: real_keys(spoil(n, ftype, payload, syms) if spoil else syms))
+            real(ftype, seq, payload)
+        real = rig.bridge.send_frame
+        rig.bridge.send_frame = send
+        rig.thread = threading.Thread(target=rig.loop, daemon=True)
+        return rig
+
+    def get(self, rig):
+        rig.thread.start()
+        rig.run("wget -q " + rig.server.base + "/f")
+        self.assertEqual(rig.sh.vfs.read("/home/evo/f").encode(), self.TEXT)
+        time.sleep(0.1)
+        self.assertEqual(len(rig.ti.q), 0)                  # no key is left for the command line
+
+    def types(self):
+        return [t for t, p in self.sent]
+
+    def test_no_fin_when_nothing_is_lost(self):
+        self.get(self.rig())
+        self.assertEqual(set(self.types()), {A84NT.T_DATA})
+        self.assertEqual([p[2] & 64 for t, p in self.sent], [0] * (len(self.sent) - 1) + [64])
+
+    def test_the_last_chunk_damaged_or_gone(self):
+        def damaged(n, t, p, syms):
+            return syms[:40] + syms[41:] if t == A84NT.T_DATA and p[2] & 64 and not hit.append(1) and len(hit) == 1 else syms
+
+        def gone(n, t, p, syms):
+            return [] if t == A84NT.T_DATA and p[2] & 64 and not hit.append(1) and len(hit) == 1 else syms
+        for spoil in (damaged, gone):
+            hit = []
+            self.get(self.rig(spoil))
+            self.assertEqual(len(hit), 2, spoil.__name__)       # sent once more, not more often
+
+    def test_an_older_calculator_gets_its_fin(self):
+        real = A84NT.new_seq
+        A84NT.new_seq = lambda salt=0: real(salt) % 16000000 + 1
+        try:
+            self.get(self.rig())
+        finally:
+            A84NT.new_seq = real
+        self.assertEqual(self.types()[-1], A84NT.T_FIN)
+        self.assertFalse(any(p[2] & 64 for t, p in self.sent if t == A84NT.T_DATA))
+
+    def test_an_older_bridge_still_works(self):
+        rig = self.rig()
+        real = rig.bridge.deliver
+        rig.bridge.deliver = lambda seq, resp, history=0, quick=False: real(seq, resp, history)
+        self.get(rig)
+        self.assertEqual(self.types()[-1], A84NT.T_FIN)
+
+    def test_an_update_is_confirmed(self):
+        import types
+        rig = self.rig()
+        rig.bridge.updater = types.SimpleNamespace(rel=None, prepare=lambda args: "checked")
+        rig.thread.start()
+        self.assertEqual(A84NT.call(rig.sh, A84NT.OP_UPDATE, b"testing 1.a"), (0, b"checked"))
+        self.assertEqual(self.types()[-1], A84NT.T_FIN)
+
+    def test_request_numbers_say_which_version_and_fit(self):
+        for salt in range(1, 400):
+            self.assertTrue(a84bridge.LAST_SEQ < A84NT.new_seq(salt) < 1 << 24)
 
 
 class RobustnessTests(unittest.TestCase):

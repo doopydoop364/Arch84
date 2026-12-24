@@ -11,6 +11,7 @@
 # A DATA frame holds one chunk of the answer (LZSS-compressed when that is smaller) and a
 # FIN frame (total chunks, round number) ends the answer; the calculator draws a STATUS frame
 # (chunks it has, done flag, the same round number) and the bridge resends from the first missing one.
+# Short cut: a DATA frame with flag 64 is the last one, the calculator clears the screen and needs no FIN.
 from A84FS import ms_since, now_ms
 from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
                    MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, STATUS, NetError, NoNet,
@@ -25,7 +26,8 @@ def new_seq(salt=0):
     t = now_ms()
     if t is None:
         t = 0
-    return (t // 3 + salt * 7919) % 16000000 + 1
+    # above 16000001 (older versions stay below): the last chunk may say that it is the last (flag 64)
+    return (t // 3 + salt * 7919) % 777000 + 16000002
 
 
 _n = [0]
@@ -137,7 +139,7 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle, bufs=None):
                     try:
                         if ln > len(past) - HISTORY:
                             raise ValueError
-                        if p[2]:
+                        if p[2] & 3:
                             from A84CZ import lz_decompress
                             lz_decompress(p, ln, 5, None, past, HISTORY)
                         else:
@@ -145,10 +147,15 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle, bufs=None):
                     except ValueError:
                         ln = -1                         # not unpacked: the bridge sends it again
                     if ln >= 0:
+                        if p[2] & 64:                   # everything is here: no FIN comes, the bridge looks for an empty screen
+                            sh.term.reset()
+                            give_back(sh.term)
                         sink(bytes(past[HISTORY:HISTORY + ln]))
                         expect += 1
                         for i in range(HISTORY):        # (a slice would need another 1 KB)
                             past[i] = past[i + ln]
+                        if p[2] & 64:
+                            return
                 elif ft == T_FIN and len(p) >= 3:
                     total = (p[0] << 8) | p[1]
                     done = expect >= total
