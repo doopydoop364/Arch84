@@ -93,7 +93,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Short words that expand (abbr)** - Type gs, get git status. Great on a keypad. `value 4 | S | built in` Needs: nothing.
 - [ ] **Shortcut keys** - Your own keys that open an app or type a command. `value 4 | S | built in` Needs: nothing.
 - [x] **Your own prompt (PS1)** _(plan)_ - Choose text and colours; it is fixed in the code now. `value 4 | S | built in` Needs: nothing.
-- [ ] **Coloured typing, ls and grep** - Unknown commands red, folders blue, matches marked, LS_COLORS. `value 4 | S | built in` Needs: screen-or-pipe flag. **Partly (Dec 24):** folders blue.
+- [ ] **Coloured typing, ls and grep** - Unknown commands red, folders blue, matches marked, LS_COLORS. `value 4 | S | built in` Needs: screen-or-pipe flag. **Partly (Dec 24):** folders blue; `grep --color`.
 - [ ] **"Did you mean...?"** - Suggest the right command, or the package that has it. `value 4 | S | built in` Needs: package list with command names.
 - [ ] **Real startup files** - /etc/profile, ~/.profile, ~/.ashrc and /etc/profile.d run as real scripts. `value 4 | S | built in` Needs: parser; keep "hold CLEAR to skip".
 - [ ] **Wrap at spaces (new)** - Long text is cut in the middle of words at the screen edge today. Break help, man and notes between words. `value 4 | S | built in` Needs: nothing.
@@ -101,7 +101,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Bring back a cleared line** - CLEAR wipes a long line for good today. `value 3 | S | built in` Needs: nothing.
 - [ ] **Reuse last word, open the line in edit** - Alt-. and Ctrl-X Ctrl-E, plus fc. `value 3 | S | built in` Needs: pick free keys.
 - [ ] **!!, !$, !42, ^old^new** - Reuse earlier commands, including sudo !!. `value 3 | S | built in` Needs: the ! key.
-- [ ] **history N, -d, -w, -a, -r** - Every option except -c is ignored now. `value 3 | S | built in` Needs: nothing; goes well with the separate history list (A12). **Partly (Dec 24):** all but -a and -r.
+- [x] **history N, -d, -w, -a, -r** - Every option except -c is ignored now. `value 3 | S | built in` Needs: nothing; goes well with the separate history list (A12). **Done (Dec 24).**
 - [ ] **Tab for options and packages** - ls -, pacman -S na, later systemctl units. `value 3 | M | built in` Needs: must avoid a 4 s wait on the first Tab.
 - [ ] **Prompt theme** _(plan)_ - Red after a failure, git branch, how long it took. `value 3 | S | package` Needs: own prompt.
 - [ ] **Pick symbols from a table** - A pop-up grid for rare characters, Greek and maths signs. `value 3 | S | built in` Needs: calculator test of which characters the font has.

@@ -78,6 +78,9 @@ class CmdTests(unittest.TestCase):
         self.assertEqual(self.r("tail -2 n"), "4\n5\n")
         self.assertEqual(self.r("cat n | head -1"), "1\n")
         self.assertIn("No such file", self.r("head -x n"))
+        self.r("echo a > m")
+        self.assertEqual(self.r("head -q -n 1 n m"), "1\na\n")
+        self.assertEqual(self.r("tail -v -n 1 m"), "==> m <==\na\n")
 
     def test_unset_functions(self):
         # -f did nothing, and said nothing
@@ -302,6 +305,31 @@ class GrepTests(unittest.TestCase):
         self.t.text = ""
         self.sh.execute(line)
         return self.t.text
+
+    def test_patterns_from_a_file_and_only_some_names(self):
+        self.r("printf 'alpha\\ntwo\\n' > /tmp/p")
+        self.assertEqual(self.r("grep -rf /tmp/p d"), "d/a:alpha\nd/e/b:needle two\n")
+        self.assertEqual(self.r("grep -r -f /tmp/p -e gam d/e"), "d/e/b:needle two\nd/e/c:gamma\n")
+        self.r("> /tmp/p")
+        self.assertEqual(self.r("grep -f /tmp/p f; echo $?"), "1\n")
+        self.assertIn("No such file", self.r("grep -f /tmp/none f"))
+        self.assertEqual(self.r("grep -r '--include=[ab]' '--exclude=a' e d"), "d/e/b:beta\nd/e/b:needle two\n")
+        self.assertEqual(self.r("grep -r --include=a e f d"), "f:needle\nd/a:needle\n")
+
+    def test_color_marks_the_matches_on_the_colour_screen_only(self):
+        self.r("echo a needle, needles > n")
+        self.assertEqual(self.r("grep --color needle n"), "a needle, needles\n")
+        self.t.palette = ()
+        out = []
+        self.sh.out, was = out.append, self.sh.out
+        self.r("grep --color 'needles*' n")
+        self.r("grep --color=never needle n")
+        self.r("grep --color -v x n")
+        self.sh.out = was
+        self.assertEqual(out, ["a \x03rneedle\x03w, \x03rneedles\x03w\n", "a needle, needles\n", "a needle, needles\n"])
+        self.r("grep --color needle n > o")
+        self.assertEqual(self.sh.vfs.read("/home/evo/o"), "a needle, needles\n")
+        self.assertEqual(self.r("grep --color needle n | wc -c"), "18\n")
 
     def test_recursive(self):
         self.assertEqual(self.r("grep -r needle d"), "d/a:needle\nd/e/b:needle two\n")

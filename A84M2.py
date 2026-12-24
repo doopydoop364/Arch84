@@ -2,15 +2,15 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
-    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around\n'
+    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red\n'
     'groups\tgroups [USER]\tthe groups of a user\n'
-    'head\thead [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
+    'head\thead [-qv] [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
     'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
-    'history\thistory [N | -c | -d N | -w]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now\n'
+    'history\thistory [N | -c | -d N | -w | -r FILE]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now, -r adds the lines of a file\n'
     'hostname\thostname [NAME]\tshow or set the host name (/etc/hostname)\n'
-    'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
 )
 PAGES.append(
+    'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
     'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
     'keys\tkeys\thow to type symbols on the calculator keys\n'
     'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'

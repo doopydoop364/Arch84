@@ -1506,3 +1506,6 @@ printf sleep yes time xargs watch sudo`.
 - A list transfer that the calculator refuses (INVALID_DATA_PAYLOAD) has already deleted the old list of that name: seen with a wrongly packed `A84`. `a84backup.restore` run again puts it right.
 - What stays after `selftest 2` and `reboot` (12 KB on the calculator, 7 to 10 KB in the emulator; a plain `reboot`: 1 KB): the table of names of MicroPython, 14,134 -> 22,982 bytes (949 -> 1,290 names, and its
   next size). It never gets smaller while the Python App is open: only `exit` and a new start give it back. `emu` prints it with `meminfo`.
+- Tried, taken out: pacman asking for the 1,300-byte answer buffer right after the network part is loaded (5 of 17 shortages near the limit are that buffer). 49 installs each at 138,060 to 139,935: 15 shortages before,
+  20 with it, no install failed in either; the buffer is in the way of the programs loaded after it.
+- `head`/`tail` `-q` `-v`; `grep -f FILE`, `--include=GLOB`, `--exclude=GLOB`, `--color` (matches red, only on the colour screen); `history -a`, `-r FILE`.

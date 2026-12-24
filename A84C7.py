@@ -134,11 +134,19 @@ def cmd_history(sh, args):
         return
     h = sh.k.history
     n = len(h)
-    if args and args[0] == "-w":
+    if args and args[0] == "-r":
+        try:
+            f = sh.resolve(args[1]) if len(args) > 1 else sh.k.hist_file()
+            for line in sh.vfs.lines(f):
+                sh.k.add_history(line)
+        except VFSError as e:
+            return fail(sh, "history", args[1] if len(args) > 1 else f, e)
+        return
+    if args and args[0] in ("-w", "-a"):
         try:
             sh.k.save_history()
         except (StorageError, VFSError) as e:
-            return fail(sh, "history", "-w", e)
+            return fail(sh, "history", args[0], e)
         return
     if args and args[0][:2] == "-d":
         a = args[0][2:] or (args[1] if len(args) > 1 else "")

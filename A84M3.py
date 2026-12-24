@@ -14,7 +14,7 @@ PAGES.append(
     'sudo\tsudo [-u USER] COMMAND | -i\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)\n'
     'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
     'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
-    'tail\ttail [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
+    'tail\ttail [-qv] [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
     'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
     'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
 )

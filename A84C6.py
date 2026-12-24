@@ -107,9 +107,12 @@ def head_tail(sh, name, args):
     unit = "n"
     files = []
     args = list(args)
+    many = None
     while args:
         a = args.pop(0)
-        if a[:2] in ("-n", "-c") and (len(a) > 2 or args):
+        if a in ("-q", "-v"):
+            many = a == "-v"                # (without the file names, or always with them)
+        elif a[:2] in ("-n", "-c") and (len(a) > 2 or args):
             unit = a[1]
             w = a[2:] or args.pop(0)
         elif len(a) > 1 and a[0] == "-" and a[1:].strip("0123456789") == "":
@@ -139,7 +142,7 @@ def head_tail(sh, name, args):
         except VFSError as e:
             st = fail(sh, name, a, e)
             continue
-        if len(files) > 1:
+        if many or many is None and len(files) > 1:
             sh.out(more + "==> " + ("standard input" if a == "-" else a) + " <==\n")
             more = "\n"
         if unit == "c":

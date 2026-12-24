@@ -6,8 +6,10 @@ from A84CD import COMMANDS
 FLAGS = "ivncrRlLowxqhHsEFG"
 
 
-def walk_files(sh, paths):
-    # grep -r: every file under the given paths (directories expand, in name order)
+def walk_files(sh, paths, inc=(), exc=()):
+    # grep -r: every file under the given paths (directories expand, in name order); --include, --exclude: name patterns
+    if inc or exc:
+        match = sh.helper("A84SX").match
     out = []
     for p in paths:
         q = sh.resolve(p) if p != "-" else p
@@ -23,7 +25,7 @@ def walk_files(sh, paths):
                     r = real.rstrip("/") + "/" + n
                     if sh.vfs.isdir(r):
                         subs.append((sub, r))
-                    else:
+                    elif not ((inc and not [g for g in inc if match(g, n)]) or [g for g in exc if match(g, n)]):
                         out.append(sub)
                 subs.reverse()
                 stack += subs
@@ -35,7 +37,7 @@ def walk_files(sh, paths):
 def options(args):
     # -> (set of letters, values of -e -m -A -B -C, the other arguments); an error text instead of the set
     on = set()
-    val = {"e": [], "m": None, "A": 0, "B": 0}
+    val = {"e": [], "f": [], "in": [], "ex": [], "m": None, "A": 0, "B": 0}
     rest = []
     i = 0
     while i < len(args):
@@ -45,6 +47,11 @@ def options(args):
             rest += args[i:]
             break
         if a[:7] == "--color":
+            if a[7:] != "=never":
+                on.add("color")
+            continue
+        if a[:10] in ("--include=", "--exclude="):
+            val[a[2:4]].append(a[10:])
             continue
         if a[:1] != "-" or a == "-":
             rest.append(a)
@@ -53,7 +60,7 @@ def options(args):
         while j < len(a):
             c = a[j]
             j += 1
-            if c in "emABC":
+            if c in "efmABC":
                 v = a[j:]
                 j = len(a)
                 if v == "":
@@ -63,6 +70,8 @@ def options(args):
                     i += 1
                 if c == "e":
                     val["e"] += v.split("\n")
+                elif c == "f":
+                    val["f"].append(v)
                 elif not v.isdigit():
                     return v + ": invalid number", val, rest
                 elif c == "C":
@@ -178,6 +187,15 @@ def scan(sh, f, name, find, on, val):
                 for k in range(len(before)):
                     show(first + k, before[k], "-")
                 del before[:]
+            if hit is not None and "color" in on:
+                t = ""                      # the matches red
+                k = 0
+                while hit is not None:
+                    if hit[1] > hit[0]:
+                        t += line[k:hit[0]] + "\x03r" + line[hit[0]:hit[1]] + "\x03w"
+                        k = hit[1]
+                    hit = find(line, max(hit[1], hit[0] + 1))
+                line = t + line[k:]
             show(i, line, ":")
             shown = i
             after = val["A"]
@@ -199,12 +217,22 @@ def grep(sh, args, extra=""):
         return 2
     if extra:
         on.add(extra)
+    if sh._sink is not None or not hasattr(sh.term, "palette"):
+        on.discard("color")             # (only on the colour screen)
     rec = "r" in on or "R" in on
     pats = val["e"]
+    for f in val["f"]:
+        try:
+            pats += list(sh.lines(f))
+        except VFSError as e:
+            sh.err("grep: " + f + ": " + str(e))
+            return 2
+    if val["f"] and not pats:
+        return 1                        # (an empty file: no patterns, nothing matches)
     if not pats and rest:
         pats = rest.pop(0).split("\n")
     if not pats or (not rest and not rec and sh.stdin is None and not hasattr(sh.term, "cancelled")):
-        sh.err("usage: grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]")
+        sh.err("usage: grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]")
         return 2
     try:
         find = finder(pats, on, sh)
@@ -218,7 +246,7 @@ def grep(sh, args, extra=""):
     files = rest or (["."] if rec else ["-"])
     many = (rec or len(files) > 1 or "H" in on) and "h" not in on
     if rec:
-        files = walk_files(sh, files)
+        files = walk_files(sh, files, val["in"], val["ex"])
     st = 1
     bad = False
     for f in files:

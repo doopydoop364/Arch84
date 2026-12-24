@@ -420,6 +420,10 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.r("history -d 1"), "")
         self.assertEqual(self.r("history"), "1  pwd\n")
         self.assertTrue(self.sh.k.hist_new)
+        self.sh.vfs.write("/tmp/h", "one\ntwo\n")
+        self.assertEqual(self.r("history -r /tmp/h; history; history -a"), "1  pwd\n2  one\n3  two\n")
+        self.assertIn("No such file", self.r("history -r /tmp/none"))
+        self.r("history -d 3; history -d 2")
         self.assertEqual(self.r("history -w"), "")
 
         def full():
