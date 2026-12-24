@@ -39,7 +39,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **"My RAM got cleared" card (new)** - A half-page of steps to get going again. The small launcher lives in RAM and is lost too, so the steps must work without a PC if possible. `value 5 | S | PC side` Needs: try the *BAK copies for real once.
 - [ ] **Unsaved and low-memory warning** - A note at the prompt when work has been unsaved for a while or a save might not fit. `value 5 | S | built in` Needs: nothing.
 - [ ] **Autosave** - Save by itself after some changes or idle time, with a setting. `value 4 | S | built in` Needs: the save bug fix (A1 in the plan); time one save on the calculator.
-- [ ] **Safer rm** - Ask before deleting whole folders and protect /etc and /home. rm -rf /etc runs silently today. `value 4 | S | built in` Needs: yes/no question.
+- [x] **Safer rm** - Ask before deleting whole folders and protect /etc and /home. rm -rf /etc runs silently today. `value 4 | S | built in` **Done (Dec 24):** the folders the system needs stay (--no-preserve-root removes them), -I asks once.
 - [ ] **Snapshots** - Named restore points of your files, and one automatically before each pacman change. `value 4 | M | built in` Needs: enough RAM for a second copy.
 - [ ] **Read a backup on the PC** - List, open or edit files inside a backup, so nothing is locked in the calculator. `value 4 | S | PC side` Needs: backup.
 - [ ] **Automatic dated backups** - The PC offers a backup when you plug in and keeps the last few. `value 4 | S | PC side` Needs: backup; only from the home screen.

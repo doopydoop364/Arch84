@@ -1,7 +1,7 @@
 # A84CG: rm rmdir cp mv (Arch84 module, lazily loaded; split from A84CD so the
 # always-resident part stays small). Registers itself into COMMANDS.
 
-from A84FS import LINK, Node, VFSError, basename, normalize, usual
+from A84FS import DEFAULT_DIRS, LINK, Node, VFSError, basename, normalize, usual
 from A84CD import COMMANDS, fail, need
 
 
@@ -136,7 +136,7 @@ def options(sh, cmd, args, known):
 
 
 LONG = {"--recursive": "r", "--force": "f", "--verbose": "v", "--interactive": "i", "--no-clobber": "n", "--update": "u",
-        "--parents": "p", "--dir": "d", "--archive": "a"}
+        "--parents": "p", "--dir": "d", "--archive": "a", "--no-preserve-root": "!", "--no-target-directory": "T"}
 
 
 def yes(sh, question):
@@ -149,7 +149,7 @@ def quoted(path):
 
 
 def cmd_rm(sh, args):
-    o = options(sh, "rm", args, "rRfivd")
+    o = options(sh, "rm", args, "rRfivdI!")
     if o is None:
         return 1
     o, files = o
@@ -160,6 +160,10 @@ def cmd_rm(sh, args):
         return 0
     st = 0
     vfs = sh.vfs
+    n = len(files)
+    if o.rfind("I") > max(o.rfind("f"), o.rfind("i")) and (n > 3 or "r" in o.lower()) and not yes(
+            sh, "rm: remove " + str(n) + " argument" + ("s" if n > 1 else "") + (" recursively" if "r" in o.lower() else "")):
+        return 0
     for a in files:
         path = sh.resolve(a)
         try:
@@ -170,6 +174,9 @@ def cmd_rm(sh, args):
                 path = vfs.real(path)
                 if path == "/" or (vfs.real(sh.cwd) + "/").startswith(path + "/"):
                     raise VFSError("refusing to remove cwd or /")
+                if "!" not in o and (path in DEFAULT_DIRS or path == sh.k.env.get("HOME")):
+                    # (on Linux only / is safe; here there is no root password between a typing mistake and /etc)
+                    raise VFSError("the system needs it (--no-preserve-root removes it)")
             elif "f" in o and vfs.get(path, False) is None:
                 continue
             # (the last one of -i and -f counts)
@@ -273,21 +280,36 @@ def copy_tree(vfs, src, dst):
 
 def target(sh, cmd, args, known):
     # the common part of cp and mv -> (letters, [(source, its path, where it goes)], the directory or None), or None
-    o = options(sh, cmd, args, known)
+    at = None
+    for i in range(len(args)):
+        a = args[i]
+        if a == "--":
+            break
+        if a[:2] == "-t" and (a[2:] or i + 1 < len(args)) or a[:19] == "--target-directory=":
+            at = a[19:] if a[1] == "-" else a[2:] or args[i + 1]
+            args = args[:i] + args[i + (1 if a[2:] else 2):]
+            break
+    o = options(sh, cmd, args, known + "T")
     if o is None:
         return None
     o, names = o
+    if at is not None:                  # -t DIR: it comes first
+        if not sh.vfs.isdir(sh.resolve(at)):
+            sh.err(cmd + ": target directory " + quoted(at) + ": No such file or directory")
+            return None
+        if names:
+            names.append(at)
     if len(names) < 2:
         sh.err(cmd + ": missing " + ("destination file operand after " + quoted(names[0]) if names else "file operand"))
         return None
     dst = names.pop()
-    folder = sh.vfs.isdir(sh.resolve(dst))
+    folder = sh.vfs.isdir(sh.resolve(dst)) and "T" not in o
     if len(names) > 1 and not folder:
         sh.err(cmd + ": target '" + dst + "' is not a directory")
         return None
     out = []
     for s in names:
-        out.append((s, sh.resolve(s), dest_for(sh, s, dst), dst))
+        out.append((s, sh.resolve(s), dest_for(sh, s, dst) if folder else sh.resolve(dst), dst))
     return o, out
 
 

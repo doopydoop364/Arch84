@@ -1,5 +1,6 @@
 """mkdir -p, cp -r, ls -l, cut, tr, nl, seq, test, [, expr."""
 import unittest
+from A84FS import DEFAULT_DIRS
 
 from testutil import *
 from A84SH import Shell
@@ -414,6 +415,41 @@ class Options(unittest.TestCase):
         self.assertEqual(self.r("rm -ri e; ls", "y"), "")
         self.assertIn("invalid option", self.r("rm -x f"))
         self.assertEqual(self.r("rm -f nothing"), "")
+
+    def test_rm_leaves_what_the_system_needs(self):
+        self.r("echo x > /etc/mine; mkdir -p /games/a; mkdir -p /var/lib/mine")
+        for line in ("rm -rf /etc", "rm -r /home", "rm -rf /home/evo", "rm -rf /usr/bin", "rm -rf /var/lib/", "rm -rf ../../etc", "rm -rf /*"):
+            self.assertIn("the system needs it", self.r("cd /games/a; " + line), line)
+        for d in DEFAULT_DIRS:
+            self.assertTrue(self.sh.vfs.isdir(d), d)
+        self.assertTrue(self.sh.vfs.isfile("/etc/mine"))
+        self.r("cd /tmp")
+        self.assertEqual(self.r("rm -r /games /var/lib/mine; ls /var/lib | grep mine"), "")
+        self.assertFalse(self.sh.vfs.exists("/games"))
+        self.assertEqual(self.r("rm -r --no-preserve-root /usr/share; ls /usr | grep share"), "")
+        self.assertIn("refusing", self.r("rm -rf --no-preserve-root /"))
+
+    def test_rm_asks_once(self):
+        self.r("touch a b c d; mkdir -p e/f")
+        self.assertEqual(self.r("rm -I a b c d; ls", "n"), "a  b  c  d  e/\n")
+        self.assertEqual(self.r("rm -I a; ls", "n"), "b  c  d  e/\n")
+        self.assertEqual(self.r("rm -rI e; ls", "n"), "b  c  d  e/\n")
+        self.assertEqual(self.r("rm -rI e; ls", "y"), "b  c  d\n")
+        self.assertEqual(self.r("rm -If b c d; ls", "n"), "")
+
+    def test_the_directory_first_or_never(self):
+        self.r("mkdir d e; echo 1 > a; echo 2 > b; echo 3 > e/x")
+        self.assertEqual(self.r("cp -t d a b; ls d"), "a  b\n")
+        self.assertEqual(self.r("mv -vtd a; ls"), "E:mv: invalid option -- 't'\na  b  d/  e/\n")
+        self.assertEqual(self.r("mv -td a; ls"), "b  d/  e/\n")
+        self.assertEqual(self.r("ls | cat; cp --target-directory=d b; echo $?"), "b\nd\ne\n0\n")
+        self.assertIn("target directory 'nope'", self.r("cp -t nope b"))
+        self.assertIn("missing", self.r("cp -t d"))
+        self.assertIn("Is a directory", self.r("cp -T b d"))
+        self.assertEqual(self.r("cp -rT e d; ls d"), "a  b  x\n")
+        self.assertIn("not empty", self.r("mv -T e d"))
+        self.assertEqual(self.r("mkdir g; mv -T e g; ls g; ls"), "x\nb  d/  g/\n")
+        self.assertIn("is not a directory", self.r("cp -T a b d"))
 
     def test_rmdir(self):
         self.r("mkdir -p a/b/c")

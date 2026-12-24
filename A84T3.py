@@ -34,7 +34,7 @@ CASES = [
     '[\x1fyes\n\x1f[ 2 -lt 3 ] && echo yes',
     'expr\x1f5\n\x1fexpr 2 + 3',
     'man\x1f~ls - list a directory\x1fman ls',
-    'help COMMAND\x1f~usage: cp [-rinuvp]\x1fhelp cp',
+    'help COMMAND\x1f~usage: cp [-rinuvpT]\x1fhelp cp',
     'sed\x1faXc\n\x1fecho abc > f\x1fsed s/b/X/ f',
     'rev\x1fcba\n\x1fecho abc > f\x1frev f',
     'tee <\x1fq\n\x1fecho q > f\x1ftee g < f\x1fcat g',

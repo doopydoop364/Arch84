@@ -25,7 +25,7 @@ PAGES.append(
     'clear\tclear\tclear the screen and the scrollback\n'
     'command\tcommand [-v] NAME [ARG...]\trun NAME, not a function of that name; -v tells what NAME is\n'
     'continue\tcontinue [N]\tgo on with the next round of the loop\n'
-    'cp\tcp [-rinuvp] SRC... DEST\tcopy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)\n'
+    'cp\tcp [-rinuvpT] SRC... DEST | cp -t DIR SRC...\tcopy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)\n'
     'curl\tcurl [-s] URL\tprint a web page through the PC bridge\n'
 )
 PAGES.append(

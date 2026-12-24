@@ -74,7 +74,7 @@ class ManTests(unittest.TestCase):
         self.assertTrue(sh.term.text.startswith("ls - list a directory"))
         sh.term.text = ""
         sh.execute("help cp")
-        self.assertIn("usage: cp [-rinuvp] SRC... DEST", sh.term.text)
+        self.assertIn("usage: cp [-rinuvpT] SRC... DEST", sh.term.text)
         sh.term.text = ""
         sh.execute("man -k archive")
         self.assertIn("archive - ", sh.term.text)

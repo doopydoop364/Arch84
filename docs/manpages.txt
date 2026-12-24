@@ -17,7 +17,7 @@ chown	chown [-R] USER FILE...	change the owner (evo or root); -R for all below
 clear	clear	clear the screen and the scrollback
 command	command [-v] NAME [ARG...]	run NAME, not a function of that name; -v tells what NAME is
 continue	continue [N]	go on with the next round of the loop
-cp	cp [-rinuvp] SRC... DEST	copy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)
+cp	cp [-rinuvpT] SRC... DEST | cp -t DIR SRC...	copy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)
 curl	curl [-s] URL	print a web page through the PC bridge
 cut	cut -d C -f LIST | -c LIST [-s] [--complement] [--output-delimiter=S] [FILE...]	print chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-; -s leaves out lines without C, --complement prints the others
 date	date [-s 'YYYY-MM-DD HH:MM[:SS]'] [-d DATE | -r FILE] [-I] [+FORMAT]	show or set the date; the calculator has no clock, so it is kept from the moment you set it. -d shows another one ('tomorrow', '2026-12-24 +2 weeks', '3 days ago', @SECONDS), -r that of a file. FORMAT: %F %T %Y %m %d %H %M %S %a %A %b %B %j %s
@@ -61,7 +61,7 @@ man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning 
 mkdir	mkdir [-pv] DIR...	make directories; -v tells; -p makes parents too and accepts existing ones
 more	more FILE...	the same as less
 mount	mount	show the root filesystem and where it is stored
-mv	mv [-inuv] SRC... DEST	move or rename; options as for cp
+mv	mv [-inuvT] SRC... DEST | mv -t DIR SRC...	move or rename; options as for cp
 neofetch	neofetch	show the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)
 net	net	show the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from
 nl	nl [-b a|t|n] [FILE...]	number lines; empty ones only with -b a
@@ -81,7 +81,7 @@ readlink	readlink [-f] FILE...	where a link points; -f the full path with no lin
 reboot	reboot	save and restart Arch84
 return	return [N]	leave a function with status N
 rev	rev [FILE...]	reverse each line
-rm	rm [-rfivd] PATH...	remove files; -r directories too, -f ignores missing names, -i asks, -v tells, -d empty directories too
+rm	rm [-rfiIvd] PATH...	remove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too
 rmdir	rmdir [-pv] DIR...	remove empty directories; -p their parents too
 sed	sed [-nEi] SCRIPT [FILE...]	edit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \1 in new. -n prints only with p, -E as in grep, -i changes the file
 selftest	selftest	run the built-in tests in a sandbox (needs free memory; reboot first)

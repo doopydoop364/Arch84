@@ -1429,3 +1429,6 @@ printf sleep yes time xargs watch sudo`.
 - On the calculator: `pacman -S fortune` right after a `pacman -Q` 55 s (73 alone), `-R` 30 s, a whole `pacman -Syu` 133 s from the answer to the new prompt.
 - `timeout SECONDS COMMAND` (in `A84SP`): for that long `sh.poll` is a function that also looks at the clock, so it stops where CLEAR does: loops, waiting, between commands. A single long command that
   never polls runs to its end. 13 lines compared with the real one. Not done on purpose: `chgrp` (a group is its user here).
+- Safer `rm`: `rm -r` of a folder the system needs (`DEFAULT_DIRS`, $HOME) is refused, also with -f and through `/*`; `--no-preserve-root` does it. Linux protects only `/`, but there /etc belongs to root,
+  and here the everyday user may delete it. What is inside them can be deleted as before. New: `rm -I`, `cp` and `mv` with `-t DIR` and `-T`.
+- "Did you mean ...?" left out: it needs 300-400 bytes that always stay in memory, or 8 s to load a module after every typing mistake.
