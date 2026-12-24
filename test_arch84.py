@@ -1720,6 +1720,28 @@ def real_total():
     return n
 
 
+class EvictTests(unittest.TestCase):
+    def test_running_out_of_memory_while_making_room(self):
+        from unittest import mock
+        import A84CD
+        sh, t = mk()
+        run(sh, t, "echo b > f; sort f; wc f")
+        real, left = A84CD.mods, [2]
+
+        def mods():
+            for i, x in enumerate(real()):
+                if left[0] and i == 9:
+                    left[0] -= 1
+                    raise MemoryError
+                yield x
+        with mock.patch.object(A84CD, "mods", mods):
+            A84CD.evict()
+        self.assertEqual(left, [0])
+        self.assertEqual(run(sh, t, "sort f"), "b\n")
+        with mock.patch.object(A84CD, "mods", side_effect=MemoryError):
+            self.assertEqual(A84CD.evict(), 0)
+
+
 class SelfTestTests(unittest.TestCase):
     def test_generated_parts_match_their_sources(self):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))

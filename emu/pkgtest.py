@@ -25,7 +25,7 @@ TRY = {
     "quest": [("quest | tail -n 1", "(solved? type quest. Stuck? ques"),
               ("quest > n; cd quest; pwd > here; quest | head -n 1", "Solved!")],
     "tree": [("tree /etc", "director")],
-    "cowsay": [("cowsay moo", "||----w |"), ("echo a b | cowsay", "< a b >")],
+    "cowsay": [("cowsay moo", "||----w |"), ("echo a b | cowsay | sed -n 2p", "< a b >")],
 }
 
 

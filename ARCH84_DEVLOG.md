@@ -1400,3 +1400,5 @@ printf sleep yes time xargs watch sudo`.
   (`ti_system.wiped`). `pacman -Sy coreutils-extra`, 51 runs: always works from 138,000 bytes, never below 137,000 (the calculator has about 147,000).
   Measured again with it: moving file text away first (28 failures instead of 19) and going on with the old index when memory is short (21) do not help; neither was kept.
   The buffers before the request and `A84NT.hush` stay: a request that fails half way is real, if rare.
+- `A84CD.evict`, which makes room when nothing fits any more, could run out of memory itself, and then the session ended with a traceback instead of the last save (keyfuzz 201 at 110,000).
+  It goes on with the room it has made so far now, up to four times, and never raises. 88 fuzz runs from 104,000 to 114,000: from 106,000 up none ends badly.

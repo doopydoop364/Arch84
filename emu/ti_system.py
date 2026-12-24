@@ -42,6 +42,8 @@ NETF = [None, "", False]        # keys file, last frame sent, a key is down
 def wiped():
     if NETDIR is not None and NETF[1] != "":
         NETF[1] = ""
+        import ti_draw
+        ti_draw.LAST.clear()
         os.remove(NETDIR + "/screen")
 
 
