@@ -5,27 +5,32 @@
 # tidy() is for a session in which a command did not fit although there is enough free memory.
 import gc
 
+FULL = 1260             # names after the launcher's when the table has surely grown (it has some 50 of its own)
+
+
+def number():
+    # of a new name
+    for n in (lambda **k: k)(**{"~" + str(gc.mem_free()): 0}):
+        return id(n) >> 3
+
 
 def grow(k):
-    # -> the length of the list of programs from which to try again (A84SH.run)
-    if not hasattr(gc, "mem_free"):
-        return 9999
     if k.reclaim is not None:
         k.reclaim()
     k.release_spare()
-    free = gc.mem_free()
-    try:
-        for i in range(600):
-            getattr(k, "~" + chr(33 + i % 90) + chr(33 + i // 90), None)
-            if i % 16 == 15:
-                gc.collect()
-                if gc.mem_free() < free - 5000:
-                    k.grown = True
-                    break
-    except MemoryError:
-        pass
+    if hasattr(gc, "mem_free"):
+        free = gc.mem_free()
+        try:
+            for i in range(FULL - number() + _seen[1]):     # (none: a large command made it grow)
+                getattr(k, "~" + chr(33 + i % 90) + chr(33 + i // 90), None)
+                if i % 16 == 15:
+                    gc.collect()
+                    if gc.mem_free() < free - 5000:
+                        break
+            k.__class__.grown = True
+        except MemoryError:
+            pass
     k.hold_spare()
-    return 9999 if k.grown else len(_seen[0]) + 3
 
 
 def fresh(x):

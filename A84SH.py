@@ -170,23 +170,26 @@ class Shell(Runner):
         self.k.hold_spare()
         memerr = 0
         eofs = 0
-        # (what archinstall left to do installs packages: the table of names grows first, or it may find no room after that)
-        names = 0 if redo else 42       # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8
+        names = -1              # the length of the list of loaded programs (ARCH84) when their names were counted
         try:
             seen = _seen
         except NameError:
-            seen = [""]         # (not started by ARCH84, or not as bundles)
+            seen = None         # (not started by ARCH84, or not as bundles)
         while self.running:
             self.vfs = self.k.vfs
             prompt = ""
             try:
-                if len(seen[0]) >= names:
-                    names = len(seen[0]) + 6        # (does not even that program fit: later again)
-                    evict()
-                    from A84NM import grow
-                    names = grow(self.k)
-                    grow = None
-                    unload("", "A84NM")
+                if seen and len(seen[0]) != names and not self.k.grown:
+                    names = len(seen[0])
+                    for n in (lambda **k: k)(**{"~" + str(names): 0}):
+                        n = id(n) >> 3
+                    # (what archinstall left to do installs packages: after that there may be no room to grow)
+                    if redo or n - seen[1] > 1040:
+                        evict()
+                        from A84NM import grow
+                        grow(self.k)
+                        grow = None
+                        unload("", "A84NM")
                 prompt = self.prompt()
                 line = redo or t.readline(prompt, self.new_editor())
                 redo = ""

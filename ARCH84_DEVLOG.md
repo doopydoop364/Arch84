@@ -1370,3 +1370,6 @@ printf sleep yes time xargs watch sudo`.
   the calculator, for 2 KB that were the same) then only asks whether there is a newer one.
 - `emu/slottest.py` at 137,500 is luck as soon as one step has little room: the same build passed 44 of 44 times in one folder and failed 3 of 6 in others (the folder's path is in memory,
   too), and the build before it failed 10 of 44. Compare versions with 20 runs or more, or over many heap sizes, never with one.
+- The table of names again: `A84NM.grow` was started after 14 loaded programs, by guess. When the table had already grown by itself, it did not notice and added 600 made-up names (5 KB,
+  until the calculator leaves Python; names survive `reboot`). MicroPython numbers its names, and `id()` of one as a dictionary key is its number: so they are counted now, from the
+  launcher's on, and `Kernel.grown` stays true after a reboot. Free after a reboot, worst of five sessions: 43.5 -> 49.8 KB, the same in folders of three path lengths.

@@ -97,9 +97,10 @@ def store_lines(st, lines):
 
 
 class Kernel:
+    grown = False       # MicroPython's table of names has its next size (A84NM): of the class, as it stays so after a reboot
+
     def __init__(self, storage, log=None):
         self.spare = None
-        self.grown = False
         self.reclaim = None   # called to free loaded command modules when a save runs out of memory
         self.hold_spare()       # first thing: the heap is still unfragmented
         self.storage = storage
