@@ -7,7 +7,7 @@
 Type `exit` in Arch84 first and leave the Python app: it only starts from the home screen, and stops at
 the first thing that goes wrong. Everything is asked for by exact name (listing the calculator's files can
 freeze it) and read before it is deleted: a program or list with one of these names that Arch84 did not
-make stays, and is reported. Deleting cannot be undone on the calculator; the backup can be put back
+make stays, and is reported. `uninstall` in Arch84 has the network bridge do this. Deleting cannot be undone on the calculator; the backup can be put back
 with `a84backup.py after-clear DIR` once Arch84 is there again.
 """
 import argparse
@@ -113,6 +113,11 @@ def main(argv=None, evo=None, say=print):
         from a84update import Calculator
         if Calculator().state() != "home":      # with the Python app open the calculator refused deletes, then all of USB
             sys.exit("the calculator has to show its home screen: leave the Python app first")
+    return remove(evo, a.delete, not a.no_backup, say)
+
+
+def remove(evo, really, backup=True, say=print):
+    """the calculator is at its home screen: list what Arch84 made and, if `really`, save its files and delete it"""
     from usblock import usb_lock
     with usb_lock(timeout=600):
         found = find(evo, say)
@@ -125,9 +130,9 @@ def main(argv=None, evo=None, say=print):
                                                        sum(k == LIST for k, n, r in mine), size // 1000))
         for k, what in ((PROGRAM, "programs: "), (LIST, "lists: ")):
             say(what + " ".join(n for kind, n, raw in mine if kind == k))
-        if not a.delete or not mine:
+        if not really or not mine:
             return mine
-        if not a.no_backup and any(n == "A84" and k == LIST for k, n, r in mine):
+        if backup and any(n == "A84" and k == LIST for k, n, r in mine):
             dest = a84backup.HOME / datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")
             save = a84backup.fetch(evo)
             a84backup.save(evo, save, dest)         # raises unless it can be read back

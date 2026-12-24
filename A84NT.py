@@ -14,7 +14,7 @@
 # Short cut: a DATA frame with flag 64 is the last one, the calculator clears the screen and needs no FIN.
 from A84FS import ms_since, now_ms
 from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
-                   MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, STATUS, NetError, NoNet,
+                   MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, OP_UNINSTALL, STATUS, NetError, NoNet,
                    to_symbols, from_symbols, checksum, build, parse, frame_symbols, frame_rows, utf8_split, show,
                    resync, reframe)
 

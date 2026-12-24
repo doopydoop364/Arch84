@@ -42,6 +42,9 @@ STUB = "# Update not finished\nfrom " + BAK_LAUNCHER + " import *\n"
 STUB_MARK = "Update not finished"
 NOTHING_LEFT = '_LEFT = ""'
 ISO = "archiso"         # in the place of a part's name: the starter
+# ARCH84 as the Python app's list of programs draws it: 12 lines, each second dot, from (11, 34) in the first row
+ROW = (0x1DE749C2, 0x3DEF4BC6, 0x25294A46, 0x25284A4E, 0x25284A4A, 0x25E879DA,
+       0x3DE87BD2, 0x3DC84A5E, 0x25484A5E, 0x25694A42, 0x252F4BC2, 0x252749C2)
 log = logging.getLogger("arch84-update")
 
 
@@ -360,10 +363,41 @@ class Calculator:
         time.sleep(1)
         self.wait(("home",), 5)
 
+    def picked(self):
+        """in the list of programs of the Python app: is ARCH84 the chosen one? None on another screen"""
+        near = lambda p, q, t: all(abs(a - b) <= t for a, b in zip(p, q))
+        g = self.image().getpixel
+        if not near(g((8, 232)), (200, 230, 250), 40):
+            return None
+        for top in range(30, 200, 21):
+            back = g((3, top + 3))
+            if near(back, (0, 100, 240), 60):
+                ink = lambda x, y: not near(g((x, y)), back, 60)
+                return all(sum(ink(11 + 2 * i, top + 4 + n) << (29 - i) for i in range(30)) == v for n, v in enumerate(ROW)) \
+                    and not any(ink(x, top + 4 + n) for x in range(72, 100) for n in range(12))     # (no longer name)
+        return None
+
+    def pick(self):
+        # the list opens at the program that ran last, not at ARCH84 (2026-12-24: CAS84 was started instead)
+        t0 = time.time()
+        while True:
+            p = self.picked()
+            if p:
+                return
+            if time.time() - t0 > 60:
+                raise UpdateError("ARCH84 not found in the list of the Python app")
+            if p is None:
+                time.sleep(0.5)             # (still opening)
+            else:
+                self.keys(0x04)             # up
+                time.sleep(0.3)
+
     def start(self, limit=300):
         """from the home screen into Arch84; True when its greeting is there"""
         self.wait(("home",), 10)
-        self.keys(0x1F, 0x01, 0x09, 0x09)
+        self.keys(0x1F, 0x01, 0x09)
+        self.pick()
+        self.keys(0x09)
         seen = False
         gone = 0
         t0 = time.time()

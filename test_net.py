@@ -912,6 +912,20 @@ class LastChunkTests(unittest.TestCase):
         self.assertEqual(self.types()[-1], A84NT.T_FIN)
         self.assertFalse(any(p[2] & 64 for t, p in self.sent if t == A84NT.T_DATA))
 
+    def test_the_next_request_shows_that_this_one_is_done(self):
+        # (it used to wait 3.6 s more for a status that could not come)
+        t = SimTerm(SimTi())
+        naps = []
+        b = a84bridge.Bridge(SimScreen(t), None, sleep=naps.append, settle=0)
+        t.show_rows(["NET"] + A84NT.frame_rows(A84NT.build(A84NT.T_REQ, 55, b"\x01")))
+
+        def send(ftype, seq, payload):
+            if ftype == A84NT.T_FIN:
+                t.show_rows(["NET"] + A84NT.frame_rows(A84NT.build(A84NT.T_REQ, 56, b"\x01")))
+        b.send_frame = send
+        self.assertTrue(b.deliver(55, b"\0pong"))
+        self.assertLess(sum(naps), 1)
+
     def test_an_older_bridge_still_works(self):
         rig = self.rig()
         real = rig.bridge.deliver

@@ -112,6 +112,7 @@ type	type NAME...	what a name is: builtin, function, alias or file
 umount	umount PATH	only reports that / is busy: nothing else can be mounted
 unalias	unalias -a | NAME...	remove aliases; -a all
 uname	uname [-asnrvmo]	system name, host, release, build, machine
+uninstall	uninstall	take Arch84 off this calculator: programs, packages and files. Needs the PC bridge, which keeps a copy of the files on the computer
 uniq	uniq [-cdui] [-f N] [-s N] [-w N] [FILE]	collapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters
 unset	unset [-fv] NAME...	remove variables or functions (-f) from this session only
 unsetenv	unsetenv NAME...	remove variables from /etc/environment and this session

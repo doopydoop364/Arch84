@@ -31,13 +31,14 @@ PAGES.append(
 PAGES.append(
     'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
     'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
+    'uninstall\tuninstall\ttake Arch84 off this calculator: programs, packages and files. Needs the PC bridge, which keeps a copy of the files on the computer\n'
     'uniq\tuniq [-cdui] [-f N] [-s N] [-w N] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters\n'
     'unset\tunset [-fv] NAME...\tremove variables or functions (-f) from this session only\n'
     'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
     'uptime\tuptime [-p]\ttime since Arch84 started and the calculator tick counter\n'
-    'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
 )
 PAGES.append(
+    'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
     'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
@@ -45,6 +46,8 @@ PAGES.append(
     'whereis\twhereis NAME...\tevery place a command is found\n'
     'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'
     'who\twho\twho is logged in\n'
+)
+PAGES.append(
     'whoami\twhoami\tshow the user name\n'
     'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
     'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'

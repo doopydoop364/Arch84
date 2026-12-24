@@ -66,6 +66,7 @@ CASES2 = [
     ("net: ping usage", ["ping -c x"], "~usage"),
     ("net: net usage", ["net x"], "~usage"),
     ("net: ntpdate usage", ["ntpdate x"], "~usage"),
+    ("net: uninstall usage", ["uninstall x"], "~usage"),
     ("sh: X=5 $(( ))", ["X=5; echo $X $((X*2+1))"], "5 11\n"),
     ("sh: $( )", ["echo a$(echo b)c"], "abc\n"),
     ("sh: *.t", ["cd /tmp; touch a.t b.t; echo *.t"], "a.t b.t\n"),

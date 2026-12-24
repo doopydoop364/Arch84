@@ -202,6 +202,8 @@ class Bridge:
         self.cache = {}
         self.last_seq = None
         self.updater = updater      # a84update.Updater
+        self.uninstaller = None     # called when Arch84 has closed after `uninstall`
+        self.leaving = False
         self.started = clock()
         self.served = 0
         self.lost = 0               # chunks the calculator did not get at first
@@ -259,6 +261,11 @@ class Bridge:
             return self.op_get(args)
         if op == A84NT.OP_UPDATE:
             return self.op_update(args)
+        if op == A84NT.OP_UNINSTALL and self.uninstaller is not None:
+            if args != b"all":
+                return bytes((BAD_REQUEST,))
+            self.leaving = True
+            return bytes((OK,)) + b"ok"
         return bytes((UNKNOWN_OP,)) + b"unknown operation"
 
     def op_get(self, args):
@@ -317,14 +324,15 @@ class Bridge:
             return False
         seq, payload = fr[1], fr[2]
         self.last_seq = seq
+        self.leaving = False
         t0 = time.time()
         resp = self.handle(payload[0], payload[1:])
         # a download ("...#+") may refer to earlier bytes: older versions of Arch84 cannot unpack that
         self.busy = True
         try:
             ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0,
-                              # an update must not take a cancelled request for a delivered one: there a FIN asks
-                              seq > LAST_SEQ and payload[0] != A84NT.OP_UPDATE)
+                              # these two must not take a cancelled request for a delivered one: there a FIN asks
+                              seq > LAST_SEQ and payload[0] not in (A84NT.OP_UPDATE, A84NT.OP_UNINSTALL))
         except BaseException:
             if self.updater is not None:
                 self.updater.rel = None     # nobody knows whether the calculator heard the answer
@@ -339,6 +347,16 @@ class Bridge:
                 self.updater.go()           # Arch84 is saving and closing: this waits for it
             else:
                 self.updater.rel = None     # the calculator never heard the answer: it stays as it is
+        if self.leaving:
+            self.leaving = False
+            if ok:
+                self.busy = True            # (no keepalive key in between)
+                try:
+                    self.uninstaller()
+                except (Exception, SystemExit) as e:
+                    log.error("uninstall stopped: %r", e)
+                finally:
+                    self.busy = False
         return True
 
     def send_frame(self, ftype, seq, payload):
@@ -434,6 +452,8 @@ class Bridge:
                     blank += 1
                     if blank >= 2:
                         return True             # no frame twice in a row: the calculator finished and took it down
+                elif st[1] != seq:
+                    return True                 # its next request is up already
                 else:
                     blank = 0
                 if st is not None and st[0] == T_STATUS and st[1] == seq and len(st[2]) >= 4 and st[2][3] == rnd:
@@ -465,6 +485,15 @@ class Bridge:
             start = max(0, min(nxt, total - 1))
             resend = True
         return False
+
+
+def uninstall():
+    """Arch84 is closing: wait for that, go to the home screen, copy its files to this computer and delete it."""
+    import a84uninstall
+    from a84update import Calculator
+    calc = Calculator()
+    calc.leave()
+    calc.patient(a84uninstall.remove, calc.e, True, say=log.info)       # (can start again where it was stopped)
 
 
 def unstick():
@@ -565,6 +594,7 @@ def main(argv=None):
     bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow), kept=Kept(os.path.expanduser("~/.local/share/arch84/indexes")))
     from a84update import Updater
     bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
+    bridge.uninstaller = uninstall
     log.info("arch84-bridge %s, hosts: %s", VERSION, " ".join(sorted(bridge.hosts)))
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *x: stop.set())

@@ -29,6 +29,7 @@ CASES = [
     'net: ping usage\x1f~usage\x1fping -c x',
     'net: net usage\x1f~usage\x1fnet x',
     'net: ntpdate usage\x1f~usage\x1fntpdate x',
+    'net: uninstall usage\x1f~usage\x1funinstall x',
     'sh: X=5 $(( ))\x1f5 11\n\x1fX=5; echo $X $((X*2+1))',
     'sh: $( )\x1fabc\n\x1fecho a$(echo b)c',
     'sh: *.t\x1fa.t b.t\n\x1fcd /tmp; touch a.t b.t; echo *.t',

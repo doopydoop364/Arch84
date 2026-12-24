@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -102,6 +103,72 @@ class UninstallTests(unittest.TestCase):
         with mock.patch.object(B, "running", lambda: True), self.assertRaises(SystemExit):
             self.run_it("--delete")
         self.assertEqual(self.calc.deleted, [])
+
+
+class CommandTests(unittest.TestCase):
+    """`uninstall` on the calculator, with the real bridge code"""
+    def setUp(self):
+        import test_net as N
+        self.rig = N.Rig()
+        self.addCleanup(self.rig.close)
+        self.calls = []
+        self.rig.bridge.uninstaller = lambda: self.calls.append(self.rig.sh.running)
+        self.rig.run("echo hello > a")
+
+    def answer(self, text):
+        self.rig.sh.ask = lambda prompt: text
+        return self.rig.run("uninstall")
+
+    def settle(self, n):
+        t0 = time.time()
+        while len(self.calls) < n and time.time() - t0 < 5:
+            time.sleep(0.01)
+        time.sleep(0.1)
+        self.assertEqual(len(self.calls), n)
+
+    def test_the_computer_takes_over_when_it_was_confirmed(self):
+        out = self.answer("uninstall")
+        self.assertIn("Leave the cable in", out)
+        self.settle(1)
+        self.assertFalse(self.rig.sh.running)
+        self.assertFalse(self.rig.sh.vfs.dirty)             # saved: the copy has everything
+        self.assertFalse(self.rig.bridge.busy)
+
+    def test_any_other_answer_deletes_nothing(self):
+        for text in ("", "y", "yes", None):
+            self.assertIn("nothing was deleted", self.answer(text))
+        self.settle(0)
+        self.assertTrue(self.rig.sh.running)
+        self.assertIn("usage", self.rig.run("uninstall now"))
+
+    def test_a_request_that_was_not_answered_to_the_end_deletes_nothing(self):
+        real = self.rig.bridge.deliver
+        self.rig.bridge.deliver = lambda *a: real(*a) and False
+        self.answer("uninstall")
+        self.settle(0)
+
+    def test_a_ping_afterwards_deletes_nothing(self):
+        self.rig.bridge.deliver = (lambda real: lambda *a: real(*a) and False)(self.rig.bridge.deliver)
+        self.answer("uninstall")
+        del self.rig.bridge.deliver
+        self.rig.sh.running = True
+        self.assertIn("pong", self.rig.run("ping"))
+        self.settle(0)
+
+    def test_a_failing_uninstaller_does_not_end_the_bridge(self):
+        def boom():
+            self.calls.append(1)
+            raise RuntimeError("cable")
+        self.rig.bridge.uninstaller = boom
+        self.answer("uninstall")
+        self.settle(1)
+        self.rig.sh.running = True
+        self.assertIn("pong", self.rig.run("ping"))
+
+    def test_an_older_bridge_says_that_it_cannot(self):
+        self.rig.bridge.uninstaller = None
+        self.assertIn("nothing was deleted: unknown operation", self.answer("uninstall"))
+        self.assertTrue(self.rig.sh.running)
 
 
 if __name__ == "__main__":

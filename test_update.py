@@ -341,6 +341,48 @@ class PartsTests(Base):
                 up.prepare(("testing " + B2 + bad).encode())
 
 
+class ProgramListTests(unittest.TestCase):
+    """Calculator.pick: the list of the Python app opens at the program that ran last"""
+    def screen(self, chosen, names):
+        from PIL import Image
+        im = Image.new("RGB", (320, 240), (248, 252, 248))
+        im.paste((200, 230, 250), (0, 222, 320, 240))
+        for i, name in enumerate(names):
+            top = 30 + 21 * i
+            back, ink = ((0, 104, 240), (255, 255, 255)) if i == chosen else ((248, 252, 248), (0, 0, 0))
+            im.paste(back, (0, top, 305, top + 20))
+            for n, v in enumerate(U.ROW if name[:6] == "ARCH84" else U.ROW[::-1]):
+                for b in range(30):
+                    if v >> (29 - b) & 1:
+                        im.paste(ink, (11 + 2 * b, top + 4 + n, 13 + 2 * b, top + 5 + n))
+            if len(name) > 6:
+                im.paste(ink, (73, top + 4, 75, top + 16))
+        return im
+
+    def calc(self, chosen, names):
+        c = U.Calculator.__new__(U.Calculator)
+        c.at, c.pressed = chosen, []
+        c.image = lambda: self.screen(c.at, names)
+
+        def keys(*codes):
+            c.pressed += codes
+            c.at = (c.at - 1) % len(names)
+        c.keys = keys
+        return c
+
+    def test_goes_up_to_arch84(self):
+        for chosen, ups in ((1, 0), (3, 2), (0, 3)):
+            c = self.calc(chosen, ["AAA", "ARCH84", "ARCH84B", "CAS84"])
+            c.pick()
+            self.assertEqual((c.at, c.pressed), (1, [4] * ups))
+
+    def test_another_screen_is_no_list(self):
+        from PIL import Image
+        c = self.calc(0, ["ARCH84"])
+        c.image = lambda: Image.new("RGB", (320, 240), (0, 0, 0))
+        self.assertIsNone(c.picked())
+
+
 class CalculatorSideTests(Base):
     """pacman -Su through the real bridge code"""
     def setUp(self):
