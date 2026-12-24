@@ -1509,3 +1509,4 @@ printf sleep yes time xargs watch sudo`.
 - Tried, taken out: pacman asking for the 1,300-byte answer buffer right after the network part is loaded (5 of 17 shortages near the limit are that buffer). 49 installs each at 138,060 to 139,935: 15 shortages before,
   20 with it, no install failed in either; the buffer is in the way of the programs loaded after it.
 - `head`/`tail` `-q` `-v`; `grep -f FILE`, `--include=GLOB`, `--exclude=GLOB`, `--color` (matches red, only on the colour screen); `history -a`, `-r FILE`.
+- dfad831 on the calculator: `grep --color`, `head -v`, `history 2` work, 41.7 KB free; the update sent 6 programs, made the backup and renewed `RESTOR8D` by itself.
