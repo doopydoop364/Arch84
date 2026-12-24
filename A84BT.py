@@ -200,14 +200,6 @@ def load_environment(self):
     return n
 
 
-def startup(self):
-    self._starting = True
-    try:
-        run_startup(self)
-    finally:
-        self._starting = False
-
-
 def run_startup(self):
     # /etc/profile, ~/.profile, ~/.ashrc: one command per line.
     # exit/reboot/poweroff are refused here so a bad file cannot lock
@@ -274,7 +266,7 @@ def login(self):
     if skipped:
         t.post("[ WARN ] Startup files skipped\n")
     else:
-        startup(self)
+        self.startup()
         if self.cwd == HOME:
             self.cwd = self.k.env.get("HOME", HOME)
     self.k.spin("Starting shell")

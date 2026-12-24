@@ -959,22 +959,6 @@ class StartupTests(unittest.TestCase):
         out, cap, s2 = A84TS.run_case(["echo $FOO"])
         self.assertEqual(out, "\n")
 
-    def test_reminder_when_files_are_not_saved(self):
-        def said(feed):
-            class Term(CaptureTerm):
-                def readline(self, p, ed):
-                    return feed.pop(0) if feed else "exit"
-            sh = Shell(Kernel(MemStorage()), Term())
-            sh.vfs.write("/home/evo/f", "x")
-            sh.k.sync()
-            sh.run()
-            return sh.term.text.count("Files not saved yet: type sync")
-        self.assertEqual(said(["true"] * 30), 0)
-        self.assertEqual(said(["echo a > f"] + ["true"] * 5), 0)
-        self.assertEqual(said(["echo a > f"] + ["true"] * 12), 1)
-        self.assertEqual(said(["echo a > f"] + ["true"] * 22), 2)
-        self.assertEqual(said(["echo a > f", "true", "sync"] + ["true"] * 12), 0)
-
     def test_reboot_flag_and_close(self):
         class Term(CaptureTerm):
             closed = 0

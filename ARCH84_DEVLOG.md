@@ -1479,3 +1479,5 @@ printf sleep yes time xargs watch sudo`.
   `Shell.startup` (only the boot calls it) is in `A84BT` now. In use 98,016 bytes (73f89b1 98,000).
 - Undone: `Kernel.pend` replaced by `spin` as well (97,904 bytes). With both, `pacman -S tree` in a session with questions before it failed at 16 of 24 sizes from 142,012 to 144,956 (the calculator's), with
   either one alone at none. The full run found it. Fewer bytes are not always better: measure the tight checks at many sizes.
+- The full run on fc4d095 failed in three checks (`quest`, slots, interrupted update). The reminder for unsaved files is taken out (third try); the code is that of 73f89b1 again. If it comes back, then in a part
+  that is not always in memory.

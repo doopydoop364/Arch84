@@ -67,7 +67,7 @@ class CancelTests(unittest.TestCase):
     def test_a_loop_in_a_startup_file_can_be_stopped(self):
         sh, t = session(hold=40)
         sh.vfs.write("/home/evo/.ashrc", "A=1\nwhile true; do :; done\nB=1\n")
-        __import__("A84BT").startup(sh)
+        sh.startup()
         self.assertEqual(sh.k.env.get("A"), "1")
         self.assertFalse(sh._starting)
 

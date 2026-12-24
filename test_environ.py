@@ -34,7 +34,7 @@ def boot(ms, env_text=None):
         k.vfs.write("/etc/environment", env_text)
     t = T()
     sh = Shell(k, t)
-    __import__("A84BT").startup(sh)
+    sh.startup()
     return sh, t
 
 
@@ -94,15 +94,15 @@ class EnvironmentTests(unittest.TestCase):
     def test_missing_file_keeps_defaults(self):
         sh, t = boot(MemStorage())
         sh.k.env["USER"] = "zed"
-        __import__("A84BT").startup(sh)
+        sh.startup()
         self.assertEqual(sh.k.env["USER"], "zed")
 
     def test_legacy_profile_exports_do_not_override_the_file(self):
         sh, t = boot(MemStorage(), "PATH=/opt/bin\nSHELL=/bin/sh\n")
-        __import__("A84BT").startup(sh)
+        sh.startup()
         self.assertEqual(self.r(sh, t, "echo $PATH $SHELL"), "/opt/bin /bin/sh\n")
         sh.vfs.write("/etc/profile", "export PATH=/usr/local/bin:/usr/bin:/bin\nexport PATH=/mine\n")
-        __import__("A84BT").startup(sh)
+        sh.startup()
         self.assertEqual(self.r(sh, t, "echo $PATH"), "/mine\n")        # other exports still apply
 
     def test_setenv_unsetenv_persist(self):
