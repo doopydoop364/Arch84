@@ -65,6 +65,20 @@ def in_a_row(heap):
     return "%d %-20s %s" % (heap, "four in a row", "ok" if ok else "FAIL up: %s missing: %s\n%s" % (up, missing, r["stdout"][-400:]))
 
 
+def questions(heap):
+    """after a question the core of pacman stays in memory (A84PX.unload_pacman): whatever comes next still works"""
+    e = Emu(heap=heap, cpu_s=90, packs=True)
+    r = e.run(["pacman -Q | wc -l > o", "pacman -S --noconfirm tree >> o", "pacman -Q tree >> o", "pacman -Si calc | head -n 1 >> o",
+               "tree /etc | tail -n 1 >> o", "pacman -Q | grep -c tree >> o", "pacman -R --noconfirm tree >> o", "pacman -Qm >> o; echo end >> o"],
+              fresh=True, exit_at_end=False)
+    # (one line: only the last screen can be seen)
+    out = e.run(["clear", "tr '\\n' '|' < o"], heap=170000)["stdout"].replace("\r", "").replace("\n", "")
+    want = ("installed tree 1.", "|tree 1.", "Name        : calc", " director", "|1|removed tree 1.2")
+    missing = [w for w in want if w not in out]
+    ok = not missing and r["error"] is None and "removed tree 1.2|end|" in out
+    return "%d %-20s %s" % (heap, "questions between", "ok" if ok else "FAIL missing: %s %s\n%s" % (missing, r["error"], out[-600:]))
+
+
 def saved_at_exit(heap):
     """after an install and some work nothing may be lost by `exit` (typed a second time when it asks for that)"""
     e = Emu(heap=heap, cpu_s=60, packs=True)
@@ -87,6 +101,7 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(4) as p:
         out = [x for part in p.map(one, jobs) for x in part] + list(p.map(in_a_row, [h for h in heaps if h >= 139000])) + list(
             p.map(no_cable, heaps)) + list(
+            p.map(questions, (143500, 147000, 151000))) + list(
             p.map(saved_at_exit, sorted({h - d for h in heaps for d in (0, 1500, 3000)})))
     print("\n".join(out))
     bad = sum("FAIL" in x for x in out)

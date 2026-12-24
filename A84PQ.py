@@ -1,4 +1,6 @@
 # A84PQ: pacman queries -Q[ilkopedt], -Sl -Ss -Si, cleaning the cache (library for pacman, lazily loaded).
+import gc
+import sys
 from A84FS import dpieces
 from A84PM import REPO, SYNCDB, Sum, ok_name, split_dep
 from A84PD import db_names, db_read, owner, requirers
@@ -40,7 +42,26 @@ def altered(sh, m):
     return bad
 
 
+def stay():
+    # After a question the core of pacman stays while there is room, as other commands do (A84CD.evict): the next one is
+    # 20 s faster. Here and not in A84PX, where it would cost every installation memory
+    px = sys.modules.get("A84PX")
+    if px is None or getattr(sys.implementation, "name", "") == "cpython":
+        return
+    leave = px.unload_pacman
+
+    def unload():
+        px.unload_pacman = leave
+        for m in ("A84PB", "A84PV", "A84PQ", "A84YS"):
+            sys.modules.pop(m, None)
+        gc.collect()
+        if getattr(gc, "mem_free", int)() < 26000:
+            leave()
+    px.unload_pacman = unload
+
+
 def query(sh, mods, args):
+    stay()
     vfs = sh.vfs
     if "o" in mods:
         if not args:

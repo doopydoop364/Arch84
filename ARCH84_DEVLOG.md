@@ -1414,3 +1414,8 @@ printf sleep yes time xargs watch sudo`.
   On the calculator: `pacman -S fortune` 85.8 -> 73.4 s, `-R` 42.0 -> 30.0 s.
 - "four in a row" at exactly 139,000 bytes, in a folder with the path length of this worktree, is a coin flip: 8 of 16 runs fail with 4fb89da, 6 of 16 with this; at 138,750, 139,250 and
   139,500 none of 96. In the worktree itself: 5 of 10 with the old table, 9 of 10 with the new one, none of 20 each at 138,750 and 139,250. When only this one fails in `run_all.py`, compare with main like that before looking for a cause.
+- Timed on the calculator (eb568f6): `pacman -Sy` 57.0 s, `-Qu` 33.2 s, `-Q` 31.1 s, `free` 7.4 s: about 8-11 s for each program that has to be found and compiled. pacman always left memory
+  after a command, so the next question paid for its core again. After `-Q...` `A84PX`, `A84PM` and `A84PD` stay now while more than 26 KB are free, and go as
+  every other command does (`evict`). Second question: 1 program instead of 3. Below about 141,000 bytes nothing changes: they would only push other commands out.
+  The code for that is in `A84PQ`, which only questions load. In `A84PX` a few more bytes were enough to make the last save fail near the limit (11 of 54 runs, 4 before).
+  As it is now, 137,000 to 142,000 and 134,500 to 139,000: first install 0 of 80 fail (0 before), four in a row 4 of 52 (4), saved at exit 0 of 40 (2 of 54).

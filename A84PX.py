@@ -231,12 +231,13 @@ def run_pacman(sh, args):
     mods = args[0][2:]
     rest = args[1:]
     vfs = sh.vfs
-    if op != "R":
-        lighten("uninstall")
-    if op != "S" or "y" not in mods:
-        lighten("refresh")
-    if op != "S" and op != "U":             # (A84PG, the installer, takes these from here)
-        lighten("net drop_net")
+    if op != "Q":                           # (after that all of this may stay: A84PQ.stay)
+        if op != "R":
+            lighten("uninstall")
+        if "y" not in mods:
+            lighten("refresh")
+        if op == "R":                       # (A84PG, the installer, takes these from here)
+            lighten("net drop_net")
     try:
         if op == "Q":
             if "u" in mods:
