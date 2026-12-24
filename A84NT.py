@@ -38,7 +38,12 @@ def drop(name):
         sys.modules.pop(name, None)
 
 
-def wait_for_answer(sh, seq, sink, banner, wait, idle):
+def buffers():
+    # the symbols of one frame; the last HISTORY bytes of the answer (a compressed chunk may refer to them) and the new ones
+    return bytearray(MAXSYM), bytearray(HISTORY + 300)
+
+
+def wait_for_answer(sh, seq, sink, banner, wait, idle, bufs=None):
     # Reads the key presses of the answer; calls sink(chunk bytes) for each chunk in order. Returns
     # when the FIN frame arrives and every chunk is in. The request frame is on screen.
     # The loop below allocates nothing per key (a garbage collection pause would miss presses).
@@ -48,14 +53,13 @@ def wait_for_answer(sh, seq, sink, banner, wait, idle):
     sym = {}
     for i in range(32):
         sym[KEYS[i]] = i
-    fb = bytearray(MAXSYM)      # symbols of the frame being received
+    fb, past = bufs or buffers()
     n = -1                      # symbols in fb, -1: not inside a frame
     pos = 0                     # SYNC symbols matched so far
     need = 0
     expect = 0
     told = 0
     bad = False                 # a damaged frame came in
-    past = bytearray(HISTORY + 300)     # the last HISTORY bytes of the answer (a compressed chunk may refer to them), the new ones
     last = 0
     gc.collect()
     t_key = now_ms()            # the last symbol key: silence for `idle` (or `wait` before the first key) is an error
@@ -172,11 +176,26 @@ def give_back(term):
     term.prev = []
 
 
-def receive(sh, seq, sink, banner, wait=40.0, idle=20.0):
+def hush(sh):
+    # a request that failed: the bridge presses keys until it sees that its frame is gone. They must not end up in the
+    # command line: wait until none came for a second
+    give_back(sh.term)
     try:
-        wait_for_answer(sh, seq, sink, banner, wait, idle)
+        sh.term.post("")
+    except MemoryError:
+        pass
+    getkey = sh.term.ti.get_key
+    t0 = t = now_ms()
+    while t is not None and ms_since(t) < 1000 and ms_since(t0) < 15000:
+        if getkey(0):
+            t = now_ms()
+
+
+def receive(sh, seq, sink, banner, wait=40.0, idle=20.0, bufs=None):
+    try:
+        wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
     except BaseException:
-        give_back(sh.term)         # whatever went wrong (timeout, CLEAR, memory), give the screen back:
+        hush(sh)                    # whatever went wrong (timeout, CLEAR, memory), give the screen back:
         raise                       # the bridge sees it and stops typing
 
 
@@ -184,11 +203,12 @@ def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
     # sends one request and streams the answer through sink(bytes)
     if len(args) + 1 > MAXPAYLOAD:
         raise NetError("request too long")
+    bufs = buffers()            # before the bridge is asked: without them its answer would be typed into the prompt
     _n[0] += 1
     seq = new_seq(_n[0])
     banner = "NET " + label[:18] + " CLEAR=quit"
     show(sh, T_REQ, seq, bytes((op,)) + args, banner)
-    receive(sh, seq, sink, banner, wait, idle)
+    receive(sh, seq, sink, banner, wait, idle, bufs)
 
 
 def call(sh, op, args=b"", wait=40.0):

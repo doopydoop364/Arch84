@@ -945,5 +945,22 @@ class RobustnessTests(unittest.TestCase):
         self.assertIn("needs the color terminal", out)
 
 
+class FailedRequest(unittest.TestCase):
+    def test_without_buffers_the_bridge_is_not_asked(self):
+        from unittest import mock
+        with mock.patch.object(A84NT, "buffers", side_effect=MemoryError), mock.patch.object(A84NT, "show") as show:
+            self.assertRaises(MemoryError, A84NT.request, None, 1, b"x", None)
+        show.assert_not_called()
+
+    def test_what_the_bridge_still_types_does_not_reach_the_prompt(self):
+        from unittest import mock
+        left = [5, 0, 7, 0, 9]
+        sh = mock.MagicMock()
+        sh.term.ti.get_key = lambda wait: left.pop(0) if left else 0
+        with mock.patch.object(A84NT, "wait_for_answer", side_effect=MemoryError):
+            self.assertRaises(MemoryError, A84NT.receive, sh, 1, None, "NET")
+        self.assertEqual(left, [])
+
+
 if __name__ == "__main__":
     unittest.main()

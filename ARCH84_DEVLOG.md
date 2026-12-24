@@ -1389,3 +1389,7 @@ printf sleep yes time xargs watch sudo`.
   that look costs a program load or two in sessions without pacman, too: so it is after 14 again, and `pacman` counts as 6 more.
 - When tracing at the prompt: a print with a new text as a keyword makes a new name each time, and at a full table that alone looks like an endless loop.
 - A prompt that never fits is now a plain `$ `, and when no line can be read either, the shell saves and leaves (it tried for ever, with the unsaved work in it).
+- When memory ran out during a request, the bridge kept pressing the keys of its answer, and they landed in the command line (`fx<8 (.-09 *.cto...`). The buffers are made before the
+  bridge is asked now, and after any failure the keys that still come are thrown away until a second is quiet (`A84NT.hush`).
+- Python's memory is what the files in lists leave: 143,488 bytes with snake, hashsums and the package index, about 159,000 with none. The same files are in the Archive with the build
+  (`A84K` programs). To try: installed files that only point there. Not worth it for `remote.db` alone (4 KB, but 5-10 s more for each pacman).

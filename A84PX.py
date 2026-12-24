@@ -106,6 +106,7 @@ def uninstall(sh, mods, rest):
 
 
 def refresh(sh, look):
+    lighten("uninstall")
     net()
     n, why = mod("A84PC").refresh(sh)
     drop_net()
