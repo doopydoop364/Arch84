@@ -1,7 +1,12 @@
 #!/usr/bin/python
 # fortune [N]: any saying, or the Nth
-from random import randint
+from random import getrandbits, seed
+from A84FS import now_ms
 a = options("")[1]
 q = list(lines("/usr/share/fortune/quotes"))
-n = int(a[0]) if a and a[0].isdigit() else randint(1, len(q))
-print(q[min(max(n, 1), len(q)) - 1])
+if a and a[0].isdigit():
+    n = min(max(int(a[0]), 1), len(q)) - 1
+else:
+    seed(now_ms() or 1)
+    n = getrandbits(16) % len(q)
+print(q[n])
