@@ -1455,3 +1455,6 @@ printf sleep yes time xargs watch sudo`.
 - The other case after a `reboot` (3 of 66 layouts, 5 KB) is not an old module: it is the source text of `A84BT`, which a reboot loads again as a program of its own (block sizes 1296, 928, 624, 528, 368, 304
   match its `_T`). Tried without success and not kept: `scrub()` in `unload` (4 of 66), and calling `A84BT.login` from a helper instead of from `Shell.run` (5 of 66). Open. The full run of the commit "help is
   loaded when it is typed" has one failure because of it: middle of five sessions 49,216 bytes, limit 50,000; worst 47,648 (36a332e: 47,616). Not pushed.
+- Solved: a script read the memory of the stopped emulator (`/proc/PID/mem`; it is the script's own child) and followed the pointers back from the text of `A84BT`: one slot of the C stack, always in the frame of
+  a call that is alive while Arch84 waits for a key, pointed to the constants of `A84BT`. The kernel loads `A84BT` before `Shell.run` starts, and the frame of `run` is then put on top of that used stack, for the
+  whole session; no `scrub()` from inside can reach it. So `boot_once` calls `scrub()` just before `run()`. Five sessions in 20 layouts with 4 to 9 KB missing: 18 of 100 before, 4 of 100 now.
