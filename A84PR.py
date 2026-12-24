@@ -1,5 +1,6 @@
 # A84PR: removing packages, and the files an upgrade leaves behind, for pacman (Arch84 module,
 # lazily loaded). No output here: A84PX prints.
+import A84TR        # (remove() needs it: loaded here, before the lists of files are in memory)
 from A84FS import dpieces
 from A84PM import PkgError, Sum, split_dep
 from A84PD import db_read, db_remove, requirers
