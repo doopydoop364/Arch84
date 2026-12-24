@@ -1374,7 +1374,8 @@ printf sleep yes time xargs watch sudo`.
   until the calculator leaves Python; names survive `reboot`). MicroPython numbers its names, and `id()` of one as a dictionary key is its number: so they are counted now, from the
   launcher's on, and `Kernel.grown` stays true after a reboot. Free after a reboot, worst of five sessions: 43.5 -> 49.8 KB, the same in folders of three path lengths.
 - First version of that put one line with a `lambda` and a list comprehension into the launcher, to note the number of its names: 2.3 KB less at the prompt, all session long (the launcher
-  is never unloaded), and the backup system ran out of memory in `pacman -Sy`. Now `A84NM` finds the number by itself (`_seen` in `dir(builtins)`). Nothing goes into the launcher that can
+  is never unloaded), and the backup system ran out of memory in `pacman -Sy`. Now `A84NM` finds the number by itself: asked for the name `_seen` it gets the old one. (On the calculator 926, and 1,884 for a new
+  one, 2026-12-23. The first try looked in `dir(builtins)`, which has it in the emulator but not on the calculator.) Nothing goes into the launcher that can
   be elsewhere.
 - The shell could hang at the prompt for ever (cmdfuzz 6): with a user who is not root, the prompt reads the host name, which needs `A84UA`; when that did not fit, the prompt was tried
   again and again with the same full memory. It now drops the loaded commands first.

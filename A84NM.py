@@ -8,9 +8,9 @@ import gc
 FULL = 1260             # names after the launcher's when the table has surely grown (it has some 50 of its own)
 
 
-def number():
-    # of a new name
-    for n in (lambda **k: k)(**{"~" + str(gc.mem_free()): 0}):
+def number(s):
+    # names are counted up: that of a new one, or the one it has had for long
+    for n in (lambda **k: k)(**{s: 0}):
         return id(n) >> 3
 
 
@@ -18,11 +18,8 @@ def grow(k, now=False):
     # -> the length of the list of programs from which to try again (A84SH.run). now: whatever the number is
     if not hasattr(gc, "mem_free") or k.grown:
         return 9999
-    import builtins
-    left = FULL - number()                      # (below 0: a large command made it grow)
-    for n in dir(builtins):
-        if n == "_seen":
-            left += id(n) >> 3                  # (one of the launcher's names. Counted here: a line for it there cost 2.3 KB)
+    # _seen is one of the launcher's names. (Counted here: a line for it there cost 2.3 KB.) Below 0: a large command made it grow
+    left = FULL - number("~" + str(gc.mem_free())) + number("_se" + "en")
     if left > 220 and not now:
         return len(_seen[0]) + 3 * (left // 70 - 2)     # (a program brings some 70 names)
     if k.reclaim is not None:
