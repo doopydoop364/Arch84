@@ -170,8 +170,7 @@ class Shell(Runner):
         unload("", "A84BT", "A84CE")        # not needed any more; A84CE loads again for `alias`, `export` ...
         self.k.release_spare()              # allocated while they were there: move it down into their place
         self.k.hold_spare()
-        memerr = 0
-        eofs = 0
+        memerr = eofs = old = 0
         # (what archinstall left to do installs packages: the table of names grows first, or it may find no room after that)
         names = 0 if redo else 42       # length of the list of loaded programs (ARCH84), 3 for each: those of the boot and 8 (pacman adds more)
         try:
@@ -189,6 +188,10 @@ class Shell(Runner):
                     names = grow(self.k, redo)
                     grow = None
                     unload("", "A84NM")
+                old = old + 1 if self.vfs.dirty else 0
+                if old == 10:                   # commands since the files were last saved
+                    old = 0
+                    self.warn("Files not saved yet: type sync\n")
                 prompt = self.prompt() if memerr < 3 else "$ "
                 line = redo or t.readline(prompt, self.new_editor())
                 redo = ""

@@ -1470,3 +1470,5 @@ printf sleep yes time xargs watch sudo`.
   memory). Memory won back: `Lazy.__iter__` (not used) and `Kernel.fix_system_files` (only `fsck` called it) are gone.
 - Undone: one loop for `mkdir` and `touch` (16 bytes less). Four installs in a row at 100 heap sizes (136,016 to 140,768): 8 bad in 02fc9dc, 22 with it, 10 without it. All sizes from 139,300 on are good.
 - Tried, no use: `make_room` keeps only the visible lines of the terminal and copies them (16 bad of 100).
+- 73f89b1 on the calculator and on `main`: `help ls` 20.4 s (`help cd` was 27.8 s in 02fc9dc), `unset -f` good, 38 KB free after the start.
+- After ten commands with unsaved files the shell says "Files not saved yet: type sync" (then every ten). 144 bytes in memory.
