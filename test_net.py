@@ -382,6 +382,8 @@ class BridgeUnitTests(unittest.TestCase):
         with mock.patch.dict(sys.modules, {"evo_usb": types.SimpleNamespace(send_scancodes=busy)}), mock.patch.object(a84bridge.time, "sleep"):
             self.text = "scancode 11: error at F packet: BZ (Error: CALCULATOR_BUSY)"
             a84bridge.RealKeys().send([1, 2])
+            self.text = "serial read timed out on /dev/x"
+            a84bridge.RealKeys().send([1, 2])
             self.text = "scancode 11: error at F packet: NA"
             self.assertRaises(RuntimeError, a84bridge.RealKeys().send, [1, 2])
 
@@ -917,6 +919,67 @@ class RobustnessTests(unittest.TestCase):
         b.send_frame = send
         self.assertFalse(b.deliver(55, bytes(2000)))       # many chunks
         self.assertEqual(sent, [A84NT.T_DATA])              # and nothing after the screen went away
+
+    def test_a_failed_picture_does_not_end_the_answer(self):
+        # Dec 24: the answer to `pacman -Syu` arrived, the next picture timed out, and the update never started
+        import types
+        for bad in range(1, 12):
+            rig = Rig(bridge=False)
+            rig.bridge.updater = types.SimpleNamespace(rel=None, went=0)
+            up = rig.bridge.updater
+
+            def prepare(args):
+                up.rel = "release"
+                return "checked"
+
+            def go():
+                up.went += 1
+                up.rel = None
+            up.prepare, up.go = prepare, go
+            real, n = rig.bridge.screen.frame, [0]
+
+            def frame():
+                n[0] += rig.bridge.busy
+                if n[0] == bad and rig.bridge.busy:
+                    n[0] += 1
+                    raise TimeoutError("serial read timed out")
+                return real()
+            rig.bridge.screen.frame = frame
+            rig.thread = threading.Thread(target=rig.loop, daemon=True)
+            rig.thread.start()
+            try:
+                self.assertEqual(A84NT.call(rig.sh, A84NT.OP_UPDATE, b"testing 1.a"), (0, b"checked"))
+                t0 = time.time()
+                while not up.went and time.time() - t0 < 5:
+                    time.sleep(0.01)
+                self.assertEqual(up.went, 1, "picture %d" % bad)
+                self.assertFalse(rig.bridge.busy)
+            finally:
+                rig.close()
+
+    def test_a_link_that_is_gone_is_reported_and_starts_nothing(self):
+        import types
+
+        def frame():
+            if b.busy:
+                raise TimeoutError("serial read timed out")
+            return A84NT.T_REQ, 9, bytes((A84NT.OP_UPDATE,)) + b"testing 1.a"
+        up = types.SimpleNamespace(rel="release", prepare=lambda a: "checked", go=lambda: self.fail("started"))
+        b = a84bridge.Bridge(types.SimpleNamespace(frame=frame), None, sleep=lambda s: None, updater=up)
+        self.assertRaises(TimeoutError, b.poll_once)
+        self.assertIsNone(up.rel)
+        self.assertFalse(b.busy)
+
+    def test_no_keepalive_while_an_answer_is_typed(self):
+        pressed, busy = [], [True]
+        k = a84bridge.Keepalive(0.005, lambda: pressed.append(1), lambda: busy[0])
+        k.start()
+        time.sleep(0.1)
+        self.assertEqual(pressed, [])
+        busy[0] = False
+        time.sleep(0.2)
+        k.stop.set()
+        self.assertTrue(pressed)
 
     def test_lost_key_presses_are_resent(self):
         rig = Rig({"/big": ("hello world %d\n" % 12345 * 80).encode()}, drop=0.004, clock=None)

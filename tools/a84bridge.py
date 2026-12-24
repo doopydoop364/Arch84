@@ -201,6 +201,7 @@ class Bridge:
         self.started = clock()
         self.served = 0
         self.lost = 0               # chunks the calculator did not get at first
+        self.busy = False           # an answer is on its way: no other key presses now
 
     # ---------------------------------------------------------------- network
     def http_get(self, url, limit=0):
@@ -315,7 +316,15 @@ class Bridge:
         t0 = time.time()
         resp = self.handle(payload[0], payload[1:])
         # a download ("...#+") may refer to earlier bytes: older versions of Arch84 cannot unpack that
-        ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0)
+        self.busy = True
+        try:
+            ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0)
+        except BaseException:
+            if self.updater is not None:
+                self.updater.rel = None     # nobody knows whether the calculator heard the answer
+            raise
+        finally:
+            self.busy = False
         self.served += 1
         log.info("seq %d op %d -> status %d, %d bytes, %s (%.1fs)", seq, payload[0], resp[0], len(resp) - 1,
                  "delivered" if ok else "NOT delivered", time.time() - t0)
@@ -329,10 +338,22 @@ class Bridge:
     def send_frame(self, ftype, seq, payload):
         self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload) + (FILL if ftype == T_DATA else []))
 
+    def see(self):
+        """The frame on the screen. One picture that fails (the calculator was busy, the link out of step after a key press
+        that it refused) must not end an answer that is half-way: nobody would come back to this request."""
+        for i in range(4):
+            try:
+                return self.screen.frame()
+            except (Exception, SystemExit) as e:    # (evo_usb.connect() exits when it finds no calculator)
+                if i == 3 or "NAK'd" in str(e):     # (main() ends the transfer that was cut off)
+                    raise
+                log.info("no picture of the screen: %s (again)", e)
+                self.sleep(1.0 + i)
+
     def look(self, seq):
         """The frame of this request; None when it is really gone (one that is just being drawn cannot be read)."""
         for i in range(4):
-            fr = self.screen.frame()
+            fr = self.see()
             if fr is not None and fr[1] == seq:
                 return fr
             self.sleep(0.4)
@@ -350,7 +371,7 @@ class Bridge:
         rounds = 0
         told, missing = b"", -1
         while stuck < 20:
-            fr = self.screen.frame()
+            fr = self.see()
             if fr is None or fr[1] != seq:
                 if rounds > 0:
                     return True         # it had the whole answer and took the frame down
@@ -387,7 +408,7 @@ class Bridge:
             st = None
             blank = 0
             for _ in range(6):
-                st = self.screen.frame()
+                st = self.see()
                 if st is None:
                     blank += 1
                     if blank >= 2:
@@ -457,8 +478,8 @@ class RealKeys:
             with usb_lock():
                 try:
                     evo_usb.send_scancodes(codes[i:i + 200], delay=0.0)
-                except RuntimeError as e:
-                    if "BZ" not in str(e):
+                except (RuntimeError, TimeoutError) as e:
+                    if "BZ" not in str(e) and "timed out" not in str(e):
                         raise
                     log.info("the calculator was busy, some keys are missing")      # as if they got lost: sent again
                     time.sleep(1)
@@ -467,14 +488,17 @@ class RealKeys:
 
 class Keepalive(threading.Thread):
     """Press the one key Arch84 ignores (0x28) now and then so the calculator does not switch itself off."""
-    def __init__(self, every, press):
+    def __init__(self, every, press, busy=lambda: False):
         super().__init__(daemon=True)
+        self.busy = busy
         self.every = every
         self.press = press
         self.stop = threading.Event()
 
     def run(self):
         while not self.stop.wait(self.every):
+            if self.busy():
+                continue                    # an answer is being typed: those keys keep it awake
             try:
                 self.press()
                 log.debug("keepalive")
@@ -517,7 +541,7 @@ def main(argv=None):
     signal.signal(signal.SIGTERM, lambda *x: stop.set())
     signal.signal(signal.SIGINT, lambda *x: stop.set())
     if a.keepalive:
-        Keepalive(a.keepalive, press_keys).start()
+        Keepalive(a.keepalive, press_keys, lambda: bridge.busy).start()
     quiet = 0
     failures = 0
     while not stop.is_set():

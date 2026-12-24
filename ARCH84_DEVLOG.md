@@ -1419,3 +1419,8 @@ printf sleep yes time xargs watch sudo`.
   every other command does (`evict`). Second question: 1 program instead of 3. Below about 141,000 bytes nothing changes: they would only push other commands out.
   The code for that is in `A84PQ`, which only questions load. In `A84PX` a few more bytes were enough to make the last save fail near the limit (11 of 54 runs, 4 before).
   As it is now, 137,000 to 142,000 and 134,500 to 139,000: first install 0 of 80 fail (0 before), four in a row 4 of 52 (4), saved at exit 0 of 40 (2 of 54).
+  On the calculator (d5a66b6): the second `pacman -Q` 12.0 s (31 before), `-Qu` after it 14.6 s (33), free memory afterwards 41,600. `pacman -Syu` is at its question after about 90 s; the "3 minutes" noted
+  earlier was how long the script waited before it looked.
+- The bridge lost an update: Arch84 had closed and said "the computer updates", and nothing came. A key press that the calculator refuses as busy (the keepalive) leaves the link out of step, and
+  the next read times out some 5 s later. That was a picture of the screen in the middle of an answer, `deliver` ended with an exception, and the request already counted as seen. Now a failed picture is
+  taken again (`see`), keys that time out count as lost, and there is no keepalive while an answer is on its way. Nothing was harmed: programs are only sent after that point.
