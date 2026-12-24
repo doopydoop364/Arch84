@@ -169,6 +169,44 @@ class CmdTests(unittest.TestCase):
             self.assertIn(c, LAZY)
 
 
+class TextOptions(unittest.TestCase):
+    # expected: what GNU coreutils print (LC_ALL=C, TZ=UTC)
+    def setUp(self):
+        CmdTests.setUp(self)
+
+    def r(self, line):
+        return CmdTests.r(self, line)
+
+    def same(self, *cases):
+        for line, want in cases:
+            self.assertEqual(self.r(line), want, line)
+
+    def test_sort_options(self):
+        self.r("printf 'b:10\\na:9\\nC:1.5\\na:-2\\n' > f; printf 'x 2K\\ny 1M\\nz 30\\n' > h; printf 'v1.10\\nv1.9\\nv1.2\\n' > v")
+        self.same(("sort -t: -k2n f", "a:-2\nC:1.5\na:9\nb:10\n"), ("sort -t : -k 2,2nr f", "b:10\na:9\nC:1.5\na:-2\n"),
+                  ("sort -t: -k1,1 -k2,2nr f", "C:1.5\na:9\na:-2\nb:10\n"), ("sort -f f", "a:-2\na:9\nb:10\nC:1.5\n"),
+                  ("sort -t: -k1,1 -u f", "C:1.5\na:9\nb:10\n"), ("sort -k2h h", "z 30\nx 2K\ny 1M\n"),
+                  ("sort -V v", "v1.2\nv1.9\nv1.10\n"), ("sort -k1.4 v", "v1.10\nv1.2\nv1.9\n"), ("sort -o v v; cat v", "v1.10\nv1.2\nv1.9\n"),
+                  ("sort -c v; echo $?", "0\n"))
+        self.assertIn("sort: f:2: disorder: a:9", self.r("sort -c f"))
+        self.assertIn("invalid key 'x'", self.r("sort -k x f"))
+
+    def test_date_formats(self):
+        self.same(("date -d 2026-12-24 '+%A %-d %B %Y, %j'", "Thursday 24 December 2026, 358\n"),
+                  ("date -d '2026-07-04 13:05' '+%I:%M %p %s'", "01:05 PM 1783170300\n"), ("date -Iseconds -d @0", "1970-01-01T00:00:00+00:00\n"),
+                  ("date +%F -d '2026-12-31 tomorrow'", "2027-01-01\n"), ("date +%F -d '2026-03-01 2 days ago'", "2026-02-27\n"),
+                  ("date -u -d '2024-02-29 1 year'", "Sat Mar  1 00:00:00 2025\n"))
+        self.r("date -s '2026-12-23 22:00'; touch f")
+        self.assertIn("invalid date 'rubbish x'", self.r("date -d 'rubbish x'"))
+        self.same(("date -r f '+%F %H'", "2026-12-23 22\n"), ("date +%Y", "2026\n"))
+
+    def test_cut_uniq_wc_uname_and_names(self):
+        self.r("printf 'a:b:c\\nplain\\n' > f; printf 'x\\nX\\ny\\n' > u")
+        self.same(("cut -d: -f2 -s f", "b\n"), ("cut -d: --complement -f2 f", "a:c\nplain\n"), ("cut -d: -f1,3 --output-delimiter=- f", "a-c\nplain\n"),
+                  ("uniq -i u", "x\ny\n"), ("uniq -iu u", "y\n"), ("wc -L f", "5 f\n"), ("wc -m u", "6 u\n"),
+                  ("basename -s .py /a/b.py c.py", "b\nc\n"), ("dirname /a/b c", "/a\n.\n"), ("uname -m", "evo\n"), ("uname -sm", "Arch84 evo\n"))
+
+
 class GrepTests(unittest.TestCase):
     def setUp(self):
         self.sh, self.t = mk()

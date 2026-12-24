@@ -31,32 +31,34 @@ def picked(rs, i):
 
 def cmd_cut(sh, args):
     delim = "\t"
-    mode = ""
-    spec = ""
+    glue = None
+    mode = spec = ""
+    only = inv = False
     files = []
-    i = 0
-    while i < len(args):
-        a = args[i]
-        if a == "-d" and i + 1 < len(args):
-            delim = args[i + 1]
-            i += 2
-        elif a == "-f" or a == "-c":
-            if i + 1 >= len(args):
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a == "-s" or a == "--only-delimited":
+            only = True
+        elif a == "--complement":
+            inv = True
+        elif a[:19] == "--output-delimiter=":
+            glue = a[19:]
+        elif a[:2] in ("-d", "-f", "-c", "-b"):
+            if len(a) == 2 and not args:
                 sh.err("cut: option requires an argument -- '" + a[1] + "'")
                 return 2
-            mode = a[1]
-            spec = args[i + 1]
-            i += 2
-        elif a[:2] == "-d" and len(a) > 2:
-            delim = a[2:]
-            i += 1
-        elif a[:2] in ("-f", "-c") and len(a) > 2:
-            mode = a[1]
-            spec = a[2:]
-            i += 1
+            v = a[2:] or args.pop(0)
+            if a[1] == "d":
+                delim = v
+            else:
+                mode = "f" if a[1] == "f" else "c"
+                spec = v
+        elif a[:1] == "-" and len(a) > 1:
+            sh.err("cut: invalid option -- '" + a[1:] + "'")
+            return 2
         else:
             files.append(a)
-            i += 1
     rs = ranges(spec) if mode else None
     if rs is None:
         sh.err("cut: you must specify a list of fields (-f) or characters (-c)")
@@ -64,6 +66,8 @@ def cmd_cut(sh, args):
     if len(delim) != 1:
         sh.err("cut: the delimiter must be a single character")
         return 2
+    if glue is None:
+        glue = delim
     if not files:
         files = ["-"]
     st = 0
@@ -71,12 +75,12 @@ def cmd_cut(sh, args):
         try:
             for line in sh.lines(f):
                 if mode == "c":
-                    sh.out("".join([line[k] for k in range(len(line)) if picked(rs, k + 1)]) + "\n")
-                elif delim not in line:
-                    sh.out(line + "\n")
-                else:
+                    sh.out("".join([line[k] for k in range(len(line)) if picked(rs, k + 1) != inv]) + "\n")
+                elif delim in line:
                     parts = line.split(delim)
-                    sh.out(delim.join([parts[k] for k in range(len(parts)) if picked(rs, k + 1)]) + "\n")
+                    sh.out(glue.join([parts[k] for k in range(len(parts)) if picked(rs, k + 1) != inv]) + "\n")
+                elif not only:
+                    sh.out(line + "\n")
         except VFSError as e:
             sh.err("cut: " + f + ": " + str(e))
             st = 1

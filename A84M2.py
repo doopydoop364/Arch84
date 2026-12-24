@@ -59,5 +59,5 @@ PAGES.append(
     'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
     'shift\tshift [N]\tdrop the first N arguments\n'
     'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
-    'sort\tsort [-rnu] [FILE...]\tsort lines; -r reverse, -n numeric, -u drop duplicates\n'
+    'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
 )

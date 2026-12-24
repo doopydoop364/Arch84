@@ -6,19 +6,15 @@ from A84CD import COMMANDS, fail, need, pad
 
 
 def cmd_uniq(sh, args):
-    count = False
-    dup = False
+    let = ""
     files = []
     for a in args:
         if a[:1] == "-" and len(a) > 1:
             for c in a[1:]:
-                if c == "c":
-                    count = True
-                elif c == "d":
-                    dup = True
-                else:
+                if c not in "cdui":
                     sh.err("uniq: invalid option -- '" + c + "'")
                     return 2
+                let += c
         else:
             files.append(a)
     if not files:
@@ -26,32 +22,24 @@ def cmd_uniq(sh, args):
     if len(files) > 1:
         sh.err("uniq: extra operand '" + files[1] + "'")
         return 2
+
+    def show():
+        if n and not (n < 2 and "d" in let or n > 1 and "u" in let):
+            sh.out((pad(n, 7) + " " if "c" in let else "") + prev + "\n")
     try:
-        it = sh.lines(files[0])
         prev = None
         n = 0
-        for line in it:
-            if prev is not None and line == prev:
+        for line in sh.lines(files[0]):
+            if n and (line == prev or "i" in let and line.lower() == prev.lower()):
                 n += 1
                 continue
-            if prev is not None:
-                emit(sh, prev, n, count, dup)
+            show()
             prev = line
             n = 1
-        if prev is not None:
-            emit(sh, prev, n, count, dup)
+        show()
     except VFSError as e:
         sh.err("uniq: " + files[0] + ": " + str(e))
         return 1
-
-
-def emit(sh, line, n, count, dup):
-    if dup and n < 2:
-        return
-    if count:
-        sh.out(pad(n, 7) + " " + line + "\n")
-    else:
-        sh.out(line + "\n")
 
 
 def cmd_tee(sh, args):

@@ -5,27 +5,19 @@ from A84CD import COMMANDS, LAZY, need
 
 
 def cmd_uname(sh, args):
-    host = sh.k.hostname()
-    if not args:
-        sh.out("Arch84\n")
-        return
-    parts = []
+    # -s name, -n host, -r release, -v build, -m machine, -o what it runs on: always in this order
+    what = {"s": "Arch84", "n": sh.k.hostname(), "r": VERSION, "v": BUILD or "development", "m": "evo", "o": "Python"}
+    got = ""
     for a in args:
-        if a == "-a":
-            parts = ["Arch84", host, VERSION, "evo", "Python"]
-            break
-        elif a == "-s":
-            parts.append("Arch84")
-        elif a == "-v":
-            parts.append(BUILD or "development")
-        elif a == "-n":
-            parts.append(host)
-        elif a == "-r":
-            parts.append(VERSION)
-        else:
-            sh.err("uname: invalid option '" + a + "'")
-            return 1
-    sh.out(" ".join(parts) + "\n")
+        for c in a[1:] if a[:1] == "-" and len(a) > 1 else "?":
+            if c == "a":
+                got += "snrmo"
+            elif c in what:
+                got += c
+            else:
+                sh.err("uname: invalid option '" + a + "'")
+                return 1
+    sh.out(" ".join([what[c] for c in "snrvmo" if c in (got or "s")]) + "\n")
 
 
 def cmd_whoami(sh, args):
