@@ -1,0 +1,77 @@
+#!/usr/bin/python
+# stats [NUMBER...]: mean, median, quartiles (as the calculator's 1-Var Stats), deviation. Without numbers: from a pipe or <
+# stats -l X,Y X,Y ...: the line through points
+import math
+o = {}
+a = argv[1:]
+if a and a[0] == "-l":
+    o["l"] = a.pop(0)
+if not a and sh.stdin is not None:
+    a = [w for ln in lines() for w in ln.split()]
+elif len(a) == 1 and sh.vfs.isfile(sh.resolve(a[0])):
+    a = [w for ln in lines(a[0]) for w in ln.split()]
+
+
+def show(name, x):
+    print(name + " " * (8 - len(name)) + ("%.9g" % x))
+
+
+def middle(v):
+    n = len(v)
+    return (v[(n - 1) // 2] + v[n // 2]) / 2
+
+
+def one(v):
+    v.sort()
+    n = len(v)
+    m = sum(v) / n
+    q = sum([(x - m) ** 2 for x in v])
+    show("n", n)
+    show("sum", sum(v))
+    show("mean", m)
+    if n > 1:
+        show("Sx", math.sqrt(q / (n - 1)))
+    show("sigma", math.sqrt(q / n))
+    show("min", v[0])
+    if n > 1:
+        show("Q1", middle(v[:n // 2]))
+    show("median", middle(v))
+    if n > 1:
+        show("Q3", middle(v[(n + 1) // 2:]))
+    show("max", v[-1])
+
+
+def line(p):
+    n = len(p)
+    mx = sum([x for x, y in p]) / n
+    my = sum([y for x, y in p]) / n
+    xx = sum([(x - mx) ** 2 for x, y in p])
+    yy = sum([(y - my) ** 2 for x, y in p])
+    xy = sum([(x - mx) * (y - my) for x, y in p])
+    if n < 2 or xx == 0:
+        sh.err("stats: two points with different x at least")
+        exit(1)
+    k = xy / xx
+    b = my - k * mx
+    print("y = %.7g x %s %.7g" % (k, "-" if b < 0 else "+", abs(b)))
+    show("slope", k)
+    show("at 0", b)
+    if yy:
+        show("r", xy / math.sqrt(xx * yy))
+
+
+try:
+    if "l" in o:
+        v = []
+        for w in a:
+            x, y = w.split(",")
+            v.append((float(x), float(y)))
+    else:
+        v = [float(w) for t in a for w in t.split(",") if w]
+except ValueError:
+    sh.err("stats: not " + ("points X,Y" if "l" in o else "a number") + ": " + " ".join(a)[:40])
+    exit(1)
+if not v:
+    sh.err("usage: stats NUMBER...   stats -l X,Y X,Y ...")
+    exit(1)
+(line if "l" in o else one)(v)

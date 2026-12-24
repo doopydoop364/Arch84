@@ -10,8 +10,8 @@ STANDARD = "curl edit findutils grep less man-db sed"
 
 
 # the packages that come with the system (repo/src), with the parts of it that they need
-EXTRA = "ascii calc cmatrix coreutils-extra cowfortune cowsay diffutils files:edit:less fortune hashsums hello notes:edit:less " \
-        "quest:edit:findutils:gawk:grep:man-db:sed snake tree util-linux-extra"
+EXTRA = "ascii calc chem cmatrix coreutils-extra cowfortune cowsay diffutils files:edit:less fortune hashsums hello notes:edit:less " \
+        "quest:edit:findutils:gawk:grep:man-db:sed snake solve stats tree util-linux-extra"
 
 
 def then(sh, names):

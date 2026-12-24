@@ -25,6 +25,9 @@ TRY = {
     "quest": [("quest | tail -n 1", "(solved? type quest. Stuck? ques"),
               ("quest > n; cd quest; pwd > here; quest | head -n 1", "Solved!")],
     "tree": [("tree /etc", "director")],
+    "solve": [("solve 'x^2-5x+6=0' | tail -n 1", "x = 3"), ("solve x+y=3 x-y=1 | tail -n 1", "y = 1")],
+    "stats": [("stats 1 2 3 4 | grep median", "median  2.5")],
+    "chem": [("element 26 | head -n 1", "Fe  Iron  number 26"), ("molar H2O 9g | tail -n 1", "9 g = 0.49958 mol")],
     "fortune": [("fortune 2", "A calculator is just"), ("fortune | grep -c .", "1")],
     "cowsay": [("cowsay moo", "||----w |"), ("echo a b | cowsay | sed -n 2p", "< a b >")],
 }

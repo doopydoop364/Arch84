@@ -1,0 +1,84 @@
+#!/usr/bin/python
+# molar FORMULA [AMOUNTg | AMOUNTmol]: molar mass, the share of each element; grams to moles and back
+# molar H2O   molar 'Ca(OH)2'   molar CuSO4.5H2O   molar H2O 9g
+
+
+def number(s, i):
+    j = i
+    while j < len(s) and s[j].isdigit():
+        j += 1
+    return (int(s[i:j]) if j > i else 1), j
+
+
+def count(s):
+    # -> {sign: how many} or a text: what is wrong
+    all = {}
+    for part in s.replace("*", ".").split("."):
+        k, i = number(part, 0)
+        if i >= len(part):
+            return "nothing after " + part if part else "empty"
+        up = [{}]
+        while i < len(part):
+            c = part[i]
+            i += 1
+            if c in "([":
+                up.append({})
+                continue
+            if c in ")]":
+                if len(up) < 2:
+                    return "too many )"
+                d = up.pop()
+            elif "A" <= c <= "Z":
+                while i < len(part) and "a" <= part[i] <= "z":
+                    c += part[i]
+                    i += 1
+                d = {c: 1}
+            else:
+                return "unexpected " + c + " (signs start with a capital letter)"
+            n, i = number(part, i)
+            for x in d:
+                up[-1][x] = up[-1].get(x, 0) + d[x] * n
+        if len(up) > 1:
+            return "missing )"
+        for x in up[0]:
+            all[x] = all.get(x, 0) + up[0][x] * k
+    return all
+
+
+a = argv[1:]
+if not a or len(a) > 2:
+    sh.err("usage: molar FORMULA [9g | 2mol]")
+    exit(1)
+d = count(a[0])
+if isinstance(d, str):
+    sh.err("molar: " + a[0] + ": " + d)
+    exit(1)
+mass = {}
+for ln in lines("/usr/share/chem/elements"):
+    w = ln.split(" ")
+    if w[0] in d:
+        mass[w[0]] = float(w[1].strip("[]"))
+for x in d:
+    if x not in mass:
+        sh.err("molar: no element " + x)
+        exit(1)
+m = sum([mass[x] * d[x] for x in d])
+if not m:
+    sh.err("molar: " + a[0] + ": nothing in it")
+    exit(1)
+if len(d) > 1:
+    for x in sorted(d):
+        t = mass[x] * d[x]
+        print("%-2s %3d x %-7g = %8.3f %5.1f%%" % (x, d[x], mass[x], t, 100 * t / m))
+print("%s: %.3f g/mol" % (a[0], m))
+if len(a) > 1:
+    t = a[1]
+    u = "mol" if t[-3:] == "mol" else "g" if t[-1:] == "g" else ""
+    try:
+        n = float(t[:len(t) - len(u)])
+    except ValueError:
+        u = ""
+    if not u:
+        sh.err("molar: " + t + ": an amount is 9g or 2mol")
+        exit(1)
+    print("%g g = %.5g mol" % (n, n / m) if u == "g" else "%g mol = %.5g g" % (n, n * m))

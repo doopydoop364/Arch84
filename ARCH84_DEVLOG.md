@@ -1510,3 +1510,5 @@ printf sleep yes time xargs watch sudo`.
   20 with it, no install failed in either; the buffer is in the way of the programs loaded after it.
 - `head`/`tail` `-q` `-v`; `grep -f FILE`, `--include=GLOB`, `--exclude=GLOB`, `--color` (matches red, only on the colour screen); `history -a`, `-r FILE`.
 - dfad831 on the calculator: `grep --color`, `head -v`, `history 2` work, 41.7 KB free; the update sent 6 programs, made the backup and renewed `RESTOR8D` by itself.
+- Packages `solve` (equations up to x^2 and systems, exact, with the steps), `stats` (as 1-Var Stats; `-l`: line through points) and `chem` (`element`, `molar`). Atomic weights and electronegativities: PubChem's
+  periodic table (public data), the usual IUPAC value where it gives a digit less. Tests with known answers: `test_school.py`; as one package it was 12.5 KB.

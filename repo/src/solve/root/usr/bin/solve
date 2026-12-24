@@ -1,0 +1,292 @@
+#!/usr/bin/python
+# solve EQUATION...: up to x^2, or several with several unknowns, with the steps
+# solve 2x+3=7   solve 'x^2-5x+6=0'   solve x+y=3 x-y=1   solve (then type them, an empty line starts)
+import math
+
+
+class Bad(Exception):
+    pass
+
+
+def gcd(a, b):
+    while b:
+        a, b = b, a % b
+    return abs(a)
+
+
+def fr(a, b=1):
+    if b == 0:
+        raise Bad("divide by zero")
+    g = gcd(a, b) or 1
+    if b < 0:
+        g = -g
+    return a // g, b // g
+
+
+def add(p, q, k=1):
+    # a side of an equation: {letters: fraction}, "" is the number, "xx" is x^2
+    r = dict(p)
+    for m in q:
+        a = r.get(m, (0, 1))
+        b = q[m]
+        r[m] = fr(a[0] * b[1] + k * b[0] * a[1], a[1] * b[1])
+        if r[m][0] == 0:
+            del r[m]
+    return r
+
+
+def mul(p, q):
+    r = {}
+    for a in p:
+        for b in q:
+            m = "".join(sorted(a + b))
+            r = add(r, {m: fr(p[a][0] * q[b][0], p[a][1] * q[b][1])})
+    return r
+
+
+class Reader:
+    def __init__(self, s):
+        self.s = s.replace(" ", "").replace("**", "^")
+        self.i = 0
+
+    def now(self):
+        return self.s[self.i:self.i + 1]
+
+    def take(self, c):
+        if self.now() == c and c:
+            self.i += 1
+            return True
+
+    def sum(self):
+        p = self.product()
+        while self.now() in ("+", "-"):
+            k = 1 if self.take("+") else -1
+            if k < 0:
+                self.i += 1
+            p = add(p, self.product(), k)
+        return p
+
+    def product(self):
+        p = self.power()
+        while True:
+            c = self.now()
+            if c == "/":
+                self.i += 1
+                q = self.power()
+                if list(q) not in ([""], []):
+                    raise Bad("an unknown below a / is not possible")
+                n = q.get("", (0, 1))
+                p = mul(p, {"": fr(n[1], n[0])})
+            elif c == "*" or c == "(" or c.isalpha() or c.isdigit() or c == ".":
+                self.take("*")
+                p = mul(p, self.power())
+            else:
+                return p
+
+    def power(self):
+        if self.take("-"):
+            return mul({"": (-1, 1)}, self.power())
+        if self.take("+"):
+            return self.power()
+        p = self.item()
+        if self.take("^"):
+            n = self.item().get("", (0, 1))
+            if n[1] != 1 or not 0 <= n[0] < 10:
+                raise Bad("only whole powers up to 9")
+            q = {"": (1, 1)}
+            for i in range(n[0]):
+                q = mul(q, p)
+            return q
+        return p
+
+    def item(self):
+        c = self.now()
+        if self.take("("):
+            p = self.sum()
+            if not self.take(")"):
+                raise Bad("missing )")
+            return p
+        if c.isalpha():
+            self.i += 1
+            return {c: (1, 1)}
+        j = self.i
+        while self.now().isdigit() or self.now() == ".":
+            self.i += 1
+        w = self.s[j:self.i]
+        if w.strip(".") == "" or w.find(".") != w.rfind("."):
+            raise Bad("unexpected " + c if c else "unfinished")
+        k = w.find(".")
+        k = 0 if k < 0 else len(w) - k - 1
+        n = int(w.replace(".", ""))
+        return {"": fr(n, 10 ** k)} if n else {}
+
+
+def side(s):
+    r = Reader(s)
+    p = r.sum()
+    if r.now():
+        raise Bad("unexpected " + r.now())
+    return p
+
+
+def equation(s):
+    # -> everything on the left side
+    w = s.split("=")
+    if len(w) > 2:
+        raise Bad("more than one =: put a comma between equations")
+    return add(side(w[0]), side(w[1]) if len(w) > 1 else {}, -1)
+
+
+def num(a):
+    return str(a[0]) if a[1] == 1 else "%d/%d" % a
+
+
+def shown(p):
+    # 2x^2 - 3x + 1
+    t = ""
+    for m in sorted(p, key=lambda m: (-len(m), m)):
+        n, d = p[m]
+        t += (" - " if n < 0 else " + ") if t else "-" if n < 0 else ""
+        c = num((abs(n), d))
+        name = m if len(m) < 2 or m != m[0] * len(m) else m[0] + "^" + str(len(m))
+        t += c if not m else (("" if c == "1" else "(" + c + ")" if d > 1 else c) + name)
+    return t or "0"
+
+
+def value(x, a):
+    print(x + " = " + num(a) + ("" if a[1] == 1 else " = " if 10 ** 9 % a[1] == 0 else " ~ ") + ("" if a[1] == 1 else "%.7g" % (a[0] / a[1])))
+
+
+def linear(p, x):
+    a = p[x]
+    b = p.get("", (0, 1))
+    b = (-b[0], b[1])
+    if a != (1, 1):
+        print(shown({x: a}) + " = " + num(b))
+    value(x, fr(b[0] * a[1], b[1] * a[0]))
+
+
+def square(p, x):
+    # whole numbers without a common factor first, the one of x^2 positive
+    k = 1
+    for m in p:
+        k = k * p[m][1] // gcd(k, p[m][1])
+    c = [p.get(m, (0, 1)) for m in (x + x, x, "")]
+    a, b, c = [n * k // d for n, d in c]
+    g = gcd(gcd(a, b), c) * (-1 if a < 0 else 1)
+    a //= g
+    b //= g
+    c //= g
+    print(shown(dict([(m, (n, 1)) for m, n in ((x + x, a), (x, b), ("", c)) if n])) + " = 0")
+    D = b * b - 4 * a * c
+    print("D = b^2 - 4ac = " + str(D))
+    if D < 0:
+        print("D < 0: no real solution")
+        return
+    r = 1               # D = r*r*s
+    s = D
+    i = 2
+    while i * i <= s and i < 2000:
+        while s % (i * i) == 0:
+            s //= i * i
+            r *= i
+        i += 1
+    if s == 0:
+        r = 0
+        s = 1
+    q = int(math.sqrt(s) + 0.5)
+    if q * q == s:
+        r *= q
+        s = 1
+    if s == 1:
+        if r:
+            print("%s = (%d +- %d) / %d" % (x, -b, r, 2 * a))
+            value(x, fr(-b - r, 2 * a))
+        value(x, fr(-b + r, 2 * a))
+        return
+    g = gcd(gcd(b, r), 2 * a)
+    t = ("" if r == g else str(r // g) + " ") + "sqrt " + str(s)
+    if b:
+        t = "(" + str(-b // g) + " +- " + t + ")"
+    else:
+        t = "+-" + t
+    print(x + " = " + t + ("" if 2 * a == g else " / " + str(2 * a // g)))
+    for k in (-1, 1):
+        print("%s ~ %.7g" % (x, (-b + k * r * math.sqrt(s)) / (2 * a)))
+
+
+def system(ps, xs):
+    # one unknown after the other leaves all other equations
+    rows = [p for p in ps if p]
+    done = []
+    for x in xs:
+        for p in rows:
+            if x in p:
+                break
+        else:
+            continue
+        rows.remove(p)
+        a = p[x]
+        p = mul(p, {"": (a[1], a[0])})
+        print(x + " = " + shown(mul(add(p, {x: (1, 1)}, -1), {"": (-1, 1)})))
+        rows = [add(q, mul(p, {"": q.get(x, (0, 1))}), -1) for q in rows]
+        done = [(y, add(q, mul(p, {"": q.get(x, (0, 1))}), -1)) for y, q in done] + [(x, p)]
+        for q in rows:
+            if list(q) == [""]:
+                print("0 = " + num(q[""]) + ": no solution")
+                return
+        rows = [q for q in rows if q]
+    if len(done) < len(xs):
+        print("many solutions:")
+    else:
+        print("so:")
+    for x, p in done:
+        q = mul(add(p, {x: (1, 1)}, -1), {"": (-1, 1)})
+        if list(q) in ([], [""]):
+            value(x, q.get("", (0, 1)))
+        else:
+            print(x + " = " + shown(q))
+
+
+def solve(eqs):
+    ps = [equation(e) for e in eqs]
+    xs = sorted(set("".join(["".join(p) for p in ps])))
+    top = max([len(m) for p in ps for m in p] + [0])
+    if not xs:
+        print("always true" if not [p for p in ps if p] else "never true")
+    elif len(ps) == 1 and len(xs) == 1:
+        if top > 2:
+            raise Bad("only up to " + xs[0] + "^2")
+        if top == 2:
+            square(ps[0], xs[0])
+        else:
+            linear(ps[0], xs[0])
+    elif top > 1:
+        raise Bad("several unknowns: only without powers and products of them")
+    elif [p for p in ps if list(p) == [""]]:
+        print("no solution")
+    else:
+        system(ps, xs)
+
+
+eqs = [a for a in argv[1:] if a]
+if not eqs:
+    if sh.stdin is not None:
+        eqs = [ln for ln in lines() if ln.strip()]
+    else:
+        print("One equation in each line, an empty line starts")
+        while True:
+            ln = sh.ask("= ")
+            if not ln or not ln.strip():
+                break
+            eqs.append(ln)
+elif "," in "".join(eqs) or [a for a in eqs if "=" not in a]:
+    eqs = [a for a in " ".join(eqs).split(",") if a.strip()]
+if not eqs:
+    sh.err("usage: solve EQUATION...   solve 2x+3=7   solve x+y=3 x-y=1")
+    exit(1)
+try:
+    solve(eqs)
+except Bad as e:
+    sh.err("solve: " + str(e))
+    exit(1)

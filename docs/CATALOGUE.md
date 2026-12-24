@@ -112,8 +112,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Search patterns for grep and sed** - ^ $ . * [ ] + ? | ( ). One small shared matcher, also for awk, less and [[ ]]. `value 5 | M | built in` Needs: calculator test: is there a ready-made re module.
 - [ ] **--help and --version everywhere** - Done once in the shell for every command. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** --help shows the man page of every command; no --version.
 - [x] **cp and mv options** - -v -i -n -f -u -a -p -t -T. `value 4 | S | built in` Needs: option reader, yes/no question.
-- [ ] **head and tail options** - -c, -n -5, -n +3, -n5, -q. `value 4 | S | built in` Needs: option reader. **Partly (Dec 23):** all but -q.
-- [ ] **grep options** - -E -F -w -x -o -q -A -B -C -m -e -f -h -H -s -L -R --color --include, egrep, fgrep. `value 4 | S | built in` Needs: search patterns for some. **Partly (Dec 23):** all but -f, --color, --include.
+- [x] **head and tail options** - -c, -n -5, -n +3, -n5, -q. `value 4 | S | built in` Needs: option reader. **Done (Dec 24).**
+- [x] **grep options** - -E -F -w -x -o -q -A -B -C -m -e -f -h -H -s -L -R --color --include, egrep, fgrep. `value 4 | S | built in` Needs: search patterns for some. **Done (Dec 24).**
 - [ ] **find, the rest** _(plan)_ - -maxdepth -iname -path -exec -delete -empty -size -newer -o ! ( ) -print0 and several folders. `value 4 | S | built in` Needs: option reader; commands that run commands. **Partly (Dec 23):** -maxdepth -iname -path -exec -delete -empty -size -newer -o !; not -print0.
 - [ ] **date +FORMAT, -d, -u, -I** - Dated file names and "days until". `value 4 | S | built in` Needs: the % key and a set clock.
 - [ ] **edit: finish the basics** - Line ranges, $ for the last line, delete or copy N lines, search backwards and ignoring case, visible tabs, slashes in s/ /, open at a line, several files. `value 4 | M | built in` Needs: nothing.
@@ -236,9 +236,9 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **todo** _(plan)_ - Tasks to add, tick and sort. `value 4 | S | package` Needs: shell language.
 - [ ] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` Needs: a set clock, program packages.
 - [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
-- [ ] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc.
-- [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages.
-- [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages.
+- [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
+- [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `stats`: all but the histogram.
+- [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.
 - [ ] **Timer, stopwatch, pomodoro** - Big digits and a flashing screen, because there is no sound. `value 4 | S | package` Needs: program packages; runs only while open.
 - [ ] **plot** _(plan)_ - Draw functions and data, zoom and trace. `value 4 | M | package` Needs: about a second per curve; program packages.

@@ -1,0 +1,37 @@
+#!/usr/bin/python
+# element NAME...: a chemical element by its sign, name or number
+if len(argv) < 2:
+    sh.err("usage: element SIGN, NAME or NUMBER   element Fe")
+    exit(1)
+st = 0
+END = (0, 2, 10, 18, 36, 54, 86, 118)
+for a in argv[1:]:
+    n = 0
+    hit = None
+    for ln in lines("/usr/share/chem/elements"):
+        n += 1
+        w = ln.split(" ")
+        if a.lower() in (w[0].lower(), w[3].lower(), str(n)):
+            hit = w
+            break
+    if hit is None:
+        sh.err("element: " + a + ": no such element")
+        st = 1
+        continue
+    p = 1
+    while END[p] < n:
+        p += 1
+    k = n - END[p - 1]
+    size = END[p] - END[p - 1]
+    if n == 2:
+        k = 18
+    elif size == 8 and k > 2:
+        k += 10
+    elif size == 32 and k > 2:
+        k = k - 14 if k > 17 else 0
+    print(hit[0] + "  " + hit[3] + "  number " + str(n))
+    print("mass " + hit[1] + (" (radioactive)" if hit[1][0] == "[" else " g/mol"))
+    print("period " + str(p) + ", " + ("group " + str(k) if k else "lanthanide" if p == 6 else "actinide"))
+    if hit[2] != "-":
+        print("electronegativity " + hit[2])
+exit(st)
