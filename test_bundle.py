@@ -137,7 +137,7 @@ class BundleTests(unittest.TestCase):
                     "A84CD.unload('neofetch', 'A84NF')\n"
                     "assert not hasattr(b, 'cmd_neofetch') and not 'A84NF' in b._once\n"
                     "assert callable(A84CD.COMMANDS['ls']) and 'A84NF' not in sys.modules\n"
-                    "assert A84CD.load_command('neofetch') is not None\n"
+                    "assert A84CD." + bundle.shared().get("load_command", "load_command") + "('neofetch') is not None\n"
                     "A84CD.unload('neofetch', 'A84NF')\n") % (d, HERE)
             p = subprocess.run([sys.executable, "-B", "-c", code], capture_output=True, text=True, timeout=60, cwd=d)
             self.assertEqual(p.returncode, 0, p.stderr)
@@ -176,6 +176,28 @@ class BundleTests(unittest.TestCase):
         src = {"A": "x = 1\n", "B": "x = 2\n"}
         with self.assertRaises(ValueError):
             bundle.merge("T", ("A", "B"), src.get)
+
+
+class SharedNameTests(unittest.TestCase):
+    def test_names_txt_is_safe(self):
+        # after a change: python3 tools/bundle.py --names
+        import bundle
+        ok, used = bundle.may_change()
+        new = bundle.shared()
+        self.assertGreater(len(new), 200)
+        self.assertEqual(sorted(set(new) - ok), [], "these must keep their names now: run tools/bundle.py --names")
+        self.assertEqual(len(set(new.values())), len(new))
+        self.assertEqual(sorted(set(new.values()) & used), [], "used in a program already")
+
+    def test_the_same_change_everywhere(self):
+        import bundle
+        src = "from A84ST import StorageError as E\ndef f(vfs_rename, k=1):\n global AWAY\n AWAY = g(vfs_rename=2).vfs_rename\n"
+        n = bundle.shared()
+        out = bundle.common(src)
+        for x in ("StorageError", "vfs_rename", "AWAY"):
+            self.assertNotIn(x, out)
+        self.assertEqual(out.count(n["vfs_rename"]), 3)
+        self.assertEqual(bundle.common(src, known=n), bundle.ast.unparse(bundle.ast.parse(src)))
 
 
 if __name__ == "__main__":

@@ -249,6 +249,92 @@ def words():
     return WORDS
 
 
+NAMES = os.path.join(ROOT, "tools", "names.txt")
+SHARED = {}
+
+
+def identifiers(tree):
+    """every (node, field) of a program that holds a name, and the names"""
+    for n in ast.walk(tree):
+        for field in {ast.Name: ("id",), ast.Attribute: ("attr",), ast.arg: ("arg",), ast.keyword: ("arg",), ast.FunctionDef: ("name",),
+                      ast.ClassDef: ("name",), ast.ExceptHandler: ("name",), ast.alias: ("name", "asname"), ast.Global: ("names",),
+                      ast.Nonlocal: ("names",)}.get(type(n), ()):
+            v = getattr(n, field)
+            if v:
+                yield n, field, v
+
+
+def may_change():
+    """(names that several programs share and nothing outside of them knows, all names in use)"""
+    import collections
+    import re
+    import deploy
+    keep, parts = set(words()["all"]), set()
+    seen, set_ = collections.Counter(), set()
+    ident = lambda s: re.findall(r"[A-Za-z_][A-Za-z_0-9]*", s)
+    tools = [os.path.join(ROOT, "tools", n) for n in os.listdir(os.path.join(ROOT, "tools")) if n.endswith(".py")]
+    for p in tools + [os.path.join(ROOT, "deploy.py")]:         # (they look for some lines in the programs)
+        with open(p) as f:
+            for n in ast.walk(ast.parse(f.read())):
+                if isinstance(n, ast.Constant) and isinstance(n.value, str):
+                    keep.update(ident(n.value))
+                elif isinstance(n, ast.Attribute):              # (the bridge uses A84NT.KEYS and more)
+                    keep.add(n.attr)
+                elif isinstance(n, ast.ImportFrom):
+                    keep.update(a.name for a in n.names)
+    for m in deploy.MODULES:
+        tree = strip(ast.parse(read_root(m)))
+        here = set()
+        for n, field, v in identifiers(tree):
+            v = v if isinstance(v, list) else v.split(".")
+            here.update(v)
+            if isinstance(n, (ast.FunctionDef, ast.ClassDef, ast.arg)) or isinstance(getattr(n, "ctx", None), ast.Store):
+                set_.update(v)
+        seen.update(here)
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Constant) and isinstance(n.value, str):
+                found = ident(n.value)
+                keep.update(found)
+                parts.update(x for x in found if x[-1] == "_" and len(x) > 1)
+    return {n for n in seen if seen[n] > 1 and n in set_ and n not in keep and len(n) > 3 and n[:2] != "__" and n[:3] != "A84"
+            and not any(n.startswith(x) for x in parts)}, set(seen) | keep
+
+
+def shared():
+    """names.txt: {name: short one}. The short ones stay the same from build to build, a backup copy of one program can
+    then still work with newer ones. `python3 tools/bundle.py --names` adds what is new"""
+    if not SHARED and os.path.exists(NAMES):
+        with open(NAMES) as f:
+            SHARED.update(ln.split() for ln in f if ln.strip())
+    return SHARED
+
+
+def add_names():
+    ok, used = may_change()
+    old = dict(shared())
+    new = {n: x for n, x in old.items() if n in ok}         # (one that must not change any more goes)
+    up = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    free = (a + b for a in up for b in up if a + b not in used and a + b not in old.values() and not keyword.iskeyword(a + b))
+    for n in sorted(ok - set(new)):
+        x = next(free, None)
+        if x is None:
+            break
+        new[n] = x
+    with open(NAMES, "w") as f:
+        f.write("".join("%s %s\n" % x for x in sorted(new.items())))
+    SHARED.clear()
+    return len(new), len(set(new) - set(old)), len(set(old) - set(new))
+
+
+def common(text, known=()):
+    """the names that programs share, short: the same change everywhere, to a name nothing else has, changes nothing else"""
+    new = {n: x for n, x in shared().items() if n not in known}
+    tree = ast.parse(text)
+    for n, field, v in list(identifiers(tree)):
+        setattr(n, field, [new.get(x, x) for x in v] if isinstance(v, list) else new.get(v, v))
+    return ast.unparse(tree)
+
+
 def mentions(tree):
     """(names a program gets from others, the attributes it uses, the classes it derives from)"""
     names, attrs, bases = set(), set(), set()
@@ -375,7 +461,7 @@ def imported(node):
 def merge(name, mods, read):
     parts, owner, done = [], {}, []
     for m in mods:
-        src = read(m)
+        src = common(read(m))
         for n in defined(src, m):
             if n in owner:
                 raise ValueError("%s: %s is defined by %s and %s" % (name, n, owner[n], m))
@@ -476,7 +562,7 @@ def hook():
 
 def slim(name, read, known=()):
     # a module sent on its own: only the comments and docstrings go
-    text = compact(private(shorten(ast.unparse(strip(ast.parse(read(name))))), (name,), known)[0]) + "\n"
+    text = compact(private(shorten(ast.unparse(strip(ast.parse(common(read(name), known))))), (name,), known)[0]) + "\n"
     compile(text, name, "exec")
     return text
 
@@ -561,6 +647,9 @@ def build(read=read_root, stamp=None, packs=True):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--names"]:
+        print("%d names in tools/names.txt, %d new, %d gone" % add_names())
+        sys.exit()
     for prog, text in build():
         print("%s %6d B" % (prog, len(text)))
         if len(sys.argv) > 1:

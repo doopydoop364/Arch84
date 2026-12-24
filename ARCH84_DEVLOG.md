@@ -1551,3 +1551,12 @@ printf sleep yes time xargs watch sudo`.
   itself does not fit, before and after.
 - After an uninstall the calculator defragments its Archive for about a minute and refuses everything: deploy.py waits and goes on.
 - Full gate: 196 of 197; the last (`quest | tail`, looked for text across the old line break) passes since its check was changed.
+
+### What fills the memory at the prompt, and shorter shared names (2026-12-24)
+- Read from a dump of the emulator's heap (96 KB in use; 12 KB of that is the emulator and the launcher): bytecode 39 KB, the table of names 13.5
+  (891 names), function objects and constants 9, texts 12, tables 6, the block kept for saving 5. Nothing big is left over from the start.
+- `tools/names.txt`: 235 names that several programs share get two letters, the same change in all of them (`tools/bundle.py`, common). Names in
+  packages, docs/APPS.md, tools, texts and Python itself stay. The list is kept so that builds agree; `python3 tools/bundle.py --names` updates it.
+- Emulator, 137,000 to 143,000: 850 bytes more at the prompt at each size. Calculator, `free` after the start, one run each: 35,456 -> 36,432.
+- `pacman -Qk snake` takes 48 s on the calculator, before and after. To do.
+- Full gate: 197 of 197.
