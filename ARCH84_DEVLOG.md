@@ -1356,3 +1356,7 @@ printf sleep yes time xargs watch sudo`.
 - `cp mv rm rmdir mkdir cat nl` take their usual options (`-i -n -u -v -p -d -b -s -E`), an unknown one is an error: `mkdir -v` made a directory `-v`, `cp f nodir/` made a file.
 - `tools/a84uninstall.py --delete` on the calculator, 2026-12-23 20:31: 250 programs deleted, no USB error, Archive free 1,086,992 -> 2,418,156 bytes. It found no lists (114 in the
   evening): RAM was empty after the battery had run down.
+- The whole way of a new user on the calculator, 2026-12-23 20:31-20:43, build 1798075426.840a7e1 (not published): uninstalled, starter sent (9 programs), `archinstall` with Standard and
+  the extra `snake`, 101 programs sent, first start, `snake` installed by the first command. 20:35:36 "y", 20:39:04 the new prompt (50 s of it the calculator defragmenting its Archive),
+  20:43 snake there. Found on the way: the starter's screen was not recognised by `a84update` (fixed); a Down key right after the menu opened was missed and an Enter counted twice.
+- To do: the first `pacman -Sy` takes 96 s for a list that is the same as the one of the build, then the network screen stays for more than a minute while packages are installed.
