@@ -2,6 +2,7 @@
 import io
 import os
 import re
+import sys
 import tokenize
 import unittest
 
@@ -109,6 +110,21 @@ class PacmanTests(unittest.TestCase):
 
     def r(self, line):
         return T.run(self.sh, self.t, line)
+
+    def test_packages_that_came_with_the_build_need_no_cable(self):
+        # no index was ever downloaded: the one of the build is used
+        import types
+        from unittest import mock
+        import bundle
+        progs, where = bundle.shipped()
+        mods = {}
+        for name, text in progs:
+            mods[name] = types.ModuleType(name)
+            exec(text, mods[name].__dict__)
+        with mock.patch("A84PM.SHIPPED", where), mock.patch.dict(sys.modules, mods):
+            self.assertIn("installed hello", self.r("pacman -S --noconfirm hello"))
+            self.assertIn("target not found: nothing", self.r("pacman -S nothing"))
+        self.assertIn("installed", self.r("pacman -Qi hello").lower())
 
     def test_the_table_of_names_grows_before_the_first_start_installs(self):
         # it needs 5 KB in one piece: after an installation there may be none, and then no program loads, not even to save

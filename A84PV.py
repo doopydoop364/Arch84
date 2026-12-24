@@ -3,7 +3,7 @@
 import gc
 import sys
 from A84FS import VFSError
-from A84PM import REPO, SYNCDB, PkgError, esc
+from A84PM import REMOTEDB, REPO, SYNCDB, PkgError, esc, slot
 from A84PD import mkdirs, remote_rows
 
 
@@ -13,6 +13,24 @@ def flash_used(vfs):
             if "\tmod:" in line:
                 return True
     return False
+
+
+def first(vfs):
+    # no index was ever downloaded: the one that came with this build, whose packages are here, too (no cable needed)
+    name = "A84K" + slot("index2")
+    if len(name) == 4:
+        return
+    try:
+        text = "".join(__import__(name).P["index2"])
+        mkdirs(vfs, REMOTEDB[:REMOTEDB.rfind("/")], [])
+        vfs.write(REMOTEDB, text)
+        vfs.externalize(REMOTEDB, 300)
+    except (ImportError, KeyError, MemoryError):
+        pass
+    finally:
+        text = None
+        sys.modules.pop(name, None)
+        gc.collect()
 
 
 def sync(vfs, look=False):

@@ -18,7 +18,7 @@ def then(sh, names):
     # pacman, when this program has left the memory: at the next prompt
     def once():
         del sh.prompt
-        sh.execute("pacman -Sy --noconfirm " + names)
+        sh.execute("pacman -S --noconfirm " + names)
         sh.flush_out()
         return sh.prompt()
     sh.prompt = once
@@ -117,7 +117,7 @@ def cmd_archinstall(sh, args):
             sh.vfs.write("/etc/hostname", host + "\n")
         source(sh)
         if extra:
-            sh.vfs.write("/etc/archinstall", "rm /etc/archinstall\npacman -Sy --noconfirm " + " ".join(extra) + "\n")      # (A84BT.login)
+            sh.vfs.write("/etc/archinstall", "rm /etc/archinstall\npacman -S --noconfirm " + " ".join(extra) + "\n")      # (A84BT.login)
         if not setup(sh, want, True):
             if extra:
                 sh.vfs.remove("/etc/archinstall")

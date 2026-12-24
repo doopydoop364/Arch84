@@ -13,7 +13,7 @@ from A84FS import StorageError, VFSError
 from A84CD import BAK, COMMANDS
 from A84KN import together
 together("A84B7", 21000, "A84PM", "A84PD")
-from A84PM import HOMEDIR, LOCK, PkgError, split_dep
+from A84PM import HOMEDIR, LOCK, REMOTEDB, PkgError, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
 USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND")
@@ -130,6 +130,10 @@ def change(sh, op, mods, rest):
         refresh(sh, "yy" in mods)
         if "u" not in mods and not rest:
             return 0
+    if op == "S" and rest and not vfs.isfile(REMOTEDB):
+        mod("A84PV").first(vfs)
+        if getattr(sys.implementation, "name", "") != "cpython":
+            sys.modules.pop("A84PV", None)
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     if files is None:
         return 0

@@ -507,7 +507,7 @@ def shipped(folder=None, limit=8000):
     folder = folder or os.path.join(ROOT, "repo", "pkgs")
     slots = []
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
-        if not name.endswith(".ar84"):
+        if not name.endswith(".ar84") and name != "index2":
             continue
         with open(os.path.join(folder, name), encoding="utf-8", newline="") as f:
             text = f.read()

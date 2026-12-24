@@ -38,6 +38,14 @@ def one(job):
     return out
 
 
+def no_cable(heap):
+    """a new system that was never plugged in: the index came with the build, as the packages did"""
+    e = Emu(heap=heap, cpu_s=60, packs=True)
+    r = e.run(["pacman -S --noconfirm snake", "clear", "pacman -Qk snake"], fresh=True, exit_at_end=False)
+    ok = "snake: 2 total files, 0 altered" in r["stdout"].replace("\r", "") + "\n".join(r.get("screen", [])) and r["error"] is None
+    return "%d %-20s %s" % (heap, "without a cable", "ok" if ok else "FAIL\n" + r["stdout"][-500:] + r["stderr"][-500:])
+
+
 def in_a_row(heap):
     """installs, one after the other, in one session, then a command that needs room: what they made must not split the memory"""
     e = Emu(heap=heap, cpu_s=90, packs=True)
@@ -78,6 +86,7 @@ if __name__ == "__main__":
     jobs = [(h, NAMES[i::2]) for h in heaps for i in (0, 1)]
     with ThreadPoolExecutor(4) as p:
         out = [x for part in p.map(one, jobs) for x in part] + list(p.map(in_a_row, [h for h in heaps if h >= 139000])) + list(
+            p.map(no_cable, heaps)) + list(
             p.map(saved_at_exit, sorted({h - d for h in heaps for d in (0, 1500, 3000)})))
     print("\n".join(out))
     bad = sum("FAIL" in x for x in out)

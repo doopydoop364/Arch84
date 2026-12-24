@@ -1366,3 +1366,7 @@ printf sleep yes time xargs watch sudo`.
 - Not saved after archinstall with extras (emulator, 140,000-141,000; not seen on the calculator): "allocating 1280 bytes" is MicroPython's table of names, 1,280 entries, 5,136 bytes in
   one piece. The largest piece was 4,928 of 45 KB free after the extras were installed, so no program loaded any more, the one that saves included. The table now grows before the first
   start does what archinstall left (`A84SH.run`). When a failure says 1280 with much free memory, it is this.
+- The package index comes with the build (`index2` in the `A84K` programs): the first `pacman -S` of a new system needs no cable, and archinstall's extras no download. `-Sy` (96 s on
+  the calculator, for 2 KB that were the same) then only asks whether there is a newer one.
+- `emu/slottest.py` at 137,500 is luck as soon as one step has little room: the same build passed 44 of 44 times in one folder and failed 3 of 6 in others (the folder's path is in memory,
+  too), and the build before it failed 10 of 44. Compare versions with 20 runs or more, or over many heap sizes, never with one.
