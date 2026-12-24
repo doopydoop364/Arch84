@@ -2,6 +2,14 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'set\tset [-eux] [--] [ARG...]\t-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
+    'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
+    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
+    'shift\tshift [N]\tdrop the first N arguments\n'
+    'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
+    'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
+)
+PAGES.append(
     "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
     'startx\tstartx\tthe desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)\n'
     'stat\tstat FILE...\tsize, mode, owner and date of files\n'
@@ -22,7 +30,7 @@ PAGES.append(
 PAGES.append(
     'type\ttype NAME...\twhat a name is: builtin, function, alias or file\n'
     'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
-    'unalias\tunalias NAME...\tremove aliases\n'
+    'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
     'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
     'uniq\tuniq [-cdui] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case\n'
     'unset\tunset NAME...\tremove variables from this session only\n'
@@ -35,7 +43,7 @@ PAGES.append(
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
     'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
-    'which\twhich NAME...\twhat a command name refers to (alias, built-in, or a file on PATH)\n'
+    'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'
     'who\twho\twho is logged in\n'
     'whoami\twhoami\tshow the user name\n'
     'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'

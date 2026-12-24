@@ -22,7 +22,7 @@ date	date [-s 'YYYY-MM-DD HH:MM[:SS]'] [-d DATE | -r FILE] [-I] [+FORMAT]	show o
 df	df	raw and stored size of the filesystem and how many lists it uses
 dirname	dirname PATH...	everything but the last part of a path
 dirs	dirs [-c]	the remembered directories; -c forgets them
-du	du [-s] [PATH...]	characters used by files; -s only totals
+du	du [-ashc] [-d N] [PATH...]	characters used by files; -s only totals, -a files too, -h like 12K, -c a sum at the end, -d N at most N folders deep
 echo	echo [-n] [-e] [WORD...]	print the words; -n no new line, -e knows \n and \t
 edit	edit FILE	full-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace
 egrep	egrep PATTERN [FILE...]	grep -E
@@ -30,7 +30,7 @@ env	env [NAME=VALUE...] [COMMAND]	run COMMAND with those variables, or list them
 eval	eval WORD...	run the words as a command line
 exit	exit	save and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves
 export	export [NAME[=VALUE]...]	set environment variables (no arguments: list them)
-expr	expr A OP B	integer arithmetic: + - * / %
+expr	expr EXPRESSION	arithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH; each part is an argument of its own
 false	false	do nothing, unsuccessfully
 fgrep	fgrep TEXT [FILE...]	grep -F: plain text
 find	find [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \;|+] [-quit]	list files below PATH that fit; join tests with -a -o ! \( \). +N is more than N, -N less
@@ -41,8 +41,8 @@ groups	groups [USER]	the groups of a user
 grep	grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [FILE...]	print lines that match. Patterns: . [a-z] * ^ $ \(a\|b\); -E: + ? {2,3} ( | ) without \. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around
 head	head [-n N] [-c N] [FILE...]	first N lines (default 10); -n -N: all but the last N
 help	help [COMMAND]	list all commands, or show the page of one
-history	history [-c]	numbered command history; -c clears it
-hostname	hostname	show the host name (from /etc/hostname)
+history	history [-c | N]	numbered command history; the last N, -c clears it
+hostname	hostname [NAME]	show or set the host name (/etc/hostname)
 id	id [-u | -un] [USER]	the number, name and groups of a user
 journalctl	journalctl [-b] [-r] [-n N] [-u UNIT]	the journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it
 keys	keys	how to type symbols on the calculator keys
@@ -81,7 +81,7 @@ rm	rm [-rfivd] PATH...	remove files; -r directories too, -f ignores missing name
 rmdir	rmdir [-pv] DIR...	remove empty directories; -p their parents too
 sed	sed [-nEi] SCRIPT [FILE...]	edit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \1 in new. -n prints only with p, -E as in grep, -i changes the file
 selftest	selftest	run the built-in tests in a sandbox (needs free memory; reboot first)
-seq	seq [FIRST [STEP]] LAST	print numbers (at most 2000)
+seq	seq [-w] [-s STRING] [FIRST [STEP]] LAST	print numbers (at most 2000), also decimals; -w all equally wide, -s what is between them
 set	set [-eux] [--] [ARG...]	-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...
 setenv	setenv NAME=VALUE...	set variables system-wide: updates /etc/environment (read at every startup) and this session
 sh	sh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE	run a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one
@@ -104,7 +104,7 @@ tr	tr SET1 SET2   or   tr -d SET	translate or delete characters read from standa
 true	true	do nothing, successfully
 type	type NAME...	what a name is: builtin, function, alias or file
 umount	umount PATH	only reports that / is busy: nothing else can be mounted
-unalias	unalias NAME...	remove aliases
+unalias	unalias -a | NAME...	remove aliases; -a all
 uname	uname [-asnrvmo]	system name, host, release, build, machine
 uniq	uniq [-cdui] [FILE]	collapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case
 unset	unset NAME...	remove variables from this session only
@@ -115,7 +115,7 @@ userdel	userdel [-r] NAME	remove a user; -r: their home too. Without other users
 watch	watch [-n SECONDS] COMMAND	run COMMAND again and again; hold CLEAR to stop
 wc	wc [-lwcmL] [FILE...]	lines, words, characters; -L the longest line
 wget	wget [-q] [-O FILE] URL	download a web page or file through the PC bridge (see net); -O names the file, -q is quiet
-which	which NAME...	what a command name refers to (alias, built-in, or a file on PATH)
+which	which [-a] NAME...	what a command name refers to (alias, built-in, or a file on PATH); -a all of them
 who	who	who is logged in
 whoami	whoami	show the user name
 xargs	xargs [-n COUNT] [-I MARK] [COMMAND...]	run COMMAND with the words read from the input

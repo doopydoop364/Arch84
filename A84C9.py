@@ -102,35 +102,89 @@ def cmd_bracket(sh, args):
     return cmd_test(sh, args[:-1])
 
 
-def cmd_expr(sh, args):
+RANK = ("|",), ("&",), ("<", "<=", "=", "==", "!=", ">=", ">"), ("+", "-"), ("*", "/", "%")
+
+
+def whole(s):
     try:
-        if len(args) == 1:
-            v = args[0]
-        elif len(args) == 3:
-            x = num(args[0])
-            y = num(args[2])
-            op = args[1]
-            if op == "+":
-                v = x + y
-            elif op == "-":
-                v = x - y
-            elif op == "*":
-                v = x * y
-            elif op == "/" or op == "%":
-                if y == 0:
-                    sh.err("expr: division by zero")
-                    return 2
-                v = x // y if op == "/" else x % y
-            else:
-                raise ValueError("unknown operator: " + op)
+        return int(s)
+    except ValueError:
+        return None
+
+
+def term(a):
+    if not a:
+        raise ValueError("syntax error: missing argument")
+    w = a.pop(0)
+    if w == "(":
+        v = level(a, 0)
+        if not a or a.pop(0) != ")":
+            raise ValueError("syntax error: expecting ')'")
+        return v
+    if w in ("length", "index", "substr") and a:
+        s = term(a)
+        if w == "length":
+            return str(len(s))
+        x = term(a)
+        if w == "index":
+            return str(min([s.find(c) + 1 for c in x if c in s] or [0]))
+        x = whole(x)
+        n = whole(term(a))
+        return s[x - 1:x - 1 + n] if x and n and x > 0 and n > 0 else ""
+    return w
+
+
+def level(a, n):
+    # one group of operators, all to the left
+    if n == len(RANK):
+        return term(a)
+    v = level(a, n + 1)
+    while a and a[0] in RANK[n]:
+        op = a.pop(0)
+        w = level(a, n + 1)
+        x = whole(v)
+        y = whole(w)
+        if n < 2:
+            z = v in ("", "0") or x == 0
+            if n:
+                v = "0" if z or w in ("", "0") or y == 0 else v
+            elif z:
+                v = w or "0"
+        elif n == 2:
+            if x is None or y is None:
+                x = v
+                y = w
+            c = (x > y) - (x < y)
+            v = str(int({"<": c < 0, "<=": c <= 0, "=": c == 0, "==": c == 0, "!=": c != 0, ">=": c >= 0, ">": c > 0}[op]))
         else:
-            sh.err("usage: expr A + B   (+ - * / %, integers)")
-            return 2
+            if x is None or y is None:
+                raise ValueError("non-integer argument")
+            if n == 4 and op != "*":
+                if not y:
+                    raise ValueError("division by zero")
+                q = abs(x) // abs(y)
+                if (x < 0) != (y < 0):
+                    q = -q
+                x = q if op == "/" else x - q * y
+            else:
+                x = x + y if op == "+" else x - y if op == "-" else x * y
+            v = str(x)
+    return v
+
+
+def cmd_expr(sh, args):
+    a = list(args)
+    try:
+        if not a:
+            raise ValueError("missing operand")
+        v = level(a, 0)
+        if a:
+            raise ValueError("syntax error: unexpected argument '" + a[0] + "'")
     except ValueError as e:
         sh.err("expr: " + str(e))
         return 2
-    sh.out(str(v) + "\n")
-    return 1 if str(v) in ("0", "") else 0
+    sh.out(v + "\n")
+    return 1 if v == "" or whole(v) == 0 else 0
 
 
 COMMANDS.update({"test": cmd_test, "[": cmd_bracket, "expr": cmd_expr})

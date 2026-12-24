@@ -197,30 +197,56 @@ def cat(sh, args):
 
 
 def cmd_seq(sh, args):
-    try:
-        nums = [int(a) for a in args]
-    except ValueError:
-        sh.err("seq: invalid number")
+    # decimals as whole numbers of the smallest place: 0.1 three times is 0.3
+    glue = "\n"
+    wide = False
+    nums = []
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a == "-w":
+            wide = True
+        elif a[:2] == "-s" and (a[2:] or args):
+            glue = expand(a[2:] or args.pop(0))
+        else:
+            nums.append(a)
+    if not 0 < len(nums) < 4:
+        sh.err("usage: seq [-w] [-s STRING] [FIRST [INCREMENT]] LAST")
         return 1
     if len(nums) == 1:
-        first, step, last = 1, 1, nums[0]
-    elif len(nums) == 2:
-        first, step, last = nums[0], 1, nums[1]
-    elif len(nums) == 3:
-        first, step, last = nums
-    else:
-        sh.err("usage: seq [FIRST [INCREMENT]] LAST")
+        nums.insert(0, "1")
+    if len(nums) == 2:
+        nums.insert(1, "1")
+    dot = [len(a) - a.find(".") - 1 if "." in a else 0 for a in nums]
+    p = max(dot)
+    show = max(dot[0], dot[1])
+    try:
+        first, step, last = [int(nums[k].replace(".", "") + "0" * (p - dot[k])) for k in range(3)]
+    except ValueError:
+        sh.err("seq: invalid number")
         return 1
     if step == 0:
         sh.err("seq: zero increment")
         return 1
-    if abs(last - first) > 2000:
+    if abs(last - first) // abs(step) > 2000:
         sh.err("seq: too many numbers (limit 2000)")
         return 1
-    k = first
-    while (step > 0 and k <= last) or (step < 0 and k >= last):
-        sh.out(str(k) + "\n")
-        k += step
+
+    def text(k):
+        s = str(abs(k))
+        if p:
+            s = "0" * (p + 1 - len(s)) + s
+            s = s[:-p] + ("." + s[-p:][:show] if show else "")
+        return "-" + s if k < 0 else s
+    n = (last - first) // step
+    if n < 0:
+        return 0
+    size = max([len((nums[i].split(".")[0] or "0")) for i in (0, 2)]) + (show + 1 if show else 0) if wide else 0
+    for i in range(n + 1):
+        s = text(first + i * step)
+        if len(s) < size:
+            s = "-" + "0" * (size - len(s)) + s[1:] if s[0] == "-" else "0" * (size - len(s)) + s
+        sh.out(s + (glue if i < n else "\n"))
     return 0
 
 

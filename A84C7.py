@@ -1,6 +1,6 @@
 # A84C7: uname whoami hostname which keys selftest (Arch84 module, loaded on first use;
 # split from A84CE so the always-resident part stays small). Registers itself into COMMANDS.
-from A84FS import BUILD, VERSION
+from A84FS import BUILD, VERSION, VFSError
 from A84CD import COMMANDS, LAZY, need
 
 
@@ -25,28 +25,44 @@ def cmd_whoami(sh, args):
 
 
 def cmd_hostname(sh, args):
-    sh.out(sh.k.hostname() + "\n")
+    if not args or args[0][:1] == "-":
+        sh.out(sh.k.hostname() + "\n")
+        return
+    name = args[0]
+    ok = 0 < len(name) < 25 and name[-1] != "-"
+    for c in name:
+        if not (c.isalpha() or c.isdigit() or c == "-"):
+            ok = False
+    try:
+        if not ok:
+            raise VFSError("the specified hostname is invalid")
+        sh.vfs.write("/etc/hostname", name + "\n")
+    except VFSError as e:
+        sh.err("hostname: " + str(e))
+        return 1
 
 
 def cmd_which(sh, args):
+    every = args and args[0] == "-a"
+    if every:
+        args = args[1:]
     if not need(sh, "which", args):
         return 1
     st = 0
     for a in args:
+        got = []
         if a in sh.k.aliases:
-            sh.out(a + ": aliased to " + sh.k.aliases[a] + "\n")
-        elif a in COMMANDS or a in LAZY:
-            sh.out(a + ": shell built-in command\n")
+            got.append(a + ": aliased to " + sh.k.aliases[a])
+        if a in COMMANDS or a in LAZY:
+            got.append(a + ": shell built-in command")
+        for d in sh.k.env.get("PATH", "").split(":"):
+            if d != "" and (every or not got) and sh.vfs.isfile(d.rstrip("/") + "/" + a):
+                got.append(d.rstrip("/") + "/" + a)
+        if got:
+            sh.out("\n".join(got if every else got[:1]) + "\n")
         else:
-            found = False
-            for d in sh.k.env.get("PATH", "").split(":"):
-                if d != "" and sh.vfs.isfile(d.rstrip("/") + "/" + a):
-                    sh.out(d.rstrip("/") + "/" + a + "\n")
-                    found = True
-                    break
-            if not found:
-                sh.err(a + " not found in " + sh.k.env.get("PATH", ""))
-                st = 1
+            sh.err(a + " not found in " + sh.k.env.get("PATH", ""))
+            st = 1
     return st
 
 

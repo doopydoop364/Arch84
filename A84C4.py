@@ -13,13 +13,32 @@ def show_path(arg, root, p):
 
 
 def cmd_du(sh, args):
-    summary = False
+    let = ""
+    deep = 999
+    total = 0
     paths = []
-    for a in args:
-        if a == "-s":
-            summary = True
+    args = list(args)
+    while args:
+        a = args.pop(0)
+        if a[:2] == "-d" and (a[2:] or args):
+            try:
+                deep = int(a[2:] or args.pop(0))
+            except ValueError:
+                sh.err("du: invalid maximum depth")
+                return 1
+        elif a[:1] == "-" and len(a) > 1:
+            for c in a[1:]:
+                if c not in "ashcb":
+                    sh.err("du: invalid option -- '" + c + "'")
+                    return 1
+            let += a[1:]
         else:
             paths.append(a)
+
+    def show(n, name):
+        if "h" in let and n >= 1024:       # (as ls -h)
+            n = str(n // 1024) + ("K" if n >= 10240 else "." + str(n % 1024 * 10 // 1024) + "K")
+        sh.out(pad(n, 6) + " " + name + "\n")
     if not paths:
         paths = ["."]
     st = 0
@@ -51,13 +70,18 @@ def cmd_du(sh, args):
                 if par == "":
                     par = "/"
                 sizes[par] = sizes.get(par, 0) + sizes[p]
-        if summary or not node.is_dir:
-            sh.out(pad(sizes[root], 6) + " " + arg + "\n")
+        total += sizes[root]
+        if "s" in let or not node.is_dir:
+            show(sizes[root], arg)
         else:
             for k in range(len(order) - 1, -1, -1):
                 p = order[k]
-                if sh.vfs.get(p, p == root).is_dir:
-                    sh.out(pad(sizes[p], 6) + " " + show_path(arg, root, p) + "\n")
+                if p != root and len(p[len(root.rstrip("/")):].split("/")) - 1 > deep:
+                    continue
+                if "a" in let or sh.vfs.get(p, p == root).is_dir:
+                    show(sizes[p], show_path(arg, root, p))
+    if "c" in let:
+        show(total, "total")
     return st
 
 

@@ -12,7 +12,14 @@ def cmd_history(sh, args):
         sh.k.hist_new = True
         return
     h = sh.k.history
-    for i in range(len(h)):
+    n = len(h)
+    if args:
+        try:
+            n = int(args[0])
+        except ValueError:
+            sh.err("history: " + args[0] + ": numeric argument required")
+            return 1
+    for i in range(max(0, len(h) - n), len(h)):
         sh.out(str(i + 1) + "  " + h[i] + "\n")
 
 
@@ -87,7 +94,7 @@ def cmd_unalias(sh, args):
     if not need(sh, "unalias", args):
         return 1
     st = 0
-    for a in args:
+    for a in list(sh.k.aliases) if args[0] == "-a" else args:
         if a in sh.k.aliases:
             del sh.k.aliases[a]
         else:

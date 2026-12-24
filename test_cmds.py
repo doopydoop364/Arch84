@@ -152,8 +152,8 @@ class CmdTests(unittest.TestCase):
         self.assertEqual(self.r("expr 1 - 1"), "0\n")
         self.assertEqual(self.sh.status, 1)
         self.assertIn("division by zero", self.r("expr 1 / 0"))
-        self.assertIn("integer expression", self.r("expr a + 1"))
-        self.assertIn("usage", self.r("expr 1 2"))
+        self.assertIn("non-integer argument", self.r("expr a + 1"))
+        self.assertIn("unexpected argument", self.r("expr 1 2"))
 
     def test_scripting_with_lists(self):
         self.sh.vfs.write("/usr/bin/chk", "test -f $1 && echo yes $1 || echo no $1\n")
@@ -199,6 +199,23 @@ class TextOptions(unittest.TestCase):
         self.r("date -s '2026-12-23 22:00'; touch f")
         self.assertIn("invalid date 'rubbish x'", self.r("date -d 'rubbish x'"))
         self.same(("date -r f '+%F %H'", "2026-12-23 22\n"), ("date +%Y", "2026\n"))
+
+    def test_expr_seq_du(self):
+        self.r("mkdir d d/e; printf %02000d 1 > d/f; printf 12345 > d/e/g")
+        self.same(("expr 7 - 2 - 1", "4\n"), ("expr 2 + 3 '*' 4", "14\n"), ("expr '(' 2 + 3 ')' '*' 4", "20\n"), ("expr -7 / 2", "-3\n"),
+                  ("expr 10 '>' 9", "1\n"), ("expr abc '<' b", "1\n"), ("expr length hello", "5\n"), ("expr substr hello 2 3", "ell\n"),
+                  ("expr '' '|' x", "x\n"), ("expr 3 '&' 0; echo $?", "0\n1\n"), ("seq 1 0.5 2", "1.0\n1.5\n2.0\n"), ("seq 0.1 0.1 0.3", "0.1\n0.2\n0.3\n"),
+                  ("seq -w 8 10", "08\n09\n10\n"), ("seq -s, 3", "1,2,3\n"), ("seq 3 1", ""), ("seq -w -1 1", "-1\n00\n01\n"))
+        self.assertEqual(self.r("du -h d").split(), ["5", "d/e", "1.9K", "d"])
+        self.assertEqual(self.r("du -a d/e").split(), ["5", "d/e/g", "5", "d/e"])
+        self.assertEqual(self.r("du -d0 -c d").split(), ["2005", "d", "2005", "total"])
+
+    def test_names_history_alias(self):
+        self.same(("hostname box-1; hostname", "box-1\n"), ("alias ls='ls -F'; which -a ls", "ls: aliased to ls -F\nls: shell built-in command\n"),
+                  ("unalias -a; alias", ""))
+        self.assertIn("invalid", self.r("hostname a_b"))
+        self.sh.k.history[:] = ["one", "two", "three"]
+        self.same(("history 2", "2  two\n3  three\n"))
 
     def test_cut_uniq_wc_uname_and_names(self):
         self.r("printf 'a:b:c\\nplain\\n' > f; printf 'x\\nX\\ny\\n' > u")
