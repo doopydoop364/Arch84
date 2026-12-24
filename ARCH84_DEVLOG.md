@@ -1402,3 +1402,5 @@ printf sleep yes time xargs watch sudo`.
   The buffers before the request and `A84NT.hush` stay: a request that fails half way is real, if rare.
 - `A84CD.evict`, which makes room when nothing fits any more, could run out of memory itself, and then the session ended with a traceback instead of the last save (keyfuzz 201 at 110,000).
   It goes on with the room it has made so far now, up to four times, and never raises. 88 fuzz runs from 104,000 to 114,000: from 106,000 up none ends badly.
+- "four in a row" (four installs in one session, `emu/slottest.py`) fails now and then at 139,000: 2 of 69 runs from 137,000 to 142,500, the same as before this day's changes, and in the
+  same folder it goes either way. It is always one block of about 500 bytes with 10 KB free in pieces. A second automatic retry of the line did not help (4 of 69) and was not kept.
