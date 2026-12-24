@@ -1,4 +1,4 @@
-# A84C5: date reboot poweroff (Arch84 module, split from A84C2 so each lazily loaded piece
+# A84C5: date (Arch84 module, split from A84C2 so each lazily loaded piece
 # has a small compile-time memory peak). Registers itself into COMMANDS.
 
 from A84FS import VFSError, mono_s
@@ -268,25 +268,4 @@ def cmd_date(sh, args):
     sh.out(form(fmt, at[0], at[1]) + "\n")
 
 
-def down(sh, args, kind):
-    if args:
-        if args[0] == "--help":
-            sh.out("usage: " + kind + "\n")
-            return 0
-        sh.err(kind + ": unknown argument: " + args[0])
-        return 1
-    if not sh.shutdown(kind):
-        return 1
-
-
-def cmd_reboot(sh, args):
-    return down(sh, args, "reboot")
-
-
-def cmd_poweroff(sh, args):
-    return down(sh, args, "poweroff")
-
-
-COMMANDS.update({
-    "date": cmd_date, "reboot": cmd_reboot, "poweroff": cmd_poweroff,
-})
+COMMANDS["date"] = cmd_date

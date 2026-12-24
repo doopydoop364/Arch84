@@ -1485,3 +1485,8 @@ printf sleep yes time xargs watch sudo`.
   copied, and a part that did not fit in two cases is not tried again (its cases still count as LOWMEM). Loads over all four quarters 1,374 -> 907, cases passed 92 -> 101 of 243 (four sizes from 142,500 to 145,500).
   By quarter: loads 241/230/404/499 -> 90/158/188/471, passed 26/35/19/12 -> 34/32/25/11.
 - `awk` leaves 2 KB in memory after it is unloaded, once (a second and third run add nothing): most likely its names, which MicroPython keeps.
+- `selftest 2` on the calculator (73f89b1, Dec 24, 09:26, no key presses): finished after 27 minutes, 41/61 passed, 19 low on memory, `startx` failed. No restart during the test. `startx`: its part (desktop) is not
+  installed there; such cases are now shown as SKIP and not counted.
+- After it `reboot` did not fit in memory (`A84C5`, 9.6 KB, most of it `date`), and right after the second `reboot` the calculator restarted by itself: RAM cleared. Restored from the backup of 09:17. It is the
+  second restart (06:01 was the first), both with memory almost used up. `reboot` and `poweroff` are in the small `A84C2` now. Emulator, 11 sizes from 141,500 to 145,000, after `selftest 2`: `reboot` did not fit
+  at 2 or more before, at 0 now; free afterwards 20-28 KB before, 27-33 KB now. Why the calculator restarts instead of giving a MemoryError is not known; the emulator does not show it.

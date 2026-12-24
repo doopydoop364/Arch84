@@ -184,7 +184,7 @@ COMMANDS = {
 # Commands that live in lazily loaded modules: known by name only, loaded on first use, so they cost
 # nothing until you run one. One line per module: its name without "A84", then its commands, each with a
 # space on both sides. (One string, not a table: it is always in memory.)
-MODS = ("C2 true false arch tty logout builtin help \n"
+MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "FD find \n"
         "AK awk \n"
         "BC bc \n"
@@ -193,7 +193,7 @@ MODS = ("C2 true false arch tty logout builtin help \n"
         "C3 wc basename dirname \n"
         "SO sort \n"
         "C4 du df free mount umount uptime \n"
-        "C5 date reboot poweroff \n"
+        "C5 date \n"
         "C6 uniq tee head tail \n"
         "EV edit \n"
         "PX pacman \n"

@@ -197,14 +197,18 @@ def attempt(fn):
     return "fail", got
 
 
-def too_big(lines, big):
-    # does a line start with a command whose part has not fitted twice? (8 to 11 s for each try on the calculator)
+def hopeless(lines, big):
+    # "lowmem": a line starts with a command whose part has not fitted twice (8 to 11 s for each try on the calculator),
+    # "skip": with one whose part is not installed, "": neither
+    import A84CD
     for line in lines:
         for c in line.split("|"):
             w = c.strip().split(" ")[0]
+            if w and " " + w + " " in A84CD.AWAY:
+                return "skip"
             if w in LAZY and big.count(LAZY[w]) > 1:
-                return True
-    return False
+                return "lowmem"
+    return ""
 
 
 def case_fn(lines, want):
@@ -276,8 +280,8 @@ def selftest(sh, args):
                 sh.flush_out()
             if want is None:
                 st, got = attempt(check_fn(x))
-            elif too_big(x, big):
-                st, got = "lowmem", "(as before)"
+            elif hopeless(x, big):
+                st, got = hopeless(x, big), "(as before)"
             else:
                 st, got = attempt(case_fn(x, want))
                 i = got.find("memory loading ")
@@ -288,6 +292,9 @@ def selftest(sh, args):
                     sh.out("ok " + str(n) + " " + label + freek() + "\n")
                 elif verbose:
                     sh.out("ok   " + label + "\n")
+            elif st == "skip":
+                done -= 1
+                sh.out("SKIP " + label + ": not installed\n")
             elif st == "lowmem":
                 lows.append(label)
                 if res:

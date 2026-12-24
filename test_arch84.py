@@ -1944,6 +1944,20 @@ class SelfTestTests(unittest.TestCase):
         self.assertIn("LOWMEM s3", out)         # still counted, never as passed
         self.assertIn("0/5 passed, 5 lowmem", out)
 
+    def test_command_that_is_not_installed_is_skipped_not_failed(self):
+        import A84CD
+        real = self.with_checks([], cases=[("startx", ["startx 2>&1 | cat"], "x"), ("arch", ["arch"], "evo\n")])
+        A84CD.AWAY = "desktop startx \n"
+        try:
+            sh, t = mk()
+            out = run(sh, t, "selftest")
+        finally:
+            A84CD.AWAY = ""
+            A84TS.CHECKS, A84TS.CASES = real
+        self.assertIn("SKIP startx: not installed", out)
+        self.assertNotIn("FAIL", out)
+        self.assertIn("1/1 passed, 0 lowmem", out)
+
     def test_every_case_gets_a_clean_new_system(self):
         A84TS.run_case(["echo x > /etc/hostname", "rm /etc/version", "mkdir /new"])
         out, cap, s2 = A84TS.run_case(["cat /etc/hostname; ls -d /new /etc/version"])
