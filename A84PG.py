@@ -116,6 +116,7 @@ def install(sh, files, asdep, down):
         sh.k.release_spare()
         for k in range(len(files)):
             gc.collect()
+            sh.k.spin("Installing " + files[k].split("/")[-1].split(":")[-1].replace(".ar84", ""))
             why = "dep" if files[k] in asdep else None
             try:
                 meta, old = put(vfs, paths[k], why)
@@ -129,6 +130,7 @@ def install(sh, files, asdep, down):
             keep_in_lists(vfs, meta)
             if files[k][:4] == "net:" or vfs.isfile(paths[k]) and vfs._file(paths[k]).m == KEPT:
                 vfs.remove(paths[k])            # the mirror has it again: no cached copy needed
+            sh.k.stop_spin()
             show(sh, meta, old)
     finally:
         for k in range(len(paths)):

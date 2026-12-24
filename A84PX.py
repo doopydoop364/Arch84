@@ -130,11 +130,13 @@ def change(sh, op, mods, rest):
         refresh(sh, "yy" in mods)
         if "u" not in mods and not rest:
             return 0
+    sh.k.spin("Looking at the packages")
     if op == "S" and rest and not vfs.isfile(REMOTEDB):
         mod("A84PV").first(vfs)
         if getattr(sys.implementation, "name", "") != "cpython":
             sys.modules.pop("A84PV", None)
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
+    sh.k.stop_spin()
     if files is None:
         return 0
     if down and "u" in mods and not rest and not (sh._starting or sh._depth):
@@ -176,6 +178,7 @@ def locked(sh, op, mods, rest):
     try:
         return change(sh, op, mods, rest)
     finally:
+        sh.k.stop_spin()
         pl = sys.modules.get("A84PL")
         if pl is not None and hasattr(pl, "free_modules"):    # (a module that failed to load is half-built)
             pl.free_modules()
