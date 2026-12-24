@@ -59,13 +59,13 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(self.r("systemctl enable c")[1], 1)
         self.assertEqual(self.r("systemctl is-enabled a; systemctl is-enabled c")[0], "enabled\ndisabled\n")
         self.sh.vfs.remove("/tmp/ran") if self.sh.vfs.isfile("/tmp/ran") else None
-        self.sh.startup()
+        __import__("A84BT").startup(self.sh)
         self.assertTrue(self.sh.vfs.isfile("/tmp/ran"))
         self.assertEqual(self.r("systemctl --failed")[0], "* b.service  failed\n1 units listed.\n")
         self.assertIn("Removed", self.r("systemctl disable a")[0])
         self.assertEqual(self.r("systemctl is-enabled a")[1], 1)
         self.sh.vfs.remove(D + "b.service")
-        self.sh.startup()                           # enabled, but gone: a warning, and the shell still starts
+        __import__("A84BT").startup(self.sh)                           # enabled, but gone: a warning, and the shell still starts
         self.assertEqual(self.r("echo ok")[0], "ok\n")
 
     def test_a_service_cannot_leave_or_change_the_shell(self):

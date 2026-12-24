@@ -147,9 +147,6 @@ class Kernel:
         self.spin_t = now_ms()
         self.show_spin()
 
-    def pend(self, msg):
-        self.spin(msg)
-
     def show_spin(self):
         if self.log is not None and self.spin_msg is not None:
             self.log("[" + SPIN[self.spin_i] + "] " + self.spin_msg + "\n", True)

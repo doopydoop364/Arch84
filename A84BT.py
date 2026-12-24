@@ -41,7 +41,7 @@ def boot(self):
     bad = "[FAILED] "
     got = None
     migrated = False
-    self.pend("Loading filesystem")
+    self.spin("Loading filesystem")
     got, err = load_fs(self)
     if err is not None and "out of memory" in err:
         # a load can fail only because of garbage / fragmentation at this
@@ -78,18 +78,18 @@ def boot(self):
         mark_saved(self.vfs)            # the loaded tree is the saved one
     if migrated and self.sync_ok:
         self.say("[ FIX  ] Upgrading filesystem to v2")
-    self.pend("Checking system files")
+    self.spin("Checking system files")
     n = fix_system_files(self)
     if n:
         self.say("[ FIX  ] Repaired " + str(n) + " system files")
     else:
         self.say(ok + "Checked system files")
-    self.pend("Mounting VFS root")
+    self.spin("Mounting VFS root")
     if self.vfs.isdir("/") and self.vfs.isdir(HOME):
         self.say(ok + "Mounted VFS root")
     else:
         self.say(bad + "Mounted VFS root: no /home/evo")
-    self.pend("Loading history")
+    self.spin("Loading history")
     load_history(self)
     self.say(ok + "Loaded history (" + str(len(self.history)) + ")")
     if migrated and self.sync_ok:
@@ -200,6 +200,14 @@ def load_environment(self):
     return n
 
 
+def startup(self):
+    self._starting = True
+    try:
+        run_startup(self)
+    finally:
+        self._starting = False
+
+
 def run_startup(self):
     # /etc/profile, ~/.profile, ~/.ashrc: one command per line.
     # exit/reboot/poweroff are refused here so a bad file cannot lock
@@ -266,7 +274,7 @@ def login(self):
     if skipped:
         t.post("[ WARN ] Startup files skipped\n")
     else:
-        self.startup()
+        startup(self)
         if self.cwd == HOME:
             self.cwd = self.k.env.get("HOME", HOME)
     self.k.spin("Starting shell")

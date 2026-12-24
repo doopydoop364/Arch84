@@ -70,7 +70,7 @@ class UserTests(unittest.TestCase):
     def test_kept_by_a_restart(self):
         self.r("useradd ann")
         self.sh.vfs.uid = 0
-        self.sh.startup()
+        __import__("A84BT").startup(self.sh)
         self.assertEqual(self.sh.vfs.uid, 1000)
         self.assertIn("Permission denied", self.r("echo x > /etc/x"))
         self.r("sync")

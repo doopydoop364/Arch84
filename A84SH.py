@@ -112,14 +112,6 @@ class Shell(Runner):
             except MemoryError:
                 pass
 
-    def startup(self):
-        self._starting = True
-        try:
-            import A84BT
-            A84BT.run_startup(self)
-        finally:
-            self._starting = False
-
     def shutdown(self, kind):
         return shutdown(self, kind)
 
