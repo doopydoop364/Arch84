@@ -158,6 +158,8 @@ What one downloads and sends first is a very small Arch84, like the Arch USB sti
 - [x] `pacstrap`: the answers are saved, the PC sends the chosen system as files (the way of `pacman -Syu`: signed release, the real launcher
       last, continues after a pulled cable), and Arch84 starts into the finished system with the answers applied
 - [x] `archinstall` also offers the 16 extra packages (snake, notes, files ...), on a page of their own
+- [x] Tried on the calculator (2026-12-23): uninstaller, starter, `archinstall` Standard with snake: about 3.5 minutes from "y" to the first start
+- [x] The package index comes with the build: `pacman -S` of the 16 packages works on a system that was never plugged in (on the calculator, no request sent)
 - [ ] Parts that were not chosen never go on the calculator (fewer programs, and each one seems to slow every import); `pacman -S` adds them later
   **Partly:** updates never send them; programs that are there already stay until the owner deletes them.
 - [x] An Arch84 that is already there is found and kept: never set up over existing files without asking
