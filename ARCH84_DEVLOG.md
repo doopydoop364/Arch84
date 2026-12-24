@@ -1393,3 +1393,5 @@ printf sleep yes time xargs watch sudo`.
   bridge is asked now, and after any failure the keys that still come are thrown away until a second is quiet (`A84NT.hush`).
 - Python's memory is what the files in lists leave: 143,488 bytes with snake, hashsums and the package index, about 159,000 with none. The same files are in the Archive with the build
   (`A84K` programs). To try: installed files that only point there. Not worth it for `remote.db` alone (4 KB, but 5-10 s more for each pacman).
+- Measured on the calculator, 2026-12-24: reading a package out of its `A84K` program takes 8.8 s and 11 KB of memory for the moment (43,920 -> 33,072 free), the same file out of lists
+  1.4 s. So installed files stay in lists; pointing into the Archive would only pay for something as large as `quest` (9.5 KB, about 17 KB of RAM). Not built.
