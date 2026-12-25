@@ -164,7 +164,7 @@ class CalcTests(unittest.TestCase):
 class SmallerTests(unittest.TestCase):
     """tools/mkrepo.py packs programs without comments and spaces"""
     def test_no_part_to_compile_gets_longer(self):
-        import A84PY
+        import A84A1
         import mkrepo
         n = 0
         for d, _, names in os.walk(os.path.join(HERE, "repo/src")):
@@ -175,7 +175,7 @@ class SmallerTests(unittest.TestCase):
                 if new == old:
                     continue
                 n += 1
-                longest = [max(len(x) for x in A84PY.parts(t.split("\n"))) for t in (new, old)]
+                longest = [max(len(x) for x in A84A1.parts(t.split("\n"))) for t in (new, old)]
                 self.assertLess(len(new), len(old), name)
                 self.assertLess(longest[0], longest[1], name)
                 self.assertLessEqual(max(map(len, new.split("\n"))), 500, name)

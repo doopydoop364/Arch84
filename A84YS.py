@@ -8,7 +8,7 @@ TABLE = """arch84|||The core: start-up, files, shell, pacman, network, basic com
 archive||AX AR AE|archive: move files to the Archive and back
 bc||BC BX|bc: a calculator for very long numbers
 curl||NC|wget curl ping net ntpdate
-desktop||XS XD|startx: the desktop
+desktop||A0 A2|startx: the desktop
 edit||ED EV|edit: the text editor
 findutils||FD|find: look for files by name, size, age
 gawk||AK AT AV AW AO AU AG|awk: a small language for columns of text

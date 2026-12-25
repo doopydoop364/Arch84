@@ -221,10 +221,10 @@ class RealTests(unittest.TestCase):
         self.assertEqual(o, "yes\nyes\n/home/evo/f\n/\n")
 
     def test_long_programs_run_in_pieces(self):
-        import A84PY
+        import A84A1
         src = "\n".join("def f%d():\n    # %s\n    return %d\n\n" % (i, "x" * 200, i) for i in range(20))
         src += '\nT = """\n' + "y" * 900 + '\n\nnot code\n"""\nif f3() == 3:\n    print(sum([f1(), f19()]), len(T))\n\nelse:\n    print("no")\n'
-        a = list(A84PY.parts(src.split("\n")))
+        a = list(A84A1.parts(src.split("\n")))
         self.assertGreater(len(a), 3)
         self.assertEqual("\n".join(x.rstrip("\n") for x in a).replace("\n", ""), src.replace("\n", ""))
         sh, t = mk()

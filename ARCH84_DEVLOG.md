@@ -1594,8 +1594,19 @@ printf sleep yes time xargs watch sudo`.
 ### The desktop: loaded once, and System as a real program (2026-12-24)
 - Every program on the desktop took 10 s or more to open and 10 s to leave, System more than 25 s: each time programs were searched for again. The
   launcher was dropped after every choice, `python` dropped every loaded module (itself too) for any program above 2,000 characters, and System was
-  `neofetch; free; df`, four programs. Now `A84XS` holds loop and launcher in one program, the launcher stays while 30,000 bytes are free,
-  `python` makes room only when the program needs it (18,000 + 4 x its size), and System is a page of the launcher. Emulator, 139,000: opening
-  Snake or System loads nothing any more.
+  `neofetch; free; df`, four programs. Now loop, launcher and `python` are one program, `A84A0`; the launcher stays while 24,000 bytes are free,
+  `python` makes room only when the program needs it (14,000 + 4 x its size), and System is a page of the launcher.
+- Early names: A84XS -> A84A0, A84PY -> A84A1, A84XD -> A84A2 (programs are searched in the order of the alphabet, 40 ms each). `AA` would have
+  been a short name of the bundles: test_bundle.py finds that. The old names stay on a calculator until they are deleted by hand.
+- Calculator, one run each: `startx` 20 -> 10 s, Snake as the first program 12 -> 3.7 s, Matrix after it 10.5 -> 1.7 s, back to the desktop
+  10-11 -> 1.8 s, System 25+ -> 1 s.
 - The clock stood still: 0 ms since the last key counted as "no timer".
-- `evict` and `unload` can take one module out of a program that holds several (`_once`, tools/bundle.py).
+- `evict` leaves a module alone that is part of a larger program: it would stay in memory and be loaded a second time.
+- Gate: "programs from packages" (quest) and one install of coreutils-extra at 137,500 ran out of memory. Compared with the version before: 40 installs
+  at ten sizes and 20 saves in ten layouts, no difference.
+
+### Key presses over USB: how fast before one is lost (2026-12-24)
+- 235 random keys, read by a small Python loop: 40.5 keys/s, all there and in order (three runs). A program that is busy 30, 60 or 200 ms
+  between two looks gets 30.6, 15.9 and 4.9 keys/s, and still every key: the calculator answers only when the key before was taken, so the
+  computer cannot be too fast. Packets of 4 or 12 keys written ahead: 41.7 and 41.9 keys/s, and one key of 470 lost.
+- So a transfer needs no pauses; what limits it is how often the program looks for a key.

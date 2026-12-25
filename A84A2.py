@@ -1,4 +1,4 @@
-# A84XD: the launcher of the desktop (Arch84 module, see A84XS): a bar, and the programs as icons, 8 to a page.
+# A84A2: the launcher of the desktop (Arch84 module, see A84A0): a bar, and the programs as icons, 8 to a page.
 # A program is a file in /usr/share/applications or ~/.local/share/applications, NAME.desktop, with Name=, Exec= and
 # Icon=: a colour, then five characters for each box drawn: a colour and x y width height, 0-9 a-z, in a square of 36.
 import gc
@@ -111,7 +111,7 @@ def meter(td, y, name, part, all, text):
 
 def system(sh):
     # the program "System": everything on one page, drawn here (as commands it took four programs to load)
-    # -> None, or the command to run: sync, reboot, poweroff
+    # -> None, or the command to run: sync, reboot
     t = sh.term
     td = t.td
     v = sh.vfs
@@ -121,11 +121,11 @@ def system(sh):
         for y in range(12):                     # the arch
             box(td, "n", 40 - 3 * y, 24 + 4 * y, 6 * y + 4, 4)
         box(td, "k", 34, 54, 16, 18)
-        for s, c, y in ((sh.k.env.get("USER", "evo") + "@" + sh.k.hostname(), "g", 22), ("Arch84 " + VERSION + ", TI-84 Evo", "w", 40)):
+        for s, c, y in ((sh.k.env.get("USER", "evo") + "@" + sh.k.hostname(), "g", 22), ("Arch84 " + VERSION, "n", 40)):
             box(td, c, 86, y + 3, 4, 14)        # (box sets the colour)
             td.draw_text(96, y + 19, s[:22])
         up = (ms_since(sh.k.t0) or 0) // 60000
-        td.draw_text(96, 77, "up " + (str(up // 60) + " h " if up > 59 else "") + str(up % 60) + " min")
+        td.draw_text(96, 77, "TI-84 Evo, up " + (str(up // 60) + " h " if up > 59 else "") + str(up % 60) + " min")
         free = all = 0
         if hasattr(gc, "mem_free"):
             gc.collect()
@@ -148,11 +148,11 @@ def system(sh):
             td.draw_text(100, y + 19, b)
             y += 22
         td.set_color(125, 125, 125)
-        td.draw_text(4, 209, "S save R restart Q quit CLEAR")
+        td.draw_text(4, 209, "S save  R restart  CLEAR back")
         a = t.translate(wait(sh, td, n)[0])
         if a == "clear" or a == "enter":
             return None
-        a = {"s": "sync", "r": "reboot", "q": "poweroff"}.get(str(a).lower())
+        a = {"s": "sync", "r": "reboot"}.get(str(a).lower())
         if a:
             return a
 

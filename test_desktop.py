@@ -77,39 +77,39 @@ class DesktopTests(unittest.TestCase):
 
     def test_the_clock_goes_on(self):
         # the first look at the timer says 0 ms: that is not "no timer"
-        import A84XD
-        real = A84XD.ms_since, A84XD.mono_s
+        import A84A2
+        real = A84A2.ms_since, A84A2.mono_s
         now = [0]
 
         def since(t0):
             now[0] += 20
             return now[0] * 1000 - 20000
-        A84XD.ms_since, A84XD.mono_s = since, lambda: now[0]
+        A84A2.ms_since, A84A2.mono_s = since, lambda: now[0]
         try:
             sh, term, ti = shell([CLEAR], True)
             sh.vfs.clk = 12 * 3600
             texts = []
             term.td.draw_text = lambda x, y, s: texts.append(s)
-            self.assertEqual(A84XD.pick(sh, 0), (None, 0))
+            self.assertEqual(A84A2.pick(sh, 0), (None, 0))
         finally:
-            A84XD.ms_since, A84XD.mono_s = real
+            A84A2.ms_since, A84A2.mono_s = real
         self.assertIn("12:00", texts)
         self.assertIn("12:01", texts)
 
     def test_system_shows_facts_and_saves(self):
-        import A84XD
+        import A84A2
         sh, term, ti = shell([CLEAR], True)
         texts = []
         term.td.draw_text = lambda x, y, s: texts.append(s)
         sh.vfs.dirty = False
-        self.assertIsNone(A84XD.system(sh))
+        self.assertIsNone(A84A2.system(sh))
         for want in ("Memory", "Files", "Apps", "yes, everything"):
             self.assertIn(want, texts)
-        for key, cmd in (("s", "sync"), ("r", "reboot"), ("q", "poweroff")):
+        for key, cmd in (("s", "sync"), ("r", "reboot")):
             sh, term, ti = shell(T(key), True)
             term.td.draw_text = lambda x, y, s: texts.append(s)
             sh.vfs.dirty = True
-            self.assertEqual(A84XD.system(sh), cmd)
+            self.assertEqual(A84A2.system(sh), cmd)
         self.assertIn("no: press S", texts)
         for x in texts:
             self.assertLessEqual(len(x), 31)
@@ -126,6 +126,26 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(hasattr(m, "pick"))
         self.assertTrue(hasattr(m, "cmd_startx"))
         self.assertNotIn("A84ZZ", sys.modules)
+
+    def test_evict_keeps_what_it_cannot_free(self):
+        import types
+        import A84CD
+        m = types.ModuleType("both")
+        m._once = {"A84A1": ("attempt",)}
+        old = sys.modules.get("A84A1"), A84CD.COMMANDS.get("python")
+        try:
+            sys.modules["A84A1"] = m
+            A84CD.COMMANDS["python"] = 1
+            A84CD.evict()
+            self.assertIs(sys.modules.get("A84A1"), m)
+            self.assertEqual(A84CD.COMMANDS.get("python"), 1)
+        finally:
+            A84CD.COMMANDS.pop("python", None)
+            sys.modules.pop("A84A1", None)
+            if old[0] is not None:
+                sys.modules["A84A1"] = old[0]
+            if old[1] is not None:
+                A84CD.COMMANDS["python"] = old[1]
 
     def test_console_and_back(self):
         sh, t = start("startx", ENTER)
@@ -156,8 +176,8 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("colour screen", sh.errors[0])
 
     def test_every_icon_is_well_formed(self):
-        import A84XD
-        icons = [x.split("|")[2] for x in A84XD.SYSTEM.split("\n")]
+        import A84A2
+        icons = [x.split("|")[2] for x in A84A2.SYSTEM.split("\n")]
         for d, _, fs in os.walk(SRC):
             for f in fs:
                 if f.endswith(".desktop"):
@@ -168,10 +188,10 @@ class DesktopTests(unittest.TestCase):
         self.assertGreater(len(icons), 8)
         for s in icons:
             self.assertEqual(len(s) % 5, 1, s)
-            self.assertIn(s[0], A84XD.COL)
+            self.assertIn(s[0], A84A2.COL)
             for i in range(1, len(s), 5):
                 x, y, w, h = [int(c, 36) for c in s[i + 1:i + 5]]
-                self.assertIn(s[i], A84XD.COL)
+                self.assertIn(s[i], A84A2.COL)
                 self.assertTrue(w > 1 and h > 1 and x + w <= 40 and y + h <= 38, s[i:i + 5])
 
 

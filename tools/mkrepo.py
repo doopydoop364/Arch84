@@ -49,7 +49,7 @@ def smaller(text):
     import ast
     import bundle
     small = bundle.tight(bundle.compact(bundle.shorten(ast.unparse(bundle.strip(ast.parse(rest)))), WIDE))
-    # A84PY.parts compiles a program in parts, which end at an empty line: without any, calc no longer fitted (2026-12-23)
+    # A84A1.parts compiles a program in parts, which end at an empty line: without any, calc no longer fitted (2026-12-23)
     out, n = [first], 0
     starts = {x.lineno for x in ast.parse(small).body}
     for i, ln in enumerate(small.split("\n"), 1):

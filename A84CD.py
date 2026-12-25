@@ -210,13 +210,13 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "CG rm rmdir cp mv \n"
         "NF neofetch \n"
         "US su sudo id groups who useradd userdel \n"
-        "XS startx \n"
+        "A0 startx \n"
         "SY systemctl \n"
         "JR journalctl logger \n"
         "NC wget curl ping net ntpdate \n"
         "UN uninstall \n"
         "SB : . source read local return break continue shift set eval let sh type command \n"
-        "PY python \n"
+        "A1 python \n"
         "LS less more \n"
         "LN ln readlink \n"
         "MO stat file chmod chown \n"
@@ -276,7 +276,7 @@ def all_commands():
 
 
 # library modules the lazy commands import; evicted together with them
-HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PV PU PL YS AI AR AE ED TR TK MD AT AV AW AO AU AG BX XD M1 M2 M3"
+HELPERS = "RM RE CS SX SM SV SG SL SR CP CY CM SW PC PN NT NS PM PG PS PQ PD PI PR PB PV PU PL YS AI AR AE ED TR TK MD AT AV AW AO AU AG BX A2 M1 M2 M3"
 
 
 def unload(command, *gone):
@@ -304,8 +304,8 @@ def evict(keep=()):
     import gc
     gone = 0
     for m, names in mods():
-        if m in keep:
-            continue
+        if m in keep or m in getattr(sys.modules.get(m), "_once", ()):
+            continue                    # (part of a larger program: it would stay in memory, and be loaded a second time)
         for n in names:
             COMMANDS.pop(n, None)
         if m in sys.modules:

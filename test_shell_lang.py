@@ -151,7 +151,7 @@ class PythonTests(unittest.TestCase):
             A84EX.load_command = keep
             if fn is not None:
                 A84EX.COMMANDS["python"] = fn
-        self.assertTrue(t.text.endswith("python: out of memory loading A84PY\n1\n"), t.text)
+        self.assertTrue(t.text.endswith("python: out of memory loading A84A1\n1\n"), t.text)
 
 
 class DeviceImportTests(unittest.TestCase):

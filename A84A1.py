@@ -1,4 +1,4 @@
-# A84PY: python - run Python from normal files (Arch84 module, lazily loaded): programs that come in
+# A84A1: python - run Python from normal files (Arch84 module, lazily loaded): programs that come in
 # packages, `python -c CODE`, and a >>> prompt. A program sees print and input going through the shell
 # (so pipes work), `argv`, `sh` (the shell itself), and lines(), text(), options(): see docs/APPS.md.
 from A84FS import VFSError, dpieces
@@ -167,7 +167,7 @@ def cmd_python(sh, args):
     ns = names(sh, args or ["-"])
     big = False
     try:
-        if f != "-" and sh.fsize(f) > 2000 and hasattr(gc, "mem_free") and gc.mem_free() < min(48000, 18000 + 4 * sh.fsize(f)):
+        if f != "-" and sh.fsize(f) > 2000 and hasattr(gc, "mem_free") and gc.mem_free() < min(48000, 14000 + 4 * sh.fsize(f)):
             # a large program gets the room of the commands used before (they load again when needed)
             from A84CD import evict
             evict()
