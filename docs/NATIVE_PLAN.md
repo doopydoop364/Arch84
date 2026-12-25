@@ -46,3 +46,16 @@ the win is efficiency + speed, and we split Arch84's work across native helpers.
 Use the published EVOKER SDK freely for homebrew on the owner's own device. Keep
 exploit-primitive tooling (allocator probes and the like) local to this machine —
 do not commit it to the public Arch84 repo.
+
+## Progress — first native app on-device (2026-12-24)
+
+Done: `native/mem` built with Clang, installed with `installer/install.py --app`
+(archive slot evpp), and **run on the real Evo on OS 7.1**. On screen: a 50,000-byte
+contiguous buffer touched (checksum shown) and a native benchmark — proof that
+native code runs and holds raw contiguous RAM already larger than tipython's free
+heap on 7.1 (~21 KB). The on-device path: Python app -> EVOSETUP (loads EVOKER,
+`wrote=41416`) -> home grid, new row below HELP -> EVOKER -> MEM.
+
+Next: step 3, probe how large a block the 7.1 allocator grants (the real RAM
+ceiling), by building EVOSETUP with a larger `total_size` via the published
+`evopack.make_alloc_payload` and reading back `base`/`wrote`.
