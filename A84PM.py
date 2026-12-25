@@ -33,6 +33,7 @@ DBDIR = "/var/lib/pacman/local"
 REPO = "/var/cache/pacman/pkg"
 LOCK = "/var/lib/pacman/pacman.lock"
 SYNCDB = "/var/lib/pacman/sync/repo.db"
+INDEXOF = "/var/lib/pacman/sync/build"          # which build of the system that index belongs to
 REMOTEDB = "/var/lib/pacman/sync/remote.db"      # the mirror's index, downloaded by pacman -Sy (A84PN)
 MIRRORCONF = "/etc/pacman.d/mirror"               # optional: one line, the mirror's base URL
 MIRROR = "https://doopydoop364.github.io/arch84/pkgs"

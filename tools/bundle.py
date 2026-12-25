@@ -602,8 +602,8 @@ def shipped(folder=None, limit=8000):
             continue
         with open(os.path.join(folder, name), encoding="utf-8", newline="") as f:
             text = f.read()
-        for s in slots:
-            if sum(len(t) for n, t in s) + len(text) <= limit:
+        for s in slots if name != "index2" else ():     # (the index is read at the first use of pacman: a program of its own)
+            if s[0][0] != "index2" and sum(len(t) for n, t in s) + len(text) <= limit:
                 s.append((name, text))
                 break
         else:

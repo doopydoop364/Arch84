@@ -7,6 +7,9 @@ from A84CD import COMMANDS, roomy, unload
 ROOM = 24000        # free bytes to keep the launcher while a program runs
 
 
+_on = 0             # is the desktop running? (A84CD.evict)
+
+
 def say(t, text):
     t.reset()
     t.lines = [text + " ..."]
@@ -26,7 +29,7 @@ def show(sh, cmd):
     except (MemoryError, RuntimeError) as e:
         sh.trouble(e)
     sh._jump = ""
-    if t.lines and sh.running:
+    if t.lines and sh.running and not sh.then:
         t.busy()
         t.read_key()
     if sh.running:
@@ -35,12 +38,36 @@ def show(sh, cmd):
 
 def cmd_startx(sh, args):
     t = sh.term
+    if sh._starting and hasattr(t, "td"):
+        sh.then = "startx"      # `startx` in ~/.ashrc: when the system is up
+        return 0
     if not hasattr(t, "td") or sh._sink is not None or sh._depth:
         sh.err("startx: needs the calculator's colour screen")
         return 1
     i = getattr(sh, "desktop", None) or 0
     sh.desktop = None
-    while sh.running:
+    if args and t.lines:        # startx -k: what the last command said stays until a key is pressed
+        t.busy()
+        t.read_key()
+    global _on
+    _on = 1
+    try:
+        i = loop(sh, t, i)
+    finally:
+        _on = 0
+    t.lines = []
+    t.reset()
+    if sh.then:
+        sh.desktop = i          # a program wants a command to run with all of the memory; then back to here
+        sh.then += "; startx -k"
+    elif sh.desktop is not None:
+        sh.out("exit: back to the desktop\n")
+    return 0
+
+
+def loop(sh, t, i):
+    # -> the place of the last program
+    while sh.running and not sh.then:
         cmd, i = roomy("A84A2").pick(sh, i)
         if cmd == "system":
             cmd = roomy("A84A2").system(sh)
@@ -57,11 +84,7 @@ def cmd_startx(sh, args):
         if cmd is None:
             break
         show(sh, cmd)
-    t.lines = []
-    t.reset()
-    if sh.desktop is not None:
-        sh.out("exit: back to the desktop\n")
-    return 0
+    return i
 
 
 COMMANDS["startx"] = cmd_startx

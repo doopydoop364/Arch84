@@ -1,6 +1,6 @@
 # A84FS: paths, VFS, old v1 text codec (Arch84 module 1/10)
 
-VERSION = "0.0.8"
+VERSION = "0.0.9"
 BUILD = ""          # the launcher fills it in
 LEFT = ""           # and this: the parts that are not installed, each followed by its modules (A84YS, A84BO.leave)
 FS_VERSION = 1

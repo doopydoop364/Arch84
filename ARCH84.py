@@ -1,4 +1,4 @@
-# Arch84 0.0.8 launcher. The system is split over small modules, so that each one compiles within the
+# Arch84 0.0.9 launcher. The system is split over small modules, so that each one compiles within the
 # calculator's Python heap (or a few larger programs with several modules each, tools/bundle.py). This only draws
 # "Arch84 booting" at once and loads A84BO, which loads the rest. Keep it small: it stays in memory
 # until Arch84 ends.

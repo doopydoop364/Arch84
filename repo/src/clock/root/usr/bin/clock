@@ -1,0 +1,155 @@
+#!/usr/bin/python
+# clock: the time in large digits, a stopwatch and a timer. Left and right change between them
+from A84FS import mono_s, ms_since, now_ms
+t = sh.term
+if not hasattr(t, "td"):
+    print("clock: needs the calculator's colour screen")
+    exit(1)
+td = t.td
+v = sh.vfs
+SEG = ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg")
+BOX = {"a": (4, 0, 28, 6), "b": (30, 4, 6, 30), "c": (30, 38, 6, 30), "d": (4, 66, 28, 6), "e": (0, 38, 6, 30), "f": (0, 4, 6, 30), "g": (4, 33, 28, 6)}
+NAMES = ("Clock", "Stopwatch", "Timer")
+HELP = ("< > change  CLEAR quit", "ENTER start/stop  DEL zero", "up/down minutes  ENTER start")
+
+
+def text(x, y, s, c=(125, 125, 125), wide=0):
+    if wide:
+        td.set_color(0, 0, 0)
+        td.fill_rect(x, y - 19, wide, 18)
+    td.set_color(c[0], c[1], c[2])
+    td.draw_text(x, y, s)
+
+
+def digits(s, old, c):
+    # s: "12:34:56"; only what changed is drawn
+    x = 20
+    for i in range(len(s)):
+        if s[i] == ":":
+            if not old:
+                td.set_color(c[0], c[1], c[2])
+                td.fill_rect(x + 2, 100, 6, 6)
+                td.fill_rect(x + 2, 124, 6, 6)
+            x += 14
+            continue
+        if s[i] != old[i:i + 1]:
+            on = SEG[int(s[i])]
+            was = SEG[int(old[i])] if old else ""
+            for k in was:
+                if k not in on:
+                    b = BOX[k]
+                    td.set_color(0, 0, 0)
+                    td.fill_rect(x + b[0], 80 + b[1], b[2], b[3])
+            td.set_color(c[0], c[1], c[2])
+            for k in on:
+                b = BOX[k]
+                td.fill_rect(x + b[0], 80 + b[1], b[2], b[3])
+        x += 43
+    return s
+
+
+def hms(n):
+    return "%02d:%02d:%02d" % (n // 3600 % 100, n // 60 % 60, n % 60)
+
+
+def date(s):
+    # seconds since 2020 -> "Thu 24 December 2026"
+    d = s // 86400
+    w = ("Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue")[d % 7]
+    y = 2020
+    while d >= 365 + (y % 4 == 0):
+        d -= 365 + (y % 4 == 0)
+        y += 1
+    m = 0
+    for n in (31, 28 + (y % 4 == 0), 31, 30, 31, 30, 31, 31, 30, 31, 30, 31):
+        if d < n:
+            break
+        d -= n
+        m += 1
+    return "%s %d %s %d" % (w, d + 1, ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                                       "November", "December")[m], y)
+
+
+mode = 0
+gone = 0            # stopwatch: ms before the last start
+since = None        # when it was started
+left = 300          # timer: seconds
+end = None          # the second when it is over
+ring = False
+fresh = True
+last = 0
+old = ""
+try:
+    while True:
+        now = mono_s() or 0
+        if fresh:
+            t.reset()
+            for i in range(3):
+                text(10 + 105 * i, 24, NAMES[i], (0, 200, 0) if i == mode else (90, 90, 90))
+            text(10, 232, HELP[mode])
+            old = ""
+            fresh = False
+        c = (0, 190, 200)
+        if mode == 0:
+            s = now if v.clk is None else v.clk + now
+            if not old:
+                text(20, 190, "not set: ntpdate sets it" if v.clk is None else date(s))
+            s %= 86400
+        elif mode == 1:
+            s = (gone + (ms_since(since) if since is not None else 0)) // 1000
+        else:
+            s = left if end is None else max(0, end - now)
+            c = (230, 200, 0)
+        if ring:
+            c = (235, 60, 60) if (now_ms() or 0) // 500 % 2 else (60, 20, 20)
+            old = ""
+            digits(hms(0), old, c)
+        elif hms(s) != old:
+            old = digits(hms(s), old, c)
+        if end is not None and now >= end:
+            end = None
+            ring = True
+            if mode != 2:
+                mode = 2
+                fresh = True
+        k = t.keys.pop(0) if t.keys else t.ti.get_key(0)
+        if k == last or not k:
+            last = k
+            continue
+        last = k
+        a = t.translate(k)
+        if a is None:
+            continue
+        if ring:
+            ring = False
+            fresh = True
+        elif a == "clear":
+            break
+        elif a == "left" or a == "right":
+            mode = (mode + (1 if a == "right" else 2)) % 3
+            fresh = True
+        elif mode == 1 and a == "enter":
+            if since is None:
+                since = now_ms()
+            else:
+                gone += ms_since(since)
+                since = None
+        elif mode == 1 and a in ("bs", "0"):
+            gone = 0
+            since = None if since is None else now_ms()
+        elif mode == 2 and a == "enter":
+            if end is None:
+                end = now + left if left else None
+            else:
+                left = max(0, end - now)
+                end = None
+        elif mode == 2 and end is None and a in ("up", "down"):
+            left = max(0, min(359940, left // 60 * 60 + (60 if a == "up" else -60)))
+        elif mode == 2 and end is None and len(a) == 1 and "0" <= a <= "9":
+            left = left // 60 * 10 % 1000 * 60 + int(a) * 60
+        elif mode == 2 and a == "bs":
+            left = 0
+            end = None
+finally:
+    t.lines = []
+    t.reset()

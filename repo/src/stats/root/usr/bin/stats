@@ -13,6 +13,17 @@ elif len(a) == 1 and sh.vfs.isfile(sh.resolve(a[0])):
     a = [w for ln in lines(a[0]) for w in ln.split()]
 
 
+if not argv[1:] and sh.stdin is None:
+    print("Numbers, or points as X,Y. An empty line starts")
+    while True:
+        ln = sh.ask("+ ")
+        if not ln or not ln.strip():
+            break
+        a += ln.split()
+    if a and not [w for w in a if w.count(",") != 1]:
+        o["l"] = 1
+
+
 def show(name, x):
     print(name + " " * (8 - len(name)) + ("%.9g" % x))
 

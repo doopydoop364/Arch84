@@ -9,11 +9,12 @@
 #   pacman -Qk [NAME]   verify files      -Qo PATH owner   -Qp FILE  inspect a file
 import gc
 import sys
+import A84FS
 from A84FS import StorageError, VFSError
 from A84CD import COMMANDS
 from A84KN import together
 together("A84B7", 21000, "A84PM", "A84PD")
-from A84PM import HOMEDIR, LOCK, REMOTEDB, PkgError, split_dep
+from A84PM import HOMEDIR, INDEXOF, LOCK, REMOTEDB, PkgError, split_dep
 from A84PD import db_read, db_reason, mkdirs
 
 USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND")
@@ -118,11 +119,21 @@ def refresh(sh, look):
         if why is not None:
             sh.err("warning: package index not downloaded: " + why + " (using the local repository)")
     else:
+        sh.vfs.write(INDEXOF, A84FS.BUILD)
         sh.out("downloaded the package index (" + str(n) + " packages)\n")
     n, bad = mod("A84PV").sync(sh.vfs, look)
     if getattr(sys.implementation, "name", "") != "cpython":
         sys.modules.pop("A84PV", None)
     sh.out("synchronized " + str(n) + " packages" + (" (" + str(bad) + " skipped)" if bad else "") + "\n")
+
+
+def known(vfs):
+    # the packages that came with this system must be in the index, also after an update of the system
+    if vfs.uid or vfs.isfile(REMOTEDB) and (not A84FS.BUILD or vfs.isfile(INDEXOF) and vfs.read(INDEXOF) == A84FS.BUILD):
+        return
+    mod("A84PV").first(vfs)
+    if getattr(sys.implementation, "name", "") != "cpython":
+        sys.modules.pop("A84PV", None)
 
 
 def change(sh, op, mods, rest):
@@ -136,10 +147,8 @@ def change(sh, op, mods, rest):
         if "u" not in mods and not rest:
             return 0
     sh.k.spin("Looking at the packages")
-    if op == "S" and rest and not vfs.isfile(REMOTEDB):
-        mod("A84PV").first(vfs)
-        if getattr(sys.implementation, "name", "") != "cpython":
-            sys.modules.pop("A84PV", None)
+    if op == "S" and rest and "y" not in mods:
+        known(vfs)
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     sh.k.stop_spin()
     if files is None:
@@ -250,6 +259,7 @@ def run_pacman(sh, args):
                 return 0
             return mod("A84PQ").query(sh, mods, rest)
         if op == "S" and ("l" in mods or "s" in mods or "i" in mods):
+            known(vfs)
             return mod("A84PQ").search(sh, mod, mods, rest)
         if op == "F" and rest:
             return mod("A84YS").which(sh, rest[0])

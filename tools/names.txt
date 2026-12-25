@@ -17,6 +17,7 @@ FACTORY1_FILES BE
 FS_VERSION BF
 HELPERS BG
 HOMEDIR BI
+INDEXOF BH
 KINDS BK
 LAZY BL
 LONG BM
@@ -37,7 +38,6 @@ MAX_WORDS CL
 MIRROR CN
 MIRRORCONF CO
 MODS CQ
-MONTHS CT
 Matcher CU
 NetError CV
 NoNet CX
@@ -93,6 +93,7 @@ checksum1 FL
 child FM
 cmd_date FO
 cmds FP
+complete AL
 completer FQ
 concat FR
 cond FT
@@ -103,7 +104,7 @@ db_names FX
 db_read FY
 db_reason FZ
 db_remove GA
-db_write GB
+db_write BJ
 dchunks GD
 decode_fs GE
 decode_stream GF
@@ -154,7 +155,6 @@ metas IG
 miss IH
 mkdirs IJ
 mono IK
-mono_s IL
 nblocks IM
 nbytes IO
 nchars IP
@@ -232,4 +232,3 @@ vfs_rename LT
 vkey LU
 warnings LV
 write_index LW
-writer LX

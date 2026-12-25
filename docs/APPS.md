@@ -37,5 +37,8 @@ ui.paint([[("red", "r"), (" white", "w")]], "last row"); k = ui.key()
 ui.close()
 ```
 
+`sh.then = "pacman -S tree"` and `exit(0)`: the shell runs that line when the program has left the memory, and the desktop, if
+the program was started there, comes back afterwards (since 0.0.9; `software` does this).
+
 `files`, `notes` and `todo` in `repo/src` are examples; `test_apps.py` drives them with key presses and `emu/apptest.py` does so
 with the memory of the calculator.

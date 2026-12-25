@@ -1,0 +1,83 @@
+#!/usr/bin/python
+# convert [NUMBER FROM TO]: units. convert 5 km mi   convert 20 C F   Without words: choose from lists
+K = [("Length", "m 1 km 1000 cm .01 mm .001 mi 1609.344 yd .9144 ft .3048 in .0254 nmi 1852 ly 9.4607304725808e15"),
+      ("Mass", "kg 1 g .001 mg 1e-6 t 1000 lb .45359237 oz .028349523125 st 6.35029318"),
+      ("Temperature", "C F K"),
+      ("Time", "s 1 ms .001 min 60 h 3600 d 86400 wk 604800 yr 31557600")]
+K += [("Speed", "m/s 1 km/h .277777777777778 mph .44704 kn .514444444444444 ft/s .3048"),
+      ("Area", "m2 1 km2 1e6 cm2 1e-4 ha 10000 acre 4046.8564224 ft2 .09290304 in2 .00064516 mi2 2589988.110336"),
+      ("Volume", "L 1 mL .001 m3 1000 gal 3.785411784 qt .946352946 pt .473176473 cup .2365882365 floz .0295735295625 tbsp .01478676478125 tsp .00492892159375")]
+K += [("Energy", "J 1 kJ 1000 cal 4.184 kcal 4184 Wh 3600 kWh 3.6e6 eV 1.602176634e-19 BTU 1055.05585262"),
+      ("Pressure", "Pa 1 kPa 1000 bar 1e5 atm 101325 psi 6894.757293168 mmHg 133.322387415"),
+      ("Power", "W 1 kW 1000 hp 745.6998715822702 PS 735.49875")]
+K += [("Angle", "deg 1 rad 57.29577951308232 grad .9 turn 360"),
+      ("Data", "B 1 bit .125 kB 1000 MB 1e6 GB 1e9 KiB 1024 MiB 1048576 GiB 1073741824")]
+
+
+def units(k):
+    w = K[k][1].split(" ")
+    return w if k == 2 else w[::2]
+
+
+def turn(x, k, a, b):
+    if k == 2:
+        c = x if a == "C" else (x - 32) / 1.8 if a == "F" else x - 273.15
+        return c if b == "C" else c * 1.8 + 32 if b == "F" else c + 273.15
+    w = K[k][1].split(" ")
+    return x * float(w[w.index(a) + 1]) / float(w[w.index(b) + 1])
+
+
+def once(a):
+    # convert 5 km mi
+    if len(a) == 4 and a[2] in ("to", "in"):
+        a.pop(2)
+    f = find(a[1], a[2]) if len(a) == 3 else None
+    try:
+        x = float(a[0])
+    except ValueError:
+        f = None
+    if f is None:
+        sh.err("usage: convert 5 km mi   units: " + ", ".join([" ".join(units(k)) for k in range(len(K))]))
+        exit(1)
+    print("%.8g %s = %.8g %s" % (x, f[1], turn(x, *f), f[2]))
+
+
+def find(a, b):
+    # as typed first, then without looking at capitals
+    for same in (lambda s: s, lambda s: s.lower()):
+        for k in range(len(K)):
+            u = [same(x) for x in units(k)]
+            if same(a) in u and same(b) in u:
+                return k, units(k)[u.index(same(a))], units(k)[u.index(same(b))]
+
+
+if argv[1:]:
+    once(argv[1:])
+    exit(0)
+
+from A84TK import App
+ui = App(sh, "Convert")
+if not ui.ok():
+    sh.err("usage: convert 5 km mi")
+    exit(1)
+
+k = 0
+while True:
+    key, k = ui.choose([x[0] for x in K], k, "ENTER open  CLEAR quit")
+    if key == "clear":
+        break
+    i = 0
+    x = 1.0
+    while True:
+        # the chosen unit and what it is in all the others
+        u = units(k)
+        rows = [n + " " * (7 - len(n)) + "%.8g" % turn(x, k, u[i], n) for n in u]
+        key, i = ui.choose(rows, i, "ENTER number  CLEAR back")
+        if key == "clear":
+            break
+        s = ui.ask("How many " + u[i] + ": ")
+        try:
+            x = float(s) if s else x
+        except ValueError:
+            ui.msg = "not a number"
+ui.close()

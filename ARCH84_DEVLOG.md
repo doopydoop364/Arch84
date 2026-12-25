@@ -1610,3 +1610,16 @@ printf sleep yes time xargs watch sudo`.
   between two looks gets 30.6, 15.9 and 4.9 keys/s, and still every key: the calculator answers only when the key before was taken, so the
   computer cannot be too fast. Packets of 4 or 12 keys written ahead: 41.7 and 41.9 keys/s, and one key of 470 lost.
 - So a transfer needs no pauses; what limits it is how often the program looks for a key.
+
+### Apps as packages (2026-12-24)
+- New: `software` (Store), `write`, `clock`, `settings`, `convert`, `cards`, `calendar`; `chem` has `table`, the periodic table; `solve` and
+  `stats` have icons, and `stats` without numbers asks for them. `files` 1.4: find, info, run with words, pick up here and put down there.
+- pacman does not fit next to an app: `sh.then` is the next line the shell runs, after the program has left; the desktop adds `startx -k`.
+  `startx` in ~/.ashrc uses it too: the desktop opens when the system is up (`settings` writes that line).
+- System version 0.0.9: `software`, `clock`, `settings` and `calendar` need it (`sh.then`, `mono_s` under its own name).
+- `evict` leaves the desktop's program alone only while the desktop runs.
+- The gate found a real one: with 26 packages instead of 19 the first install without a cable ran out of memory in 7 of 20 layouts (136,600 to
+  139,500), 0 of 20 before. The index was in one program with other packages and was joined into one text before it went into lists. Now it has a
+  program of its own and is stored piece by piece: 0 of 20.
+- `tools/mkrepo.py` deletes the package files of older versions; they were shipped with the system as well.
+- Installs over the network: 42 of 50 at the first try, the same as before the desktop work.

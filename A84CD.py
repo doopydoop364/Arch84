@@ -304,8 +304,8 @@ def evict(keep=()):
     import gc
     gone = 0
     for m, names in mods():
-        if m in keep or m in getattr(sys.modules.get(m), "_once", ()):
-            continue                    # (part of a larger program: it would stay in memory, and be loaded a second time)
+        if m in keep or getattr(sys.modules.get(m), "_on", 0):
+            continue                    # (the desktop is running: this would stay in memory, and be loaded a second time)
         for n in names:
             COMMANDS.pop(n, None)
         if m in sys.modules:

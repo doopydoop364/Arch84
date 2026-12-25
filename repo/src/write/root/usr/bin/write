@@ -1,0 +1,205 @@
+#!/usr/bin/python
+# write [FILE]: a text writer: type, lines break between words by themselves, CLEAR saves. Without FILE: the texts in ~/texts
+from A84TK import App
+v = sh.vfs
+D = sh.resolve("~/texts")
+MOST = 9000
+ui = App(sh, "Write")
+if not ui.ok():
+    sh.err("write: needs the whole screen")
+    exit(1)
+
+
+def breaks(p, w):
+    # where the rows of a paragraph start: after the last space that fits
+    out = [0]
+    a = 0
+    while len(p) - a > w:
+        b = p.rfind(" ", a, a + w + 1)
+        a = b + 1 if b >= a else a + w
+        out.append(a)
+    return out
+
+
+def rowof(st, x):
+    r = 0
+    while r + 1 < len(st) and st[r + 1] <= x:
+        r += 1
+    return r
+
+
+def show(T, n, x, top, foot):
+    # the rows on the screen, with the cursor in paragraph n at x -> top (paragraph, row) of the first one
+    w = ui.w - 1
+    st = breaks(T[n], w)
+    r = rowof(st, x)
+    if (n, r) < top:
+        top = (n, r)
+    while True:
+        out = []
+        q, k = top
+        seen = False
+        while q < len(T) and len(out) < ui.h:
+            s = breaks(T[q], w)
+            while k < len(s) and len(out) < ui.h:
+                t = T[q][s[k]:s[k + 1] if k + 1 < len(s) else len(T[q])]
+                if q == n and k == r:
+                    c = x - s[k]
+                    out.append([(t[:c], "w"), (t[c:c + 1] or " ", "c"), (t[c + 1:], "w")])
+                    seen = True
+                else:
+                    out.append(t)
+                k += 1
+            q += 1
+            k = 0
+        if seen:
+            break
+        # the cursor is below: one row further down
+        q, k = top
+        top = (q, k + 1) if k + 1 < len(breaks(T[q], w)) else (q + 1, 0)
+    ui.paint(out, foot)
+    return top
+
+
+def go(T, n, x, a):
+    # a key that moves the cursor -> its new place
+    p = T[n]
+    w = ui.w - 1
+    if a == "left":
+        return (n, x - 1) if x else (n - 1, len(T[n - 1])) if n else (n, x)
+    if a == "right":
+        return (n, x + 1) if x < len(p) else (n + 1, 0) if n + 1 < len(T) else (n, x)
+    st = breaks(p, w)
+    r = rowof(st, x)
+    c = x - st[r]
+    if a == "home":
+        c = 0
+    elif a == "end":
+        c = w
+    for i in range({"up": 1, "down": 1, "pgup": ui.h - 1, "pgdn": ui.h - 1}.get(a, 0)):
+        if a == "up" or a == "pgup":
+            if r:
+                r -= 1
+            elif n:
+                n -= 1
+                st = breaks(T[n], w)
+                r = len(st) - 1
+        elif r + 1 < len(st):
+            r += 1
+        elif n + 1 < len(T):
+            n += 1
+            st = breaks(T[n], w)
+            r = 0
+    return n, min(st[r] + c, st[r + 1] - 1 if r + 1 < len(st) else len(T[n]))
+
+
+def save(path, T):
+    # into a second file first: a shortage of memory must not cost the text
+    v.write(path + "~", "")
+    for i in range(len(T)):
+        if i < len(T) - 1 or T[i]:
+            v.append(path + "~", T[i] + "\n")
+    if v.isfile(path):
+        v.remove(path)
+    v.rename(path + "~", path)
+
+
+def write(path):
+    T = list(v.lines(path)) if v.isfile(path) else []
+    T = T or [""]
+    size = sum([len(p) + 1 for p in T])
+    if size > MOST:
+        ui.msg = "too long: open it with edit"
+        return
+    ui.title = path.split("/")[-1]
+    new = False
+    n = len(T) - 1
+    x = len(T[n])
+    top = (0, 0)
+    words = sum([len(p.split()) for p in T])
+    while True:
+        top = show(T, n, x, top, str(words) + " words  CLEAR " + ("saves" if new else "leaves"))
+        a = ui.key()
+        p = T[n]
+        if a == "clear":
+            break
+        if size >= MOST and (len(a) == 1 or a in ("tab", "enter")):
+            ui.msg = "the text is full"
+        elif len(a) == 1 or a == "tab":
+            a = "  " if a == "tab" else a
+            words -= len(p.split())
+            T[n] = p[:x] + a + p[x:]
+            words += len(T[n].split())
+            x += len(a)
+            size += len(a)
+            new = True
+        elif a == "enter":
+            T[n] = p[:x]
+            T.insert(n + 1, p[x:])
+            n += 1
+            x = 0
+            size += 1
+            new = True
+        elif a == "bs" and (x or n) or a == "del" and (x < len(p) or n + 1 < len(T)):
+            if a == "del" and x < len(p):
+                T[n] = p[:x] + p[x + 1:]
+            elif a == "bs" and x:
+                T[n] = p[:x - 1] + p[x:]
+                x -= 1
+            else:
+                if a == "bs":
+                    n -= 1
+                    x = len(T[n])
+                T[n] += T.pop(n + 1)
+            size -= 1
+            new = True
+        else:
+            n, x = go(T, n, x, a)
+        if a in ("enter", "bs", "del"):
+            words = sum([len(p.split()) for p in T])
+    if new:
+        save(path, T)
+        ui.msg = "saved: " + ui.title
+    ui.title = "Write"
+
+
+if len(argv) > 1:
+    p = sh.resolve(argv[1])
+    if v.isdir(p):
+        sh.err("write: " + argv[1] + ": Is a directory")
+        exit(1)
+    write(p)
+    ui.close()
+    exit(0)
+
+if not v.isdir(D):
+    v.mkdir(D)
+i = 0
+while True:
+    names = [n for n in v.listdir(D) if v.isfile(D + "/" + n)]
+    k, i = ui.choose([("+ new text", "g")] + names, i, "ENTER write  > more  CLEAR quit", "clear right")
+    if k == "clear":
+        break
+    if i == 0:
+        n = ui.ask("Name: ")
+        if n and n.strip():
+            write(D + "/" + n.strip().replace("/", "-"))
+        continue
+    n = names[i - 1]
+    if k == "enter":
+        write(D + "/" + n)
+        continue
+    k, c = ui.choose(["Rename", "Delete"], 0, n)
+    if k != "enter":
+        continue
+    if c == 1:
+        if ui.yes("Delete " + n + "?"):
+            v.remove(D + "/" + n)
+        continue
+    w = (ui.ask("New name: ", n) or n).strip().replace("/", "-")
+    if w and w != n:
+        if v.exists(D + "/" + w):
+            ui.msg = "that name exists"
+        else:
+            v.rename(D + "/" + n, D + "/" + w)
+ui.close()

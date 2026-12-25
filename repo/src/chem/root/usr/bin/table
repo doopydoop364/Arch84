@@ -1,0 +1,117 @@
+#!/usr/bin/python
+# table: the periodic table. Arrows move, ENTER finds an element, M: the molar mass of a formula
+from A84TK import App
+ui = App(sh, "Periodic table")
+t = sh.term
+if not ui.ok() or not ui.gfx:
+    sh.err("table: needs the calculator's colour screen: element Fe")
+    exit(1)
+td = t.td
+FILE = "/usr/share/chem/elements"
+END = (0, 2, 10, 18, 36, 54, 86, 118)
+COL = ((235, 60, 60), (245, 140, 30), (90, 150, 255), (0, 190, 200), (0, 200, 0), (200, 80, 220), (230, 200, 0))
+
+
+def place(n):
+    # number -> (column 0-17, row 0-8); lanthanides and actinides below
+    p = 1
+    while END[p] < n:
+        p += 1
+    k = n - END[p - 1]
+    size = END[p] - END[p - 1]
+    if n == 2:
+        return 17, 0
+    if size == 8 and k > 2:
+        k += 10
+    elif size == 32 and k > 2:
+        if k <= 17:
+            return k - 1, p + 1
+        k -= 14
+    return k - 1, p - 1
+
+
+def colour(n, x, y):
+    return COL[4 if n == 1 else 0 if x == 0 else 1 if x == 1 and y < 7 else 6 if y > 6 else 5 if x == 17 else 3 if x == 16 else 4 if x > 11 else 2]
+
+
+def info(n):
+    i = 0
+    for ln in sh.vfs.lines(FILE):
+        i += 1
+        if i == n:
+            break
+    w = ln.split(" ")
+    x, y = place(n)
+    td.set_color(0, 0, 0)
+    td.fill_rect(0, 0, 320, 70)
+    td.set_color(255, 255, 255)
+    td.draw_text(10, 22, "%d  %s  %s" % (n, w[0], w[3]))
+    td.set_color(170, 170, 170)
+    td.draw_text(10, 42, w[1] + (" radioactive" if w[1][0] == "[" else " g/mol"))
+    td.draw_text(10, 62, ("lanthanide" if y == 7 else "actinide" if y == 8 else "period %d  group %d" % (y + 1, x + 1)) + ("  e-neg " + w[2] if w[2] != "-" else ""))
+
+
+def find(s):
+    n = 0
+    s = s.strip().lower()
+    for ln in sh.vfs.lines(FILE):
+        n += 1
+        w = ln.split(" ")
+        if s in (w[0].lower(), w[3].lower(), str(n)):
+            return n
+
+
+def cell(n, on=False):
+    x, y = place(n)
+    c = (255, 255, 255) if on else colour(n, x, y)
+    td.set_color(c[0], c[1], c[2])
+    td.fill_rect(10 + x * 17, 72 + y * 15 + (4 if y > 6 else 0), 15, 13)
+
+
+def move(n, a):
+    # the nearest one in that direction
+    if a == "left" or a == "right":
+        return max(1, min(118, n + (1 if a == "right" else -1)))
+    x, y = place(n)
+    best = None
+    for m in range(1, 119):
+        p, q = place(m)
+        d = q - y if a == "down" else y - q
+        if d > 0 and (best is None or d * 20 + abs(p - x) < best[0]):
+            best = d * 20 + abs(p - x), m
+    return best[1] if best else n
+
+
+n = 1
+fresh = True
+note = ""
+while True:
+    if fresh:
+        t.reset()
+        for i in range(1, 119):
+            cell(i)
+        td.set_color(90, 150, 255)
+        td.draw_text(4, 232, note or "ENTER find  M molar mass  CLEAR")
+        fresh = False
+        note = ""
+    cell(n, True)
+    info(n)
+    a = ui.key()
+    if a == "clear":
+        break
+    old = n
+    if a in ("left", "right", "up", "down"):
+        n = move(n, a)
+        cell(old)
+    elif a == "enter":
+        s = ui.ask("Sign, name or number: ")
+        if s:
+            n = find(s) or n
+            note = "" if find(s) else "no such element"
+        fresh = True
+    elif a.lower() == "m":
+        s = ui.ask("Formula: ")
+        if s and s.strip():
+            ui.run("molar '" + s.strip().replace("'", "") + "'")
+        fresh = True
+ui.close()

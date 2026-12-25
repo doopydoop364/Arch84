@@ -53,17 +53,95 @@ def step(cmd, new):
     ui.run(cmd + " " + quoted(full(names[i])) + " " + quoted(new))
 
 
+def below(d):
+    # every path under a folder
+    todo = [d]
+    while todo:
+        d = todo.pop()
+        for n in v.listdir(d):
+            x = d.rstrip("/") + "/" + n
+            yield x
+            if v.isdir(x):
+                todo.append(x)
+
+
+def info(n):
+    x = full(n)
+    if v.isdir(x):
+        s = c = 0
+        for q in below(x):
+            c += 1
+            s += 0 if v.isdir(q) else v.size(q)
+        rows = ["folder", "%d inside" % c, "%d characters" % s]
+    else:
+        c = 0
+        for ln in v.lines(x):
+            c += 1
+        rows = ["program" if program(n) else "file", "%d characters" % v.size(x), "%d lines" % c]
+    ui.choose([n] + rows, 0, "CLEAR back")
+
+
+def find():
+    # -> (folder, name) of the one that was chosen
+    w = ui.ask("Name contains: ")
+    if not w or not w.strip():
+        return
+    w = w.strip().lower()
+    L = []
+    for x in below(p):
+        if w in x[x.rfind("/") + 1:].lower():
+            L.append(x)
+            if len(L) == 60:
+                break
+    k, c = ui.choose([x[len(p.rstrip("/")) + 1:] for x in L], 0, "ENTER goes there  CLEAR back")
+    if k == "enter":
+        return L[c][:L[c].rfind("/")] or "/", L[c][L[c].rfind("/") + 1:]
+
+
+def here(new, move):
+    # what was picked up, into this folder
+    old = picked[0]
+    if new == old or (new + "/").startswith(old + "/"):
+        ui.msg = "it is there already"
+    elif not v.exists(new) or not v.isdir(new) and ui.yes("Replace " + new.split("/")[-1] + "?"):
+        ui.run(("mv " if move else "cp -r ") + quoted(old) + " " + quoted(new))
+        if move:
+            picked.clear()
+    elif v.isdir(new):
+        ui.msg = "that name is a folder"
+
+
 def more(n):
-    a = ["New file", "New folder"]
+    # -> where to go, after a search
+    a = ["Find...", "New file", "New folder"]
     if n is not None:
-        a = ["Edit", "Copy to...", "Rename or move...", "Delete"] + a
+        a = ["Edit", "Copy to...", "Rename or move...", "Delete", "Pick up", "Info"] + a
+        if not v.isdir(full(n)) and program(n):
+            a.insert(4, "Run with...")
         if v.isdir(full(n)):
             a.pop(0)
+    if picked:
+        a = ["Move " + picked[0].split("/")[-1] + " here", "Copy it here"] + a
     k, c = ui.choose(a, 0, n or p)
-    if k != "enter":
-        return
-    c = a[c]
-    if c == "Edit":
+    if k == "enter":
+        return do(c if picked and c < 2 else a[c], n)
+
+
+def do(c, n):
+    if c in (0, 1):
+        here(full(picked[0].split("/")[-1]), c == 0)
+    elif c == "Pick up":
+        picked[:] = [full(n)]
+        ui.msg = "go to a folder, then >"
+    elif c == "Info":
+        info(n)
+    elif c == "Find...":
+        return find()
+    elif c == "Run with...":
+        w = ui.ask(n + " ")
+        if w is not None:
+            ui.run(quoted(full(n)) + " " + w)
+    elif c == "Edit":
         ui.run("edit " + quoted(full(n)))
     elif c == "Delete":
         if ui.yes("Delete " + n + "?"):
@@ -82,6 +160,7 @@ def more(n):
 
 
 i = 0
+picked = []
 while True:
     names, rows = listing()
     ui.title = p
@@ -95,7 +174,11 @@ while True:
         names = listing()[0]
         i = names.index(old) if old in names else 0
     elif k == "right":
-        more(n)
+        w = more(n)
+        if w:
+            p = w[0]
+            names = listing()[0]
+            i = names.index(w[1]) if w[1] in names else 0
     elif v.isdir(full(n)):
         p = full(n)
         i = 0

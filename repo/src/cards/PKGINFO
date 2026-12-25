@@ -1,0 +1,5 @@
+version = 1.0
+desc = cards: flashcards; the ones you got wrong come back
+groups = apps
+needs = 20000
+depends = arch84>=0.0.8 edit

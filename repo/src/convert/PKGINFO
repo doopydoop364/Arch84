@@ -1,0 +1,5 @@
+version = 1.0
+desc = convert: units of length, mass, temperature, speed, energy and more
+groups = apps
+needs = 16000
+depends = arch84>=0.0.8

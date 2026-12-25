@@ -115,6 +115,10 @@ def build_all(src, out):
         f.write("ARCH84-REPO 1\n" + "".join(r + "\n" for r in rows))
     with open(os.path.join(out, "index2"), "w", encoding="utf-8", newline="") as f:
         f.write("ARCH84-REPO 2\n" + "".join(r + "\n" for r in rows2))
+    here = [r.split("\t")[2] for r in rows2]
+    for f in os.listdir(out):
+        if f.endswith(".ar84") and f not in here:
+            os.remove(os.path.join(out, f))         # the version before: it would be shipped with the system as well
     print("index: %d packages" % len(rows))
     return rows
 

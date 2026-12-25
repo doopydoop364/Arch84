@@ -25,6 +25,7 @@ class Shell(Runner):
         self.cwd = HOME
         self.running = True
         self.reboot = False
+        self.then = ""          # a program: run this line next, when the program and the desktop have left the memory
         self.tight = 0          # 1: something ran out of memory, 2: a command could not be loaded (make_room)
         self.status = 0
         self._out = []
@@ -190,8 +191,8 @@ class Shell(Runner):
                     grow = None
                     unload("", "A84NM")
                 prompt = self.prompt() if memerr < 3 else "$ "
-                line = redo or t.readline(prompt, self.new_editor())
-                redo = ""
+                line = redo or self.then or t.readline(prompt, self.new_editor())
+                redo = self.then = ""
             except EOFError:
                 # input ended; `exit` can fail (memory), so do not insist forever
                 eofs += 1

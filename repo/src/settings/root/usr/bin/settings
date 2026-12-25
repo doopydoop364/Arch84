@@ -1,0 +1,53 @@
+#!/usr/bin/python
+# settings: the name of the calculator, the clock, the prompt, the desktop at start
+from A84TK import App
+v = sh.vfs
+RC = sh.resolve("~/.ashrc")
+ui = App(sh, "Settings")
+if not ui.ok():
+    sh.err("settings: needs the whole screen")
+    exit(1)
+PROMPTS = (("[evo@arch84 ~]$", ""), ("~ $", "PS1='\\w \\$ '"), ("evo:~$ in green", "PS1='\\e[32m\\u:\\w\\$\\e[0m '"), ("12:30 ~ $", "PS1='\\t \\w \\$ '"))
+
+
+def mine():
+    return list(v.lines(RC)) if v.isfile(RC) else []
+
+
+def put(start, line):
+    # one line of ~/.ashrc that starts with this: replaced, or gone
+    out = [x for x in mine() if not x.startswith(start)]
+    if line:
+        out.append(line)
+    v.write(RC, "".join([x + "\n" for x in out]))
+
+
+def now():
+    return "not set" if v.clk is None else "set"
+
+
+i = 0
+while True:
+    desk = "startx" in mine()
+    k, i = ui.choose(["Name       " + sh.k.hostname(), "Clock      " + now(), "Prompt     >", "Desktop at start  " + ("yes" if desk else "no")], i, "ENTER change  CLEAR quit")
+    if k == "clear":
+        break
+    if i == 0:
+        n = ui.ask("Name: ", sh.k.hostname())
+        if n and n.strip():
+            ui.run("hostname " + n.strip().split(" ")[0])
+    elif i == 1:
+        n = ui.ask("Like 2026-12-24 18:30\n: ")
+        if n and n.strip():
+            ui.run("date -s '" + n.strip().replace("'", "") + "' > /dev/null")
+    elif i == 2:
+        k, j = ui.choose([x[0] for x in PROMPTS], 0, "ENTER choose  CLEAR back")
+        if k == "enter":
+            put("PS1=", PROMPTS[j][1])
+            sh.k.env.pop("PS1", None)
+            if j:
+                sh.execute(PROMPTS[j][1])
+            ui.msg = "done"
+    else:
+        put("startx", "" if desk else "startx")
+ui.close()

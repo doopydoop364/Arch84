@@ -131,7 +131,7 @@ class DesktopTests(unittest.TestCase):
         import types
         import A84CD
         m = types.ModuleType("both")
-        m._once = {"A84A1": ("attempt",)}
+        m._on = 1             # the desktop is running
         old = sys.modules.get("A84A1"), A84CD.COMMANDS.get("python")
         try:
             sys.modules["A84A1"] = m
@@ -139,6 +139,9 @@ class DesktopTests(unittest.TestCase):
             A84CD.evict()
             self.assertIs(sys.modules.get("A84A1"), m)
             self.assertEqual(A84CD.COMMANDS.get("python"), 1)
+            m._on = 0
+            A84CD.evict()
+            self.assertNotIn("A84A1", sys.modules)
         finally:
             A84CD.COMMANDS.pop("python", None)
             sys.modules.pop("A84A1", None)

@@ -24,6 +24,20 @@ TRY = {
              ("startx", T("2") + T("1/4*12") + [ENTER, CLEAR, CLEAR, CLEAR], "calc ans+1", "4"),
              ("startx", T("3") + [ENTER, CLEAR], "echo ok3", "ok3"),
              ("startx", [ENTER] + L(["echo hi > f", "exit"]) + [CLEAR], "cat f", "hi")],
+    "write": [("write t", T("one two") + [ENTER] + T("three") + [CLEAR], "cat t | tail -n 1", "three"),
+              ("write", [ENTER] + T("essay") + [ENTER] + T("hey you") + [CLEAR, CLEAR], "cat texts/essay", "hey you"),
+              ("write n", T("x") + [CLEAR], "tail -n 1 n", "60x")],
+    "chem": [("table", [RIGHT, DOWN, ENTER] + T("gold") + [ENTER, CLEAR], "echo ok4", "ok4"),
+             ("table", T("m") + T("h2o".upper()) + [ENTER, ENTER, CLEAR], "echo ok5", "ok5")],
+    "stats": [("stats", T("1 2 3 4") + [ENTER, ENTER], "echo ok6", "ok6")],
+    "settings": [("settings", [UP, ENTER, DOWN, DOWN, DOWN, ENTER, DOWN, ENTER, CLEAR], "tail -n 1 .ashrc", "PS1='\\w \\$ '")],
+    "convert": [("convert 5 km mi", [], "echo ok9", "ok9"), ("convert", [ENTER, DOWN, ENTER] + T("2") + [ENTER, CLEAR, CLEAR], "convert 1 h s", "1 h = 3600 s")],
+    "cards": [("cards", [ENTER] + T("fr") + [ENTER] + T("chat") + [ENTER] + T("cat") + [ENTER, ENTER, UP, DOWN, ENTER, ENTER, RIGHT, ENTER, CLEAR],
+               "cat cards/fr", "chat = cat")],
+    "calendar": [("calendar", [RIGHT, ENTER, ENTER] + T("party") + [ENTER, CLEAR, CLEAR], "cat .calendar", "2026-01-02 party")],
+    # it leaves with a command for pacman: snake comes with the system
+    "software": [("software", [CLEAR], "echo ok7", "ok7"),
+                 ("software", [UP, ENTER], "echo ok8", "ok8")],
 }
 SETUP = ["mkdir d", "echo one > d/a.txt", "echo two > d/b.txt", "seq 60 > n", "sed -n 's/^5/x/p' n | tail -n 1"]
 

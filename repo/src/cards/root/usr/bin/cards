@@ -1,0 +1,111 @@
+#!/usr/bin/python
+# cards [SET]: flashcards. A set is a text file in ~/cards with "question = answer" in each line
+from A84TK import App
+import random
+v = sh.vfs
+D = sh.resolve("~/cards")
+if not v.isdir(D):
+    v.mkdir(D)
+ui = App(sh, "Cards")
+if not ui.ok():
+    sh.err("cards: needs the whole screen")
+    exit(1)
+
+
+def load(p):
+    out = []
+    for ln in v.lines(p):
+        k = ln.find("=")
+        if k > 0 and ln[k + 1:].strip():
+            out.append((ln[:k].strip(), ln[k + 1:].strip()))
+    return out
+
+
+def wrapped(s, c):
+    out = [""]
+    for x in s.split():
+        if out[-1] and len(out[-1]) + len(x) >= 30:
+            out.append("")
+        out[-1] += (" " if out[-1] else "") + x
+    return [[(x, c)] for x in out[:3]]
+
+
+def wait(*keys):
+    k = ""
+    while k not in keys:
+        k = ui.key()
+    return k
+
+
+def learn(n):
+    # each card until it was right once; a wrong one comes back three cards later
+    L = load(D + "/" + n)
+    if not L:
+        ui.msg = "no cards in it yet"
+        return
+    for i in range(len(L) - 1, 0, -1):
+        j = random.randint(0, i)
+        L[i], L[j] = L[j], L[i]
+    all = len(L)
+    wrong = []
+    while L:
+        q, a = L.pop(0)
+        top = [n + ": " + str(len(L) + 1) + " left", ""] + wrapped(q, "w")
+        ui.paint(top, "ENTER answer  CLEAR stop")
+        if wait("enter", "clear") == "clear":
+            return
+        ui.paint(top + [""] + wrapped(a, "y"), "> knew it  < not yet")
+        k = wait("right", "left", "clear")
+        if k == "clear":
+            return
+        if k == "left":
+            L.insert(3, (q, a))
+            if q not in wrong:
+                wrong.append(q)
+    ui.paint(["", [("Done!", "g")], "", "%d of %d right at once" % (all - len(wrong), all)], "ENTER goes on")
+    wait("enter", "clear")
+
+
+def add(n):
+    while True:
+        q = ui.ask("Question (empty: done): ")
+        if not q or not q.strip():
+            return
+        a = ui.ask("Answer: ")
+        if a and a.strip():
+            v.append(D + "/" + n, q.strip().replace("=", "-") + " = " + a.strip() + "\n")
+
+
+if len(argv) > 1:
+    if not v.isfile(D + "/" + argv[1]):
+        sh.err("cards: no set " + argv[1])
+        exit(1)
+    learn(argv[1])
+    ui.close()
+    exit(0)
+i = 0
+while True:
+    names = [n for n in v.listdir(D) if v.isfile(D + "/" + n)]
+    k, i = ui.choose([("+ new set", "g")] + names, i, "ENTER learn  > more  CLEAR quit", "clear right")
+    if k == "clear":
+        break
+    if i == 0:
+        n = (ui.ask("Name: ") or "").strip().replace("/", "-")
+        if n:
+            if not v.exists(D + "/" + n):
+                v.write(D + "/" + n, "")
+            add(n)
+        continue
+    n = names[i - 1]
+    if k == "enter":
+        learn(n)
+        continue
+    k, c = ui.choose(["Add cards", "Edit", "Delete"], 0, n)
+    if k == "enter":
+        if c == 0:
+            add(n)
+        elif c == 1:
+            ui.run("edit '" + (D + "/" + n).replace("'", "'\\''") + "'")
+        elif ui.yes("Delete " + n + "?"):
+            v.remove(D + "/" + n)
+ui.close()

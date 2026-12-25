@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = mean, median, quartiles, deviation; the line through points
 groups = apps
 needs = 15000

@@ -1,0 +1,5 @@
+version = 1.0
+desc = calendar: a month on the screen, with your own dates
+groups = apps
+needs = 18000
+depends = arch84>=0.0.9
