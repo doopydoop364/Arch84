@@ -56,6 +56,7 @@ GROUPS = (
     (("A84SL", "A84SR"), ("A84B8",)),       # the first if, for, function ... (A84EX.execute)
     (("A84RM", "A84RE"), ("A84B9",)),       # search patterns (A84EX.helper)
     (("A84CS", "A84CA"), ("A84BA",)),       # sed (A84CD.load_command)
+    (("A84XD", "A84XS"), ("A84XS",)),       # startx: the desktop with its launcher
     (("A84CM", "A84CY", "A84CV", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 SHIPPED = 'SHIPPED = ""'
@@ -64,7 +65,7 @@ STAMP = '_BUILD = ""'
 FIRST = 80000      # free heap to try any bundle at all (the calculator starts with about 139,000)
 # Used once, at login. It loads early, while the heap is empty, and unload() then drops its names from
 # the shared namespace, which frees the code (popping it from sys.modules alone would free nothing).
-ONCE = ("A84NF", "A84BT", "A84BO", "A84CE")
+ONCE = ("A84NF", "A84BT", "A84BO", "A84CE", "A84XD")
 
 
 def strip(tree):

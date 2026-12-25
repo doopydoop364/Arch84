@@ -1588,3 +1588,14 @@ printf sleep yes time xargs watch sudo`.
   name that does not exist takes 15.2 s, three searches. So every program less helps every load, about 40 ms.
 - Known: `quest` with its output sent to a file runs out of memory now and then at 138,200 to 139,000, before and after this change
   (4 of 22 sessions each). The gate's "programs from packages" can fail because of it.
+- Tried and dropped: A84BL in the second start-up program (start 41 -> 37 s). "Saved at exit" at 134,500 then ran out of memory in 6 of 10
+  layouts, without it in none. A start 4 s faster is not worth a save that fails.
+
+### The desktop: loaded once, and System as a real program (2026-12-24)
+- Every program on the desktop took 10 s or more to open and 10 s to leave, System more than 25 s: each time programs were searched for again. The
+  launcher was dropped after every choice, `python` dropped every loaded module (itself too) for any program above 2,000 characters, and System was
+  `neofetch; free; df`, four programs. Now `A84XS` holds loop and launcher in one program, the launcher stays while 30,000 bytes are free,
+  `python` makes room only when the program needs it (18,000 + 4 x its size), and System is a page of the launcher. Emulator, 139,000: opening
+  Snake or System loads nothing any more.
+- The clock stood still: 0 ms since the last key counted as "no timer".
+- `evict` and `unload` can take one module out of a program that holds several (`_once`, tools/bundle.py).

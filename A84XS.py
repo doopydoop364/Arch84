@@ -1,8 +1,10 @@
-# A84XS: startx, the desktop (Arch84 module, lazily loaded). Only this loop stays in memory while a program runs:
-# the launcher (A84XD) goes before and comes back after. "Terminal" is the normal prompt; `exit` returns (A84EN).
+# A84XS: startx, the desktop (Arch84 module, lazily loaded). While a program runs, the launcher (A84XD) stays when there is
+# room (loading it takes seconds); without room only this loop stays, and it comes back after. "Terminal" is the normal prompt; `exit` returns (A84EN).
 import gc
-import sys
-from A84CD import COMMANDS, roomy
+from A84CD import COMMANDS, roomy, unload
+
+
+ROOM = 30000        # free bytes to keep the launcher while a program runs
 
 
 def say(t, text):
@@ -39,12 +41,14 @@ def cmd_startx(sh, args):
     i = getattr(sh, "desktop", None) or 0
     sh.desktop = None
     while sh.running:
-        pick = roomy("A84XD").pick
-        cmd, i = pick(sh, i)
-        pick = None
-        if getattr(sys.implementation, "name", "") != "cpython":
-            sys.modules.pop("A84XD", None)
+        cmd, i = roomy("A84XD").pick(sh, i)
+        if cmd == "system":
+            cmd = roomy("A84XD").system(sh)
+            if cmd is None:
+                continue
         gc.collect()
+        if hasattr(gc, "mem_free") and gc.mem_free() < ROOM:
+            unload("", "A84XD")
         t.mod = ""
         t.up = False
         if cmd == "terminal":

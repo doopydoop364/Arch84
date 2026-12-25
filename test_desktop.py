@@ -75,6 +75,58 @@ class DesktopTests(unittest.TestCase):
             sh, t = start("startx", *keys, CLEAR)
             self.assertEqual((sh.status, sh.errors), (0, [""]))
 
+    def test_the_clock_goes_on(self):
+        # the first look at the timer says 0 ms: that is not "no timer"
+        import A84XD
+        real = A84XD.ms_since, A84XD.mono_s
+        now = [0]
+
+        def since(t0):
+            now[0] += 20
+            return now[0] * 1000 - 20000
+        A84XD.ms_since, A84XD.mono_s = since, lambda: now[0]
+        try:
+            sh, term, ti = shell([CLEAR], True)
+            sh.vfs.clk = 12 * 3600
+            texts = []
+            term.td.draw_text = lambda x, y, s: texts.append(s)
+            self.assertEqual(A84XD.pick(sh, 0), (None, 0))
+        finally:
+            A84XD.ms_since, A84XD.mono_s = real
+        self.assertIn("12:00", texts)
+        self.assertIn("12:01", texts)
+
+    def test_system_shows_facts_and_saves(self):
+        import A84XD
+        sh, term, ti = shell([CLEAR], True)
+        texts = []
+        term.td.draw_text = lambda x, y, s: texts.append(s)
+        sh.vfs.dirty = False
+        self.assertIsNone(A84XD.system(sh))
+        for want in ("Memory", "Files", "Apps", "yes, everything"):
+            self.assertIn(want, texts)
+        for key, cmd in (("s", "sync"), ("r", "reboot"), ("q", "poweroff")):
+            sh, term, ti = shell(T(key), True)
+            term.td.draw_text = lambda x, y, s: texts.append(s)
+            sh.vfs.dirty = True
+            self.assertEqual(A84XD.system(sh), cmd)
+        self.assertIn("no: press S", texts)
+        for x in texts:
+            self.assertLessEqual(len(x), 31)
+
+    def test_a_program_leaves_the_launcher_loaded(self):
+        # (loading it again takes ten seconds); in one program with the loop, dropping it takes its names
+        import types
+        import A84CD
+        m = types.ModuleType("both")
+        m.pick = m.cmd_startx = 1
+        m._once = {"A84ZZ": ("pick",)}
+        sys.modules["A84ZZ"] = m
+        A84CD.empty("A84ZZ")
+        self.assertFalse(hasattr(m, "pick"))
+        self.assertTrue(hasattr(m, "cmd_startx"))
+        self.assertNotIn("A84ZZ", sys.modules)
+
     def test_console_and_back(self):
         sh, t = start("startx", ENTER)
         self.assertEqual(sh.desktop, 0)

@@ -338,7 +338,10 @@ def empty(*names):
     import sys
     import gc
     for n in names:
-        for c in getattr(sys.modules.pop(n, None), "OWN", ()):
+        b = sys.modules.pop(n, None)
+        for c in getattr(b, "_once", {}).pop(n, ()):        # (part of a larger program: see unload)
+            delattr(b, c)
+        for c in getattr(b, "OWN", ()):
             if isinstance(c, dict):
                 c.clear()
                 continue
@@ -347,7 +350,7 @@ def empty(*names):
                     delattr(c, k)
                 except (AttributeError, TypeError):
                     pass
-    c = k = None
+    b = c = k = None
     scrub()
     gc.collect()
 

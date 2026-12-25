@@ -2,7 +2,7 @@
 # A program is a file in /usr/share/applications or ~/.local/share/applications, NAME.desktop, with Name=, Exec= and
 # Icon=: a colour, then five characters for each box drawn: a colour and x y width height, 0-9 a-z, in a square of 36.
 import gc
-from A84FS import mono_s, ms_since, now_ms
+from A84FS import VERSION, mono_s, ms_since, now_ms
 
 COL = {"w": (225, 225, 225), "g": (0, 200, 0), "r": (235, 60, 60), "y": (230, 200, 0), "b": (60, 120, 235),
        "d": (125, 125, 125), "m": (200, 80, 220), "n": (0, 190, 200), "k": (35, 38, 46), "o": (245, 140, 30)}
@@ -43,7 +43,7 @@ def apps(sh):
 
 
 SYSTEM = """Console|terminal|kg5854gac54gfg54gak54g5o54wkqb3
-System|neofetch; free; df|bw45sjk78mdg9h33gde36ghb39wfo63wbre3
+System|system|bw45sjk78mdg9h33gde36ghb39wfo63wbre3
 Quit|poweroff|rw8a3gwpa3gw8qk3w8a63wma63wh53c"""
 
 
@@ -90,13 +90,71 @@ def wait(sh, td, n):
     # the next key; the clock goes on for two minutes (after that the calculator may sleep)
     t = sh.term
     t0 = now_ms()
-    while not t.keys and (ms_since(t0) or 120000) < 120000:
+    while sh.vfs.clk is not None and not t.keys and t0 is not None and ms_since(t0) < 120000:
         k = t.ti.get_key(0)
         if k:
             t.keys.append(k)
-        elif sh.vfs.clk is not None and (sh.vfs.clk + mono_s()) // 60 % 1440 != n:
+        elif (sh.vfs.clk + mono_s()) // 60 % 1440 != n:
             n = bar(sh, td)
     return t.read_key(), n
+
+
+def meter(td, y, name, part, all, text):
+    # a name, what there is to say, and below it a bar: green, yellow from 3/4 on, red from 9/10
+    td.set_color(125, 125, 125)
+    td.draw_text(10, y + 19, name)
+    td.set_color(225, 225, 225)
+    td.draw_text(100, y + 19, text)
+    box(td, "k", 10, y + 20, 300, 10)
+    box(td, "r" if part * 10 >= all * 9 else "y" if part * 4 >= all * 3 else "g", 10, y + 20, max(2, min(300, 300 * part // max(1, all))), 10)
+
+
+def system(sh):
+    # the program "System": everything on one page, drawn here (as commands it took four programs to load)
+    # -> None, or the command to run: sync, reboot, poweroff
+    t = sh.term
+    td = t.td
+    v = sh.vfs
+    while True:
+        t.reset()
+        n = bar(sh, td)
+        for y in range(12):                     # the arch
+            box(td, "n", 40 - 3 * y, 24 + 4 * y, 6 * y + 4, 4)
+        box(td, "k", 34, 54, 16, 18)
+        for s, c, y in ((sh.k.env.get("USER", "evo") + "@" + sh.k.hostname(), "g", 22), ("Arch84 " + VERSION + ", TI-84 Evo", "w", 40)):
+            box(td, c, 86, y + 3, 4, 14)        # (box sets the colour)
+            td.draw_text(96, y + 19, s[:22])
+        up = (ms_since(sh.k.t0) or 0) // 60000
+        td.draw_text(96, 77, "up " + (str(up // 60) + " h " if up > 59 else "") + str(up % 60) + " min")
+        free = all = 0
+        if hasattr(gc, "mem_free"):
+            gc.collect()
+            free = gc.mem_free()
+            all = free + gc.mem_alloc()
+        meter(td, 82, "Memory", all - free, all, str(free // 1024) + "K of " + str(all // 1024) + "K free")
+        try:
+            m = sh.k.storage._meta()            # the saved copy: lists, bytes
+        except Exception:
+            m = None
+        rows = (("Files", str(v.count()) + ("" if m is None else ", " + str(m[4]) + " bytes saved")),
+                ("Apps", str(len(v.listdir("/var/lib/pacman/local")) if v.isdir("/var/lib/pacman/local") else 0) + " packages"),
+                ("Saved", "no: press S" if v.dirty else "yes, everything"))
+        y = 118
+        for a, b in rows:
+            td.set_color(125, 125, 125)
+            td.draw_text(10, y + 19, a)
+            c = COL["y" if b[:2] == "no" else "w"]
+            td.set_color(c[0], c[1], c[2])
+            td.draw_text(100, y + 19, b)
+            y += 22
+        td.set_color(125, 125, 125)
+        td.draw_text(4, 209, "S save R restart Q quit CLEAR")
+        a = t.translate(wait(sh, td, n)[0])
+        if a == "clear" or a == "enter":
+            return None
+        a = {"s": "sync", "r": "reboot", "q": "poweroff"}.get(str(a).lower())
+        if a:
+            return a
 
 
 def pick(sh, i):

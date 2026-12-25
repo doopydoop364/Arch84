@@ -167,7 +167,7 @@ def cmd_python(sh, args):
     ns = names(sh, args or ["-"])
     big = False
     try:
-        if f != "-" and sh.fsize(f) > 2000 and hasattr(gc, "mem_free") and gc.mem_free() < 48000:
+        if f != "-" and sh.fsize(f) > 2000 and hasattr(gc, "mem_free") and gc.mem_free() < min(48000, 18000 + 4 * sh.fsize(f)):
             # a large program gets the room of the commands used before (they load again when needed)
             from A84CD import evict
             evict()
