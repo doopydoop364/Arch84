@@ -1623,3 +1623,15 @@ printf sleep yes time xargs watch sudo`.
   program of its own and is stored piece by piece: 0 of 20.
 - `tools/mkrepo.py` deletes the package files of older versions; they were shipped with the system as well.
 - Installs over the network: 42 of 50 at the first try, the same as before the desktop work.
+
+### pacman: many packages at once, and faster planning (2026-12-24)
+- Calculator: `pacman -S` of eight packages looked at the list for about 4 minutes, then "Cannot allocate memory for list" (undone). For every
+  package the whole index was read and checked several times; now only the lines of the packages asked for (`remote_rows(vfs, names)`).
+- All packages were unpacked before the first was installed. Now as many as fit in 9,000 characters; the prompt goes on with the others by itself
+  (`sh.then`), with the memory in one piece again. An installation that ran out of memory is repeated the same way, twice at most, one package at a time.
+  Emulator, eight apps in one command: before, one or two arrived; now all eight at 138,300, 138,500 and 140,000, six at 139,000, four to six of
+  them at 136,500 to 138,000 (a run at 137,000 hit the time limit).
+- After an update of the system, `pacman -S`, `-Ss`, `-Sl` and Store take the index that came with it (`/var/lib/pacman/sync/build`); an updated
+  calculator did not know the new packages before.
+- Not explained: over the network `coreutils-extra` went in at the first try in 20 of 32 runs, 27 of 32 before the desktop work. Neither the longer index
+  nor the check above is the cause; free memory at the prompt is the same (80 bytes less).

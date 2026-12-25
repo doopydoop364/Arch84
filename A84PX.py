@@ -168,13 +168,20 @@ def change(sh, op, mods, rest):
             what = "Download " + str(size) + " characters (about " + (str(t) + " s" if t < 100 else str((t + 30) // 60) + " min") + ") and install"
         if not agreed(sh, [f.split("/")[-1].split(":")[-1].replace(".ar84", "") for f in files], what):
             return 1
+        SURE[0] = True
+        if not down and hasattr(sh, "then") and not (sh._depth or sh._starting):
+            # as much as fits; the prompt goes on with the others, with the memory in one piece again
+            files, later = mod("A84PB").batch(vfs, files, named, 1 if getattr(sh, "pactry", (0, 0))[1] else 9000)
+            if later is not None:
+                named = [n for n in named if n not in later]
+                sh.then = "pacman -S" + mods.replace("y", "") + " --noconfirm " + " ".join(later)
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
         sys.modules.pop("A84PV", None)
         if down and getattr(sys.implementation, "name", "") != "cpython":
             sys.modules.pop("A84PS", None)
-        pg = mod("A84PG")
         lighten("agreed take_lock refresh")
+        pg = mod("A84PG")
         pg.install(sh, files, asdep, down)
         pg = None
         sys.modules.pop("A84PG", None)
@@ -231,6 +238,23 @@ def transaction(sh, op, mods, rest):
     return st or 0
 
 
+def again(sh, args):
+    # out of memory: the prompt makes room; then an installation goes on by itself, twice at most (what is installed is
+    # skipped, half a package never stays)
+    if args[0][:2] != "-S" or not hasattr(sh, "then") or sh._depth or sh._starting or getattr(sys.implementation, "name", "") == "cpython":
+        sh.tight = 2 if len(args) < 4 else 1
+        return
+    sh.tight = 1
+    line = "pacman " + " ".join(args) + (" --noconfirm" if SURE[0] and "--noconfirm" not in args else "")
+    last = getattr(sh, "pactry", ("", 0))
+    n = last[1] + 1 if last[0] == line else 1
+    if n < 3:
+        sh.then = line
+        sh.pactry = line, n
+    else:
+        sh.pactry = "", 0
+
+
 def run_pacman(sh, args):
     HOMEDIR[0] = sh.k.env.get("HOME", "/home/evo")
     if not args or args[0][:1] != "-" or len(args[0]) < 2:
@@ -271,7 +295,7 @@ def run_pacman(sh, args):
             return transaction(sh, op, mods, rest)
     except (PkgError, VFSError, StorageError) as e:
         if "memory" in str(e):
-            sh.tight = 2 if len(rest) < 2 else 1    # (the prompt makes room, and tries again)
+            again(sh, args)
         sh.err("error: " + str(e))
         return 1
     sh.err(USAGE)
@@ -302,7 +326,7 @@ def cmd_pacman(sh, args):
         return run_pacman(sh, args)
     except MemoryError:
         # each package is done or undone as a whole, so the prompt may try the same line again (A84NM.make_room)
-        sh.tight = 2 if len(args) < 4 else 1
+        again(sh, args)
         sh.err("error: out of memory")
         return 1
     finally:

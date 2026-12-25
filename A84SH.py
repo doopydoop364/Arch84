@@ -191,8 +191,13 @@ class Shell(Runner):
                     grow = None
                     unload("", "A84NM")
                 prompt = self.prompt() if memerr < 3 else "$ "
-                line = redo or self.then or t.readline(prompt, self.new_editor())
-                redo = self.then = ""
+                line = redo or self.then
+                if redo:
+                    redo = ""
+                elif line:
+                    self.then = ""
+                else:
+                    line = t.readline(prompt, self.new_editor())
             except EOFError:
                 # input ended; `exit` can fail (memory), so do not insist forever
                 eofs += 1

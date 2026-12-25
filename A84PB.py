@@ -30,10 +30,16 @@ def index(vfs):
         sys.modules.pop("A84PV", None)      # its room is needed for the plan (tools/bundle.py makes one program of the two)
 
 
-def repo(vfs):
+def called(file):
+    # /dir/NAME-VERSION.ar84 or net:NAME-VERSION.ar84 -> NAME
+    file = file[max(file.rfind("/"), file.rfind(":")) + 1:]
+    return file[:file.rfind("-")]
+
+
+def repo(vfs, names=None):
     # yields (name, version, path, depends, desc) for every package of the local repository
     # (NAME-VERSION.ar84 files), of the flash repositories and of the mirror, from the index, made anew
-    # when it no longer matches the directory. One row at a time: the list can be long
+    # when it no longer matches the directory. One row at a time: the list can be long. names: only these packages
     n = 0
     if vfs.isfile(SYNCDB):
         files = [f for f in vfs.listdir(REPO) if f.endswith(".ar84")] if vfs.isdir(REPO) else []
@@ -52,10 +58,12 @@ def repo(vfs):
     if vfs.isfile(SYNCDB):
         for line in vfs.lines(SYNCDB):
             f = line.split("\t")
+            if names is not None and f[0] not in names:
+                continue
             if len(f) == 5 and f[2][:4] != "net:":      # (older versions wrote those here too)
                 have.append(f[0] + "-" + f[1])
                 yield f[0], f[1], f[2] if f[2][:4] == "mod:" else REPO + "/" + f[2], f[3].split(), unesc(f[4])
-    for r in remote_rows(vfs):              # what only the mirror has
+    for r in remote_rows(vfs, names):       # what only the mirror has
         if r[0] + "-" + r[1] not in have:
             yield r[0], r[1], "net:" + r[2], r[5], r[6]
 
@@ -65,12 +73,18 @@ def members(vfs, group):
     return [r[0] for r in remote_rows(vfs) if group in r[7].split(" ")]
 
 
-def newest(vfs, name):
+LAST = []           # the last answer of newest
+
+
+def newest(vfs, name, again=False):
     # (version, path, depends, desc) of the newest repository version, or None
+    if again and LAST and LAST[0] == name:
+        return LAST[1]
     best = None
-    for n, v, p, d, ds in repo(vfs):
+    for n, v, p, d, ds in repo(vfs, (name,)):
         if n == name and (best is None or vkey(v) > vkey(best[0])):
             best = (v, p, d, ds)
+    LAST[:] = [name, best]
     return best
 
 
@@ -89,7 +103,7 @@ def safe(vfs, files):
     # raises when installing `files` would leave an installed package with a dependency that no
     # longer fits (lib 2.0 while something still wants lib<2.0); nothing has changed yet then
     new = {}
-    for n, v, p, d, ds in repo(vfs):
+    for n, v, p, d, ds in repo(vfs, [called(p) for p in files]):
         if p in files:
             new[n] = (v, d)
     for p in files:
@@ -130,7 +144,7 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
     have = db_read(vfs, name, False)
     if have is not None and dep_ok(token, have["version"]) or have is None and own(name):
         return
-    best = newest(vfs, name) if name != "arch84" else None
+    best = newest(vfs, name, True) if name != "arch84" else None
     if best is None and have is not None:
         raise PkgError("needs " + token + ", this is " + have["version"] + " (update the system)")
     if best is None:
@@ -148,12 +162,28 @@ def plan(vfs, token, order, seen, depth=0, deps=None):
             deps.append(best[1])
 
 
+def batch(vfs, files, named, limit):
+    # the packages that came with Arch84 are unpacked before the installer is loaded: eight at once did not fit into the
+    # lists of the calculator -> (the files for now, the names for later or None)
+    names = [called(f) for f in files]
+    size = {}
+    for r in remote_rows(vfs, names):
+        size["net:" + r[2]] = int(r[3])
+    n = 0
+    for k in range(len(files)):
+        n += size.get(files[k], 0)
+        if k and n > limit:
+            return files[:k], [x for x in named if split_dep(x)[0] in names[k:]]
+    return files, None
+
+
 def choose(sh, op, mods, rest):
     # what `pacman -S / -U` has to install -> (paths in order, those that are only dependencies, the packages named,
     # characters to download, files to download)
     vfs = sh.vfs
     files = []
     del PARTS[:]
+    del LAST[:]
     named = []
     asdep = []
     if op == "U":
@@ -191,7 +221,7 @@ def choose(sh, op, mods, rest):
         for f in files:
             if f[:4] == "net:" and not slot(f[4:]):
                 down += 1
-                for r in remote_rows(vfs):
+                for r in remote_rows(vfs, (called(f),)):
                     if r[2] == f[4:]:
                         size += int(r[3])
     return files, asdep, named, size, down

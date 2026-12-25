@@ -42,7 +42,7 @@ def shipped(sh, file):
     name = "A84K" + slot(file)
     if len(name) == 4:
         return None
-    for r in remote_rows(vfs):      # (before the text is in memory too: reading the index was where quest ran out)
+    for r in remote_rows(vfs, (file[:file.rfind("-")],)):      # (before the text is in memory too: reading the index was where quest ran out)
         if r[2] == file:
             r = r[3], r[4]
             break

@@ -37,7 +37,7 @@ def fetch(sh, file):
     # downloads the package file `file` of the index into the repository cache -> its path
     vfs = sh.vfs
     row = None
-    for r in remote_rows(vfs):
+    for r in remote_rows(vfs, (file[:file.rfind("-")],)):
         if r[2] == file:
             row = r
     if row is None:

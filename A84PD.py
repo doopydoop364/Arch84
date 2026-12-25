@@ -17,10 +17,11 @@ def db_names(vfs):
     return vfs.listdir(DBDIR)
 
 
-def remote_rows(vfs):
+def remote_rows(vfs, names=None):
     # yields (name, version, file, size, sum, depends list, desc, groups, needs, commands) of the downloaded
     # mirror index, one row at a time (the index can be large and lives in lists: nothing holds all the rows);
-    # lines that do not check out are skipped. Layouts 1 and 2: see A84PM
+    # lines that do not check out are skipped. Layouts 1 and 2: see A84PM. names: only these packages: checking all the
+    # other lines, for each package anew, took the calculator minutes
     if not vfs.isfile(REMOTEDB):
         return
     first = True
@@ -30,6 +31,8 @@ def remote_rows(vfs):
             if line != "ARCH84-REPO 1" and line != "ARCH84-REPO 2":
                 return
             two = line[-1] == "2"
+            continue
+        if names is not None and line[:line.find("\t")] not in names:
             continue
         f = line.split("\t")
         if (len(f) < 10 if two else len(f) != 7) or not ok_name(f[0]) or not ok_ver(f[1]) or f[2] != f[0] + "-" + f[1] + ".ar84":

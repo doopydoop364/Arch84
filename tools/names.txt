@@ -83,6 +83,7 @@ arrays EY
 asdep EZ
 assign FA
 attrs FB
+batch DA
 begin_transaction FC
 bname FF
 boot_msgs FG
