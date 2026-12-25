@@ -189,6 +189,7 @@ release_spare JV
 remote_rows JW
 removal_set JX
 remove_order JY
+requirers CT
 retire KC
 rollback KD
 row_end KE

@@ -155,9 +155,9 @@ def change(sh, op, mods, rest):
         others = rest[1:]
         rest = rest[:1]
         if others:
-            sh.then = "pacman -S" + mods + (" --noconfirm " if SURE[0] else " ") + " ".join(others)
+            sh.then = " pacman -S" + mods + (" --noconfirm " if SURE[0] else " ") + " ".join(others)
     if op == "S" and "u" not in mods:
-        lighten("uninstall refresh known db_remove requirers")      # 3 KB that only others need: here the planner ran out
+        lighten("uninstall refresh known db_remove")      # 3 KB that only others need: here the planner ran out
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     sh.k.stop_spin()
     if files is None:
@@ -183,7 +183,8 @@ def change(sh, op, mods, rest):
             files, later = mod("A84PB").batch(vfs, files, named, 9000)
             if later is not None:
                 named = [n for n in named if n not in later]
-                sh.then = "pacman -S" + mods.replace("y", "") + " --noconfirm " + " ".join(later + others)
+                sh.then = " pacman -S" + mods.replace("y", "") + " --noconfirm " + " ".join(later + others)
+                others = later + others
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
         sys.modules.pop("A84PV", None)
@@ -196,7 +197,9 @@ def change(sh, op, mods, rest):
         sys.modules.pop("A84PG", None)
     if op == "S":
         if others:
-            sh.pactry = others[0], 0
+            if getattr(sh, "pactry", ("", 0))[0]:
+                sh.pactry = others[0], 0
+            sh.out(str(len(others)) + " more to go: " + " ".join(others) + "\n")
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
             if not files:
@@ -269,7 +272,10 @@ def again(sh, args):
         n = 0
         names.pop(0)
     sh.pactry = names[0] if names else "", n
-    sh.then = "pacman " + args[0] + (" --noconfirm " if SURE[0] or "--noconfirm" in args else " ") + " ".join(names) if names else ""
+    sh.then = " pacman " + args[0] + (" --noconfirm " if SURE[0] or "--noconfirm" in args else " ") + " ".join(names) if names else ""
+    if names:
+        sh.out("not enough memory at once: going on with one at a time\n" if n == 1 and len(names) > 1 else "making room for " + names[0] + "\n")
+    return bool(names)
 
 
 def run_pacman(sh, args):
@@ -312,7 +318,8 @@ def run_pacman(sh, args):
             return transaction(sh, op, mods, rest)
     except (PkgError, VFSError, StorageError) as e:
         if "memory" in str(e):
-            again(sh, args)
+            if again(sh, args):
+                return 1
         sh.err("error: " + str(e))
         return 1
     sh.err(USAGE)
@@ -343,8 +350,8 @@ def cmd_pacman(sh, args):
         return run_pacman(sh, args)
     except MemoryError:
         # each package is done or undone as a whole, so the prompt may try the same line again (A84NM.make_room)
-        again(sh, args)
-        sh.err("error: out of memory")
+        if not again(sh, args):
+            sh.err("error: out of memory")
         return 1
     finally:
         unload_pacman()

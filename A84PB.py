@@ -73,27 +73,33 @@ def members(vfs, group):
     return [r[0] for r in remote_rows(vfs) if group in r[7].split(" ")]
 
 
-LAST = []           # the last answer of newest
+FOUND = {}          # name: what `newest` says, while one command is planned
+
+
+def look(vfs, names):
+    # one reading of the index for all of them: one for each took the calculator minutes
+    for n in names:
+        FOUND[n] = None
+    for n, v, p, d, ds in repo(vfs, names):
+        if FOUND[n] is None or vkey(v) > vkey(FOUND[n][0]):
+            FOUND[n] = (v, p, d, ds)
 
 
 def newest(vfs, name, again=False):
-    # (version, path, depends, desc) of the newest repository version, or None
-    if again and LAST and LAST[0] == name:
-        return LAST[1]
-    best = None
-    for n, v, p, d, ds in repo(vfs, (name,)):
-        if n == name and (best is None or vkey(v) > vkey(best[0])):
-            best = (v, p, d, ds)
-    LAST[:] = [name, best]
-    return best
+    # (version, path, depends, desc) of the newest repository version, or None; again: what was read before will do
+    if not again or name not in FOUND:
+        look(vfs, (name,))
+    return FOUND[name]
 
 
 def upgrades(vfs):
     # [(name, installed version, new version, path)] for installed packages
     out = []
+    FOUND.clear()
+    look(vfs, db_names(vfs))
     for n in db_names(vfs):
-        m = db_read(vfs, n)
-        b = newest(vfs, n)
+        m = db_read(vfs, n, False)
+        b = newest(vfs, n, True)
         if m is not None and b is not None and vkey(b[0]) > vkey(m["version"]):
             out.append((n, m["version"], b[0], b[1]))
     return out
@@ -103,9 +109,17 @@ def safe(vfs, files):
     # raises when installing `files` would leave an installed package with a dependency that no
     # longer fits (lib 2.0 while something still wants lib<2.0); nothing has changed yet then
     new = {}
-    for n, v, p, d, ds in repo(vfs, [called(p) for p in files]):
-        if p in files:
-            new[n] = (v, d)
+    rest = []
+    for p in files:
+        n = called(p)
+        if FOUND.get(n) and FOUND[n][1] == p:
+            new[n] = FOUND[n][0], FOUND[n][2]
+        else:
+            rest.append(n)
+    if rest:                            # (-U: any version)
+        for n, v, p, d, ds in repo(vfs, rest):
+            if p in files:
+                new[n] = (v, d)
     for p in files:
         if p[:1] == "/" and p[:len(REPO)] != REPO:      # -U: the file may be anywhere; its header is enough
             from A84PS import records
@@ -183,7 +197,7 @@ def choose(sh, op, mods, rest):
     vfs = sh.vfs
     files = []
     del PARTS[:]
-    del LAST[:]
+    FOUND.clear()
     named = []
     asdep = []
     if op == "U":
@@ -193,11 +207,12 @@ def choose(sh, op, mods, rest):
         if "u" in mods:
             for n, o, v, p in upgrades(vfs):
                 plan(vfs, n + "=" + v, files, [], 0, asdep)
+        look(vfs, [split_dep(n)[0] for n in rest if split_dep(n)[0] not in FOUND])
         for n in rest:
             if n == "arch84":
                 raise PkgError("arch84 is the system: pacman -Syu")
             group = ()
-            b = newest(vfs, split_dep(n)[0])
+            b = newest(vfs, split_dep(n)[0], True)
             if b is None:
                 group = members(vfs, n)
                 if not group and db_read(vfs, n, False) is None:
@@ -206,7 +221,7 @@ def choose(sh, op, mods, rest):
                         return None, (), (), 0, 0       # (done, or about to be)
             for x in group or (n,):
                 if group:
-                    b = newest(vfs, x)
+                    b = newest(vfs, x, True)
                 m = db_read(vfs, x, False)
                 if m and b and vkey(b[0]) > vkey(m["version"]):
                     plan(vfs, x + "=" + b[0], files, [], 0, asdep)      # one that is here: the newer version

@@ -1,5 +1,6 @@
 #!/usr/bin/python
-# clock: the time in large digits, a stopwatch and a timer. Left and right change between them
+# clock [-a]: the time in large digits or with hands (ENTER, or -a), a stopwatch and a timer. Left and right change
+from math import cos, sin
 from A84FS import mono_s, ms_since, now_ms
 t = sh.term
 if not hasattr(t, "td"):
@@ -10,7 +11,7 @@ v = sh.vfs
 SEG = ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg")
 BOX = {"a": (4, 0, 28, 6), "b": (30, 4, 6, 30), "c": (30, 38, 6, 30), "d": (4, 66, 28, 6), "e": (0, 38, 6, 30), "f": (0, 4, 6, 30), "g": (4, 33, 28, 6)}
 NAMES = ("Clock", "Stopwatch", "Timer")
-HELP = ("< > change  CLEAR quit", "ENTER start/stop  DEL zero", "up/down minutes  ENTER start")
+HELP = ("ENTER hands/digits  < > change", "ENTER start/stop  DEL zero", "up/down minutes  ENTER start")
 
 
 def text(x, y, s, c=(125, 125, 125), wide=0):
@@ -48,6 +49,38 @@ def digits(s, old, c):
     return s
 
 
+def hand(turn, n, w, c, start=0):
+    # a line from the middle of the face (or `start` away from it), 2 * w + 1 lines wide
+    x = sin(turn * 6.28319)
+    y = -cos(turn * 6.28319)
+    td.set_color(c[0], c[1], c[2])
+    for k in range(-w, w + 1):
+        a = 160.5 - k * y * 0.7
+        b = 101.5 + k * x * 0.7
+        td.draw_line(int(a + x * start), int(b + y * start), int(a + x * n), int(b + y * n))
+
+
+def hands(s, old):
+    # the face with s seconds of the day; old: what it shows now, or None
+    black = (0, 0, 0)
+    if old is None:
+        for i in range(60):
+            if i % 5 == 0:
+                hand(i / 60, 68, 1 if i % 15 else 2, (255, 255, 255), 59)
+            else:
+                hand(i / 60, 68, 0, (90, 90, 90), 65)
+    else:
+        hand(old % 60 / 60, 57, 0, black)
+        if old // 60 != s // 60:
+            hand(old // 60 % 60 / 60, 52, 1, black)
+            hand(old // 60 / 720, 34, 2, black)
+    hand(s // 60 / 720, 34, 2, (255, 255, 255))
+    hand(s // 60 % 60 / 60, 52, 1, (0, 190, 200))
+    hand(s % 60 / 60, 57, 0, (235, 60, 60))
+    td.fill_rect(158, 99, 6, 6)
+    return s
+
+
 def hms(n):
     return "%02d:%02d:%02d" % (n // 3600 % 100, n // 60 % 60, n % 60)
 
@@ -71,6 +104,8 @@ def date(s):
 
 
 mode = 0
+face = argv[1:] == ["-a"]
+shown = None        # the seconds that the hands show
 gone = 0            # stopwatch: ms before the last start
 since = None        # when it was started
 left = 300          # timer: seconds
@@ -86,13 +121,14 @@ try:
             t.reset()
             for i in range(3):
                 text(10 + 105 * i, 24, NAMES[i], (0, 200, 0) if i == mode else (90, 90, 90))
-            text(10, 232, HELP[mode])
+            text(10, 209, HELP[mode])
             old = ""
+            shown = None
             fresh = False
         c = (0, 190, 200)
         if mode == 0:
             s = now if v.clk is None else v.clk + now
-            if not old:
+            if not old and shown is None:
                 text(20, 190, "not set: ntpdate sets it" if v.clk is None else date(s))
             s %= 86400
         elif mode == 1:
@@ -104,6 +140,9 @@ try:
             c = (235, 60, 60) if (now_ms() or 0) // 500 % 2 else (60, 20, 20)
             old = ""
             digits(hms(0), old, c)
+        elif mode == 0 and face:
+            if s != shown:
+                shown = hands(s, shown)
         elif hms(s) != old:
             old = digits(hms(s), old, c)
         if end is not None and now >= end:
@@ -127,6 +166,9 @@ try:
             break
         elif a == "left" or a == "right":
             mode = (mode + (1 if a == "right" else 2)) % 3
+            fresh = True
+        elif mode == 0 and a == "enter":
+            face = not face
             fresh = True
         elif mode == 1 and a == "enter":
             if since is None:

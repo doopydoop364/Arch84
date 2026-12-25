@@ -192,6 +192,7 @@ class Shell(Runner):
                     unload("", "A84NM")
                 prompt = self.prompt() if memerr < 3 else "$ "
                 line = redo or self.then
+                quiet = line and not redo
                 if redo:
                     redo = ""
                 elif line:
@@ -237,9 +238,10 @@ class Shell(Runner):
                 continue
             memerr = 0
             try:
-                t.echo(prompt + line)
+                if line[:1] != " " or not quiet:     # (what a program wants to go on with is not shown)
+                    t.echo(prompt + line)
+                    self.k.add_history(line)
                 t.busy()
-                self.k.add_history(line)
             except MemoryError:
                 # cosmetic steps only: carry on and run the command
                 import gc

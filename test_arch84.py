@@ -1356,7 +1356,10 @@ class MakeRoomTests(unittest.TestCase):
         self.sh.tight = 0
         with mock.patch.object(A84PX, "transaction", side_effect=StorageError("save failed: memory")):
             A84PX.run_pacman(self.sh, ["-S", "x"])
-        self.assertEqual(self.sh.tight, 2)
+            self.assertEqual((self.sh.tight, self.sh.then), (1, " pacman -S x"))     # (the prompt goes on with it)
+            self.sh.then = ""
+            A84PX.run_pacman(self.sh, ["-R", "x"])
+        self.assertEqual((self.sh.tight, self.sh.then), (2, ""))
 
     def test_the_last_save_is_tried_until_it_fits(self):
         from A84FS import StorageError

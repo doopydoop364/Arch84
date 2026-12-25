@@ -724,7 +724,7 @@ class PackageTests(unittest.TestCase):
         try:
             with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text,)})}):
                 with mock.patch.object(A84PI, "install", side_effect=MemoryError):
-                    self.assertIn("out of memory", self.rig.run("pacman -S --noconfirm snake"))
+                    self.assertIn("making room for snake", self.rig.run("pacman -S --noconfirm snake"))
                 self.assertFalse(vfs.exists(cached))
                 with mock.patch.object(A84PG, "drop", wraps=A84PG.drop), mock.patch("A84BM.BlobWriter.finish", side_effect=MemoryError):
                     self.rig.run("pacman -S --noconfirm snake")
@@ -741,9 +741,10 @@ class PackageTests(unittest.TestCase):
         with mock.patch.object(A84PI, "install", side_effect=[short, mock.DEFAULT], wraps=real) as m:
             self.assertIn("installed snake 1.4", self.rig.run("pacman -S --noconfirm snake"))
             self.assertEqual(m.call_count, 2)
-        for error, calls in ((short, 2), (PkgError("exists in filesystem: /usr/bin/tree"), 1)):
+        other = PkgError("exists in filesystem: /usr/bin/tree")
+        for error, calls, says in ((short, 2, "making room for fortune"), (other, 1, str(other))):
             with mock.patch.object(A84PI, "install", side_effect=error) as m:
-                self.assertIn(str(error), self.rig.run("pacman -S --noconfirm fortune"))
+                self.assertIn(says, self.rig.run("pacman -S --noconfirm fortune"))
                 self.assertEqual(m.call_count, calls)
 
     def test_a_kept_download_goes_once_it_is_installed(self):

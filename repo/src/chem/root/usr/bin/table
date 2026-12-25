@@ -43,12 +43,12 @@ def info(n):
     w = ln.split(" ")
     x, y = place(n)
     td.set_color(0, 0, 0)
-    td.fill_rect(0, 0, 320, 70)
+    td.fill_rect(0, 0, 320, 54)
     td.set_color(255, 255, 255)
-    td.draw_text(10, 22, "%d  %s  %s" % (n, w[0], w[3]))
+    td.draw_text(10, 18, "%d  %s  %s" % (n, w[0], w[3]))
     td.set_color(170, 170, 170)
-    td.draw_text(10, 42, w[1] + (" radioactive" if w[1][0] == "[" else " g/mol"))
-    td.draw_text(10, 62, ("lanthanide" if y == 7 else "actinide" if y == 8 else "period %d  group %d" % (y + 1, x + 1)) + ("  e-neg " + w[2] if w[2] != "-" else ""))
+    td.draw_text(10, 34, w[1] + (" radioactive" if w[1][0] == "[" else " g/mol"))
+    td.draw_text(10, 50, ("lanthanide" if y == 7 else "actinide" if y == 8 else "period %d  group %d" % (y + 1, x + 1)) + ("  e-neg " + w[2] if w[2] != "-" else ""))
 
 
 def find(s):
@@ -65,7 +65,7 @@ def cell(n, on=False):
     x, y = place(n)
     c = (255, 255, 255) if on else colour(n, x, y)
     td.set_color(c[0], c[1], c[2])
-    td.fill_rect(10 + x * 17, 72 + y * 15 + (4 if y > 6 else 0), 15, 13)
+    td.fill_rect(10 + x * 17, 55 + y * 15 + (4 if y > 6 else 0), 15, 13)
 
 
 def move(n, a):
@@ -91,7 +91,7 @@ while True:
         for i in range(1, 119):
             cell(i)
         td.set_color(90, 150, 255)
-        td.draw_text(4, 232, note or "ENTER find  M molar mass  CLEAR")
+        td.draw_text(4, 209, note or "ENTER find  M molar mass  CLEAR")
         fresh = False
         note = ""
     cell(n, True)

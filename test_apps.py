@@ -326,6 +326,28 @@ class ScreenTests(unittest.TestCase):
         said, sh, t = self.words("clock", RIGHT, ENTER, ENTER, RIGHT, UP, CLEAR)
         self.assertIn("up/down minutes  ENTER start", said)
 
+    def test_the_hands(self):
+        import types
+        lines = []
+
+        class TD:
+            def set_color(self, *c): self.c = c
+            def fill_rect(self, *a): pass
+            def draw_line(self, *a): lines.append((self.c, a))
+        with open(os.path.join(HERE, "repo/src/clock/root/usr/bin/clock")) as f:
+            src = f.read()
+        space = {"td": TD()}
+        exec("from math import cos, sin\n" + src[src.index("def hand("):src.index("def hms")], space)
+        space["hands"](3 * 3600, None)              # three o'clock: hour to the right, the others up
+        ends = {c: a[2:] for c, a in lines[-7:]}
+        self.assertEqual(ends[(235, 60, 60)], (160, 44))
+        self.assertTrue(192 <= ends[(255, 255, 255)][0] <= 196 and 98 <= ends[(255, 255, 255)][1] <= 104, ends)
+        for t in range(0, 43200, 61):
+            space["hands"](t, 0)
+        self.assertTrue(all(90 <= a[i] <= 230 and 30 <= a[i + 1] <= 171 for c, a in lines for i in (0, 2)))
+        said, sh, t = self.words("clock", ENTER, RIGHT, LEFT, ENTER, CLEAR)
+        self.assertIn("ENTER hands/digits  < > change", said)
+
     def test_the_date(self):
         import datetime
         with open(os.path.join(HERE, "repo/src/clock/root/usr/bin/clock")) as f:
