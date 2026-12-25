@@ -1095,13 +1095,13 @@ class AgainTests(unittest.TestCase):
         def sh(**kw):
             return types.SimpleNamespace(**dict({"then": "", "_depth": 0, "_starting": False, "tight": 0}, **kw))
         A84PX.SURE[0] = True
-        s = sh()
+        s = sh(err=lambda x: None)
         got = []
-        for i in range(3):
+        for i in range(5):
             s.then = ""
-            A84PX.again(s, ["-S", "a", "b"])
+            A84PX.again(s, ["-S"] + (["b"] if i > 2 else ["a", "b"]))
             got.append(s.then)
-        self.assertEqual(got, ["pacman -S a b --noconfirm"] * 2 + [""])
+        self.assertEqual(got, ["pacman -S --noconfirm a b"] * 2 + ["pacman -S --noconfirm b"] * 2 + ["pacman -S --noconfirm b"])
         for args in (["-Sl"], ["-Ss", "x"], ["-Si", "x"], ["-Sc"], ["-R", "a"], ["-Q"]):
             s = sh()
             A84PX.again(s, args)

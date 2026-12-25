@@ -103,7 +103,6 @@ dappend FW
 db_names FX
 db_read FY
 db_reason FZ
-db_remove GA
 db_write BJ
 dchunks GD
 decode_fs GE
@@ -190,7 +189,6 @@ release_spare JV
 remote_rows JW
 removal_set JX
 remove_order JY
-requirers JZ
 retire KC
 rollback KD
 row_end KE

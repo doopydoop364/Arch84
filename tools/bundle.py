@@ -48,7 +48,6 @@ GROUPS = (
     (("A84PM", "A84PD"), ("A84B7",)),       # makepkg (A84PK)
     (("A84TK", "A84PM", "A84PD", "A84YS", "A84IN"), ("A84IN",)),       # archinstall, pacstrap, with all they use
     (("A84YS", "A84PQ"), ("A84PQ",)),       # questions, pacman -Q, -Si, -Ss: the program of that name brings the table too
-    (("A84PV", "A84PB"), ("A84PB",)),       # the planner makes the index when it is out of date
     (("A84PS", "A84PI", "A84TR"), ("A84B6",)),       # installing a package, with the undo log (A84PG)
     (("A84TR", "A84PR"), ("A84PR",)),       # removing one, the same
     (("A84NS", "A84NT"), ("A84BE",)),       # the network link (A84PX.net)
@@ -60,6 +59,7 @@ GROUPS = (
     (("A84CM", "A84CY", "A84CV", "A84SW"), ("A84B5",)),       # every save (A84KN.sync_run)
 )
 SHIPPED = 'SHIPPED = ""'
+PACKS = 'PACKS = ""'
 MARK = "_BUNDLES = ()"
 STAMP = '_BUILD = ""'
 FIRST = 80000      # free heap to try any bundle at all (the calculator starts with about 139,000)
@@ -622,6 +622,16 @@ def shipped(folder=None, limit=8000):
     return progs, where
 
 
+def packs_of(where):
+    """the same by program, for the programs that run from the Archive (A84A1.pieces): "SLOT PACKAGE PACKAGE..." lines"""
+    got = {}
+    for line in where.splitlines():
+        name, slot = line.split(" ")
+        if name != "index2":
+            got.setdefault(slot, []).append(name[:name.rfind("-")])
+    return "\n".join(" ".join([k] + got[k]) for k in sorted(got))
+
+
 def build(read=read_root, stamp=None, packs=True):
     """[(program, source)]: the modules (merged or on their own), the boot bundles, then the launcher."""
     import deploy
@@ -634,6 +644,10 @@ def build(read=read_root, stamp=None, packs=True):
             if text.count(SHIPPED) != 1:
                 raise ValueError("A84PM.py: expected one line " + SHIPPED)
             text = text.replace(SHIPPED, "SHIPPED = %r" % where)
+        if name == "A84A1":
+            if text.count(PACKS) != 1:
+                raise ValueError("A84A1.py: expected one line " + PACKS)
+            text = text.replace(PACKS, "PACKS = %r" % packs_of(where))
         return text
     group = {p: mods for mods, progs in GROUPS for p in progs}
     out = [(m, chop(merge(m, group[m], read) if m in group else slim(m, read))) for m in deploy.MODULES]

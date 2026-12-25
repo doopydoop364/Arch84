@@ -36,43 +36,66 @@ def check(vfs, meta):
         raise PkgError("missing dependency: " + ", ".join(bad))
 
 
-def finish(vfs, cur):
+def finish(vfs, cur, meta):
     if cur is not None and (cur[4] != cur[1] or cur[3].hex() != cur[2]):
         raise PkgError("file changed while installing: " + cur[0])
-    if cur is not None and cur[5] is not None:
+    if cur is not None and cur[5] == 1:
+        stub(vfs, cur, meta)
+    elif cur is not None and cur[5] is not None:
         ext = cur[5].finish()
         vfs.put(cur[0], ext)
         vfs.ext = True
 
 
-def apply(vfs, path, meta, keep):
-    # keep: {path: where to write it instead, or "" to only check it}
+STUB = 1000         # characters from which on a Python program stays in the Archive
+
+
+def stub(vfs, cur, meta):
+    # A program of a package that came with Arch84 is in the Archive already (A84K*). In lists it would take 1.26 KB of
+    # RAM for 485 characters, and the next start gives Python that much less. So the file only says where it is
+    # (A84A1.archived reads it), and the package's record has the size and sum of what is really here.
+    if cur[4] != cur[1] or cur[3].hex() != cur[2]:
+        raise PkgError("file changed while installing: " + cur[0])
+    text = "#!/usr/bin/python\n# in the Archive: " + meta["name"] + " " + cur[6] + " " + str(cur[1]) + "\n"
+    vfs.write(cur[0], text)
+    s = Sum()
+    s.add(text)
+    for k in range(len(meta["files"])):
+        if meta["files"][k][0] == cur[6]:
+            meta["files"][k] = (cur[6], len(text), s.hex())
+
+
+def apply(vfs, path, meta, keep, flash=False):
+    # keep: {path: where to write it instead, or "" to only check it}. flash: the package came as a program (stub)
     created = []
     cur = None
     for kind, x, y, z in records(vfs, path):
         if kind == "D":
             mkdirs(vfs, x, created)
         elif kind == "F" or kind == "E":
-            finish(vfs, cur)
+            finish(vfs, cur, meta)
             cur = None
             if kind == "E" and z != meta["_archive_sum"]:
                 raise PkgError("package changed between validation and install")
             if kind == "F":
+                name = x
                 x = keep.get(x, x)
                 if x == "":
-                    cur = [x, int(y), z, Sum(), 0, None]
+                    cur = [x, int(y), z, Sum(), 0, None, name]
                     continue
                 mkdirs(vfs, x[:x.rfind("/")], created)
                 vfs.write(x, "")
-                writer = None
-                if int(y) >= 200 and vfs.store is not None:      # (as externalize: the heap never holds it)
-                    from A84BM import BlobWriter
-                    writer = BlobWriter(vfs)
-                    vfs._tx.add_blob(writer.ext)
-                cur = [x, int(y), z, Sum(), 0, writer]
+                cur = [x, int(y), z, Sum(), 0, None, name]
         elif kind == "+":
             text = unesc(x)
-            if cur[0] == "":
+            if cur[4] == 0 and cur[0] != "":
+                if flash and cur[1] >= STUB and text[:17] == "#!/usr/bin/python":
+                    cur[5] = 1
+                elif cur[1] >= 200 and vfs.store is not None:      # (as externalize: the heap never holds it)
+                    from A84BM import BlobWriter
+                    cur[5] = BlobWriter(vfs)
+                    vfs._tx.add_blob(cur[5].ext)
+            if cur[0] == "" or cur[5] == 1:
                 pass
             elif cur[5] is None:
                 vfs.append(cur[0], text)
@@ -83,7 +106,7 @@ def apply(vfs, path, meta, keep):
     return created
 
 
-def install(vfs, path, reason=None):
+def install(vfs, path, reason=None, flash=False):
     # -> (meta, old version or None); reason "dep" marks a package installed only as
     # a dependency (a reinstall keeps the old reason unless one is given)
     meta = scan(vfs, path)
@@ -109,7 +132,7 @@ def install(vfs, path, reason=None):
     was = None
     tx = vfs.begin_transaction()
     try:
-        created = apply(vfs, path, meta, kept)
+        created = apply(vfs, path, meta, kept, flash)
         keep = []
         if old is not None:
             new = {}

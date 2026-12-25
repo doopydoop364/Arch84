@@ -152,6 +152,72 @@ def parts(it):
     yield "\n".join(a)
 
 
+PACKS = ""          # tools/bundle.py: "SLOT PACKAGE PACKAGE..." lines, which program (A84K<slot>) has which packages
+MARK = "# in the Archive: "
+
+
+def archived(sh, f):
+    # (package, path, characters) when the file only says that its text is in the Archive (A84PI.stub), or None
+    d = sh.vfs._file(sh.resolve(f)).data
+    if not isinstance(d, str) or len(d) > 200 or MARK not in d:
+        return None
+    d = d[d.find(MARK) + len(MARK):].split()
+    return (d[0], d[1], int(d[2])) if len(d) == 3 else None
+
+
+def pieces(name):
+    # the package's text out of its program, in short pieces; each one is let go when it was read
+    import sys
+    import gc
+    for ln in PACKS.split("\n"):
+        if name in ln.split(" ")[1:]:
+            prog = "A84K" + ln[0]
+            break
+    else:
+        raise VFSError("package " + name + " is not in this Arch84 (pacman -S " + name + ")")
+    try:
+        packs = __import__(prog).P
+        t = None
+        for file in packs:
+            if file[:file.rfind("-")] == name:
+                t = list(packs[file])
+        packs = None
+    except (ImportError, AttributeError):
+        t = None
+    finally:
+        sys.modules.pop(prog, None)
+    if t is None:
+        raise VFSError(prog + " does not have " + name + " (send Arch84 again)")
+    gc.collect()
+    t.reverse()
+    while t:
+        yield t.pop()
+
+
+def flash_lines(name, path):
+    # the lines of one file of a package: a record "F path size sum", then records "+ text" (A84PM)
+    want = "F\t" + path + "\t"
+    carry = rest = ""
+    on = False
+    for p in pieces(name):
+        p = (carry + p).split("\n")
+        carry = p.pop()
+        for ln in p:
+            if ln[:2] != "+\t":
+                if on:
+                    if rest:
+                        yield rest
+                    return
+                on = ln[:len(want)] == want
+            elif on:
+                ln = ln[2:].replace("\\\\", "\0").replace("\\n", "\n").replace("\\t", "\t").replace("\\r", "\r").replace("\0", "\\")
+                ln = (rest + ln).split("\n")
+                rest = ln.pop()
+                for x in ln:
+                    yield x
+    raise VFSError("package " + name + " has no " + path + " any more")
+
+
 def cmd_python(sh, args):
     if args and args[0] == "-c" and len(args) > 1:
         ns = names(sh, ["-c"] + args[2:])
@@ -167,13 +233,15 @@ def cmd_python(sh, args):
     ns = names(sh, args or ["-"])
     big = False
     try:
-        if f != "-" and sh.fsize(f) > 2000 and hasattr(gc, "mem_free") and gc.mem_free() < min(48000, 14000 + 4 * sh.fsize(f)):
+        inside = archived(sh, f) if f != "-" else None
+        size = inside[2] if inside else sh.fsize(f) if f != "-" else 0
+        if (size > 2000 or inside) and hasattr(gc, "mem_free") and gc.mem_free() < min(48000, 14000 + 4 * size + (9000 if inside else 0)):
             # a large program gets the room of the commands used before (they load again when needed)
             from A84CD import evict
             evict()
             sh.k.release_spare()
             big = True
-        for code in parts(sh.lines(f)):
+        for code in parts(flash_lines(inside[0], inside[1]) if inside else sh.lines(f)):
             gc.collect()
             st = attempt(sh, code, ns)
             if st is not None:

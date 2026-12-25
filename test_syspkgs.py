@@ -223,6 +223,131 @@ class PacmanTests(unittest.TestCase):
         self.assertTrue(self.sh.running)
 
 
+class ArchiveTests(unittest.TestCase):
+    # programs of the packages that came with Arch84 stay in its Archive programs (A84PI.stub, A84A1.archived)
+    def setUp(self):
+        import shutil
+        import tempfile
+        from unittest import mock
+        self.sh, self.t = T.mk()
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dir)
+        p = mock.patch.object(sys, "path", [self.dir] + sys.path)
+        p.start()
+        self.addCleanup(p.stop)
+        p = mock.patch.object(sys, "dont_write_bytecode", True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.ship("repo/pkgs")
+
+    def ship(self, folder, order=None):
+        # a build with the packages of that folder; order: the slots in another order
+        import importlib
+        from unittest import mock
+        import bundle
+        for f in os.listdir(self.dir):
+            os.remove(os.path.join(self.dir, f))
+        progs, where = bundle.shipped(folder)
+        if order:
+            ch = {p[0][4]: order(p[0][4]) for p in progs}
+            progs = [("A84K" + ch[n[4]], t) for n, t in progs]
+            where = "".join(l[:-1] + ch[l[-1]] + "\n" for l in where.splitlines())
+        for name, text in progs:
+            with open(os.path.join(self.dir, name + ".py"), "w", encoding="utf-8") as f:
+                f.write(text)
+            sys.modules.pop(name, None)
+        importlib.invalidate_caches()
+        for p in getattr(self, "now", ()):
+            p.stop()
+        self.now = [mock.patch("A84PM.SHIPPED", where), mock.patch("A84A1.PACKS", bundle.packs_of(where)), mock.patch("A84FS.BUILD", str(id(where)))]
+        for p in self.now:
+            p.start()
+            self.addCleanup(lambda p=p: p in self.now and p.stop())
+        return where
+
+    def folder(self, version, text):
+        # a repository of one package, `app`
+        import shutil
+        import tempfile
+        import mkrepo
+        base = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, base)
+        root = os.path.join(base, "src", "app", "root", "usr", "bin")
+        os.makedirs(root)
+        with open(os.path.join(base, "src", "app", "PKGINFO"), "w") as f:
+            f.write("name = app\nversion = " + version + "\ndesc = a test\n")
+        with open(os.path.join(root, "app"), "w") as f:
+            f.write(text)
+        out = os.path.join(base, "pkgs")
+        mkrepo.build_all(os.path.join(base, "src"), out)
+        return out
+
+    def app(self, word, fill=60):
+        return "#!/usr/bin/python\n# app\n" + "".join("x%d = 'some text \\\\ \\t %d'\n" % (i, i) for i in range(fill)) + "print(%r)\n" % word
+
+    def r(self, line):
+        return T.run(self.sh, self.t, line)
+
+    def test_every_program_reads_back(self):
+        import glob
+        import A84A1
+        import mkrepo
+        n = 0
+        for path in glob.glob("repo/src/*/root/usr/bin/*"):
+            with open(path, encoding="utf-8", newline="") as f:
+                text = mkrepo.smaller(f.read())
+            if len(text) >= 1000 and text.startswith("#!/usr/bin/python"):
+                p = path.split("/")
+                self.assertEqual(list(A84A1.flash_lines(p[2], "/" + "/".join(p[4:]))), text.rstrip("\n").split("\n"), path)
+                n += 1
+        self.assertGreater(n, 15)
+
+    def test_a_program_stays_in_the_archive(self):
+        self.ship(self.folder("1.0", self.app("one")))
+        self.assertIn("installed app 1.0", self.r("pacman -S --noconfirm app"))
+        self.assertEqual(self.sh.vfs.read("/usr/bin/app").split("\n")[1][:33], "# in the Archive: app /usr/bin/ap")
+        self.assertEqual(self.r("app").strip(), "one")
+        self.assertNotIn("FAILED", self.r("pacman -Qk app").upper().replace("0 FAILED", ""))
+        self.assertIn("removed app", self.r("pacman -R --noconfirm app"))
+        self.assertFalse(self.sh.vfs.exists("/usr/bin/app"))
+
+    def test_small_ones_and_other_files_do_not(self):
+        self.ship(self.folder("1.0", self.app("one", 3)))
+        self.r("pacman -S --noconfirm app")
+        self.assertNotIn("Archive", self.sh.vfs.read("/usr/bin/app"))
+        self.assertEqual(self.r("app").strip(), "one")
+
+    def test_another_build(self):
+        self.ship(self.folder("1.0", self.app("one")))
+        self.r("pacman -S --noconfirm app")
+        self.ship(self.folder("1.0", self.app("one")), lambda c: "CDEFGH"[int(c)])       # in another program
+        self.assertEqual(self.r("app").strip(), "one")
+        self.ship(self.folder("1.1", self.app("two")))                      # newer: runs at once, -Su brings the rest
+        self.assertEqual(self.r("app").strip(), "two")
+        self.assertIn("upgraded app 1.0 -> 1.1", self.r("pacman -Su --noconfirm"))
+        self.assertEqual(self.r("app").strip(), "two")
+        self.ship("repo/pkgs")                                              # not in the build any more
+        self.assertIn("package app is not in this Arch84", self.r("app"))
+        self.assertIn("removed app", self.r("pacman -R --noconfirm app"))
+
+    def test_one_that_the_user_changed(self):
+        # programs are replaced by a newer version, as always (only /etc and /home are kept); until then the change counts
+        self.ship(self.folder("1.0", self.app("one")))
+        self.r("pacman -S --noconfirm app")
+        self.sh.vfs.write("/usr/bin/app", "#!/usr/bin/python\nprint('mine')\n")
+        self.ship(self.folder("1.1", self.app("two")))
+        self.assertEqual(self.r("app").strip(), "mine")
+        self.assertIn("upgraded app 1.0 -> 1.1", self.r("pacman -Su --noconfirm"))
+        self.assertEqual(self.r("app").strip(), "two")
+
+    def test_an_installation_that_fails_leaves_nothing(self):
+        from unittest import mock
+        self.ship(self.folder("1.0", self.app("one")))
+        with mock.patch("A84PI.db_write", side_effect=MemoryError("allocation")):
+            self.r("pacman -S --noconfirm app")
+        self.assertFalse(self.sh.vfs.exists("/usr/bin/app"))
+
+
 class LeftOutTests(unittest.TestCase):
     """an Arch84 without some of its parts"""
     LEFT = " gawk AK AT AV AW AO AU AG man-db MN M1 M2 M3 selftest T1 T2 T3 T4 TS TX vm VM "

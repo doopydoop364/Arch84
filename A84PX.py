@@ -147,8 +147,17 @@ def change(sh, op, mods, rest):
         if "u" not in mods and not rest:
             return 0
     sh.k.spin("Looking at the packages")
-    if op == "S" and rest and "y" not in mods:
+    if op == "S" and (rest or "u" in mods) and "y" not in mods:
         known(vfs)
+    others = []
+    if op == "S" and "u" not in mods and "y" not in mods and getattr(sh, "pactry", ("", 0))[0] in rest[:1] and goes_on(sh):
+        # it ran out of memory with all of them: one now, the prompt goes on with the others
+        others = rest[1:]
+        rest = rest[:1]
+        if others:
+            sh.then = "pacman -S" + mods + (" --noconfirm " if SURE[0] else " ") + " ".join(others)
+    if op == "S" and "u" not in mods:
+        lighten("uninstall refresh known db_remove requirers")      # 3 KB that only others need: here the planner ran out
     files, asdep, named, size, down = mod("A84PB").choose(sh, op, mods, rest)
     sh.k.stop_spin()
     if files is None:
@@ -169,12 +178,12 @@ def change(sh, op, mods, rest):
         if not agreed(sh, [f.split("/")[-1].split(":")[-1].replace(".ar84", "") for f in files], what):
             return 1
         SURE[0] = True
-        if not down and hasattr(sh, "then") and not (sh._depth or sh._starting):
+        if not down and goes_on(sh):
             # as much as fits; the prompt goes on with the others, with the memory in one piece again
-            files, later = mod("A84PB").batch(vfs, files, named, 1 if getattr(sh, "pactry", (0, 0))[1] else 9000)
+            files, later = mod("A84PB").batch(vfs, files, named, 9000)
             if later is not None:
                 named = [n for n in named if n not in later]
-                sh.then = "pacman -S" + mods.replace("y", "") + " --noconfirm " + " ".join(later)
+                sh.then = "pacman -S" + mods.replace("y", "") + " --noconfirm " + " ".join(later + others)
         # planning is done: its code makes room for the installer's
         sys.modules.pop("A84PB", None)
         sys.modules.pop("A84PV", None)
@@ -186,6 +195,8 @@ def change(sh, op, mods, rest):
         pg = None
         sys.modules.pop("A84PG", None)
     if op == "S":
+        if others:
+            sh.pactry = others[0], 0
         for n in named:
             db_reason(vfs, split_dep(n)[0], "explicit")      # naming a package makes it explicit
             if not files:
@@ -238,21 +249,27 @@ def transaction(sh, op, mods, rest):
     return st or 0
 
 
+def goes_on(sh):
+    # can the prompt run another line after this command (sh.then)?
+    return hasattr(sh, "then") and not (sh._depth or sh._starting)
+
+
 def again(sh, args):
-    # out of memory: the prompt makes room; then an installation goes on by itself, twice at most (what is installed is
-    # skipped, half a package never stays)
-    if args[0][:2] != "-S" or [c for c in "lsic" if c in args[0]] or not hasattr(sh, "then") or sh._depth or sh._starting:
+    # out of memory: the prompt makes room; then an installation goes on by itself, one package at a time (change), each
+    # tried twice (what is installed is skipped, half a package never stays)
+    if args[0][:2] != "-S" or [c for c in "lsicuy" if c in args[0]] or not goes_on(sh):
         sh.tight = 2 if len(args) < 4 else 1
         return
     sh.tight = 1
-    line = "pacman " + " ".join(args) + (" --noconfirm" if SURE[0] and "--noconfirm" not in args else "")
+    names = [a for a in args[1:] if a[:1] != "-"]
     last = getattr(sh, "pactry", ("", 0))
-    n = last[1] + 1 if last[0] == line else 1
-    if n < 3:
-        sh.then = line
-        sh.pactry = line, n
-    else:
-        sh.pactry = "", 0
+    n = last[1] + 1 if last[0] == names[0] else 1
+    if n > 2:
+        sh.err("error: no room for " + names[0])
+        n = 0
+        names.pop(0)
+    sh.pactry = names[0] if names else "", n
+    sh.then = "pacman " + args[0] + (" --noconfirm " if SURE[0] or "--noconfirm" in args else " ") + " ".join(names) if names else ""
 
 
 def run_pacman(sh, args):
