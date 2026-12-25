@@ -2,7 +2,7 @@
 # software: every package of the index in a list: read about it, install, remove. pacman does the work, after this
 # program (and the desktop, which comes back afterwards) left the memory: sh.then
 from A84TK import App
-from A84FS import BUILD
+from A84FS import BUILD, iter_lines
 v = sh.vfs
 DB = "/var/lib/pacman/local"
 INDEX = "/var/lib/pacman/sync/remote.db"
@@ -16,8 +16,13 @@ if not ui.ok():
 def rows():
     # -> [(name, version, size, what it is)]
     out = []
-    if v.isfile(INDEX):
-        for ln in v.lines(INDEX):
+    if BUILD and not (v.isfile(INDEX) and v.isfile(OF) and v.read(OF) == BUILD):
+        from A84A1 import pieces            # the list that came with this system
+        data = list(pieces("index"))
+    else:
+        data = v._file(INDEX).data if v.isfile(INDEX) else ""
+    if data:
+        for ln in iter_lines(data):
             f = ln.split("\t")
             if len(f) > 9:
                 out.append((f[0], f[1], f[3], f[9]))
@@ -55,14 +60,11 @@ def about(p, there):
         later("pacman -R --noconfirm " + p[0])
 
 
-if BUILD and not argv[1:] and not (v.isfile(INDEX) and v.isfile(OF) and v.read(OF) == BUILD):
-    ui.paint(["", "One moment: the list of packages"])
-    later("pacman -Sl > /dev/null; software -")     # pacman takes the list that came with this system
-
+ui.paint(["", "One moment: the list of packages"])
+all = rows()
 i = 0
 while True:
     have = v.listdir(DB) if v.isdir(DB) else []
-    all = rows()
     L = [(p[0] + (" " * (18 - len(p[0])) + "installed" if p[0] in have else ""), "g" if p[0] in have else "w") for p in all]
     L += [("+ get the newest list", "b"), ("+ update everything", "b")]
     k, i = ui.choose(L, i, "ENTER opens  CLEAR quits")

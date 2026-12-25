@@ -1,7 +1,8 @@
 # A84PC: `pacman -Sy`, downloading the mirror's index (Arch84 module, lazily loaded). See A84PN.
 from A84FS import VFSError
+from A84FS import iter_lines
 from A84PM import REMOTEDB
-from A84PD import mkdirs, remote_rows
+from A84PD import index_data, mkdirs, remote_rows, shipped_index
 from A84PN import checksum, mirror, writer
 import A84NT
 
@@ -15,6 +16,7 @@ def patched(vfs, new):
     out = writer(vfs)
     text = ""
     want = None
+    here = None
     for line in vfs.lines(new):
         if want is None:
             if line[:len(DIFF)] != DIFF:
@@ -23,7 +25,12 @@ def patched(vfs, new):
             continue
         if line[:1] == "=":
             a, n = [int(x) for x in line[1:].split()]
-            for old in vfs.lines(REMOTEDB):
+            if here is None:
+                try:
+                    here = index_data(vfs)
+                except MemoryError:
+                    here = ""           # (the whole one is downloaded then)
+            for old in iter_lines(here or ""):
                 if n and a <= 0:
                     n -= 1
                     text += old + "\n"
@@ -49,7 +56,8 @@ def refresh(sh):
     try:
         mkdirs(vfs, REMOTEDB[:REMOTEDB.rfind("/")], [])
         sh.k.spin("Downloading the package index")
-        have = "#" + checksum(vfs._file(REMOTEDB).data) + "=" if vfs.isfile(REMOTEDB) else ""
+        have = index_data(vfs)
+        have = "#" + checksum(have) + "=" if have else ""
         try:
             try:
                 A84NT.fetch_file(sh, mirror(vfs) + "/index2" + have, new, 60000, "package index", 15.0, writer(vfs))
@@ -73,7 +81,11 @@ def refresh(sh):
     except A84NT.NetError as e:
         if "304" not in str(e):         # (304: the one that is here is the newest)
             return None, str(e)
-        vfs.externalize(REMOTEDB, 300)  # (one saved by an older version can still be in the heap)
+        if vfs.isfile(REMOTEDB):
+            if shipped_index(vfs):
+                vfs.remove(REMOTEDB)    # (what an older system left)
+            else:
+                vfs.externalize(REMOTEDB, 300)  # (one saved by an older version can still be in the heap)
     except VFSError as e:
         return None, str(e)
     n = 0

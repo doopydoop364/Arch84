@@ -39,28 +39,28 @@ PAGES.append(
 PAGES.append(
     'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'
     'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
+    'pkginst\tpkginst [=|+]FILE...\tthe second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory\n'
     'popd\tpopd\tback to the directory pushd remembered\n'
     'poweroff\tpoweroff\tsave and leave Arch84\n'
     'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'
     'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
     'pushd\tpushd [DIR]\tgo to DIR and remember this one; alone: swap with the last remembered one\n'
-    'pwd\tpwd\tprint the current directory\n'
-    'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
 )
 PAGES.append(
+    'pwd\tpwd\tprint the current directory\n'
+    'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
     'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
     'readlink\treadlink [-f] FILE...\twhere a link points; -f the full path with no links in it\n'
     'reboot\treboot\tsave and restart Arch84\n'
     'return\treturn [N]\tleave a function with status N\n'
     'rev\trev [FILE...]\treverse each line\n'
     'rm\trm [-rfiIvd] PATH...\tremove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too\n'
-    'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
-    "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
 )
 PAGES.append(
+    'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
+    "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
     'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
     'seq\tseq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them\n'
     'set\tset [-eux] [--] [ARG...]\t-e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
     'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
-    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
 )

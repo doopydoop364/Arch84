@@ -18,6 +18,7 @@ FS_VERSION BF
 HELPERS BG
 HOMEDIR BI
 INDEXOF BH
+KEPT DJ
 KINDS BK
 LAZY BL
 LONG BM
@@ -57,6 +58,7 @@ StorageError DV
 Transaction DW
 USAGE DX
 VERSION_FILE DY
+_depth CT
 _env EA
 _esink EB
 _frame EC
@@ -82,7 +84,6 @@ arrays EY
 asdep EZ
 assign FA
 attrs FB
-batch DA
 begin_transaction FC
 bname FF
 boot_msgs FG
@@ -102,7 +103,7 @@ copyfile FV
 dappend FW
 db_names FX
 db_read FY
-db_reason FZ
+db_remove DG
 db_write BJ
 dchunks GD
 decode_fs GE
@@ -141,9 +142,10 @@ human HS
 infile HT
 inner HU
 inrows HV
+installer DC
 isname HW
 isword HX
-iter_lines HY
+keep_in_lists DE
 lighten HZ
 load_command IB
 magic IC
@@ -173,6 +175,7 @@ pend JE
 pick_term JF
 prev JG
 procfs JH
+psize DA
 put_varint JI
 query JJ
 quot JK
@@ -186,10 +189,9 @@ redirected JS
 reframe JT
 refs JU
 release_spare JV
-remote_rows JW
 removal_set JX
 remove_order JY
-requirers CT
+requirers DH
 retire KC
 rollback KD
 row_end KE
@@ -228,6 +230,6 @@ utf8_cut LP
 utf8_split LQ
 vfs_copyfile LR
 vfs_rename LT
-vkey LU
+vkey DF
 warnings LV
 write_index LW

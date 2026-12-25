@@ -45,6 +45,7 @@ BUNDLES = (
 # pacman in one 14 KB program needs 52 KB, more than there is after a few commands.
 GROUPS = (
     (("A84PM", "A84PD", "A84PX"), ("A84PX",)),       # every pacman command: one program to find
+    (("A84PM", "A84PD", "A84PG", "A84PH"), ("A84PH",)),       # pacman's second half, without the planner
     (("A84PM", "A84PD"), ("A84B7",)),       # makepkg (A84PK)
     (("A84TK", "A84PM", "A84PD", "A84YS", "A84IN"), ("A84IN",)),       # archinstall, pacstrap, with all they use
     (("A84YS", "A84PQ"), ("A84PQ",)),       # questions, pacman -Q, -Si, -Ss: the program of that name brings the table too
@@ -608,11 +609,15 @@ def shipped(folder=None, limit=8000):
                 break
         else:
             slots.append([(name, text)])
-    progs, where = [], ""
+    progs, where, rows = [], "", {}
+    for name, text in (x for s in slots for x in s if x[0] == "index2"):
+        for r in text.splitlines()[1:]:
+            f = r.split("\t")
+            rows[f[2]] = " " + " ".join([f[3]] + f[5].split())
     for ch, s in zip("0123456789ABCDEFGHIJ", slots):
         out = "P={}\n"
         for name, text in s:
-            where += name + " " + ch + "\n"
+            where += name + " " + ch + rows.get(name, "") + "\n"
             for a in range(0, len(text), 1000):         # (a statement is compiled at once)
                 out += "P[%r]%s=(\n" % (name, "+" if a else "") + "".join(
                     "%r,\n" % text[i:i + 200] for i in range(a, min(a + 1000, len(text)), 200)) + ")\n"
@@ -626,9 +631,8 @@ def packs_of(where):
     """the same by program, for the programs that run from the Archive (A84A1.pieces): "SLOT PACKAGE PACKAGE..." lines"""
     got = {}
     for line in where.splitlines():
-        name, slot = line.split(" ")
-        if name != "index2":
-            got.setdefault(slot, []).append(name[:name.rfind("-")])
+        name, slot = line.split(" ")[:2]
+        got.setdefault(slot, []).append(name[:name.rfind("-")])     # (index2: "index", for the Store)
     return "\n".join(" ".join([k] + got[k]) for k in sorted(got))
 
 

@@ -7,8 +7,13 @@
 # Older installs have a DIRECTORY /var/lib/pacman/local/<name>/ with the files desc and files;
 # those are still read, removed and replaced (a directory node costs far more than a file).
 from A84PM import unesc
-from A84FS import VFSError
-from A84PM import DBDIR, REMOTEDB, PkgError, esc, ok_dep, ok_name, ok_ver, split_dep
+import A84FS
+from A84FS import VFSError, iter_lines
+from A84PM import DBDIR, INDEXOF, REMOTEDB, PkgError, esc, ok_dep, ok_name, ok_ver, slot, split_dep
+
+
+# the parts of the system (A84YS.TABLE): their names are enough here, loading the table took the room that a plan needs
+OWN = " arch84 archive bc curl desktop edit findutils gawk grep less makepkg man-db sed selftest vm "
 
 
 def db_names(vfs):
@@ -17,15 +22,39 @@ def db_names(vfs):
     return vfs.listdir(DBDIR)
 
 
+def shipped_index(vfs):
+    # the index that came with this system (its program), when none was downloaded since: newer than what an older system
+    # left behind. It is read where it is: a copy in lists cost memory for ever, and making it two minutes. "" if not
+    s = slot("index2")
+    if not s or vfs.isfile(REMOTEDB) and vfs.isfile(INDEXOF) and vfs.read(INDEXOF) == A84FS.BUILD:
+        return ""
+    return "A84K" + s
+
+
+def index_data(vfs):
+    # the text of the index of packages, as dpieces and iter_lines take it, or None
+    import sys
+    name = shipped_index(vfs)
+    if name:
+        try:
+            return list(__import__(name).P["index2"])
+        except (ImportError, AttributeError, KeyError):
+            pass
+        finally:
+            sys.modules.pop(name, None)
+    return vfs._file(REMOTEDB).data if vfs.isfile(REMOTEDB) else None
+
+
 def remote_rows(vfs, names=None):
     # yields (name, version, file, size, sum, depends list, desc, groups, needs, commands) of the downloaded
     # mirror index, one row at a time (the index can be large and lives in lists: nothing holds all the rows);
     # lines that do not check out are skipped. Layouts 1 and 2: see A84PM. names: only these packages: checking all the
     # other lines, for each package anew, took the calculator minutes
-    if not vfs.isfile(REMOTEDB):
+    data = index_data(vfs)
+    if data is None:
         return
     first = True
-    for line in vfs.lines(REMOTEDB):
+    for line in iter_lines(data):
         if first:
             first = False
             if line != "ARCH84-REPO 1" and line != "ARCH84-REPO 2":

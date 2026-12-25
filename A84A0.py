@@ -46,6 +46,9 @@ def cmd_startx(sh, args):
         return 1
     i = getattr(sh, "desktop", None) or 0
     sh.desktop = None
+    if sh.then:                 # (pacman goes on first)
+        sh.then += "; startx -k"
+        return 0
     if args and t.lines:        # startx -k: what the last command said stays until a key is pressed
         t.busy()
         t.read_key()

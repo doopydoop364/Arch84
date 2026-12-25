@@ -69,6 +69,7 @@ ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bri
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'
 pacstrap	pacstrap [/mnt] base [PART...]	Arch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
+pkginst	pkginst [=|+]FILE...	the second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory
 popd	popd	back to the directory pushd remembered
 poweroff	poweroff	save and leave Arch84
 printenv	printenv [NAME...]	print all environment variables, or the values of NAME

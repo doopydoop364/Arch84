@@ -52,4 +52,5 @@ CASES = [
     'vars\x1fevo /home/evo /usr/local/bin:/usr/bin:/bin\n\x1fecho $USER $HOME $PATH',
     'quotes\x1fa  b c d\n\x1fecho \'a  b\' "c d"',
     'tilde\x1f/home/evo\n\x1fecho ~',
+    'redirect\x1fhello world\n\x1fecho "hello world" > t\x1fcat t',
 ]

@@ -192,7 +192,7 @@ class SoftwareTests(unittest.TestCase):
         sh, t = self.shop(CLEAR)
         self.assertEqual(sh.errors, [""])
         for w in ("> calc", "  snake             installed", "+ get the newest list", "+ update everything"):
-            self.assertIn(w, t.frames[0])
+            self.assertIn(w, t.frames[1])
         self.assertEqual(sh.then, "")
 
     def test_what_it_asks_the_shell_to_do(self):

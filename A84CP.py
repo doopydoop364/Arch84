@@ -106,6 +106,9 @@ class Completer:
             d = "/var/lib/pacman/local"
             return self.vfs.listdir(d) if self.vfs.isdir(d) else []
         f = "/var/lib/pacman/sync/remote.db"
+        if not self.vfs.isfile(f):          # (none downloaded: those that came with the system)
+            from A84PM import SHIPPED
+            return [ln[:ln.find(" ")].rsplit("-", 1)[0] for ln in SHIPPED.split("\n") if "-" in ln]
         return [n[:n.find("\t")] for n in self.vfs.lines(f) if "\t" in n] if self.vfs.isfile(f) else []
 
     def command_names(self):

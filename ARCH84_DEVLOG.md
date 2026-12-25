@@ -1644,3 +1644,29 @@ printf sleep yes time xargs watch sudo`.
 - Works on the calculator: desktop with the new icons (9 to 11 s), Store. The first Store after a system update takes about two minutes (it loads the
   new index first).
 - Only an installation is repeated after a shortage, not -Sl, -Ss, -Si.
+
+### Installed apps stay in the Archive; pacman in two halves (2026-12-24)
+- A Python program of 1,000 characters or more from a package that came with the system is installed as two lines that say
+  where it is in the Archive (`A84PI.stub`, read by `A84A1.archived`); `cat` shows those two lines. An edited program is still
+  replaced by an upgrade. Free at the prompt on 7.0 went from 25.5 KB with eight packages to 36.9 KB with twelve apps.
+- The index that came with the system is read where it is in the Archive, never copied into lists (`A84PD.index_data`); a
+  downloaded one of an older system is deleted. A plan does not even need it: file, size and dependencies of every package are
+  in `A84PM.SHIPPED` (1 KB, built by `tools/bundle.py`).
+- `A84PH` (`pkginst`): pacman plans, leaves the memory, and the prompt runs the installer by itself (`sh.then`), up to 9,000
+  characters of packages at a time, one at a time after a shortage, three tries each. Packages from the network are downloaded
+  first (network loaded), then the line runs again and installs them (installer loaded) -- the two never share memory. Not when
+  something follows on the line, in a script. With the installer loaded 20.0 KB are free instead of 13.7.
+- Emulator: `quest` and `coreutils-extra` (the two largest), 136,600-138,600: 10 of 10 each, before 0 of 10. `-Su` with twelve
+  apps, 148,000-152,000: all; it needs a heap that size.
+- What a module drops to save room (`lighten`, `A84PH.light`) must not be used by a module loaded later: three such mistakes
+  today, found only by the emulator at a small heap, never by a desktop test.
+
+### OS 7.1.0.4421: less RAM, not more (2026-12-24)
+- The user flashed the calculator 7.0.0.3996 -> 7.1.0.4421 (to make the EVOKER jailbreak work; it does now). The whole USB
+  toolchain, the Archive and the saved filesystem all survived. Arch84 boots on 7.1 in 44 s (45-47 on 7.0).
+- **7.1 has a bigger Python library, so the heap is smaller.** With twelve apps: 124,544 total / 20,992 free, against 142,272 /
+  36,864 on 7.0 -- about 16 KB less. Every earlier heap figure (the ~136 KB cliff, the fragmentation numbers) is a 7.0 number.
+- Because of that, `pacman -Su` of two apps still runs out of memory on the device (the installer alone wants ~20 KB free next to
+  twelve apps' lists). The two-halves work above is a real gain everywhere there is room; it does not conjure RAM the 7.1 runtime
+  took. Getting RAM back is the next problem -- the native-code region the jailbreak opens is the first real lever (its EVOKER
+  resident, though, costs ~41 KB and cannot be in memory beside Arch84: see the memory notes).

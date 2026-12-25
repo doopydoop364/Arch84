@@ -248,6 +248,7 @@ class Shell(Runner):
                 gc.collect()
             try:
                 self._jump = ""
+                self.line = line
                 self.execute(line, self.more)
             except KeyboardInterrupt:
                 self.stopped()

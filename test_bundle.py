@@ -1,5 +1,6 @@
 """The boot bundles (tools/bundle.py): same system, fewer programs. Run: python3 test_bundle.py"""
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -50,7 +51,7 @@ class BundleTests(unittest.TestCase):
             exec(text, ns)
             for name in ns["P"]:
                 got[name] = "".join(ns["P"][name])
-                self.assertIn(name + " " + prog[4:] + "\n", where)
+                self.assertRegex(where, "(?m)^" + re.escape(name) + " " + prog[4:] + "( [0-9]+.*)?$")
         self.assertEqual(sorted(got), files)
         for name in files:
             with open(os.path.join(folder, name), encoding="utf-8", newline="") as f:

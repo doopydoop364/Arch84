@@ -3,7 +3,6 @@
 import gc
 import sys
 from A84KN import together
-from A84PX import drop_net, lighten, mod, net
 
 
 KEPT = 0o444        # the mode of a downloaded package file whose installation failed (one that the user put there stays)
@@ -35,18 +34,13 @@ def keep_in_lists(vfs, meta):
 
 
 def shipped(sh, file):
-    # the package file from the program that came with this build, checked against the index -> its path, or None
-    from A84PM import REPO, Sum, slot
-    from A84PD import mkdirs, remote_rows
+    # the package file from the program that came with this build, -> its path, or None (its own checksum is
+    # looked at when it is installed)
+    from A84PM import REPO, slot
+    from A84PD import mkdirs
     vfs = sh.vfs
     name = "A84K" + slot(file)
     if len(name) == 4:
-        return None
-    for r in remote_rows(vfs, (file[:file.rfind("-")],)):      # (before the text is in memory too: reading the index was where quest ran out)
-        if r[2] == file:
-            r = r[3], r[4]
-            break
-    else:
         return None
     w = None
     if vfs.store is not None:
@@ -56,18 +50,11 @@ def shipped(sh, file):
     try:
         m = __import__(name)
         text = m.P[file]
-    except (ImportError, KeyError, AttributeError, MemoryError):
+    except (ImportError, KeyError, AttributeError):
         return None
     finally:
         sys.modules.pop(name, None)
     m = None
-    s = Sum()
-    n = 0
-    for t in text:
-        s.add(t)
-        n += len(t)
-    if r != (n, s.hex()):
-        return None
     mkdirs(vfs, REPO, [])
     path = REPO + "/" + file
     try:
@@ -89,6 +76,7 @@ def drop(vfs, path):
 
 
 def install(sh, files, asdep, down):
+    from A84PX import drop_net, lighten, mod, net
     vfs = sh.vfs
     paths = []
     came = []           # copies of what came with Arch84: they cost 1.2 KB of memory for 485 characters, so they never stay
@@ -105,7 +93,7 @@ def install(sh, files, asdep, down):
                 paths.append(f)
         if down:
             drop_net()
-        lighten("refresh agreed net drop_net take_lock shipped", __name__)
+        lighten("refresh agreed net drop_net take_lock shipped remote_rows index_data shipped_index", __name__)
         gc.collect()
         # the block is held while the installer compiles, so that one is left to write files with
         sh.k.hold_spare()

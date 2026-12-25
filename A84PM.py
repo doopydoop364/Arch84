@@ -51,13 +51,20 @@ class PkgError(Exception):
     pass
 
 
-SHIPPED = ""        # tools/bundle.py: "FILE SLOT" lines, the packages this build brings as programs (A84K<slot>)
+SHIPPED = ""        # tools/bundle.py: "FILE SLOT SIZE DEPENDENCY..." lines, the packages this build brings (A84K<slot>)
 
 
 def slot(file):
     # which program has this package file, "" when it has to be downloaded
     i = ("\n" + SHIPPED).find("\n" + file + " ")
     return "" if i < 0 else SHIPPED[i + len(file) + 1]
+
+
+def psize(file):
+    # its characters, 0 when it did not come with this build
+    i = ("\n" + SHIPPED).find("\n" + file + " ")
+    f = SHIPPED[i:i + 90].split("\n")[0].split(" ") if i >= 0 else ()
+    return int(f[2]) if len(f) > 2 else 0
 
 
 class Sum:

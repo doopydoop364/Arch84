@@ -2,9 +2,8 @@
 # needs after the download. A part of its own: with the planner (A84PB) it was the largest program of pacman.
 import gc
 import sys
-import A84FS
 from A84FS import VFSError
-from A84PM import INDEXOF, REMOTEDB, REPO, SYNCDB, PkgError, esc, slot
+from A84PM import REPO, SYNCDB, PkgError, esc
 from A84PD import mkdirs, remote_rows
 
 
@@ -14,35 +13,6 @@ def flash_used(vfs):
             if "\tmod:" in line:
                 return True
     return False
-
-
-def first(vfs):
-    # no index was ever downloaded, or the system is a newer one than then: the one that came with this build, whose
-    # packages are here, too (no cable needed)
-    name = "A84K" + slot("index2")
-    try:
-        if len(name) == 4:
-            raise ImportError
-        text = __import__(name).P["index2"]
-        mkdirs(vfs, REMOTEDB[:REMOTEDB.rfind("/")], [])
-        if vfs.store is None:
-            vfs.write(REMOTEDB, "".join(text))
-        else:                       # piece by piece: a second copy of it in one text was where the memory ran out
-            from A84BM import BlobWriter
-            w = BlobWriter(vfs)
-            for t in text:
-                w.feed(t)
-            vfs.put(REMOTEDB, w.finish())
-    except MemoryError:
-        name = ""                   # (the next pacman tries again)
-    except (ImportError, KeyError):
-        pass
-    finally:
-        w = text = t = None
-        sys.modules.pop("A84K" + slot("index2"), None)
-        gc.collect()
-    if name and vfs.isfile(REMOTEDB):
-        vfs.write(INDEXOF, A84FS.BUILD)
 
 
 def sync(vfs, look=False):

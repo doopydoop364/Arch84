@@ -251,7 +251,7 @@ class ArchiveTests(unittest.TestCase):
         if order:
             ch = {p[0][4]: order(p[0][4]) for p in progs}
             progs = [("A84K" + ch[n[4]], t) for n, t in progs]
-            where = "".join(l[:-1] + ch[l[-1]] + "\n" for l in where.splitlines())
+            where = "".join(" ".join([l.split()[0], ch[l.split()[1]]] + l.split()[2:]) + "\n" for l in where.splitlines())
         for name, text in progs:
             with open(os.path.join(self.dir, name + ".py"), "w", encoding="utf-8") as f:
                 f.write(text)
@@ -339,6 +339,55 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual(self.r("app").strip(), "mine")
         self.assertIn("upgraded app 1.0 -> 1.1", self.r("pacman -Su --noconfirm"))
         self.assertEqual(self.r("app").strip(), "two")
+
+    def goes_on(self, line):
+        # as the prompt does: what sh.then says comes next -> what was run, all that was printed
+        ran = []
+        out = ""
+        while line and len(ran) < 20:
+            self.sh.then = ""
+            self.sh.line = line
+            ran.append(line)
+            out += self.r(line)
+            line = self.sh.then
+        self.sh.line = ";"
+        return ran, out
+
+    def test_the_prompt_installs_them_one_part_at_a_time(self):
+        ran, out = self.goes_on("pacman -S --noconfirm cowfortune calc clock chem")
+        self.assertEqual([r.split()[0] for r in ran], ["pacman"] + ["pkginst"] * (len(ran) - 1))
+        self.assertIn("+cowsay-", ran[1])
+        self.assertIn("=calc-", ran[1])
+        self.assertIn(" more to go", out)
+        for n in ("cowfortune", "cowsay", "fortune", "calc", "clock", "chem"):
+            self.assertIn("installed " + n + " ", out)
+        self.assertEqual(self.r("pacman -Qdt"), "")
+        self.assertIn("dependency", self.r("pacman -Qi cowsay").lower())
+        self.assertEqual([f for f in self.sh.vfs.listdir("/var/cache/pacman/pkg")], [])
+
+    def test_a_shortage_is_not_for_ever(self):
+        from unittest import mock
+        import A84PI
+        real = A84PI.install
+
+        def install(vfs, path, *a):
+            if "calc" in path:
+                raise MemoryError("allocation")
+            return real(vfs, path, *a)
+        with mock.patch.object(A84PI, "install", install):
+            ran, out = self.goes_on("pacman -S --noconfirm calc hello cowsay")
+        self.assertIn("error: calc-1.2: out of memory", out)
+        self.assertIn("installed hello", out)
+        self.assertIn("installed cowsay", out)
+        self.assertEqual(len(ran), 6)           # three tries for calc, then one at a time
+        self.assertFalse(self.sh.vfs.exists("/var/lib/pacman/local/calc"))
+
+    def test_not_when_something_follows_on_the_line(self):
+        ran, out = self.goes_on("pacman -S --noconfirm hello && hello")
+        self.assertEqual(len(ran), 1)
+        self.assertIn("installed hello", out)
+        ran, out = self.goes_on("pacman -S --noconfirm cowsay; startx -k")
+        self.assertEqual(len(ran), 2)
 
     def test_an_installation_that_fails_leaves_nothing(self):
         from unittest import mock

@@ -703,13 +703,55 @@ class PackageTests(unittest.TestCase):
         try:
             self.assertEqual([A84PM.slot(x) for x in ("snake-1.4.ar84", "calc-1.2.ar84", "nake-1.4.ar84", "snake-1.5.ar84")], ["1", "0", "", ""])
             with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text[:99], text[99:] + "x")})}):
-                self.assertIn("404", self.rig.run("pacman -S --noconfirm snake"))       # damaged: it is downloaded
+                self.assertIn("error: data after END", self.rig.run("pacman -S --noconfirm snake"))      # damaged: not installed
+            self.assertFalse(self.rig.sh.vfs.exists("/usr/bin/snake"))
             with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text[:99], text[99:])})}):
                 out = self.rig.run("pacman -S --noconfirm snake")
             self.assertIn("installed snake 1.4", out)
             self.assertNotIn("Download", out)
         finally:
             A84PM.SHIPPED = ""
+
+    def goes_on(self, line):
+        # as the prompt does: what sh.then says comes next -> the lines, all that was printed
+        sh = self.rig.sh
+        ran = []
+        out = ""
+        while line and len(ran) < 20:
+            sh.then = ""
+            sh.line = line
+            ran.append(line)
+            out += self.rig.run(line)
+            line = sh.then
+        sh.line = ";"
+        return ran, out
+
+    def test_the_prompt_downloads_and_then_installs(self):
+        ran, out = self.goes_on("pacman -Sy --noconfirm cowfortune")
+        self.assertIn(" =net:cowfortune-", ran[1])
+        self.assertIn(" +net:cowsay-", ran[1])
+        self.assertIn(" =/var/cache/pacman/pkg/cowfortune-", ran[2])
+        for n in ("cowfortune", "cowsay", "fortune"):
+            self.assertIn("installed " + n + " ", out)
+        self.assertEqual(self.rig.run("pacman -Qdt"), "")
+        self.assertEqual(self.rig.sh.vfs.listdir("/var/cache/pacman/pkg"), [])
+
+    def test_a_download_that_fails_ends_it_and_keeps_what_came(self):
+        self.rig.run("pacman -Sy")
+        f = self.rig.server.files
+        big = [k for k in f if "/cowfortune-" in k][0]
+        text = f.pop(big)
+        self.rig.bridge.cache.clear()
+        ran, out = self.goes_on("pacman -S --noconfirm cowfortune")
+        self.assertIn("404", out)
+        self.assertNotIn("installed", out)
+        self.assertEqual(len(ran), 2)
+        self.assertEqual(len(self.rig.sh.vfs.listdir("/var/cache/pacman/pkg")), 2)      # (the next try finds them)
+        f[big] = text
+        self.rig.bridge.cache.clear()
+        ran, out = self.goes_on("pacman -S --noconfirm cowfortune")
+        self.assertIn("installed cowfortune", out)
+        self.assertEqual(self.rig.sh.vfs.listdir("/var/cache/pacman/pkg"), [])
 
     def test_a_failed_installation_leaves_no_copy_of_what_came_with_the_system(self):
         import A84PG
@@ -724,7 +766,7 @@ class PackageTests(unittest.TestCase):
         try:
             with mock.patch.dict(sys.modules, {"A84K1": types.SimpleNamespace(P={"snake-1.4.ar84": (text,)})}):
                 with mock.patch.object(A84PI, "install", side_effect=MemoryError):
-                    self.assertIn("making room for snake", self.rig.run("pacman -S --noconfirm snake"))
+                    self.assertIn("out of memory", self.rig.run("pacman -S --noconfirm snake"))
                 self.assertFalse(vfs.exists(cached))
                 with mock.patch.object(A84PG, "drop", wraps=A84PG.drop), mock.patch("A84BM.BlobWriter.finish", side_effect=MemoryError):
                     self.rig.run("pacman -S --noconfirm snake")
@@ -742,7 +784,7 @@ class PackageTests(unittest.TestCase):
             self.assertIn("installed snake 1.4", self.rig.run("pacman -S --noconfirm snake"))
             self.assertEqual(m.call_count, 2)
         other = PkgError("exists in filesystem: /usr/bin/tree")
-        for error, calls, says in ((short, 2, "making room for fortune"), (other, 1, str(other))):
+        for error, calls, says in ((short, 2, str(short)), (other, 1, str(other))):
             with mock.patch.object(A84PI, "install", side_effect=error) as m:
                 self.assertIn(says, self.rig.run("pacman -S --noconfirm fortune"))
                 self.assertEqual(m.call_count, calls)
