@@ -1635,3 +1635,12 @@ printf sleep yes time xargs watch sudo`.
   calculator did not know the new packages before.
 - Not explained: over the network `coreutils-extra` went in at the first try in 20 of 32 runs, 27 of 32 before the desktop work. Neither the longer index
   nor the check above is the cause; free memory at the prompt is the same (80 bytes less).
+
+### What installed apps cost on the calculator (2026-12-24)
+- The emulator was too kind: files in lists share the RAM that Python gets. With eight small packages (18 files, 56 lists, no strays) the heap was 126,592
+  bytes instead of 136,576, 25 KB free, largest block 9.5 KB. Installing eight more apps in one command failed there (out of memory, undone), although it
+  works in the emulator at 139,000. Until this is solved a calculator holds a few of the apps, not all.
+- Next: the packages of a build are programs in the Archive already (A84K*). An installed app should be read from there instead of being copied into lists.
+- Works on the calculator: desktop with the new icons (9 to 11 s), Store. The first Store after a system update takes about two minutes (it loads the
+  new index first).
+- Only an installation is repeated after a shortage, not -Sl, -Ss, -Si.

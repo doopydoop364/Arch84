@@ -57,7 +57,6 @@ StorageError DV
 Transaction DW
 USAGE DX
 VERSION_FILE DY
-_depth DZ
 _env EA
 _esink EB
 _frame EC

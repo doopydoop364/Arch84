@@ -241,7 +241,7 @@ def transaction(sh, op, mods, rest):
 def again(sh, args):
     # out of memory: the prompt makes room; then an installation goes on by itself, twice at most (what is installed is
     # skipped, half a package never stays)
-    if args[0][:2] != "-S" or not hasattr(sh, "then") or sh._depth or sh._starting or getattr(sys.implementation, "name", "") == "cpython":
+    if args[0][:2] != "-S" or [c for c in "lsic" if c in args[0]] or not hasattr(sh, "then") or sh._depth or sh._starting:
         sh.tight = 2 if len(args) < 4 else 1
         return
     sh.tight = 1

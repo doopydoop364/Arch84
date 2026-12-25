@@ -1087,5 +1087,29 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(self.load(ImportError("no"), "never"), (ImportError, 1))
 
 
+class AgainTests(unittest.TestCase):
+    def test_only_an_installation_goes_on_and_not_for_ever(self):
+        import types
+        import A84PX
+
+        def sh(**kw):
+            return types.SimpleNamespace(**dict({"then": "", "_depth": 0, "_starting": False, "tight": 0}, **kw))
+        A84PX.SURE[0] = True
+        s = sh()
+        got = []
+        for i in range(3):
+            s.then = ""
+            A84PX.again(s, ["-S", "a", "b"])
+            got.append(s.then)
+        self.assertEqual(got, ["pacman -S a b --noconfirm"] * 2 + [""])
+        for args in (["-Sl"], ["-Ss", "x"], ["-Si", "x"], ["-Sc"], ["-R", "a"], ["-Q"]):
+            s = sh()
+            A84PX.again(s, args)
+            self.assertEqual(s.then, "", args)
+        s = sh(_depth=1)
+        A84PX.again(s, ["-S", "a"])
+        self.assertEqual(s.then, "")
+
+
 if __name__ == "__main__":
     unittest.main()
