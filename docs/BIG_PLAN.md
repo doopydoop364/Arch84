@@ -53,7 +53,7 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [x] **F0. Boot, colour screen and typing** (device, over USB; physical keys not tried).
 - [x] **F1.** **Saving** (calculator, 2026-12-26: a file and the command history were there after a reboot, which clears RAM).
   `port/arch84_store.c` calls the calculator's own archive routines; how and why: docs/NATIVE_PLAN.md, update 9.
-  Repeated saves use up the Archive until the OS defragments it, which it does by itself when a file is sent and there is no room.
+  Repeated saves use up the Archive until it is cleaned: F7, or the OS when a file is sent and there is no room.
 - [x] **F2.** **Memory** (calculator, 2026-12-26: 72,768 bytes free at the prompt, before 9 KB; the prompt is there within 2 seconds).
   Modules run where they lie in flash, names included: `tools/mk_xip.py` and `port/pack.c`; docs/NATIVE_PLAN.md, update 10.
   Packs and interpreter now belong together: send all of them after every build (a mixed set is refused with a message).
@@ -65,9 +65,12 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [x] **F5a.** **Way out** (emulator; needs fingers on the calculator): 2ND and CLEAR held for a second leave Arch84 whatever Python is
   doing. Nothing is saved then. It cannot help when the OS itself hangs.
 - [ ] **F5b.** Remove the old test apps XIP2, XIPROB, FPRB2 from EVOKER.
-- [ ] **F6.** **Smaller saves.** Records still hold lists of numbers (5 bytes each, 100 at a time) because the code is shared with TI's Python.
-  In flash a record could hold plain bytes, up to 64 KB: fewer writes, larger files.
-- [ ] **F7.** **Clean the Archive** in the loader, before anything runs from it, when little is free. Until then the OS does it, at the next file sent.
+- [ ] **F6.** **Records of plain bytes** instead of lists of numbers. Measured first: it saves only about 10% of the space and perhaps
+  15% of the time, so F6a and F7 went before it.
+- [x] **F6a.** **Faster saves** (calculator, 2026-12-26): 21.5 KB in 3.7 s instead of 5.6. Half of the time was the compressor; it, the
+  unpacker and the checksum are in C now (`port/arch84_lz.c`), with the same results byte for byte (`tools/test_lz.py`).
+- [x] **F7.** **Clean the Archive** (calculator, 2026-12-26): with less than 256 KB free and enough old records the loader asks, then calls the
+  OS's own collection (`native/mploader/clean.h`). It asks because a power cut meanwhile can lose nearly the whole Archive.
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 
 ---

@@ -1,4 +1,6 @@
 # A84CM: the compressor (LZSS, unpacked by A84CZ) of the filesystem codec (Arch84 module, loaded by A84CY).
+from A84FS import TI
+
 LZ_HASH = 1024      # match table entries (2 bytes each)
 
 
@@ -61,6 +63,10 @@ def lz_compress(d):
     if nbit:
         out[pos] = ctl
     return bytes(out[:o])
+
+
+if hasattr(TI, "lz"):       # Arch84 in flash has the same in C
+    lz_compress = TI.lz
 
 
 def make_frame(raw, stats):

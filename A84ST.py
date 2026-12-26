@@ -33,6 +33,10 @@ def adler(a, b, data):
     return a, b
 
 
+if hasattr(TI, "adler"):        # Arch84 in flash has the same in C
+    adler = TI.adler
+
+
 def pack5(bs, head=(), size=0):
     # bytes (length a multiple of 5; only the first `size` of them, if given) -> list of 40-bit values + 0.5.
     # Built from two 20-bit halves with float arithmetic (exact below 2^46):

@@ -1683,3 +1683,5 @@ printf sleep yes time xargs watch sudo`.
 - The prompt is there within 2 seconds of ENTER (44 s with TI's Python).
 - Then, the same evening: 30 KB of stack instead of 6, a `time` module, no check screen before Arch84, `df` with the free Archive,
   and 2ND + CLEAR held for a second as a way out. Modules load in 0.0 s by its own count, the prompt comes 1 s after the start.
+- Saves are a third faster (21.5 KB: 5.6 to 3.7 s; compressor, unpacker and checksum in C). When the Archive is nearly full the loader
+  offers to free the space of old saves.

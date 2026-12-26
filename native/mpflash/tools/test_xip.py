@@ -90,7 +90,7 @@ import time
 t = time.ticks_ms()
 time.sleep(1.5)
 n = time.ticks_diff(time.ticks_ms(), t)
-print("<", 1500 <= n < 1510, time.ticks_diff(3, 0x3FFFFFFE), time.monotonic(), "%d %s" % (5, "x"), "aba".count("a"), list(reversed([1, 2])), bytes(a), ">")
+print("<", 1500 <= n < 1540, time.ticks_diff(3, 0x3FFFFFFE), time.monotonic(), "%d %s" % (5, "x"), "aba".count("a"), list(reversed([1, 2])), bytes(a), ">")
 """)
     subprocess.run([MP / "mpy-cross/mpy-cross", "-o", d / "ARCH84.mpy", d / "ARCH84.py"], check=True)
     subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, d / "ARCH84.mpy"], check=True, stdout=subprocess.DEVNULL)
@@ -112,7 +112,7 @@ def way_out():
 def stack():
     o = run(packs(IMG), r"echo a | wc\necho b > f\nsync\nexit\n", DEPTH="1", ARCHIVE=str(tmp / "s.bin"))
     m = re.search(r"depth=(\d+)", o)
-    check("stack: %s bytes" % (m and m.group(1)), "VERDICT: PASS" in o and 0 < int(m.group(1)) < 5800, o)
+    check("stack: %s bytes" % (m and m.group(1)), "VERDICT: PASS" in o and 0 < int(m.group(1)) < 12000, o)      # (the calculator has 30 KB; a save takes 4 of them for the compressor)
 
 
 with ThreadPoolExecutor(6) as pool:

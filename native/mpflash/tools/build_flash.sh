@@ -16,7 +16,7 @@ HERE=$(cd "$(dirname "$0")/.." && pwd)                  # native/mpflash: the po
 SRC=$(cd "$HERE/../.." && pwd)                          # Arch84 .py sources: this worktree
 PORT=$ROOT/micropython/ports/minimal
 DK=/opt/devkitpro/devkitARM/bin/arm-none-eabi-
-LIBGCC=/opt/devkitpro/devkitARM/lib/gcc/arm-none-eabi/16.1.0/thumb/v6-m/nofp/libgcc.a
+LIBGCC=$(arm-none-eabi-gcc -print-libgcc-file-name -mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft)   # the system's compiler: devkitARM has no v8-m.main
 COPT="-fpic -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative -fvisibility=hidden"
 CM="-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft"
 B=$ROOT/micropython/ports/minimal/build
@@ -27,7 +27,7 @@ LOG=${SCRATCH:-/tmp/claude-1000/s/225537775368/scratchpad}/build_flash.log
 
 # The modules of a start and an exit: together in the first packs.
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
-APP_OBJS="embed arch84_gfx arch84_store pack strtoll float_stubs libm_floor libm_fmod libm_pow libm_scalbn libm_sqrt libm_nearbyint libm_rint"
+APP_OBJS="embed arch84_gfx arch84_store arch84_lz pack strtoll float_stubs libm_floor libm_fmod libm_pow libm_scalbn libm_sqrt libm_nearbyint libm_rint"
 # Opt-in interactive key input (KEY_INPUT=1): compiles arch84_keymap + defines the
 # flag so embed.c uses wait_key instead of scripted stdin. Default build unchanged.
 KIDEF=""
@@ -60,7 +60,7 @@ done
 python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$IMG" $files --first $(echo $PACK_MODS | wc -w)
 
 echo ">> compile app C + link"
-for f in embed pack strtoll arch84_gfx arch84_store ${KEY_INPUT:+arch84_keymap}; do
+for f in embed pack strtoll arch84_gfx arch84_store arch84_lz ${KEY_INPUT:+arch84_keymap}; do
   ${DK}gcc -c $COPT $CM -Os -std=c99 $KIDEF -Imicropython/ports/minimal -Imicropython -I"$B" \
     micropython/ports/minimal/$f.c -o "$IMG/$f.o"
 done

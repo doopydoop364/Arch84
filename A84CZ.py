@@ -21,7 +21,7 @@
 # FACTORY1_* is FROZEN. Saves made with factory 1 rebuild their defaults from
 # it, so editing it would silently corrupt old saves. To change the shipped
 # defaults, add FACTORY2 and keep FACTORY1; test_arch84.py pins the hash.
-from A84FS import MAXNAME, Node, StorageError, VERSION, VFS, dchunks, dnew
+from A84FS import MAXNAME, Node, StorageError, TI, VERSION, VFS, dchunks, dnew
 
 CHUNK = 1024    # raw bytes per frame (readers accept up to 2 * CHUNK: older saves used 2048)
 FRAME_HDR = 5
@@ -72,6 +72,9 @@ def lz_decompress(c, rawlen, i=0, n=None, out=None, o=0):
         raise ValueError("lz: too long")
     if n is None:
         n = len(c)
+    if hasattr(TI, "unlz"):         # Arch84 in flash has the rest of this in C
+        TI.unlz(c, i, n, out, o, rawlen)
+        o = rawlen
     while o < rawlen:
         if i >= n:
             raise ValueError("lz: truncated")

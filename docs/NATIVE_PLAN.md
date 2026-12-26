@@ -1582,3 +1582,15 @@ COMPILE + keep the emu PASS, and verify archive correctness on hardware with Eli
   Clock chip at 0x40102000: +0 seconds, +4 minutes, +8 hours, +0xC days; +0x24..0x30 set them, bit 6 of +0x20 loads
   (from EVOKER's runtime_extra.S). 55 s after a reboot it read 0 days 0:00:55, so nothing sets it. time.monotonic uses it.
   Saved files were whole after the OS defragmented the Archive (during a send).
+
+  === 2026-12-26 UPDATE 12: cleaning the Archive, C for saving, a smaller float library ===
+  Collection: 0x103A1C, no arguments (checks the base, jumps to 0x153508). Records are listed from the end of the Archive downwards:
+  44-byte headers, magic 0x23455432, second word 0xFF = in use, contents below, step (length + 47) & ~3. It shifts the living ones up,
+  4 KB at a time, by way of one spare sector. tools/test_clean.py runs it from the dump: every record whole, all dead space back; but
+  with the power cut in the middle, records were lost at 47 of 71 places (what the OS repairs at the next start is not known).
+  On the calculator it ran once, and not as planned: two sends of all packs had used 800 KB, and the test script typed ENTER into the
+  question without looking. Files, history, EVOKER's apps and EVOSETUP were all there afterwards. device.sh has need_arch84 since.
+  libgcc: devkitARM has only v6-m; the one of the system's arm-none-eabi-gcc for v8-m.main is 4.9 KB smaller. mpim: 60,932 bytes,
+  with the new C code, so there are 4.6 KB of room again.
+  The compressor works on the stack (4.3 KB): with files loaded the largest free piece of the heap was 1,914 bytes of 50 KB, so its 2 KB
+  table did not fit and data was stored as it is.

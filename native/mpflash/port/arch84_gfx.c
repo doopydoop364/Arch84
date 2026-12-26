@@ -169,6 +169,10 @@ static MP_DEFINE_CONST_FUN_OBJ_2(t_store_o, arch84_store_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_recall_o, arch84_recall_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_del_o, arch84_del_list);
 static MP_DEFINE_CONST_FUN_OBJ_0(t_free_o, arch84_archive_free);
+mp_obj_t arch84_lz(mp_obj_t), arch84_unlz(size_t, const mp_obj_t *), arch84_adler(mp_obj_t, mp_obj_t, mp_obj_t);
+static MP_DEFINE_CONST_FUN_OBJ_1(t_lz_o, arch84_lz);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_unlz_o, 6, 6, arch84_unlz);
+static MP_DEFINE_CONST_FUN_OBJ_3(t_adler_o, arch84_adler);
 
 static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_get_key), MP_ROM_PTR(&t_key_o) },
@@ -177,6 +181,9 @@ static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_recall_list), MP_ROM_PTR(&t_recall_o) },
     { MP_ROM_QSTR(MP_QSTR_del_list), MP_ROM_PTR(&t_del_o) },
     { MP_ROM_QSTR(MP_QSTR_archive_free), MP_ROM_PTR(&t_free_o) },
+    { MP_ROM_QSTR(MP_QSTR_lz), MP_ROM_PTR(&t_lz_o) },
+    { MP_ROM_QSTR(MP_QSTR_unlz), MP_ROM_PTR(&t_unlz_o) },
+    { MP_ROM_QSTR(MP_QSTR_adler), MP_ROM_PTR(&t_adler_o) },
 };
 static MP_DEFINE_CONST_DICT(t_dict, t_tab);
 const mp_obj_module_t arch84_ti_system = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&t_dict };

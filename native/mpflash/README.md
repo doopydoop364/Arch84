@@ -26,6 +26,9 @@ After a change to the patch, rebuild the compiler too, or modules are built with
 If a send fails with DR, look at the screen: the calculator may be defragmenting the Archive. Wait until it is done (about a
 minute), reboot, and send only the packs that did not arrive. All must be of one build; `Send them all again` means they are not.
 
-Tests after a build: `tools/test_xip.py` (half a minute) and `tools/test_persist_fw.py`.
+Tests after a build: `tools/test_xip.py` (half a minute) and `tools/test_persist_fw.py`, `tools/test_lz.py`. After a change to
+`native/mploader/clean.h`: `~/arch84-mpflash/.venv-emu/bin/python3 native/mpflash/tools/test_clean.py`.
+
+A send of all packs uses 400 KB of the Archive, so after a few the loader asks whether to clean it. LOOK at the screen before typing.
 
 Stuck? Hold 2ND and CLEAR for a second: Arch84 ends without saving.
