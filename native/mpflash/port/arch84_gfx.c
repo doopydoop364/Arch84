@@ -147,7 +147,11 @@ static MP_DEFINE_CONST_FUN_OBJ_0(c_mono_o, c_mono);
 static mp_obj_t c_sleep(mp_obj_t s) {
     mp_float_t t = mp_obj_get_float(s);
     flush();
-    if (t > 0) ((void (*)(uint32_t))API(60))((uint32_t)(t * 1000));
+    for (uint32_t n = t > 0 ? (uint32_t)(t * 1000) : 0, k; n; n -= k) {     /* in pieces: 2ND + CLEAR must work meanwhile */
+        k = n < 100 ? n : 100;
+        ((void (*)(uint32_t))API(60))(k);
+        arch84_check_keys();
+    }
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(c_sleep_o, c_sleep);

@@ -101,6 +101,8 @@ print("<", 1500 <= n < 1510, time.ticks_diff(3, 0x3FFFFFFE), time.monotonic(), "
 def way_out():
     o = run(packs(IMG), r"while true; do true; done\n", HELD="15 54")
     check("2ND and CLEAR held leave an endless loop", "left by 2ND+CLEAR" in o and "VERDICT: PASS" in o, o)
+    o = run(packs(IMG), r"sleep 60\\n", HELD="15 54")
+    check("and a sleep", "left by 2ND+CLEAR" in o and "VERDICT: PASS" in o, o)
     o = run(packs(IMG), "echo", HELD="15 54")
     check("and a prompt that waits for a key", "left by 2ND+CLEAR" in o and "VERDICT: PASS" in o, o)
     o = run(packs(IMG), r"echo a > f\nexit\n", HELD="54")

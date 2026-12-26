@@ -100,6 +100,8 @@ class ListStore:
         except StorageError:
             raise
         except Exception as e:
+            if "archive full" in str(e):        # (Arch84 in flash: its loader can free the space of old saves)
+                raise StorageError("archive full: exit and start Arch84 again to free old saves")
             raise StorageError("store_list failed: " + repr(e))
 
     def _recall(self, name):

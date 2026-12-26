@@ -12,6 +12,7 @@
  */
 #include "evo_api.h"
 #include "evo_lib.h"
+#include "clean.h"
 
 #define ARCHIVE_LOOKUP 0x15B42Du   /* OS 7.1.0.4421 */
 #define ARCHIVE_DESC   0x103D3Du
@@ -110,6 +111,24 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
     unsigned char nm_pack[8] = {0x0C,0xE8, 0x0F,0xE8, 0x08,0xE8, 0x0F,0xE8}; /* "mpip" */
 
     unsigned int bad = 0, launched = 0, ret = 0;
+    if (ar_full()) {
+        api->clear(C_CREAM);
+        draw_app_header(api, "ARCH84", C_BLUE);
+        api->draw_text(16, 50, "The Archive is nearly full.", C_DARK, 1);
+        api->draw_text(16, 66, "Free the space of old saves?", C_DARK, 1);
+        api->draw_text(16, 90, "It can take some minutes. Do not", C_RED, 1);
+        api->draw_text(16, 104, "reset it or let the battery run out:", C_RED, 1);
+        api->draw_text(16, 118, "all archived files would be lost.", C_RED, 1);
+        draw_app_footer(api, "ENTER YES   CLEAR NOT NOW");
+        api->present();
+        unsigned int k;
+        do k = api->wait_key(); while (k != K_ENTER && k != K_CLEAR);
+        if (k == K_ENTER) {
+            api->draw_text(16, 150, "Working... please wait.", C_BLUE, 1);
+            api->present();
+            AR_COLLECT();
+        }
+    }
     unsigned int mpim = resolve_var(fw_lookup, fw_desc, nm_mpim);  /* XIP code blob */
     unsigned int mpix = resolve_var(fw_lookup, fw_desc, nm_mpix);  /* metadata */
     /* flash .mpy pack (var "mpip"): pass its flash address as the 4th entry arg
