@@ -1681,3 +1681,5 @@ printf sleep yes time xargs watch sudo`.
 - Code and names of all modules are used where they lie in the Archive. 72,768 bytes free at the prompt of 104,448; with TI's
   Python 20,992 of 124,544 (with twelve apps, so not quite the same test). Ten files saved in one session: 65,760 left.
 - The prompt is there within 2 seconds of ENTER (44 s with TI's Python).
+- Then, the same evening: 30 KB of stack instead of 6, a `time` module, no check screen before Arch84, `df` with the free Archive,
+  and 2ND + CLEAR held for a second as a way out. Modules load in 0.0 s by its own count, the prompt comes 1 s after the start.

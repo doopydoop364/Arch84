@@ -1,7 +1,7 @@
 # A84C4: du df free mount umount uptime (Arch84 module, split from A84C2 so each lazily loaded piece
 # has a small compile-time memory peak). Registers itself into COMMANDS.
 
-from A84FS import dlen, ms_since, now_ms, whole
+from A84FS import TI, dlen, ms_since, now_ms, whole
 from A84ST import DATA_ELEMS, ELEM_BYTES
 from A84CD import COMMANDS, join, pad
 
@@ -127,6 +127,11 @@ def cmd_df(sh, args):
            + pad("Blk", 3) + "\n")
     sh.out("rootfs      " + pad(size(raw), 6) + " " + pad(size(stored), 6) + " "
            + pad((stored + per - 1) // per, 3) + "\n")
+    if hasattr(TI, "archive_free"):         # Arch84 in flash: what the calculator itself counts
+        try:
+            sh.out("Archive: " + size(TI.archive_free()) + " free\n")
+        except RuntimeError:
+            pass
 
 
 def cmd_free(sh, args):

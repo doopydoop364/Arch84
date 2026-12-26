@@ -1576,3 +1576,9 @@ COMPILE + keep the emu PASS, and verify archive correctness on hardware with Eli
   The frozen module and the .mpy reader are gone from mpim. In their room: % for texts, count, reversed, memoryview (Arch84
   uses them; `find | head` failed without). mpim: 64,628 of 65,535 bytes, so the next addition needs room first.
   Tests: tools/test_xip.py (all modules load, mixed packs refused, memory, stack) and test_persist_fw.py.
+
+  === 2026-12-26 UPDATE 11: stack, clock, direct start (all on the calculator) ===
+  The app runs privileged on PSP (CONTROL = 2), so PSPLIM can be read: 0x20093000; SP in the loader 0x2009A6F8.
+  Clock chip at 0x40102000: +0 seconds, +4 minutes, +8 hours, +0xC days; +0x24..0x30 set them, bit 6 of +0x20 loads
+  (from EVOKER's runtime_extra.S). 55 s after a reboot it read 0 days 0:00:55, so nothing sets it. time.monotonic uses it.
+  Saved files were whole after the OS defragmented the Archive (during a send).

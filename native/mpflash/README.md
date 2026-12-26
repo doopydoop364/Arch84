@@ -11,7 +11,7 @@ Status, rules and what to read: `ARCH84_HANDOFF.md` (in the main checkout). Task
     KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu   # from this worktree's A84*.py
     bash native/mpflash/tools/install_device.sh                     # reboots (CLEARS RAM), stores everything
     bash native/mpflash/tools/open_loader.sh                        # EVOSETUP, EVOKER, down to MPLOADER; then look at r5.png
-    # ENTER: check screen (SAFE, heap lo < hi, pack 7). ENTER again: Arch84.
+    # ENTER: Arch84. (DEL held: the check screen; SAFE, heap lo < hi, pack 7; ENTER again starts it)
 
 Set `SHOTDIR` for the screenshots. Emulator: `tools/emu2_heap.py`, with `ARCH84_KEYS="$(tools/typekeys.py 'ls /\nexit\n')"`,
 `SHOTS=prefix` (raw RGB565 screens at each key) and `DEPTH=1` (stack use; slow).
@@ -27,3 +27,5 @@ If a send fails with DR, look at the screen: the calculator may be defragmenting
 minute), reboot, and send only the packs that did not arrive. All must be of one build; `Send them all again` means they are not.
 
 Tests after a build: `tools/test_xip.py` (half a minute) and `tools/test_persist_fw.py`.
+
+Stuck? Hold 2ND and CLEAR for a second: Arch84 ends without saving.

@@ -19,11 +19,9 @@
 #include "py/mpprint.h"
 #include "py/stackctrl.h"
 
-/* Stack-overflow limit for mp_stack_check (bytes). A SMALLER limit is the safer
- * guess: if the real EVOKER app stack is smaller than the limit, it overflows
- * before the check fires. Observed peak is ~3.9 KB, so 6 KB leaves margin while
- * staying below a plausible stack. MEASURE the real app-stack on-device (loader
- * SP diagnostic / PSPLIM) and raise this before relying on it. */
+/* Stack for Python, when the processor does not say where the stack ends (the emulator). On the calculator PSPLIM does:
+ * 0x20093000, 30 KB below the loader (2026-12-26); STACK_SPARE of it stay for the OS routines and interrupts. */
+#define STACK_SPARE     (6 * 1024)
 #define APP_STACK_LIMIT (6 * 1024)
 
 typedef struct AppAPI {
@@ -148,11 +146,28 @@ int arch84_readline(vstr_t *line, const char *prompt) {
     }
 }
 
+/* The way out when nothing else reacts: held for a second, 2ND and CLEAR go to the end of mp_app_entry, past every `except`
+ * and `finally`. Like pulling the plug: what was not saved is gone, a save that was running leaves the last one. */
+unsigned arch84_loops;
+static nlr_buf_t *way_out;
+void arch84_check_keys(void) {
+    #define SLOT(off) (*(void **)((char *)g_api + (off)))
+    int (*down)(uint16_t) = (int (*)(uint16_t))SLOT(128);
+    uint32_t (*ms)(void) = (uint32_t (*)(void))SLOT(56), t0 = ms();
+    if (!way_out) return;
+    do {
+        if (!down(15) || !down(54)) return;
+    } while (ms() - t0 < 1000);
+    MP_STATE_THREAD(nlr_top) = way_out;
+    way_out = NULL;
+    nlr_jump(MP_OBJ_TO_PTR(mp_const_none));
+}
+
 /* entry called by the EVOKER loader: (api, heap_lo, heap_hi, pack_base).
  * pack_base is the flash address of the read-only .mpy pack (0 if none). */
 __attribute__((used))
 int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
-    int stack_dummy;
+    int stack_dummy, status = 0x4D50B007;         /* 'MP' boot magic */
     stack_top = (char *)&stack_dummy;
     g_api = api;
     g_cx = 0; g_cy = 20;    /* stdout console starts near the top */
@@ -169,7 +184,10 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
     /* stack-overflow guard: top is this frame; limit is conservative until the
      * real EVOKER app-stack size is known (peak observed ~3.9 KB). */
     mp_stack_ctrl_init();
-    mp_stack_set_limit(APP_STACK_LIMIT);
+    uint32_t end, left;
+    __asm__ volatile ("mrs %0, psplim" : "=r"(end));
+    left = (uint32_t)stack_top - end;
+    mp_stack_set_limit(end >= 0x20000000u && left > APP_STACK_LIMIT + STACK_SPARE && left < 0x10000 ? left - STACK_SPARE : APP_STACK_LIMIT);
     mp_init();
 
     /* make bare "import X" search the packs.
@@ -197,16 +215,22 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
     if (pack_base) {
         nlr_buf_t nlr;
         if (nlr_push(&nlr) == 0) {
+            way_out = &nlr;
             /* importing ARCH84 runs its main() -> full boot -> shell; our
              * scripted stdin runs one command then EOF -> shell exits -> returns */
             mp_import_name(qstr_from_str("ARCH84"),
                            mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
             mp_printf(&mp_plat_print, "[boot returned]\n");
+            way_out = NULL;
             nlr_pop();
+        } else if (nlr.ret_val == MP_OBJ_TO_PTR(mp_const_none)) {
+            mp_printf(&mp_plat_print, "[left by 2ND+CLEAR]\n");
         } else {
+            way_out = NULL;
             arch84_console_clear();
             mp_printf(&mp_plat_print, "imp FAIL: ");
             mp_obj_print_exception(&mp_plat_print, MP_OBJ_FROM_PTR(nlr.ret_val));
+            status = 0x4D50BAD1;                  /* the loader then leaves this on the screen */
         }
     }
 #endif
@@ -216,9 +240,7 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
     { gc_info_t gi; gc_info(&gi);
       mp_printf(&mp_plat_print, "free=%u of %u KB\n", (unsigned)(gi.free / 1024), (unsigned)(gi.total / 1024)); }
     mp_deinit();
-    /* loader draws "mp ret <magic>" over the top row and waits for CLEAR, so this
-     * stdout output stays on screen below it for inspection -- no wait_key here. */
-    return 0x4D50B007;   /* 'MP' boot magic */
+    return status;
 }
 
 void gc_collect(void) {

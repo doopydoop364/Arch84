@@ -45,7 +45,9 @@ for base, sz in [(HEAP_BASE, au(HEAP_SIZE)), (STACK_BASE, STACK_SIZE),
                  (API_BASE, PAGE), (TRAP_BASE, PAGE), (MAGIC_RET & ~(PAGE-1), PAGE)]:
     uc.mem_map(base, sz)
 
-SLOTS = {12: "draw_text", 24: "wait_key", 28: "poll_key"}
+SLOTS = {12: "draw_text", 24: "wait_key", 28: "poll_key", 56: "ticks", 60: "delay_ms", 128: "key_down"}
+HELD = [int(x) for x in os.environ.get("HELD", "").split()]     # these keys are down once the typed ones are used up
+MS = [5000]             # the counter of milliseconds: one more each time it is read, and what delay_ms waits
 for off in range(0, 0x100, 4):
     uc.mem_write(TRAP_BASE + off, b"\x70\x47")
     uc.mem_write(API_BASE + off, struct.pack("<I", (TRAP_BASE + off) | 1))
@@ -80,6 +82,9 @@ def trap(uc, addr, size, u):
         else: uc.emu_stop(); sc = 15            # CLEAR -> KEY_EOF -> shell exits when feed is empty
         uc.reg_write(UC_ARM_REG_R0, sc)
     elif n == "poll_key": uc.reg_write(UC_ARM_REG_R0, 0)
+    elif n == "key_down": uc.reg_write(UC_ARM_REG_R0, int(KEYI["i"] >= len(KEYS) and uc.reg_read(UC_ARM_REG_R0) & 0xFFFF in HELD))
+    elif n == "ticks": MS[0] += 1; uc.reg_write(UC_ARM_REG_R0, MS[0])
+    elif n == "delay_ms": MS[0] += uc.reg_read(UC_ARM_REG_R0)
 uc.hook_add(UC_HOOK_CODE, trap, begin=TRAP_BASE, end=TRAP_BASE + 0x100)
 
 # The Archive, ARCHIVE_KB large. ARCHIVE=file keeps it between runs (made if absent): the calculator's own
@@ -90,6 +95,7 @@ AR_BASE = 0x00B00000; writes = {"n": 0, "bytes": 0}; stop = {"why": ""}
 fw = open(os.environ.get("FWDUMP", os.path.expanduser(
     "~/Downloads/rEVOluTIon/evo-flash-dump/flash_00100000_00190000.bin")), "rb").read()
 uc.mem_map(0x100000, au(len(fw))); uc.mem_write(0x100000, fw)
+uc.mem_map(0x40102000, PAGE); uc.mem_write(0x40102000, struct.pack("<4I", 5, 1, 2, 3))     # the clock chip: 3 days 2:01:05
 uc.mem_map(0x380000, PAGE)
 uc.mem_write(0x380000, struct.pack("<I", 0x96F3B83D))
 uc.mem_write(0x380014, struct.pack("<II", 0x107, int(os.environ.get("OSBUILD", "0x1145"), 0)))

@@ -4,7 +4,8 @@
  * flash segment (code/rodata) in place, copies the RAM segment to the app heap,
  * applies the two-bias R_ARM_RELATIVE relocations (validated PC-side by
  * tools/sim_relocate.py), sets r9 = GOT base, and jumps to the interpreter entry
- * passing (api, heap_lo, heap_hi). Diagnostics shown first; launch on ENTER.
+ * passing (api, heap_lo, heap_hi). Starts at once; the check screen comes
+ * only when something is wrong, or with DEL held (or pressed right after ENTER).
  *
  * Build: EVOKER_SDK=$PWD python3 evoker/tools/build_app.py native/mploader/loader.c \
  *        native/mploader/mploader.ev2i --cc arm-none-eabi-gcc
@@ -156,9 +157,17 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
                && (ram_base >= (unsigned int)ev_scratch)
                && (sp_v < ram_base || sp_v >= heap_hi_v);
 
+    unsigned int lim; __asm__ volatile("mrs %0, psplim" : "=r"(lim));   /* 0: not allowed to know */
+    int show = !safe;
+#ifdef PROBE
+    show = 1;
+#endif
+    for (u32 t0 = api->ticks(); !show && api->ticks() - t0 < 300u; )
+        if (api->key_down(K_DEL) || api->poll_key() == K_DEL) show = 1;
+
     char hb[9];
     for (;;) {
-        if (!launched) {
+        if (!launched && show) {
             api->clear(C_CREAM);
             draw_app_header(api, "ARCH84 MicroPython loader", C_BLUE);
             if (!found)        api->draw_text(16, 70, "mpim/mpix not found", C_RED, 1);
@@ -186,6 +195,17 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
                 api->draw_text(180, 96, pack_ok ? "pack" : "no pack",
                                pack_ok ? C_BLUE : C_DGRAY, 1);
                 if (pack_ok) { hex8(packs[1], hb); api->draw_text(215, 96, hb, C_DGRAY, 1); }
+                hex8(lim, hb);           api->draw_text(16, 148, "stack limit", C_DARK, 1);
+                                         api->draw_text(90, 148, hb, C_DGRAY, 1);
+#ifdef PROBE
+                { u32 ctl; __asm__ volatile("mrs %0, control" : "=r"(ctl));
+                  hex8(ctl, hb); api->draw_text(160, 148, hb, C_DGRAY, 1);
+                  hex8(api->ticks(), hb); api->draw_text(230, 148, hb, C_DGRAY, 1);
+                  for (int i = 0; i < 12; i++) {
+                      hex8(((volatile u32 *)0x40102000u)[i], hb);
+                      api->draw_text(16 + 72 * (i & 3), 166 + 14 * (i >> 2), hb, C_BLUE, 1);
+                  } }
+#endif
                 if (safe) api->draw_text(16, 116, "SAFE  ENTER = launch", C_BLUE, 1);
                 else      api->draw_text(16, 116, "UNSAFE  will not launch", C_RED, 1);
                 api->draw_text(16, 132, "CLEAR = exit", C_DGRAY, 1);
@@ -193,7 +213,7 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
             draw_app_footer(api, "ENTER LAUNCH   CLEAR EXIT");
             api->present();
         }
-        unsigned int k = api->wait_key();
+        unsigned int k = show || launched ? api->wait_key() : K_ENTER;
         if (k == K_CLEAR) break;
         if (k == K_ENTER && ok_crc && safe && !launched) {
             unsigned int flash_base = mpim;                       /* text XIPs here */
@@ -235,6 +255,7 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
             ret = (unsigned int)launch(entry, got, api, (void *)heap_lo_v,
                                        (void *)heap_hi_v, (void *)pack_base);
 
+            if (ret == 0x4D50B007u) return 0;     /* a normal end; else its last lines stay on the screen */
             hex8(ret, hb);
             api->draw_text(8, 6, "mp ret", C_DARK, 1);
             api->draw_text(90, 6, hb, C_RED, 2);

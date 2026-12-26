@@ -93,10 +93,16 @@ typedef long mp_off_t;
     { MP_ROM_QSTR(MP_QSTR_open), MP_ROM_PTR(&mp_builtin_open_obj) },
 
 /* arch84_gfx.c: colour screen and keys under the names TI's Python uses */
-extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system;
+extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system, arch84_time;
 #define MICROPY_PORT_BUILTIN_MODULES \
     { MP_ROM_QSTR(MP_QSTR_ti_graphics), MP_ROM_PTR(&arch84_ti_graphics) }, \
-    { MP_ROM_QSTR(MP_QSTR_ti_system), MP_ROM_PTR(&arch84_ti_system) },
+    { MP_ROM_QSTR(MP_QSTR_ti_system), MP_ROM_PTR(&arch84_ti_system) }, \
+    { MP_ROM_QSTR(MP_QSTR_time), MP_ROM_PTR(&arch84_time) },
+
+/* 2ND and CLEAR held for a second leave Arch84, whatever Python is doing (embed.c) */
+void arch84_check_keys(void);
+extern unsigned arch84_loops;
+#define MICROPY_VM_HOOK_LOOP    if ((++arch84_loops & 255) == 0) arch84_check_keys();
 
 // We need to provide a declaration/definition of alloca()
 #include <alloca.h>

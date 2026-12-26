@@ -57,9 +57,18 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [x] **F2.** **Memory** (calculator, 2026-12-26: 72,768 bytes free at the prompt, before 9 KB; the prompt is there within 2 seconds).
   Modules run where they lie in flash, names included: `tools/mk_xip.py` and `port/pack.c`; docs/NATIVE_PLAN.md, update 10.
   Packs and interpreter now belong together: send all of them after every build (a mixed set is refused with a message).
-- [ ] **F3.** **Stack.** The peak in the emulator was 5168 bytes (after F2) with a limit of 6144 (`APP_STACK_LIMIT`); measure the real stack.
-- [ ] **F4.** `time` module (EVOKER has `ticks`), so no boot time or clock yet.
-- [ ] **F5.** Start without the check screen; remove the old test apps.
+- [x] **F3.** **Stack** (read on the calculator, 2026-12-26): 30 KB, from 0x2009A6F8 down to PSPLIM = 0x20093000, not the 6 KB assumed.
+  `embed.c` reads PSPLIM at the start and gives Python all but 6 KB. Not tried there yet: scripts nested that deep.
+- [x] **F4.** `time` (ticks_ms, ticks_diff, monotonic, sleep; calculator). The clock chip starts at 0 at every reboot and TI never sets it,
+  so the date still comes from `date -s` or `ntpdate`. It has a day counter, so seconds since a reboot do not wrap.
+- [x] **F5.** Starts at once; the check screen comes only if something is wrong, or with DEL held. `exit` goes back to EVOKER.
+- [x] **F5a.** **Way out** (emulator; needs fingers on the calculator): 2ND and CLEAR held for a second leave Arch84 whatever Python is
+  doing. Nothing is saved then. It cannot help when the OS itself hangs.
+- [ ] **F5b.** Remove the old test apps XIP2, XIPROB, FPRB2 from EVOKER.
+- [ ] **F6.** **Smaller saves.** Records still hold lists of numbers (5 bytes each, 100 at a time) because the code is shared with TI's Python.
+  In flash a record could hold plain bytes, up to 64 KB: fewer writes, larger files.
+- [ ] **F7.** **Clean the Archive** in the loader, before anything runs from it, when little is free. Until then the OS does it, at the next file sent.
+- [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 
 ---
 

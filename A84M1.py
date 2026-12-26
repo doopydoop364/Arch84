@@ -31,11 +31,11 @@ PAGES.append(
 PAGES.append(
     'cut\tcut -d C -f LIST | -c LIST [-s] [--complement] [--output-delimiter=S] [FILE...]\tprint chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-; -s leaves out lines without C, --complement prints the others\n'
     "date\tdate [-s 'YYYY-MM-DD HH:MM[:SS]'] [-d DATE | -r FILE] [-I] [+FORMAT]\tshow or set the date; the calculator has no clock, so it is kept from the moment you set it. -d shows another one ('tomorrow', '2026-12-24 +2 weeks', '3 days ago', @SECONDS), -r that of a file. FORMAT: %F %T %Y %m %d %H %M %S %a %A %b %B %j %s\n"
-    'df\tdf [-hk] [PATH]\traw and stored size of the filesystem and how many lists it uses\n'
+    'df\tdf [-hk] [PATH]\traw and stored size of the filesystem, how many lists it uses, and (Arch84 in flash) the free Archive\n'
     'dirname\tdirname PATH...\teverything but the last part of a path\n'
-    'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
 )
 PAGES.append(
+    'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
     'du\tdu [-ashc] [-d N] [PATH...]\tcharacters used by files; -s only totals, -a files too, -h like 12K, -c a sum at the end, -d N at most N folders deep\n'
     'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
     'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace\n'

@@ -47,7 +47,7 @@ def main(argv):
     slot = DEFAULT_SLOT
     for a in rest:
         if a.endswith(".ev2i") or "/" in a:
-            ev2i = Path(a)
+            ev2i = Path(a).resolve()
         else:
             slot = a
 

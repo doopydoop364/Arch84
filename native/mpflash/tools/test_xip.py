@@ -86,12 +86,25 @@ def commands():
     d = tmp / "mv"
     d.mkdir()
     (d / "ARCH84.py").write_text("""a = memoryview(b"abcdef")[2:4]
-print("<", "%d %s" % (5, "x"), "aba".count("a"), list(reversed([1, 2])), bytes(a), ">")
+import time
+t = time.ticks_ms()
+time.sleep(1.5)
+n = time.ticks_diff(time.ticks_ms(), t)
+print("<", 1500 <= n < 1510, time.ticks_diff(3, 0x3FFFFFFE), time.monotonic(), "%d %s" % (5, "x"), "aba".count("a"), list(reversed([1, 2])), bytes(a), ">")
 """)
     subprocess.run([MP / "mpy-cross/mpy-cross", "-o", d / "ARCH84.mpy", d / "ARCH84.py"], check=True)
     subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, d / "ARCH84.mpy"], check=True, stdout=subprocess.DEVNULL)
     o = run(packs(d))
-    check("what the interpreter must have", "< 5 x 2 [2, 1] b'cd' >" in o, o)
+    check("what the interpreter must have", "< True 5 266465 5 x 2 [2, 1] b'cd' >" in o, o)
+
+
+def way_out():
+    o = run(packs(IMG), r"while true; do true; done\n", HELD="15 54")
+    check("2ND and CLEAR held leave an endless loop", "left by 2ND+CLEAR" in o and "VERDICT: PASS" in o, o)
+    o = run(packs(IMG), "echo", HELD="15 54")
+    check("and a prompt that waits for a key", "left by 2ND+CLEAR" in o and "VERDICT: PASS" in o, o)
+    o = run(packs(IMG), r"echo a > f\nexit\n", HELD="54")
+    check("one of them alone does not", "left by" not in o and "VERDICT: PASS" in o, o)
 
 
 def stack():
@@ -100,8 +113,8 @@ def stack():
     check("stack: %s bytes" % (m and m.group(1)), "VERDICT: PASS" in o and 0 < int(m.group(1)) < 5800, o)
 
 
-with ThreadPoolExecutor(5) as pool:
-    for f in [pool.submit(t) for t in (modules, refused, memory, commands, stack)]:
+with ThreadPoolExecutor(6) as pool:
+    for f in [pool.submit(t) for t in (modules, refused, memory, commands, way_out, stack)]:
         f.result()
 shutil.rmtree(tmp)
 print("FAILED: " + ", ".join(bad) if bad else "PASS")

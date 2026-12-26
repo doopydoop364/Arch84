@@ -1777,6 +1777,12 @@ class Phase5Tests(unittest.TestCase):
         self.assertEqual(self.r("du -s f"), "     6 f\n")
         self.assertIn("rootfs", self.r("df"))
         self.assertIn("Filesystem", self.r("df"))
+        import A84C4
+        old, A84C4.TI = A84C4.TI, type("TI", (), {"archive_free": staticmethod(lambda: 260632)})
+        try:
+            self.assertIn("Archive: 260632 free", self.r("df"))
+        finally:
+            A84C4.TI = old
         self.assertIn("rootfs on /", self.r("mount"))
         self.assertIn("storage: memory", self.r("mount"))
         self.assertIn("not mounted", self.r("umount /tmp"))

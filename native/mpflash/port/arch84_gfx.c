@@ -108,6 +108,7 @@ static mp_obj_t t_key(mp_obj_t wait) {
     for (;;) {
         unsigned k = ((uint16_t (*)(void))API(w ? 24 : 28))();
         k = k < sizeof(gk) ? gk[k] : 0;
+        arch84_check_keys();
         if (k || !w) return MP_OBJ_NEW_SMALL_INT(k);
     }
 }
@@ -125,6 +126,39 @@ static const mp_rom_map_elem_t g_tab[] = {
 };
 static MP_DEFINE_CONST_DICT(g_dict, g_tab);
 const mp_obj_module_t arch84_ti_graphics = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&g_dict };
+
+/* time: EVOKER's counter of milliseconds since the calculator started */
+static uint32_t ticks(void) { return ((uint32_t (*)(void))API(56))(); }
+static mp_obj_t c_ms(void) { return MP_OBJ_NEW_SMALL_INT(ticks() & 0x3FFFFFFF); }
+static MP_DEFINE_CONST_FUN_OBJ_0(c_ms_o, c_ms);
+static mp_obj_t c_diff(mp_obj_t a, mp_obj_t b) {        /* right across the wrap, up to 6 days either way */
+    uint32_t d = mp_obj_get_int(a) - mp_obj_get_int(b);
+    return MP_OBJ_NEW_SMALL_INT((int32_t)(d << 2) >> 2);
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(c_diff_o, c_diff);
+/* whole seconds, from the clock chip (seconds, minutes, hours, days). TI never sets it: a reboot starts it at 0. */
+static mp_obj_t c_mono(void) {
+    volatile uint32_t *r = (volatile uint32_t *)0x40102000;
+    uint32_t s, t;
+    do { s = r[0]; t = ((r[3] * 24 + r[2]) * 60 + r[1]) * 60 + s; } while (s != r[0]);
+    return MP_OBJ_NEW_SMALL_INT(t & 0x3FFFFFFF);
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(c_mono_o, c_mono);
+static mp_obj_t c_sleep(mp_obj_t s) {
+    mp_float_t t = mp_obj_get_float(s);
+    flush();
+    if (t > 0) ((void (*)(uint32_t))API(60))((uint32_t)(t * 1000));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(c_sleep_o, c_sleep);
+static const mp_rom_map_elem_t c_tab[] = {
+    { MP_ROM_QSTR(MP_QSTR_ticks_ms), MP_ROM_PTR(&c_ms_o) },
+    { MP_ROM_QSTR(MP_QSTR_ticks_diff), MP_ROM_PTR(&c_diff_o) },
+    { MP_ROM_QSTR(MP_QSTR_monotonic), MP_ROM_PTR(&c_mono_o) },
+    { MP_ROM_QSTR(MP_QSTR_sleep), MP_ROM_PTR(&c_sleep_o) },
+};
+static MP_DEFINE_CONST_DICT(c_dict, c_tab);
+const mp_obj_module_t arch84_time = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&c_dict };
 
 mp_obj_t arch84_store_list(mp_obj_t, mp_obj_t), arch84_recall_list(mp_obj_t), arch84_del_list(mp_obj_t), arch84_archive_free(void);
 static MP_DEFINE_CONST_FUN_OBJ_2(t_store_o, arch84_store_list);
