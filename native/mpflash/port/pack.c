@@ -1,70 +1,123 @@
-/* Read-only .mpy module pack, memory-mapped in flash (XIP).
+/* The module packs in flash, and modules that run where they lie there.
  *
- * The pack is one (or more) device vars concatenated at a known base. Layout:
- *   u32 magic  'APK1' (0x314B5041)
- *   u32 count
- *   count x { u32 name_off, u32 name_len, u32 data_off, u32 data_len }
- *            (all offsets are from the pack base)
- *   ... name bytes (e.g. "A84FS.mpy") ...
- *   ... .mpy blobs ...
- *
- * import path: builtinimport builds "<name>.mpy", calls mp_import_stat (we report
- * FILE if present) then mp_raw_code_load_file -> mp_reader_new_file (we wrap the
- * flash bytes with mp_reader_new_mem; free_len=0 so the GC never frees flash).
+ * tools/mk_xip.py describes the format. Every name in the code already has its number, so the code needs no copy in RAM:
+ * only its table of constants does, because that holds addresses, and the Archive moves its records between two starts.
+ * The names themselves are read in place too (arch84_qs, used by py/qstr.c).
  */
 #include <string.h>
 #include "py/runtime.h"
 #include "py/reader.h"
 #include "py/lexer.h"
+#include "py/bc.h"
+#include "py/emitglue.h"
+#include "py/objstr.h"
+#include "py/parsenum.h"
+#include "py/persistentcode.h"
 #include "py/mperrno.h"
 
 #define PACK_MAGIC 0x314B5041u
-#define PACK_LIST  0x4C4B5041u
+#define MAX_PACKS  10
 
-static const unsigned char *g_pack;   /* pack base, set at entry (flash, XIP) */
+static const byte *packs[MAX_PACKS];
+static uint32_t n_packs;
+extern const qstr_pool_t mp_qstr_const_pool;
+const byte *arch84_qs;                      /* the table of names; NULL: none */
 
-void arch84_set_pack(const void *p) { g_pack = (const unsigned char *)p; }
-
-static int pack_in(const unsigned char *b, const char *name, size_t nlen,
-                   const unsigned char **data, size_t *dlen) {
-    uint32_t magic, count;
-    memcpy(&magic, b, 4);
-    if (magic != PACK_MAGIC) return 0;
-    memcpy(&count, b + 4, 4);
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t e[4];
-        memcpy(e, b + 8 + i * 16, 16);          /* name_off,name_len,data_off,data_len */
-        if (e[1] == nlen && memcmp(b + e[0], name, nlen) == 0) {
-            *data = b + e[2];
-            *dlen = e[3];
-            return 1;
-        }
-    }
-    return 0;
+static const byte *find_in(const byte *b, const char *name, size_t len) {
+    const uint32_t *h = (const uint32_t *)b, *e = h + 2;
+    if (h[0] == PACK_MAGIC)
+        for (uint32_t i = 0; i < h[1]; i++, e += 4)
+            if (e[1] == len && memcmp(b + e[0], name, len) == 0) return b + e[2];
+    return NULL;
 }
 
-static int pack_find(const char *name, size_t nlen,
-                     const unsigned char **data, size_t *dlen) {
-    if (!g_pack) return 0;
-    uint32_t magic;
-    memcpy(&magic, g_pack, 4);
-    if (magic != PACK_LIST) return pack_in(g_pack, name, nlen, data, dlen);
-    const uint32_t *t = (const uint32_t *)g_pack;       /* several: 'APKL', count, addresses */
-    for (uint32_t i = 0; i < t[1]; i++)
-        if (pack_in((const unsigned char *)t[2 + i], name, nlen, data, dlen)) return 1;
-    return 0;
+static const byte *find(const char *name) {
+    for (uint32_t i = 0; i < n_packs; i++) {
+        const byte *d = find_in(packs[i], name, strlen(name));
+        if (d) return d;
+    }
+    return NULL;
+}
+
+/* list: 'APKL', count, addresses (from the loader). Before mp_init. False: not the packs of this interpreter, or not all. */
+bool arch84_set_packs(const uint32_t *list) {
+    n_packs = 0;
+    arch84_qs = NULL;
+    const uint32_t *first = list[1] ? (const uint32_t *)find_in((const byte *)list[2], "#id", 3) : NULL;
+    if (!first || first[2] > list[1] || first[2] > MAX_PACKS || first[3] != MP_QSTRnumber_of) return false;
+    uint32_t sum = 0;
+    for (size_t q = 1; q < MP_QSTRnumber_of; q++) {
+        const byte *s = mp_qstr_const_pool.qstrs[q];
+        for (size_t i = 0, n = s[1] + 2u; i < n; i++) sum = (sum * 33) ^ s[i];
+    }
+    if (sum != first[4]) return false;
+    for (uint32_t i = 0; i < first[2]; i++) {
+        const uint32_t *id = (const uint32_t *)find_in((const byte *)list[2 + i], "#id", 3);
+        if (!id || id[0] != first[0] || id[1] != i) return false;
+        packs[i] = (const byte *)list[2 + i];
+    }
+    n_packs = first[2];
+    arch84_qs = find("#qs");
+    return arch84_qs != NULL;
 }
 
 mp_import_stat_t mp_import_stat(const char *path) {
-    const unsigned char *d; size_t dl;
-    if (pack_find(path, strlen(path), &d, &dl)) return MP_IMPORT_STAT_FILE;
-    return MP_IMPORT_STAT_NO_EXIST;
+    return path[0] != '#' && find(path) ? MP_IMPORT_STAT_FILE : MP_IMPORT_STAT_NO_EXIST;
 }
 
-void mp_reader_new_file(mp_reader_t *reader, const char *filename) {
-    const unsigned char *d; size_t dl;
-    if (!pack_find(filename, strlen(filename), &d, &dl)) {
-        mp_raise_OSError(MP_ENOENT);
+static size_t get_uint(const byte **p) {
+    size_t n = 0;
+    byte c;
+    do { c = *(*p)++; n = n << 7 | (c & 127); } while (c & 128);
+    return n;
+}
+
+static mp_obj_t get_name(const byte **p) {
+    *p += 2;
+    return MP_OBJ_NEW_QSTR((*p)[-2] | (*p)[-1] << 8);
+}
+
+static mp_obj_t get_obj(const byte **p) {
+    byte kind = *(*p)++;
+    if (kind == 'q') return get_name(p);
+    if (kind == 'e') return MP_OBJ_FROM_PTR(&mp_const_ellipsis_obj);
+    if (kind == 'f') {
+        double d;
+        memcpy(&d, *p, 8);
+        *p += 8;
+        return mp_obj_new_float(d);
     }
-    mp_reader_new_mem(reader, d, dl, 0);   /* free_len=0: flash, never freed */
+    size_t len = get_uint(p);
+    const byte *s = *p;
+    *p += len;
+    if (kind == 'i') return mp_parse_num_integer((const char *)s, len, 10, NULL);
+    (*p)++;                                 /* the 0 behind the text */
+    mp_obj_str_t *o = m_new_obj(mp_obj_str_t);
+    o->base.type = kind == 's' ? &mp_type_str : &mp_type_bytes;
+    o->hash = qstr_compute_hash(s, len);
+    o->len = len;
+    o->data = s;
+    return MP_OBJ_FROM_PTR(o);
+}
+
+static mp_raw_code_t *get_code(const byte **p) {
+    size_t len = get_uint(p), n_obj = get_uint(p), n_fun = get_uint(p);
+    const byte *code = *p, *ip = code;
+    *p += len;
+    MP_BC_PRELUDE_SIG_DECODE(ip);
+    (void)n_state; (void)n_exc_stack; (void)n_def_pos_args;
+    size_t n_args = n_pos_args + n_kwonly_args, n = n_args + n_obj + n_fun;
+    mp_uint_t *table = n ? m_new0(mp_uint_t, n) : NULL, *t = table;
+    while (n_args--) *t++ = (mp_uint_t)get_name(p);
+    while (n_obj--) *t++ = (mp_uint_t)get_obj(p);
+    while (n_fun--) *t++ = (mp_uint_t)get_code(p);
+    mp_raw_code_t *rc = mp_emit_glue_new_raw_code();
+    mp_emit_glue_assign_bytecode(rc, code, table, scope_flags);
+    return rc;
+}
+
+mp_raw_code_t *mp_raw_code_load_file(const char *filename) {
+    const byte *p = find(filename);
+    if (!p) mp_raise_OSError(MP_ENOENT);
+    return get_code(&p);
 }

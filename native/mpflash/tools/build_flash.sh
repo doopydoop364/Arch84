@@ -25,7 +25,7 @@ IMG=$ROOT/image
 MPYOUT=${SCRATCH:-/tmp/claude-1000/s/225537775368/scratchpad}/mpy
 LOG=${SCRATCH:-/tmp/claude-1000/s/225537775368/scratchpad}/build_flash.log
 
-# Boot+exit module closure that currently fits one 64 KB pack var (18 modules).
+# The modules of a start and an exit: together in the first packs.
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
 APP_OBJS="embed arch84_gfx arch84_store pack strtoll float_stubs libm_floor libm_fmod libm_pow libm_scalbn libm_sqrt libm_nearbyint libm_rint"
 # Opt-in interactive key input (KEY_INPUT=1): compiles arch84_keymap + defines the
@@ -41,27 +41,23 @@ cp "$HERE"/port/* "$PORT"/       # the MicroPython checkout is only where it is 
 echo ">> clean stale outputs"
 rm -rf "$B" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/libmp_app.so"
 
-echo ">> compile the modules and pack them (each pack < 64 KB, start-up modules first)"
-rm -rf "$MPYOUT"; mkdir -p "$MPYOUT"; rm -f "$IMG"/pack*.bin
-ALL=$(cd "$SRC" && for f in A84*.py; do echo ${f%.py}; done)
-n=0; size=0; args=""
-flushpack() { .venv-emu/bin/python3 "$HERE/tools/mk_pack.py" "$IMG/pack$n.bin" $args | head -1; n=$((n+1)); size=0; args=""; }
-for m in $PACK_MODS $ALL; do
-  [ -e "$MPYOUT/$m.mpy" ] && continue
-  "$MPY" -o "$MPYOUT/$m.mpy" "$SRC/$m.py"
-  z=$(($(stat -c%s "$MPYOUT/$m.mpy") + 32))
-  if [ $((size + z)) -gt 60000 ]; then flushpack; fi
-  size=$((size + z)); args="$args $m.mpy=$MPYOUT/$m.mpy"
-done
-flushpack
-[ $n -le 10 ] || { echo "FAIL: $n packs, the loader takes 10"; exit 1; }
-
 echo ">> build port objects"
 make -C micropython/ports/minimal CROSS=1 CROSS_COMPILE=$DK COPT="$COPT" -j4 >"$LOG" 2>&1 || true
 if grep -qE 'error:' "$LOG"; then echo "FAIL: compile error:"; grep -E 'error:' "$LOG" | head; exit 1; fi
 # make exits non-zero ONLY on the unused firmware.elf link; assert that's the only failure
 fail=$(grep -oE 'build/[a-zA-Z0-9_./]+\.(o|elf)' "$LOG" | grep -E 'Error|\*\*\*' || true)
 [ -f "$B/py/modbuiltins.o" ] || { echo "FAIL: port objects missing (wrong -C path?)"; exit 1; }
+
+echo ">> compile the modules and pack them (start-up modules first; tools/mk_xip.py gives their names the firmware's numbers)"
+rm -rf "$MPYOUT"; mkdir -p "$MPYOUT"
+ALL=$(cd "$SRC" && for f in A84*.py; do echo ${f%.py}; done)
+files=""
+for m in $PACK_MODS $ALL; do
+  [ -e "$MPYOUT/$m.mpy" ] && continue
+  "$MPY" -s "$m.py" -o "$MPYOUT/$m.mpy" "$SRC/$m.py"
+  files="$files $MPYOUT/$m.mpy"
+done
+python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$IMG" $files --first $(echo $PACK_MODS | wc -w)
 
 echo ">> compile app C + link"
 for f in embed pack strtoll arch84_gfx arch84_store ${KEY_INPUT:+arch84_keymap}; do

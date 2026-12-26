@@ -30,7 +30,7 @@ index f2e88c3..43cecc0 100644
          // delegate to generic function to check for extra cases
          return mp_obj_int_binary_op_extra_cases(op, lhs_in, rhs_in);
 diff --git a/py/persistentcode.c b/py/persistentcode.c
-index da3234a..c8ce72f 100644
+index da3234a..4536383 100644
 --- a/py/persistentcode.c
 +++ b/py/persistentcode.c
 @@ -100,6 +100,8 @@ STATIC qstr qstr_window_access(qstr_window_t *qw, size_t idx) {
@@ -42,6 +42,15 @@ index da3234a..c8ce72f 100644
  // Insert a qstr at the head of the window, either by pulling an existing one or pushing a new one
  STATIC size_t qstr_window_insert(qstr_window_t *qw, qstr qst) {
      for (size_t idx = 0; idx < QSTR_WINDOW_SIZE; ++idx) {
+@@ -575,7 +577,7 @@ mp_raw_code_t *mp_raw_code_load_mem(const byte *buf, size_t len) {
+     return mp_raw_code_load(&reader);
+ }
+ 
+-#if MICROPY_HAS_FILE_READER
++#if MICROPY_HAS_FILE_READER && !MICROPY_ARCH84_XIP    // else: ports/minimal/pack.c
+ 
+ mp_raw_code_t *mp_raw_code_load_file(const char *filename) {
+     mp_reader_t reader;
 @@ -659,6 +661,21 @@ STATIC void save_obj(mp_print_t *print, mp_obj_t o) {
          vstr_t vstr;
          mp_print_t pr;
@@ -64,3 +73,66 @@ index da3234a..c8ce72f 100644
          mp_obj_print_helper(&pr, o, PRINT_REPR);
          mp_print_bytes(print, &obj_type, 1);
          mp_print_uint(print, vstr.len);
+diff --git a/py/qstr.c b/py/qstr.c
+index c14ec5a..c6fa959 100644
+--- a/py/qstr.c
++++ b/py/qstr.c
+@@ -121,6 +121,16 @@ extern const qstr_pool_t MICROPY_QSTR_EXTRA_POOL;
+ #define CONST_POOL mp_qstr_const_pool
+ #endif
+ 
++#if MICROPY_ARCH84_XIP
++// The names of the modules in flash (mk_xip.py), numbered right after CONST_POOL:
++// u32 count, u16 first name of each hash [257], u16 offset [count], the names in the format of the pools
++extern const byte *arch84_qs;
++#define XIP_FIRST   (MP_QSTRnumber_of)
++#define XIP_LEN     (arch84_qs == NULL ? 0 : *(const uint32_t *)arch84_qs)
++#define XIP_BUCKET  ((const uint16_t *)(arch84_qs + 4))
++#define XIP_NAME(i) (arch84_qs + XIP_BUCKET[257 + (i)])
++#endif
++
+ void qstr_init(void) {
+     MP_STATE_VM(last_pool) = (qstr_pool_t *)&CONST_POOL; // we won't modify the const_pool since it has no allocated room left
+     MP_STATE_VM(qstr_last_chunk) = NULL;
+@@ -131,6 +141,11 @@ void qstr_init(void) {
+ }
+ 
+ STATIC const byte *find_qstr(qstr q) {
++    #if MICROPY_ARCH84_XIP
++    if (q >= XIP_FIRST && q - XIP_FIRST < XIP_LEN) {
++        return XIP_NAME(q - XIP_FIRST);
++    }
++    #endif
+     // search pool for this qstr
+     // total_prev_len==0 in the final pool, so the loop will always terminate
+     qstr_pool_t *pool = MP_STATE_VM(last_pool);
+@@ -158,6 +173,11 @@ STATIC qstr qstr_add(const byte *q_ptr) {
+         }
+         pool->prev = MP_STATE_VM(last_pool);
+         pool->total_prev_len = MP_STATE_VM(last_pool)->total_prev_len + MP_STATE_VM(last_pool)->len;
++        #if MICROPY_ARCH84_XIP
++        if (pool->prev == &CONST_POOL) {
++            pool->total_prev_len += XIP_LEN;
++        }
++        #endif
+         pool->alloc = new_alloc;
+         pool->len = 0;
+         MP_STATE_VM(last_pool) = pool;
+@@ -184,6 +204,17 @@ qstr qstr_find_strn(const char *str, size_t str_len) {
+         }
+     }
+ 
++    #if MICROPY_ARCH84_XIP
++    if (arch84_qs != NULL) {
++        for (size_t i = XIP_BUCKET[str_hash], top = XIP_BUCKET[str_hash + 1]; i < top; i++) {
++            const byte *q = XIP_NAME(i);
++            if (Q_GET_LENGTH(q) == str_len && memcmp(Q_GET_DATA(q), str, str_len) == 0) {
++                return XIP_FIRST + i;
++            }
++        }
++    }
++    #endif
++
+     // not found; return null qstr
+     return 0;
+ }

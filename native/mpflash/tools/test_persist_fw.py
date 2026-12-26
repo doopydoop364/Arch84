@@ -56,14 +56,20 @@ def basic():
 
 
 def many():
-    # the real heap, a save after each file (more or longer ones run out of memory: F2); and the typed commands
-    a = tmp / "m.bin"
-    o = run(a, "".join(r"echo text%d > f%d\nsync\n" % (i, i) for i in range(4)) + r"exit\n")
-    check("four saves in a session", good(o), o)
-    o = run(a, r"cat f0 f1 f2 f3\nexit\n")
-    check("all four files are whole", good(o) and "text0text1text2text3" in o, o)
+    # the real heap, a save after each file: twelve of 70 characters, four of 150 (before update 10, memory ended at the sixth)
+    a, rnd = tmp / "m.bin", random.Random(7)
+    txt = ["".join(rnd.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(70 if i < 12 else 150)) for i in range(16)]
+    o = run(a, "".join(r"echo %s > f%d\nsync\n" % (t, i) for i, t in enumerate(txt)) + r"exit\n")
+    check("sixteen saves in a session", good(o), o)
     o = run(a, r"history\nexit\n")
-    check("the history is there", "echo text" in o or "cat f3" in o, o)
+    check("the history is there", txt[15][-20:] + " > f15" in o, o)
+
+    def whole(i):
+        f = tmp / ("m%d.bin" % i)
+        f.write_bytes(a.read_bytes())
+        return "cat f%d%s" % (i, txt[i]) in run(f, r"cat f%d\nexit\n" % i)
+    r = [f.result() for f in [pool.submit(whole, i) for i in range(16)]]
+    check("all sixteen files are whole", all(r), str(r))
 
 
 def lists():

@@ -52,8 +52,8 @@ static AppAPI *g_api;
 static int g_cx, g_cy;
 static char *stack_top;
 
-/* pack.c: register the read-only .mpy pack base (flash, XIP) */
-void arch84_set_pack(const void *p);
+/* pack.c: the module packs in flash; false if they are not those of this build */
+bool arch84_set_packs(const uint32_t *list);
 
 void arch84_gfx_init(void *api);
 void arch84_console_clear(void) {
@@ -159,6 +159,12 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
 
     arch84_gfx_init(api);
 
+    if (pack_base && !arch84_set_packs(pack_base)) {
+        arch84_console_clear();
+        static const char msg[] = "The packs in the Archive are not those\nof this interpreter, or one is missing.\nSend them all again.\n";
+        mp_hal_stdout_tx_strn(msg, sizeof(msg) - 1);
+        return 0x4D50BAD0;
+    }
     gc_init(heap_lo, heap_hi);
     /* stack-overflow guard: top is this frame; limit is conservative until the
      * real EVOKER app-stack size is known (peak observed ~3.9 KB). */
@@ -166,9 +172,8 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
     mp_stack_set_limit(APP_STACK_LIMIT);
     mp_init();
 
-    /* register the flash .mpy pack and make bare "import X" search it.
+    /* make bare "import X" search the packs.
      * 1.13's mp_init does NOT create sys.path/argv -- each port inits them. */
-    arch84_set_pack(pack_base);
     mp_obj_list_init(MP_OBJ_TO_PTR(mp_sys_path), 0);
     mp_obj_list_append(mp_sys_path, MP_OBJ_NEW_QSTR(MP_QSTR_));  /* "" = pack */
     mp_obj_list_init(MP_OBJ_TO_PTR(mp_sys_argv), 0);

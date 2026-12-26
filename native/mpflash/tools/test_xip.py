@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""The packs of build_flash.sh in the emulator: does every module load, is an incomplete or mixed set refused, how much
+memory is free at the prompt, how deep does the stack go. (mk_xip.py itself compares each module with its .mpy.)"""
+import os, re, shutil, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+T = Path(__file__).resolve().parent
+SRC = T.parents[2]
+ROOT = Path.home() / "arch84-mpflash"
+IMG, MP = ROOT / "image", ROOT / "micropython"
+QDEFS = MP / "ports/minimal/build/genhdr/qstrdefs.generated.h"
+tmp = Path(tempfile.mkdtemp(prefix="a84xip"))
+bad = []
+
+
+def run(packs, keys="", heap="0x1A000", **env):
+    k = subprocess.check_output([sys.executable, T / "typekeys.py", keys], text=True).strip() if keys else ""
+    p = subprocess.run([ROOT / ".venv-emu/bin/python3", T / "emu2_heap.py", IMG / "mpim.bin", IMG / "mpix.bin", heap, *packs],
+                       env=dict(os.environ, ARCH84_KEYS=k, **env), capture_output=True, text=True)
+    return p.stdout + p.stderr
+
+
+def check(name, ok, out=""):
+    print("ok  " if ok else "FAIL", name, flush=True)
+    if not ok:
+        bad.append(name)
+        print(out[-2500:])
+
+
+def packs(d): return sorted(Path(d).glob("pack?.bin"))
+
+
+def modules():
+    # a start-up program that loads every module and lets it go again; nothing of it may differ from desktop names
+    names = sorted(p.stem for p in SRC.glob("A84*.py"))
+    d = tmp / "all"
+    d.mkdir()
+    (d / "ARCH84.py").write_text("""import sys, gc
+n = 0
+for m in %r:
+    try:
+        __import__(m)
+        n += 1
+    except Exception as e:
+        print("<" + m, type(e).__name__, e.args, ">")
+    for k in list(sys.modules):
+        if k[:3] == "A84":
+            del sys.modules[k]
+    gc.collect()
+print("<loaded", n, ">")
+""" % (names,))
+    files = []
+    for f in [d / "ARCH84.py"] + [SRC / (n + ".py") for n in names]:
+        files.append(d / (f.stem + ".mpy"))
+        subprocess.run([MP / "mpy-cross/mpy-cross", "-s", f.name, "-o", files[-1], f], check=True)
+    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, *files], check=True, stdout=subprocess.DEVNULL)
+    o = run(packs(d))
+    check("all %d modules load at the real heap" % len(names), "<loaded %d >" % len(names) in o, o)
+
+
+def refused():
+    p, d = packs(IMG), tmp / "other"
+    shutil.copytree(IMG, d, ignore=lambda a, b: [n for n in b if not n.startswith("pack")])
+    b = bytearray((d / "pack2.bin").read_bytes())
+    at = int.from_bytes(b[16:20], "little")         # data of the first entry, "#id": the build id
+    b[at] ^= 1
+    (d / "pack2.bin").write_bytes(b)
+    for name, s in (("a pack is missing", p[:-1]), ("a pack of another build", p[:2] + [d / "pack2.bin"] + p[3:]),
+                    ("packs in the wrong order", [p[1], p[0]] + p[2:])):
+        o = run(s)
+        check("refused: " + name, "Send them all again" in o, o)
+    o = run(p + [p[1]], r"exit\n")                   # left over from an earlier, larger set
+    check("an old pack after the last one does no harm", "VERDICT: PASS" in o, o)
+
+
+def memory():
+    o = run(packs(IMG), r"free\nexit\n")
+    m = re.search(r"Mem: +(\d+) +(\d+) +(\d+)", o)
+    check("free at the prompt: %s of %s" % (m and m.group(3), m and m.group(1)), bool(m) and int(m.group(3)) > 60000, o)
+
+
+def commands():
+    # "..." % x, .count(), reversed(), memoryview(): switched off in the port once, and Arch84 needs them
+    o = run(packs(IMG), r'find / -name "p*" | head -4\nseq 3 | tac\necho a,b | tr , -\nexit\n')
+    check("commands that format text", "VERDICT: PASS" in o and "internal error" not in o and "/proc" in o and "a-b" in o, o)
+    d = tmp / "mv"
+    d.mkdir()
+    (d / "ARCH84.py").write_text("""a = memoryview(b"abcdef")[2:4]
+print("<", "%d %s" % (5, "x"), "aba".count("a"), list(reversed([1, 2])), bytes(a), ">")
+""")
+    subprocess.run([MP / "mpy-cross/mpy-cross", "-o", d / "ARCH84.mpy", d / "ARCH84.py"], check=True)
+    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, d / "ARCH84.mpy"], check=True, stdout=subprocess.DEVNULL)
+    o = run(packs(d))
+    check("what the interpreter must have", "< 5 x 2 [2, 1] b'cd' >" in o, o)
+
+
+def stack():
+    o = run(packs(IMG), r"echo a | wc\necho b > f\nsync\nexit\n", DEPTH="1", ARCHIVE=str(tmp / "s.bin"))
+    m = re.search(r"depth=(\d+)", o)
+    check("stack: %s bytes" % (m and m.group(1)), "VERDICT: PASS" in o and 0 < int(m.group(1)) < 5800, o)
+
+
+with ThreadPoolExecutor(5) as pool:
+    for f in [pool.submit(t) for t in (modules, refused, memory, commands, stack)]:
+        f.result()
+shutil.rmtree(tmp)
+print("FAILED: " + ", ".join(bad) if bad else "PASS")
+sys.exit(bool(bad))
