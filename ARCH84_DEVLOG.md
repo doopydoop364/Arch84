@@ -1676,3 +1676,8 @@ printf sleep yes time xargs watch sudo`.
   but in the Archive, so a RAM clear does not lose them. Details: `docs/NATIVE_PLAN.md`, update 9.
 - `history` had been failing without a word there: its marker 8485.5 was changed by the module compiler, and the save refused it.
 - `A84SW` deletes the old slot's lists where `ti_system` has `del_list`; TI's has not, and there they are still made short.
+
+### The flash build has 72 KB free (2026-12-26)
+- Code and names of all modules are used where they lie in the Archive. 72,768 bytes free at the prompt of 104,448; with TI's
+  Python 20,992 of 124,544 (with twelve apps, so not quite the same test). Ten files saved in one session: 65,760 left.
+- The prompt is there within 2 seconds of ENTER (44 s with TI's Python).

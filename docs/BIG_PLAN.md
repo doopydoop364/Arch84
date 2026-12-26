@@ -53,11 +53,11 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [x] **F0. Boot, colour screen and typing** (device, over USB; physical keys not tried).
 - [x] **F1.** **Saving** (calculator, 2026-12-26: a file and the command history were there after a reboot, which clears RAM).
   `port/arch84_store.c` calls the calculator's own archive routines; how and why: docs/NATIVE_PLAN.md, update 9.
-  Until F2, `sync` runs out of memory after about five small files (nothing is lost then, but newer files are not saved).
   Repeated saves use up the Archive until the OS defragments it, which it does by itself when a file is sent and there is no room.
-- [ ] **F2.** **Memory.** neofetch shows 9 KB free of 104: imported .mpy code is copied to the heap. Freezing the start-up modules
-  into flash would free much of it, but `mpim` has only 3064 bytes left under its 64 KB limit.
-- [ ] **F3.** **Stack.** The peak in the emulator was 5512 bytes with a limit of 6144 (`APP_STACK_LIMIT`); measure the real stack.
+- [x] **F2.** **Memory** (calculator, 2026-12-26: 72,768 bytes free at the prompt, before 9 KB; the prompt is there within 2 seconds).
+  Modules run where they lie in flash, names included: `tools/mk_xip.py` and `port/pack.c`; docs/NATIVE_PLAN.md, update 10.
+  Packs and interpreter now belong together: send all of them after every build (a mixed set is refused with a message).
+- [ ] **F3.** **Stack.** The peak in the emulator was 5168 bytes (after F2) with a limit of 6144 (`APP_STACK_LIMIT`); measure the real stack.
 - [ ] **F4.** `time` module (EVOKER has `ticks`), so no boot time or clock yet.
 - [ ] **F5.** Start without the check screen; remove the old test apps.
 

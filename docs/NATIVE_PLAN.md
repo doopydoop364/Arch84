@@ -1564,3 +1564,15 @@ COMPILE + keep the emu PASS, and verify archive correctness on hardware with Eli
   tools/STOREPRB.py writes, finds and deletes one throwaway list on the calculator.
   Also found: mpy-cross stored 8484.5 as 8484.500000000002 (repr), which store_list refuses. Fixed in
   micropython-1.13-py.patch: the shortest text that reads back as the same number.
+
+  === 2026-12-26 UPDATE 10: modules run in place; 73 KB free instead of 14 (emulator), 72,768 bytes on the calculator ===
+  Of the 90 KB in use, 54 KB were copies of the start-up modules' code and most of the rest their names. A .mpy has its
+  names as text; the loader writes their numbers into a copy of the code. tools/mk_xip.py gives every name its number on
+  the PC (after those of the firmware's own list), so the code never changes and stays in flash. The names are one table
+  in pack 0, sorted by hash, read in place by py/qstr.c. In RAM remain the tables of constants: they hold addresses,
+  and the Archive moves its records. Not MicroPython's "freezing": it needs fixed addresses.
+  Texts of the start-up modules are names too, as far as pack 0 has room: no 16-byte object each.
+  Every pack has a build id, its number and the sum of the firmware's names; port/pack.c refuses a set that does not match.
+  The frozen module and the .mpy reader are gone from mpim. In their room: % for texts, count, reversed, memoryview (Arch84
+  uses them; `find | head` failed without). mpim: 64,628 of 65,535 bytes, so the next addition needs room first.
+  Tests: tools/test_xip.py (all modules load, mixed packs refused, memory, stack) and test_persist_fw.py.

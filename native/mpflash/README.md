@@ -17,11 +17,13 @@ Set `SHOTDIR` for the screenshots. Emulator: `tools/emu2_heap.py`, with `ARCH84_
 `SHOTS=prefix` (raw RGB565 screens at each key) and `DEPTH=1` (stack use; slow).
 
 Saving: `python3 native/mpflash/tools/test_persist_fw.py` (needs the firmware dump, `FWDUMP`). On a calculator with a new OS or
-loader, first pack `tools/STOREPRB.py` alone as `ARCH84.mpy` and run it before and after a reboot; it touches only the list ZTST.
+loader, first pack `tools/STOREPRB.py` alone (compiled as `ARCH84.mpy`, then `tools/mk_xip.py`) and run it before and after a reboot; it touches only the list ZTST.
 Emulator options for the Archive: `ARCHIVE=file`, `ARCHIVE_KB`, `CUT=n` (power cut at write n), `OSBUILD`.
 
 After a change to the patch, rebuild the compiler too, or modules are built with the old one:
 `make -C ~/arch84-mpflash/micropython/mpy-cross CWARN="-Wall" CFLAGS_EXTRA="-Wno-error"`.
 
 If a send fails with DR, look at the screen: the calculator may be defragmenting the Archive. Wait until it is done (about a
-minute), reboot, and send only the packs that did not arrive.
+minute), reboot, and send only the packs that did not arrive. All must be of one build; `Send them all again` means they are not.
+
+Tests after a build: `tools/test_xip.py` (half a minute) and `tools/test_persist_fw.py`.
