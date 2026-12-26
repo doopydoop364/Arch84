@@ -51,9 +51,10 @@ Where the 54 s went: about 24 s before any of our code runs, 21 s loading module
 ## Phase 6: Arch84 on real MicroPython in flash (added 2026-12-26)
 Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflash/README.md`; research log: `docs/NATIVE_PLAN.md`.
 - [x] **F0. Boot, colour screen and typing** (device, over USB; physical keys not tried).
-- [ ] **F1.** **Saving.** Files are lost on exit ("Disk unsaved"): `arch84_gfx.c`'s ti_system has no store_list/recall_list, so
-  A84ST uses memory only. Design: docs/NATIVE_PLAN.md, updates 1 to 3; off-device proofs: `tools/test_tisystem_shim.py`,
-  `tools/test_archive_persist.py`. Mind rule 2: writing the archive from inside EVOKER is not proven safe.
+- [x] **F1.** **Saving** (calculator, 2026-12-26: a file and the command history were there after a reboot, which clears RAM).
+  `port/arch84_store.c` calls the calculator's own archive routines; how and why: docs/NATIVE_PLAN.md, update 9.
+  Until F2, `sync` runs out of memory after about five small files (nothing is lost then, but newer files are not saved).
+  Repeated saves use up the Archive until the OS defragments it, which it does by itself when a file is sent and there is no room.
 - [ ] **F2.** **Memory.** neofetch shows 9 KB free of 104: imported .mpy code is copied to the heap. Freezing the start-up modules
   into flash would free much of it, but `mpim` has only 3064 bytes left under its 64 KB limit.
 - [ ] **F3.** **Stack.** The peak in the emulator was 5512 bytes with a limit of 6144 (`APP_STACK_LIMIT`); measure the real stack.

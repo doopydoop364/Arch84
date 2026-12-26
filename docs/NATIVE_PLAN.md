@@ -1547,3 +1547,20 @@ COMPILE + keep the emu PASS, and verify archive correctness on hardware with Eli
   (ARCH84_KEYS="48 38 31 14 36 33 14 45 9" = alpha,e,c,h,o,space,h,i,enter) -> shell shows
   "echo hi" then "hi". KEY_INPUT is now DEVICE-READY; the harvest tool (KEY_HARVEST=1)
   remains only as an optional on-device spot-check.
+
+  === 2026-12-26 UPDATE 9: files are saved, PROVEN ON THE CALCULATOR ===
+  Saved a file, exited, rebooted (clears RAM), launched again: file and command history were there.
+  Outdated above, found by reading the routines in the 7.1.0.4421 dump:
+    - allowGC=1: must be 0 (archive_create's 6th argument, archive_retire's 4th). The collection compacts the
+      Archive, which moves mpim and the packs while they are running.
+    - archive_create returns "a collection ran", so 0 is the normal answer, not a failure.
+    - "blob at base+8": the body starts at info[9]+info[7] and is info[5]-info[7] bytes long.
+    - the loader's ext-API is not needed: port/arch84_store.c calls the routines itself.
+  A routine that fails (duplicate name, missing name, no room) does not return but stops the calculator, so every
+  condition is checked before the call. On an OS other than 7.1.0.4421 nothing is written.
+  Each list has two record names; the new one is written and read back before the old one is retired. Tested by
+  cutting the power at each of the writes of a save: always the old or the new version, never none.
+  Tests: tools/test_persist_fw.py runs the real archive code of the dump in the emulator (12 s);
+  tools/STOREPRB.py writes, finds and deletes one throwaway list on the calculator.
+  Also found: mpy-cross stored 8484.5 as 8484.500000000002 (repr), which store_list refuses. Fixed in
+  micropython-1.13-py.patch: the shortest text that reads back as the same number.

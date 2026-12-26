@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Reboot (clears RAM!), then store the interpreter, all packs and the loader. Then: EVOSETUP, EVOKER, MPLOADER.
-set -e
+set -e -o pipefail       # a failed send must stop here
 . "$(dirname "$0")/device.sh"
 fresh_calc_screen
 cd "$WT"

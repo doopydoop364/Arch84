@@ -10,6 +10,7 @@ def get():
         return None
 
 
+t.disp_clr()          # white, or the text cannot be seen
 a = [0.5, 1.5, 1099511627775.5] + [i * 1234567.0 + 0.5 for i in range(97)]
 print("free", t.archive_free())
 v = get()

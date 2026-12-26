@@ -15,3 +15,13 @@ Status, rules and what to read: `ARCH84_HANDOFF.md` (in the main checkout). Task
 
 Set `SHOTDIR` for the screenshots. Emulator: `tools/emu2_heap.py`, with `ARCH84_KEYS="$(tools/typekeys.py 'ls /\nexit\n')"`,
 `SHOTS=prefix` (raw RGB565 screens at each key) and `DEPTH=1` (stack use; slow).
+
+Saving: `python3 native/mpflash/tools/test_persist_fw.py` (needs the firmware dump, `FWDUMP`). On a calculator with a new OS or
+loader, first pack `tools/STOREPRB.py` alone as `ARCH84.mpy` and run it before and after a reboot; it touches only the list ZTST.
+Emulator options for the Archive: `ARCHIVE=file`, `ARCHIVE_KB`, `CUT=n` (power cut at write n), `OSBUILD`.
+
+After a change to the patch, rebuild the compiler too, or modules are built with the old one:
+`make -C ~/arch84-mpflash/micropython/mpy-cross CWARN="-Wall" CFLAGS_EXTRA="-Wno-error"`.
+
+If a send fails with DR, look at the screen: the calculator may be defragmenting the Archive. Wait until it is done (about a
+minute), reboot, and send only the packs that did not arrive.

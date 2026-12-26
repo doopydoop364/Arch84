@@ -1670,3 +1670,9 @@ printf sleep yes time xargs watch sudo`.
   twelve apps' lists). The two-halves work above is a real gain everywhere there is room; it does not conjure RAM the 7.1 runtime
   took. Getting RAM back is the next problem -- the native-code region the jailbreak opens is the first real lever (its EVOKER
   resident, though, costs ~41 KB and cannot be in memory beside Arch84: see the memory notes).
+
+### The flash build saves its files (2026-12-26)
+- `ti_system.store_list` and the others for MicroPython in flash, over the OS's archive routines. Same lists as with TI's Python,
+  but in the Archive, so a RAM clear does not lose them. Details: `docs/NATIVE_PLAN.md`, update 9.
+- `history` had been failing without a word there: its marker 8485.5 was changed by the module compiler, and the save refused it.
+- `A84SW` deletes the old slot's lists where `ti_system` has `del_list`; TI's has not, and there they are still made short.
