@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Reboot (clears RAM!), then store the interpreter, all packs and the loader. Then: EVOSETUP, EVOKER, MPLOADER.
+set -e
+. "$(dirname "$0")/device.sh"
+fresh_calc_screen
+cd "$WT"
+flock /tmp/arch84-usb.lock timeout 200 python3 native/mpflash/tools/store_mpvars.py --store | grep -v tokens
+MPLOADER_EV2I=$WT/native/mploader/mploader.ev2i flock /tmp/arch84-usb.lock timeout 60 python3 native/mpflash/tools/install_loader.py --install
+shot installed

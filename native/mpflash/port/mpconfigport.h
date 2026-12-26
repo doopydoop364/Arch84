@@ -1,0 +1,118 @@
+#include <stdint.h>
+
+// options to control how MicroPython is built
+
+// You can disable the built-in MicroPython compiler by setting the following
+// config option to 0.  If you do this then you won't get a REPL prompt, but you
+// will still be able to execute pre-compiled scripts, compiled with mpy-cross.
+#define MICROPY_ENABLE_COMPILER     (0)   /* all code ships as .mpy; saves ~20 KB (Thumb2) */
+
+#define MICROPY_QSTR_BYTES_IN_HASH  (1)
+#define MICROPY_QSTR_EXTRA_POOL     mp_qstr_frozen_const_pool
+#define MICROPY_ALLOC_PATH_MAX      (256)
+#define MICROPY_ALLOC_PARSE_CHUNK_INIT (16)
+#define MICROPY_COMP_CONST          (0)
+#define MICROPY_COMP_DOUBLE_TUPLE_ASSIGN (0)
+#define MICROPY_ENABLE_GC           (1)
+#define MICROPY_GC_ALLOC_THRESHOLD  (0)
+#define MICROPY_HELPER_REPL         (0)   /* no REPL without the compiler */
+#define MICROPY_ERROR_REPORTING     (MICROPY_ERROR_REPORTING_TERSE)
+#define MICROPY_BUILTIN_METHOD_CHECK_SELF_ARG (0)
+#define MICROPY_PY_ASYNC_AWAIT      (0)
+#define MICROPY_PY_ASSIGN_EXPR      (0)
+#define MICROPY_PY_BUILTINS_BYTEARRAY (1)
+#define MICROPY_PY_BUILTINS_DICT_FROMKEYS (0)
+#define MICROPY_PY_BUILTINS_ENUMERATE (0)
+#define MICROPY_PY_BUILTINS_FILTER  (0)
+#define MICROPY_PY_BUILTINS_REVERSED (0)
+#define MICROPY_PY_BUILTINS_SET     (1)
+#define MICROPY_PY_BUILTINS_SLICE   (1)
+#define MICROPY_PY_BUILTINS_PROPERTY (0)
+#define MICROPY_PY_BUILTINS_MIN_MAX (1)
+#define MICROPY_PY_BUILTINS_STR_COUNT (0)
+#define MICROPY_PY_BUILTINS_STR_OP_MODULO (0)
+#define MICROPY_PY___FILE__         (0)
+#define MICROPY_PY_GC               (1)
+/* Guard against runaway recursion faulting the EVOKER app stack: raise a Python
+ * RuntimeError instead. embed.c sets the limit (peak seen ~3.9 KB; tune to the
+ * device OS stack before flashing). */
+#define MICROPY_STACK_CHECK         (1)
+#define MICROPY_PY_ARRAY            (0)
+#define MICROPY_PY_ATTRTUPLE        (0)
+#define MICROPY_PY_COLLECTIONS      (0)
+#define MICROPY_PY_IO               (0)
+#define MICROPY_PY_STRUCT           (0)
+#define MICROPY_PY_SYS              (1)
+/* double float: A84ST/A84AI have float consts parsed at .mpy LOAD time. math
+ * modules OFF to avoid acos/etc; soft-double __aeabi_d* come from libgcc. */
+#define MICROPY_PY_BUILTINS_FLOAT   (1)
+#define MICROPY_FLOAT_IMPL          (MICROPY_FLOAT_IMPL_DOUBLE)
+#define MICROPY_PY_BUILTINS_COMPLEX (0)
+#define MICROPY_PY_MATH             (0)
+#define MICROPY_PY_CMATH            (0)
+#define MICROPY_MODULE_FROZEN_MPY   (1)
+#define MICROPY_CPYTHON_COMPAT      (1)
+/* Arch84's save path computes 32-bit CRC/hash values that overflow a 31-bit
+ * small int. LONGLONG (int64 big ints) is far smaller than MPZ (MPZ overflowed
+ * the 64 KB XIP var at 67032 B). Our .mpy carry no big-int literals (scan
+ * confirmed), so LONGLONG vs MPZ does not affect .mpy loading; small_int_bits
+ * stays 31. We supply strtoll (strtoll.c) and set the freeze flag accordingly. */
+#define MICROPY_LONGINT_IMPL        (MICROPY_LONGINT_IMPL_LONGLONG)
+#define MICROPY_MODULE_GETATTR      (0)
+
+/* Load Arch84 modules as .mpy from a read-only flash pack (pack.c provides
+ * mp_import_stat + mp_reader_new_file). HAS_FILE_READER is forced on without
+ * READER_POSIX so reader.c's open()-based path (no libc here) is not compiled;
+ * our mp_reader_new_file wraps the flash bytes via mp_reader_new_mem instead.
+ * STR_UNICODE must match mpy-cross's output (.mpy feature-flag bit1), else every
+ * module is rejected as "incompatible .mpy"; the stock mpy-cross emits it on, and
+ * turning it off saved no size (gc-sections already drops unused unicode code). */
+#define MICROPY_PERSISTENT_CODE_LOAD    (1)
+#define MICROPY_HAS_FILE_READER         (1)
+#define MICROPY_PY_BUILTINS_STR_UNICODE (1)
+
+/* input() for the shell prompt (A84UI.PlainTerm.readline -> input()). We supply
+ * our own line reader (no VT100 editor) via this macro; embed.c implements it.
+ * Forward-declare struct _vstr_t first so this prototype matches the later
+ * typedef (vstr_t == struct _vstr_t) without a scoping warning, and so
+ * modbuiltins.c sees a real declaration instead of an implicit one. */
+#define MICROPY_PY_BUILTINS_INPUT       (1)
+struct _vstr_t;
+int arch84_readline(struct _vstr_t *line, const char *prompt);
+#define mp_hal_readline                 arch84_readline
+
+// type definitions for the specific machine
+
+typedef intptr_t mp_int_t; // must be pointer size
+typedef uintptr_t mp_uint_t; // must be pointer size
+typedef long mp_off_t;
+
+// extra built in names to add to the global namespace
+#define MICROPY_PORT_BUILTINS \
+    { MP_ROM_QSTR(MP_QSTR_open), MP_ROM_PTR(&mp_builtin_open_obj) },
+
+/* arch84_gfx.c: colour screen and keys under the names TI's Python uses */
+extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system;
+#define MICROPY_PORT_BUILTIN_MODULES \
+    { MP_ROM_QSTR(MP_QSTR_ti_graphics), MP_ROM_PTR(&arch84_ti_graphics) }, \
+    { MP_ROM_QSTR(MP_QSTR_ti_system), MP_ROM_PTR(&arch84_ti_system) },
+
+// We need to provide a declaration/definition of alloca()
+#include <alloca.h>
+
+#define MICROPY_HW_BOARD_NAME "minimal"
+#define MICROPY_HW_MCU_NAME "unknown-cpu"
+
+#ifdef __linux__
+#define MICROPY_MIN_USE_STDOUT (1)
+#endif
+
+#ifdef __thumb__
+#define MICROPY_MIN_USE_CORTEX_CPU (1)
+#define MICROPY_MIN_USE_STM32_MCU (1)
+#endif
+
+#define MP_STATE_PORT MP_STATE_VM
+
+#define MICROPY_PORT_ROOT_POINTERS \
+    const char *readline_hist[8];

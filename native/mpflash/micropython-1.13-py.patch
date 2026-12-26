@@ -1,0 +1,31 @@
+diff --git a/py/nlrthumb.c b/py/nlrthumb.c
+index a8ffecc..cfa0891 100644
+--- a/py/nlrthumb.c
++++ b/py/nlrthumb.c
+@@ -132,7 +132,7 @@ NORETURN void nlr_jump(void *val) {
+         "bx     lr                  \n" // return
+         :                           // output operands
+         : "r" (top)                 // input operands
+-        :                           // clobbered registers
++        : "memory"                  // asm reads *top (ret_val/prev stored by MP_NLR_JUMP_HEAD)
+         );
+ 
+     MP_UNREACHABLE
+diff --git a/py/objint_longlong.c b/py/objint_longlong.c
+index f2e88c3..43cecc0 100644
+--- a/py/objint_longlong.c
++++ b/py/objint_longlong.c
+@@ -139,6 +139,13 @@ mp_obj_t mp_obj_int_binary_op(mp_binary_op_t op, mp_obj_t lhs_in, mp_obj_t rhs_i
+         rhs_val = MP_OBJ_SMALL_INT_VALUE(rhs_in);
+     } else if (mp_obj_is_type(rhs_in, &mp_type_int)) {
+         rhs_val = ((mp_obj_int_t *)rhs_in)->val;
++    #if MICROPY_PY_BUILTINS_FLOAT
++    } else if (mp_obj_is_float(rhs_in)) {
++        // mixed int/float: promote lhs to float (mirrors objint_mpz.c, which
++        // handles this inline; extra_cases does not, so Arch84's checksum()+0.5
++        // path raised "unsupported type for operator" without this)
++        return mp_obj_float_binary_op(op, (mp_float_t)lhs_val, rhs_in);
++    #endif
+     } else {
+         // delegate to generic function to check for extra cases
+         return mp_obj_int_binary_op_extra_cases(op, lhs_in, rhs_in);

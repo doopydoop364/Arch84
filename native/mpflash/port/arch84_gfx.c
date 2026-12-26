@@ -1,0 +1,134 @@
+/* arch84_gfx.c: ti_graphics (drawing) and ti_system (keys) for the flash build, on EVOKER's AppAPI.
+ * Same look as on TI's Python: its 10x18 font (ti_font.h), y counted from the top of the screen.
+ * ti_system has no store_list/recall_list yet, so A84ST keeps the files in memory only. */
+#include <string.h>
+#include "py/runtime.h"
+#include "py/objmodule.h"
+#include "ti_font.h"
+
+#define W 320
+#define H 240
+#define API(off) (*(void **)((char *)api + (off)))
+static void *api;
+static uint16_t color;
+static int d0 = H, d1;          /* rows drawn but not shown yet */
+
+static void flush(void) {
+    if (d0 >= d1) return;
+    if (*(uint32_t *)((char *)api + 104) >= 4)
+        ((void (*)(uint32_t, uint32_t))API(124))(d0, d1 - d0);      /* present_rows */
+    else
+        ((void (*)(void))API(52))();                                /* present */
+    d0 = H; d1 = 0;
+}
+
+static void fill(int x, int y, int w, int h) {
+    volatile uint16_t *fb = API(0);
+    int x1 = x + w, y1 = y + h;
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+    if (x1 > W) x1 = W;
+    if (y1 > H) y1 = H;
+    if (x >= x1 || y >= y1) return;
+    if (y < d0) d0 = y;
+    if (y1 > d1) d1 = y1;
+    for (; y < y1; y++)
+        for (int i = x; i < x1; i++) fb[y * W + i] = color;
+}
+
+static void text(const char *s, size_t n, int x, int y) {
+    for (; n--; s++, x += 10) {
+        unsigned c = (unsigned char)*s - 33u;
+        if (c > 93) continue;
+        unsigned bit = c * (10 * FONT_H);
+        for (int r = 0; r < FONT_H; r++)
+            for (int i = 0; i < 10; i++, bit++)
+                if (ti_font[bit >> 3] >> (bit & 7) & 1) fill(x + i, y - 3 + FONT_TOP + r, 1, 1);
+    }
+}
+
+#define RGB(r, g, b) (uint16_t)(((r) & 0xF8) << 8 | ((g) & 0xFC) << 3 | (b) >> 3)
+
+void arch84_gfx_init(void *a) {
+    api = a;
+    d0 = H; d1 = 0;
+    color = 0; fill(0, 0, W, H);
+    color = RGB(80, 84, 80); fill(0, 0, W, 30);
+    color = 0xFFFF; text("ARCH84", 6, 5, 9);
+    flush();
+}
+
+static mp_obj_t g_color(mp_obj_t o) {
+    mp_obj_t *c;
+    mp_obj_get_array_fixed_n(o, 3, &c);
+    int r = mp_obj_get_int(c[0]), g = mp_obj_get_int(c[1]), b = mp_obj_get_int(c[2]);
+    color = RGB(r, g, b);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(g_color_o, g_color);
+
+static mp_obj_t g_fill(size_t n, const mp_obj_t *a) {
+    (void)n;
+    fill(mp_obj_get_int(a[0]), mp_obj_get_int(a[1]), mp_obj_get_int(a[2]), mp_obj_get_int(a[3]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(g_fill_o, 4, 4, g_fill);
+
+static mp_obj_t g_text(mp_obj_t s, mp_obj_t x, mp_obj_t y) {
+    size_t n;
+    const char *p = mp_obj_str_get_data(s, &n);
+    text(p, n, mp_obj_get_int(x), mp_obj_get_int(y));
+    flush();
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(g_text_o, g_text);
+
+static mp_obj_t g_line(size_t n, const mp_obj_t *a) {
+    (void)n;
+    int x = mp_obj_get_int(a[0]), y = mp_obj_get_int(a[1]);
+    int x2 = mp_obj_get_int(a[2]), y2 = mp_obj_get_int(a[3]);
+    int dx = x2 > x ? x2 - x : x - x2, dy = y2 > y ? y - y2 : y2 - y, e = dx + dy;
+    for (;;) {
+        fill(x, y, 1, 1);
+        if (x == x2 && y == y2) break;
+        int t = 2 * e;
+        if (t >= dy) { e += dy; x += x < x2 ? 1 : -1; }
+        if (t <= dx) { e += dx; y += y < y2 ? 1 : -1; }
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(g_line_o, 4, 4, g_line);
+
+/* scancode -> the get_key code of ti_system (tools/csc.py) */
+static const unsigned char gk[57] = {0,34,24,26,25,0,0,0,0,105,95,85,75,65,55,45,0,104,94,84,74,64,54,44,0,103,93,83,73,63,53,43,33,102,92,82,72,62,52,42,32,0,91,81,71,61,51,41,31,15,14,13,12,11,21,22,23};
+
+static mp_obj_t t_key(mp_obj_t wait) {
+    int w = mp_obj_is_true(wait);
+    flush();
+    for (;;) {
+        unsigned k = ((uint16_t (*)(void))API(w ? 24 : 28))();
+        k = k < sizeof(gk) ? gk[k] : 0;
+        if (k || !w) return MP_OBJ_NEW_SMALL_INT(k);
+    }
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(t_key_o, t_key);
+
+void arch84_console_clear(void);        /* embed.c */
+static mp_obj_t t_clr(void) { d0 = H; d1 = 0; arch84_console_clear(); return mp_const_none; }
+static MP_DEFINE_CONST_FUN_OBJ_0(t_clr_o, t_clr);
+
+static const mp_rom_map_elem_t g_tab[] = {
+    { MP_ROM_QSTR(MP_QSTR_setColor), MP_ROM_PTR(&g_color_o) },
+    { MP_ROM_QSTR(MP_QSTR_fillRect), MP_ROM_PTR(&g_fill_o) },
+    { MP_ROM_QSTR(MP_QSTR_drawString), MP_ROM_PTR(&g_text_o) },
+    { MP_ROM_QSTR(MP_QSTR_drawLine), MP_ROM_PTR(&g_line_o) },
+};
+static MP_DEFINE_CONST_DICT(g_dict, g_tab);
+const mp_obj_module_t arch84_ti_graphics = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&g_dict };
+
+static const mp_rom_map_elem_t t_tab[] = {
+    { MP_ROM_QSTR(MP_QSTR_get_key), MP_ROM_PTR(&t_key_o) },
+    { MP_ROM_QSTR(MP_QSTR_disp_clr), MP_ROM_PTR(&t_clr_o) },
+};
+static MP_DEFINE_CONST_DICT(t_dict, t_tab);
+const mp_obj_module_t arch84_ti_system = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&t_dict };
