@@ -1,7 +1,7 @@
 # A84SW: the list writer of the block store (Arch84 module, lazily loaded).
 # A84ST keeps what boot needs (reading); only a save (`sync`, archive create) writes,
 # so this is imported then and dropped again (see Kernel.sync).
-from A84FS import StorageError
+from A84FS import TI, StorageError
 from A84ST import BLOCK_ELEMS, ELEM_BYTES, MAXNBLOCKS, STORE_MAGIC, STORE_VER, adler
 
 
@@ -83,9 +83,14 @@ class Writer:
         warnings = []
         old = self.old
         if old is not None:
-            # shrink the previous slot's lists (best effort)
+            # shrink the previous slot's lists (best effort). On MicroPython in flash they are records
+            # in the Archive, where a small one costs space too: there they are deleted
+            drop = getattr(TI, "del_list", None) if st.kind == "ti-lists" else None
             for i in range(old[3]):
                 try:
+                    if drop is not None:
+                        drop(st.bname(old[2], i))
+                        continue
                     st._put(st.bname(old[2], i), [STORE_MAGIC + 0.5])
                 except StorageError as e:
                     warnings.append("could not shrink old block: " + str(e))

@@ -29,3 +29,38 @@ index f2e88c3..43cecc0 100644
      } else {
          // delegate to generic function to check for extra cases
          return mp_obj_int_binary_op_extra_cases(op, lhs_in, rhs_in);
+diff --git a/py/persistentcode.c b/py/persistentcode.c
+index da3234a..c8ce72f 100644
+--- a/py/persistentcode.c
++++ b/py/persistentcode.c
+@@ -100,6 +100,8 @@ STATIC qstr qstr_window_access(qstr_window_t *qw, size_t idx) {
+ 
+ #if MICROPY_PERSISTENT_CODE_SAVE
+ 
++#include <stdlib.h>
++
+ // Insert a qstr at the head of the window, either by pulling an existing one or pushing a new one
+ STATIC size_t qstr_window_insert(qstr_window_t *qw, qstr qst) {
+     for (size_t idx = 0; idx < QSTR_WINDOW_SIZE; ++idx) {
+@@ -659,6 +661,21 @@ STATIC void save_obj(mp_print_t *print, mp_obj_t o) {
+         vstr_t vstr;
+         mp_print_t pr;
+         vstr_init_print(&vstr, 10, &pr);
++        if (obj_type == 'f') {
++            // the shortest text that reads back as the same number (repr turned 8484.5 into 8484.500000000002)
++            char num[32];
++            double v = (double)mp_obj_float_get(o);
++            for (int digits = 1; digits <= 17; ++digits) {
++                snprintf(num, sizeof(num), "%.*g", digits, v);
++                if (strtod(num, NULL) == v) {
++                    break;
++                }
++            }
++            vstr_add_str(&vstr, num);
++            if (strspn(num, "-0123456789") == strlen(num)) {
++                vstr_add_str(&vstr, ".0");
++            }
++        } else
+         mp_obj_print_helper(&pr, o, PRINT_REPR);
+         mp_print_bytes(print, &obj_type, 1);
+         mp_print_uint(print, vstr.len);

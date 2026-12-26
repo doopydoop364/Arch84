@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Do files survive? Boots the built image (build_flash.sh, KEY_INPUT=1) in the emulator, where the calculator's own
+archive code writes to a flash image (emu2_heap.py, ARCHIVE=); types commands and starts again with the same flash."""
+import os, random, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+T = Path(__file__).resolve().parent
+ROOT = Path.home() / "arch84-mpflash"
+IMG = ROOT / "image"
+tmp = Path(tempfile.mkdtemp(prefix="a84persist"))
+bad = []
+
+
+def run(arch, text, heap="0x1A000", **env):
+    keys = subprocess.check_output([sys.executable, T / "typekeys.py", text], text=True).strip()
+    e = dict(os.environ, ARCHIVE=str(arch), ARCH84_KEYS=keys, **{k: str(v) for k, v in env.items()})
+    p = subprocess.run([ROOT / ".venv-emu/bin/python3", T / "emu2_heap.py", IMG / "mpim.bin", IMG / "mpix.bin", heap,
+                        *sorted(IMG.glob("pack?.bin"))], env=e, capture_output=True, text=True)
+    return p.stdout + p.stderr
+
+
+def check(name, ok, out=""):
+    print("ok  " if ok else "FAIL", name, flush=True)
+    if not ok:
+        bad.append(name)
+        print(out[-1500:])
+
+
+def good(o): return "VERDICT: PASS" in o
+
+
+
+
+def basic():
+    a = tmp / "a.bin"
+    o = run(a, r"echo one > keep\nexit\n")
+    check("save on a new archive", good(o), o)
+    base = a.read_bytes()
+    o = run(a, r"cat keep\nexit\n")
+    check("there after a restart", good(o) and "cat keepone" in o, o)
+    # a power cut at every flash write of the next save: the old text or the new one, never neither
+    c = tmp / "count.bin"
+    c.write_bytes(base)
+    total = int(re.search(r"archive: (\d+) writes", run(c, r"echo two > keep\nexit\n")).group(1))
+
+    def cut(k):
+        f = tmp / ("cut%d.bin" % k)
+        f.write_bytes(base)
+        if "power cut" not in run(f, r"echo two > keep\nexit\n", CUT=k): return "no cut"
+        o = run(f, r"cat keep\nexit\n")
+        m = re.search(r"cat keep(one|two)", o)
+        return m.group(1) if good(o) and m else o[-600:]
+    r = [f.result() for f in [pool.submit(cut, k) for k in range(1, total + 1)]]
+    check("power cut at each of %d writes: %s" % (total, " ".join(x if len(x) < 7 else "LOST" for x in r)),
+          set(r) == {"one", "two"}, "\n".join(x for x in r if len(x) > 6))
+
+
+def many():
+    # the real heap, a save after each file (more or longer ones run out of memory: F2); and the typed commands
+    a = tmp / "m.bin"
+    o = run(a, "".join(r"echo text%d > f%d\nsync\n" % (i, i) for i in range(4)) + r"exit\n")
+    check("four saves in a session", good(o), o)
+    o = run(a, r"cat f0 f1 f2 f3\nexit\n")
+    check("all four files are whole", good(o) and "text0text1text2text3" in o, o)
+    o = run(a, r"history\nexit\n")
+    check("the history is there", "echo text" in o or "cat f3" in o, o)
+
+
+def lists():
+    a, rnd = tmp / "l.bin", random.Random(84)       # a large heap, text that does not compress
+    txt = ["".join(rnd.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(120)) for _ in range(12)]
+    o = run(a, "".join(r"echo %s > f%d\nsync\n" % (t, i) for i, t in enumerate(txt)) + r"exit\n", heap="0x40000")
+    check("twelve saves in a session", good(o), o)
+    print("    ", re.search(r"archive:.*", o).group())
+    def whole(i):
+        f = tmp / ("l%d.bin" % i)
+        f.write_bytes(a.read_bytes())
+        return "cat f%d%s" % (i, txt[i]) in run(f, r"cat f%d\nexit\n" % i, heap="0x40000")
+    r = [f.result() for f in [pool.submit(whole, i) for i in range(12)]]
+    check("all twelve files are whole", all(r), str(r))
+    o = run(a, r"df\nexit\n", heap="0x40000")
+    m = re.search(r"rootfs +\d+ +\d+ +(\d+)", o)
+    check("they take more than one list: %s" % (m and m.group(1)), bool(m) and int(m.group(1)) > 1, o)
+
+
+def big():
+    a = tmp / "b.bin"               # a large heap: with the real one the shell has no memory for such a file (F2)
+    o = run(a, r"seq 1 1900 > big\nsync\nseq 1 1900 > big2\nrm big2\nexit\n", heap="0x40000")
+    check("a large file (kept in lists of its own)", good(o), o)
+    print("    ", re.search(r"archive:.*", o).group())
+    o = run(a, r"wc big\ntail -n 1 big\nexit\n", heap="0x40000")
+    check("large file is whole", good(o) and re.search(r"1900 +1900 +8393 big", o) and "big1900" in o, o)
+
+
+def full():
+    # nearly full: an error, no crash, and the old files stay
+    f = tmp / "full.bin"
+    o = run(f, r"echo one > keep\nexit\n", ARCHIVE_KB=8)
+    check("small archive: first save", good(o), o)
+    o = run(f, "".join(r"echo %d > keep\nsync\n" % i for i in range(20)) + r"exit\nexit\n")
+    check("full: says so", "archive full" in o and "OS ERROR" not in o and "GARBAGE" not in o, o)
+    o = run(f, r"cat keep\nexit\n")
+    check("full: the last good save is there", re.search(r"cat keep(one|\d+)", o) is not None, o)
+
+
+def other_os():
+    o = run(tmp / "os.bin", r"echo hi\nexit\n", OSBUILD="0x9999")
+    check("another OS: nothing written, no crash", "archive: 0 writes" in o and "ABNORMAL" not in o, o)
+
+
+pool = ThreadPoolExecutor(6)        # emulators at a time
+with ThreadPoolExecutor(6) as top:
+    for f in [top.submit(t) for t in (basic, many, lists, big, full, other_os)]: f.result()
+print("FAILED: " + ", ".join(bad) if bad else "PASS")
+sys.exit(bool(bad))

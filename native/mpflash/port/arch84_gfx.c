@@ -1,6 +1,6 @@
 /* arch84_gfx.c: ti_graphics (drawing) and ti_system (keys) for the flash build, on EVOKER's AppAPI.
  * Same look as on TI's Python: its 10x18 font (ti_font.h), y counted from the top of the screen.
- * ti_system has no store_list/recall_list yet, so A84ST keeps the files in memory only. */
+ * The lists of ti_system (the saved files) are in arch84_store.c. */
 #include <string.h>
 #include "py/runtime.h"
 #include "py/objmodule.h"
@@ -126,9 +126,19 @@ static const mp_rom_map_elem_t g_tab[] = {
 static MP_DEFINE_CONST_DICT(g_dict, g_tab);
 const mp_obj_module_t arch84_ti_graphics = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&g_dict };
 
+mp_obj_t arch84_store_list(mp_obj_t, mp_obj_t), arch84_recall_list(mp_obj_t), arch84_del_list(mp_obj_t), arch84_archive_free(void);
+static MP_DEFINE_CONST_FUN_OBJ_2(t_store_o, arch84_store_list);
+static MP_DEFINE_CONST_FUN_OBJ_1(t_recall_o, arch84_recall_list);
+static MP_DEFINE_CONST_FUN_OBJ_1(t_del_o, arch84_del_list);
+static MP_DEFINE_CONST_FUN_OBJ_0(t_free_o, arch84_archive_free);
+
 static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_get_key), MP_ROM_PTR(&t_key_o) },
     { MP_ROM_QSTR(MP_QSTR_disp_clr), MP_ROM_PTR(&t_clr_o) },
+    { MP_ROM_QSTR(MP_QSTR_store_list), MP_ROM_PTR(&t_store_o) },
+    { MP_ROM_QSTR(MP_QSTR_recall_list), MP_ROM_PTR(&t_recall_o) },
+    { MP_ROM_QSTR(MP_QSTR_del_list), MP_ROM_PTR(&t_del_o) },
+    { MP_ROM_QSTR(MP_QSTR_archive_free), MP_ROM_PTR(&t_free_o) },
 };
 static MP_DEFINE_CONST_DICT(t_dict, t_tab);
 const mp_obj_module_t arch84_ti_system = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&t_dict };

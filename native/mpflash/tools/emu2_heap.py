@@ -82,6 +82,43 @@ def trap(uc, addr, size, u):
     elif n == "poll_key": uc.reg_write(UC_ARM_REG_R0, 0)
 uc.hook_add(UC_HOOK_CODE, trap, begin=TRAP_BASE, end=TRAP_BASE + 0x100)
 
+# The Archive, ARCHIVE_KB large. ARCHIVE=file keeps it between runs (made if absent): the calculator's own
+# archive code runs, from the flash dump; only the secure call that programs flash is imitated (bits go 1 -> 0).
+# What the OS does not survive ends the run: its error exit, and a garbage collection (it would move mpim).
+ARCH = os.environ.get("ARCHIVE")
+AR_BASE = 0x00B00000; writes = {"n": 0, "bytes": 0}; stop = {"why": ""}
+fw = open(os.environ.get("FWDUMP", os.path.expanduser(
+    "~/Downloads/rEVOluTIon/evo-flash-dump/flash_00100000_00190000.bin")), "rb").read()
+uc.mem_map(0x100000, au(len(fw))); uc.mem_write(0x100000, fw)
+uc.mem_map(0x380000, PAGE)
+uc.mem_write(0x380000, struct.pack("<I", 0x96F3B83D))
+uc.mem_write(0x380014, struct.pack("<II", 0x107, int(os.environ.get("OSBUILD", "0x1145"), 0)))
+flash = open(ARCH, "rb").read() if ARCH and os.path.exists(ARCH) else b"\xff" * (int(os.environ.get("ARCHIVE_KB", "512")) * 1024)
+uc.mem_map(AR_BASE, au(len(flash)), UC_PROT_READ); uc.mem_write(AR_BASE, flash)
+uc.mem_map(0x20010000, 0x6000)
+uc.mem_write(0x20014898, struct.pack("<I", AR_BASE)); uc.mem_write(0x200136E0, struct.pack("<I", len(flash)))
+CUT = int(os.environ.get("CUT", "0"))         # the power goes at this flash write (half of it is done)
+def u32(a): return struct.unpack("<I", uc.mem_read(a, 4))[0]
+def die(why): stop["why"] = why; uc.emu_stop()
+def psa(uc, addr, size, u):
+    r = [uc.reg_read(x) for x in (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)]
+    sp = uc.reg_read(UC_ARM_REG_SP)
+    if r[0] != 0x40000104 or r[1] != 6 or r[3] != 2: return die("unknown secure call %s" % r)
+    dst, src, n = u32(u32(r[2])), u32(r[2] + 8), u32(r[2] + 12)
+    if not (AR_BASE <= dst and dst + n <= AR_BASE + len(flash)): return die("write outside the Archive %#x" % dst)
+    if src < 0x20000000: return die("source of a write is in flash %#x" % src)
+    writes["n"] += 1; writes["bytes"] += n
+    cut = writes["n"] == CUT
+    if cut: n //= 2
+    new = bytes(x & y for x, y in zip(uc.mem_read(dst, n), uc.mem_read(src, n)))
+    uc.mem_write(dst, new)
+    if cut: return die("power cut")
+    uc.mem_write(u32(u32(sp)), b"\x01"); uc.reg_write(UC_ARM_REG_R0, 0)
+    uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
+uc.hook_add(UC_HOOK_CODE, psa, begin=0x16283C, end=0x16283C)
+uc.hook_add(UC_HOOK_CODE, lambda uc, *a: die("OS ERROR %d" % uc.reg_read(UC_ARM_REG_R0)), begin=0x1186F8, end=0x1186F8)
+uc.hook_add(UC_HOOK_CODE, lambda uc, *a: die("GARBAGE COLLECTION"), begin=0x153508, end=0x153508)
+
 SP_TOP = STACK_BASE + STACK_SIZE - 16
 min_sp = {"v": SP_TOP}
 def blk(uc, addr, size, u):
@@ -105,7 +142,8 @@ uc.reg_write(UC_ARM_REG_SP, SP_TOP)
 uc.reg_write(UC_ARM_REG_LR, MAGIC_RET | 1)
 hit = False
 try:
-    uc.emu_start(entry_addr | 1, MAGIC_RET | 1, count=2_000_000_000)
+    uc.emu_start(entry_addr | 1, MAGIC_RET | 1, timeout=60_000_000)      # (count= would be slower, and it ended long sessions silently)
+    if uc.query(UC_QUERY_TIMEOUT): stop["why"] = "STOPPED AFTER 60 s"
 except UcError as e:
     pc = uc.reg_read(UC_ARM_REG_PC); lr = uc.reg_read(UC_ARM_REG_LR)
     if pc & ~1 == MAGIC_RET: hit = True
@@ -118,6 +156,8 @@ except UcError as e:
         print(f"  .so offsets: PC={e_pc:#x} LR={e_lr:#x}")
 ret = uc.reg_read(UC_ARM_REG_R0); out = "".join(cap)
 depth = SP_TOP - min_sp["v"]
+if ARCH: open(ARCH, "wb").write(uc.mem_read(AR_BASE, len(flash)))
+print(f"archive: {writes['n']} writes, {writes['bytes']} bytes {stop['why']}")
 print(f"HEAP_SIZE={HEAP_SIZE:#x} ({HEAP_SIZE//1024}KB)  ret={ret:#x}")
 print(f"out={out!r}")
 print(f"peak C-stack depth={depth} bytes (min SP reached)")

@@ -56,7 +56,7 @@ ifeq ($(CROSS), 1)
 SRC_C += lib/libc/string0.c
 endif
 
-SRC_QSTR += arch84_gfx.c
+SRC_QSTR += arch84_gfx.c arch84_store.c
 
 OBJ = $(PY_CORE_O) $(addprefix $(BUILD)/, $(SRC_C:.c=.o))
 

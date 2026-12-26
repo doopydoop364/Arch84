@@ -35,7 +35,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent            # arch84-mpflash/tools
-IMAGE = Path.home() / "arch84-mpflash" / "image"      # where build_flash.sh puts it
+IMAGE = Path(os.environ.get("IMAGE_DIR", Path.home() / "arch84-mpflash" / "image"))      # where build_flash.sh puts it
 REVO = Path(os.environ.get("REVOLUTION_ROOT",
                            os.path.expanduser("~/Downloads/rEVOluTIon")))
 

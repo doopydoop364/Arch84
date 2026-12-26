@@ -27,7 +27,7 @@ LOG=${SCRATCH:-/tmp/claude-1000/s/225537775368/scratchpad}/build_flash.log
 
 # Boot+exit module closure that currently fits one 64 KB pack var (18 modules).
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
-APP_OBJS="embed arch84_gfx pack strtoll float_stubs libm_floor libm_fmod libm_pow libm_scalbn libm_sqrt libm_nearbyint libm_rint"
+APP_OBJS="embed arch84_gfx arch84_store pack strtoll float_stubs libm_floor libm_fmod libm_pow libm_scalbn libm_sqrt libm_nearbyint libm_rint"
 # Opt-in interactive key input (KEY_INPUT=1): compiles arch84_keymap + defines the
 # flag so embed.c uses wait_key instead of scripted stdin. Default build unchanged.
 KIDEF=""
@@ -64,7 +64,7 @@ fail=$(grep -oE 'build/[a-zA-Z0-9_./]+\.(o|elf)' "$LOG" | grep -E 'Error|\*\*\*'
 [ -f "$B/py/modbuiltins.o" ] || { echo "FAIL: port objects missing (wrong -C path?)"; exit 1; }
 
 echo ">> compile app C + link"
-for f in embed pack strtoll arch84_gfx ${KEY_INPUT:+arch84_keymap}; do
+for f in embed pack strtoll arch84_gfx arch84_store ${KEY_INPUT:+arch84_keymap}; do
   ${DK}gcc -c $COPT $CM -Os -std=c99 $KIDEF -Imicropython/ports/minimal -Imicropython -I"$B" \
     micropython/ports/minimal/$f.c -o "$IMG/$f.o"
 done
