@@ -8,7 +8,7 @@ python3 -c "
 from PIL import Image
 p=Image.open('$SHOTDIR/r1.png').convert('RGB').getpixel((280,40)); raise SystemExit(not (p[2]>200 and p[0]<60))" || fail "no program in the Python app"
 key 53 7
-for i in 1 2 3 4 5 6 7 8 9 done; do     # until its last line, "evosetup wrote=41416" (a key while it runs is refused)
+for i in $(seq 40) done; do     # until its last line, "evosetup wrote=41416"; 5 s, once over a minute (a key while it runs is refused)
   [ $i = done ] && fail "EVOSETUP did not finish"
   shot r2; python3 -c "
 from PIL import Image
