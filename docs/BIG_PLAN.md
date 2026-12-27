@@ -73,7 +73,9 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
   OS's own collection (`native/mploader/clean.h`). It asks because a power cut meanwhile can lose nearly the whole Archive.
 - [ ] **F11. Jobs that run at the same time** (the owner's question, 2026-12-27): `&`, `jobs`, `fg`, `bg`, `wait`, Ctrl-Z. The interpreter switches between
       stacks of its own in C every few hundred steps of Python (as Linux does on one core). First an experiment: two counters at once, and what a stack
-      takes (guess: 8 KB of the 75 free). Needs a third code part (about 1,200 bytes left in two), and a shell object for each job (folder, variables, output)
+      takes (guess: 8 KB of the 75 free). Needs a third code part (about 1,200 bytes left in two), and a shell object for each job (folder, variables, output).
+      To fit more jobs: packages compiled on the PC and run in place from the Archive (first: every app gains), and one shared stack of which only the used
+      part is copied away at a switch (as greenlet does). Always there, so `archinstall` does not ask about it
 - [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask; salted hash in /etc/shadow; none set = in at once, as now;
       `archinstall` asks; forgotten = reset from the live system. Users, owners and modes are there already (A84US, A84UA)
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
@@ -212,7 +214,8 @@ system. All parts of the system come together there, so the choices Minimal, Sta
 - [ ] `push` / `pull` files
 - [ ] **A network of its own** (the owner's idea, 2026-12-27): the PC is its router. The calculator gets an address (10.84.0.2, `ip addr`) and opens
       connections by host and port (`nc`, sockets for Python, later ssh); the PC does TCP, as a round trip takes 0.5-0.9 s and the interpreter's two
-      code parts are full (about 1,200 bytes left). Today only listed hosts are allowed: anything more is a switch on the PC, off at first
+      code parts are full (about 1,200 bytes left). Today only listed hosts are allowed: anything more is a switch on the PC, off at first.
+      `archinstall` gets a page Network: the calculator's side on or off, address (automatic or typed); the PC's switch stays on the PC
 - [ ] `ask`: a question to Claude over the bridge (uses your account, so set up together)
 
 ## B7. Later
