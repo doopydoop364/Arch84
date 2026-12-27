@@ -76,6 +76,9 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
       takes (guess: 8 KB of the 75 free). Needs a third code part (about 1,200 bytes left in two), and a shell object for each job (folder, variables, output).
       To fit more jobs: packages compiled on the PC and run in place from the Archive (first: every app gains), and one shared stack of which only the used
       part is copied away at a switch (as greenlet does). Always there, so `archinstall` does not ask about it
+      Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
+- [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
+      the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask; salted hash in /etc/shadow; none set = in at once, as now;
       `archinstall` asks; forgotten = reset from the live system. Users, owners and modes are there already (A84US, A84UA)
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
