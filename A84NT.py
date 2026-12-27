@@ -12,8 +12,8 @@
 # FIN frame (total chunks, round number) ends the answer; the calculator draws a STATUS frame
 # (chunks it has, done flag, the same round number) and the bridge resends from the first missing one.
 # Short cut: a DATA frame with flag 64 is the last one, the calculator clears the screen and needs no FIN.
-from A84FS import ms_since, now_ms
-from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
+from A84FS import TI, ms_since, now_ms
+from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_FAST, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
                    MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, OP_UNINSTALL, STATUS, NetError, NoNet,
                    to_symbols, from_symbols, checksum, build, parse, frame_symbols, frame_rows, utf8_split, show,
                    resync, reframe)
@@ -40,7 +40,15 @@ def drop(name):
         sys.modules.pop(name, None)
 
 
+def fast():
+    # Arch84 in flash can look into the USB messages themselves
+    return hasattr(TI, "usb_frame")
+
+
 def buffers():
+    if fast():
+        import A84NU
+        return A84NU.buffers()
     # the symbols of one frame; the last HISTORY bytes of the answer (a compressed chunk may refer to them) and the new ones
     return bytearray(MAXSYM), bytearray(HISTORY + 300)
 
@@ -200,7 +208,11 @@ def hush(sh):
 
 def receive(sh, seq, sink, banner, wait=40.0, idle=20.0, bufs=None):
     try:
-        wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
+        if fast():
+            import A84NU
+            A84NU.wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
+        else:
+            wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
     except BaseException:
         hush(sh)                    # whatever went wrong (timeout, CLEAR, memory), give the screen back:
         raise                       # the bridge sees it and stops typing
@@ -214,7 +226,7 @@ def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
     _n[0] += 1
     seq = new_seq(_n[0])
     banner = "NET " + label[:18] + " CLEAR=quit"
-    show(sh, T_REQ, seq, bytes((op,)) + args, banner)
+    show(sh, T_FAST if fast() else T_REQ, seq, bytes((op,)) + args, banner)
     receive(sh, seq, sink, banner, wait, idle, bufs)
 
 

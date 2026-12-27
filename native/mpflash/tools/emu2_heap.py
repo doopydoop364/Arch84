@@ -112,6 +112,8 @@ uc.mem_write(0x380014, struct.pack("<II", 0x107, int(os.environ.get("OSBUILD", "
 flash = open(ARCH, "rb").read() if ARCH and os.path.exists(ARCH) else b"\xff" * (int(os.environ.get("ARCHIVE_KB", "512")) * 1024)
 uc.mem_map(AR_BASE, au(len(flash)), UC_PROT_READ); uc.mem_write(AR_BASE, flash)
 uc.mem_map(0x20010000, 0x6000)
+uc.mem_map(0x2003B000, 0x2000)        # where a USB packet lies (port/arch84_usb.c); USBTEXT=file: one that has arrived
+if os.environ.get("USBTEXT"): uc.mem_write(0x2003BE6D, open(os.environ["USBTEXT"], "rb").read())
 uc.mem_write(0x20014898, struct.pack("<I", AR_BASE)); uc.mem_write(0x200136E0, struct.pack("<I", len(flash)))
 CUT = int(os.environ.get("CUT", "0"))         # the power goes at this flash write (half of it is done)
 def u32(a): return struct.unpack("<I", uc.mem_read(a, 4))[0]

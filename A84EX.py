@@ -8,17 +8,25 @@ from A84CD import COMMANDS, LAZY, evict, load_command, room, unknown
 
 class Runner:
     def out(self, text):
-        # output is flushed in ~512 B batches (on a line boundary), so a command
+        # output is flushed in ~512 B batches (for the screen: whole lines), so a command
         # that prints a big file never builds one big string
         self._out.append(text)
         self._outn += len(text)
-        if self._outn >= 512 and text.endswith("\n"):
-            self.flush_out()
+        if self._outn >= 512:
+            i = len(text) if self._sink is not None else text.rfind("\n") + 1
+            if i:
+                self._out[-1] = text[:i]
+                self.flush_out()
+                if i < len(text):
+                    self._out.append(text[i:])
+                    self._outn = len(text) - i
 
     def flush_out(self):
-        text = "".join(self._out)
-        self._out = []
+        out = self._out
+        self._out = []              # (first: kept after a failed join, it would fail again before each command)
         self._outn = 0
+        text = "".join(out)
+        out = None
         if text != "":
             self.put(self._sink, text)
 

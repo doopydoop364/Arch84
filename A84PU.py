@@ -8,7 +8,20 @@ from A84FS import StorageError, VFSError
 
 REMOTEDB = "/var/lib/pacman/sync/remote.db"     # (as in A84PM, which is not loaded for this alone)
 
+
+def native():
+    # Arch84 in flash: other releases than those made of programs, which it could not even start
+    return hasattr(A84FS.TI, "archive_free")
+
+
 def channel(vfs):
+    ch = _channel(vfs)
+    if native():
+        return "native" if ch == "stable" else "native-" + ch
+    return ch
+
+
+def _channel(vfs):
     try:
         for line in vfs.lines("/etc/pacman.conf"):
             w = line.replace("=", " ").split()
@@ -46,6 +59,9 @@ def update(sh, sure, idle, left=None):
     # of the system that are not wanted, when that is what changes (A84YS.change). -> exit status
     ch = channel(sh.vfs)
     o = offer(sh.vfs, ch)
+    if left is not None and native():
+        sh.err("error: in this Arch84 all parts are one piece: single ones cannot be added or removed")
+        return 1
     if left is not None and not (o and newer(o[1])):
         o = A84FS.VERSION, A84FS.BUILD, 0           # the same version again, with other parts
         if not A84FS.BUILD:

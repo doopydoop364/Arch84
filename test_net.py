@@ -24,6 +24,7 @@ import a84screen
 import csc
 import test_arch84 as T
 import A84NT
+from A84NT import T_DATA
 
 
 # ---------------------------------------------------------------- the simulated calculator
@@ -1201,6 +1202,119 @@ class FailedRequest(unittest.TestCase):
             self.assertRaises(MemoryError, A84NT.receive, sh, 1, None, "NET")
         self.assertEqual(left, [])
 
+
+
+# ---------------------------------------------------------------- the fast way (Arch84 in flash)
+def usb_untext(m):
+    """what native/mpflash/port/arch84_usb.c does -> (counter, frame), None when it is not whole"""
+    if m[:4] != b"A84>":
+        return None
+    n, out, i = (m[5] - 48) << 6 | (m[6] - 48), bytearray(), 7
+    while len(out) < n:
+        if i >= len(m):
+            return None
+        c = m[i]
+        i += 1
+        if c == 126:
+            c = m[i] ^ 64
+            i += 1
+        out.append(c)
+    return (m[4], bytes(out)) if A84NT.parse(bytes(out)) else None
+
+
+class FastTi(SimTi):
+    """The computer's last message stays in memory; the calculator only takes the next one while it asks for keys."""
+    def __init__(self, drop):
+        SimTi.__init__(self, drop)
+        self.mem = b""
+        self.last = None
+        self.coming = collections.deque()
+
+    def get_key(self, wait):
+        k = SimTi.get_key(self, wait)
+        with self.lock:
+            if self.coming:
+                self.mem = self.coming.popleft()
+        return k
+
+    def usb_frame(self, buf):
+        r = usb_untext(self.mem)
+        if r is None or r[0] == self.last:
+            return 0
+        self.last = r[0]
+        buf[:len(r[1])] = r[1]
+        return len(r[1])
+
+    def unlz(self, c, i, n, out, o, end):
+        from A84CZ import lz_decompress
+        t = bytearray(end)
+        t[:o] = out[:o]
+        lz_decompress(bytes(c[:n]), end - o, i, None, t, o)
+        out[o:end] = t[o:end]
+
+
+class FastKeys(SimKeys):
+    count = 0
+    largest = 0
+
+    def send_frames(self, frames):
+        for f in frames:
+            self.count = self.count % 60 + 1
+            t = a84bridge.usb_text(f, 64 + self.count)
+            assert min(t) >= 32 and 127 not in t and len(t) <= a84bridge.FIELD * a84bridge.FIELDS, len(t)
+            self.largest = max(self.largest, len(t))
+            with self.ti.lock:
+                if self.ti.rng.random() >= self.ti.drop:
+                    self.ti.coming.append(t)
+        t0 = time.time()
+        while self.ti.coming and time.time() - t0 < 10:
+            time.sleep(0.0005)
+
+
+class FastTests(unittest.TestCase):
+    def rig(self, files=None, drop=0.0):
+        import A84NU
+        r = Rig(files, bridge=False)
+        ti = FastTi(drop)
+        r.ti = r.t.ti = ti
+        r.keys = r.bridge.keys = FastKeys(ti)
+        for m in (A84NT, A84NU):
+            p = mock.patch.object(m, "TI", ti)
+            p.start()
+            self.addCleanup(p.stop)
+        r.thread = threading.Thread(target=r.loop, daemon=True)
+        r.thread.start()
+        self.addCleanup(r.close)
+        return r
+
+    def test_any_bytes_survive_the_text_form(self):
+        for data in (bytes(range(256)) * 4, b"~" * 700, b"\0" * 800, b"", bytes(random.Random(3).randbytes(1200))):
+            f = A84NT.build(T_DATA, 16000100, data)
+            self.assertEqual(usb_untext(a84bridge.usb_text(f, 65)), (65, f))
+
+    def test_frames_always_fit_a_message(self):
+        for data in (random.Random(1).randbytes(9000), bytes(c & 31 for c in random.Random(2).randbytes(9000))):
+            ch = a84bridge.fast_frames(5, data, 1000)
+            self.assertEqual(a84bridge.raw_length(ch), 9000)
+            self.assertTrue(all(len(a84bridge.usb_text(A84NT.build(T_DATA, 5, c), 65)) <= 1786 for c in ch))
+
+    def test_ping_and_a_download_without_a_single_symbol_key(self):
+        text = "".join("line %d of the file \u00e9\n" % i for i in range(3000))
+        r = self.rig({"/f": text.encode()})
+        self.assertIn("pong", r.run("ping"))
+        out = r.run("curl -s %s/f > f" % r.server.base)
+        self.assertTrue(r.sh.vfs.isfile("/home/evo/f"), out)
+        self.assertEqual(r.sh.vfs.read("/home/evo/f"), text)
+        self.assertEqual(r.ti.presses, 0)
+        self.assertGreater(r.keys.largest, 300)
+
+    def test_lost_messages_are_sent_again(self):
+        text = "".join("%d %d\n" % (i, i * i) for i in range(5000))
+        r = self.rig({"/f": text.encode()}, 0.1)
+        out = r.run("curl -s %s/f > f" % r.server.base)
+        self.assertTrue(r.sh.vfs.isfile("/home/evo/f"), out)
+        self.assertEqual(r.sh.vfs.read("/home/evo/f"), text)
+        self.assertGreater(r.bridge.lost, 0)
 
 if __name__ == "__main__":
     unittest.main()

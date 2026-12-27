@@ -38,7 +38,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
 import A84NT
-from A84NT import T_REQ, T_STATUS, T_DATA, T_FIN
+from A84NT import T_FAST, T_REQ, T_STATUS, T_DATA, T_FIN
 
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
@@ -49,6 +49,9 @@ FILL = [5] * 4              # after a chunk: a frame that lost a key takes these
 LAST = 64                   # flag of the last chunk: no FIN needed. Only for requests numbered above:
 LAST_SEQ = 16000001
 CHUNK = 220                 # raw bytes per DATA frame: about one key in 800 gets lost, and its chunk with it
+FAST_CHUNK = 1200           # raw bytes per frame the fast way (A84NU.MAXFAST)
+FIELD, FIELDS = 94, 19      # what one USB message carries: so many attribute fields of so many characters
+BATCH = 64                  # frames before the calculator is asked what it has
 MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
 DEFAULT_HOSTS = ("doopydoop364.github.io",)
@@ -128,6 +131,24 @@ def chunk_payloads(resp, size=CHUNK, first=0, start=0, history=0):
     if not out and first == 0:
         out.append(bytes((0, 0, 0, 0, 0)))
     return out
+
+
+def usb_text(frame, count):
+    """a frame as the text that native/mpflash/port/arch84_usb.c looks for in the calculator's memory"""
+    out = bytearray(b"A84>") + bytes((count, 48 + (len(frame) >> 6), 48 + (len(frame) & 63)))
+    for b in frame:
+        out += bytes((126, b ^ 64)) if b < 32 or b in (126, 127) else bytes((b,))
+    return bytes(out)
+
+
+def fast_frames(seq, resp, history):
+    """The answer as DATA payloads that fit into one USB message each, whatever is in it."""
+    size = FAST_CHUNK
+    while True:
+        out = chunk_payloads(resp, size, history=history)
+        if all(len(usb_text(A84NT.build(T_DATA, seq, p), 65)) <= FIELD * FIELDS for p in out):
+            return out
+        size //= 2
 
 
 def raw_length(payloads):
@@ -320,7 +341,7 @@ class Bridge:
     def poll_once(self):
         """Serve the request on the screen, if there is a new one. True when one was handled."""
         fr = self.screen.frame()
-        if fr is None or fr[0] != T_REQ or fr[1] == self.last_seq or len(fr[2]) < 1:
+        if fr is None or fr[0] not in (T_REQ, T_FAST) or fr[1] == self.last_seq or len(fr[2]) < 1:
             return False
         seq, payload = fr[1], fr[2]
         self.last_seq = seq
@@ -330,7 +351,7 @@ class Bridge:
         # a download ("...#+") may refer to earlier bytes: older versions of Arch84 cannot unpack that
         self.busy = True
         try:
-            ok = self.deliver(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0,
+            ok = (self.deliver_fast if fr[0] == T_FAST else self.deliver)(seq, resp, A84NT.HISTORY if payload[0] == A84NT.OP_GET and b"#" in payload and payload[-1:] == b"+" else 0,
                               # these two must not take a cancelled request for a delivered one: there a FIN asks
                               seq > LAST_SEQ and payload[0] not in (A84NT.OP_UPDATE, A84NT.OP_UNINSTALL))
         except BaseException:
@@ -383,6 +404,46 @@ class Bridge:
                 return fr if fr[1] == seq else None     # (its next request is up already)
             self.sleep(0.4)
         return None
+
+    def deliver_fast(self, seq, resp, history=0, quick=False):
+        """Whole frames in USB messages: many at once, then ask what arrived and go on from there."""
+        chunks = fast_frames(seq, resp, history)
+        total = len(chunks)
+        start = stuck = 0
+        self.sleep(0.1)                     # it has only just drawn the request
+        for rounds in range(1, 100000):
+            if stuck > 12:
+                return False
+            end = min(total, start + BATCH)
+            batch = [A84NT.build(T_DATA, seq, c[:2] + bytes((c[2] | (LAST if quick and i == total - 1 else 0),)) + c[3:])
+                     for i, c in enumerate(chunks[start:end], start)]
+            rnd = 1 + rounds % 255
+            fin = A84NT.build(T_FIN, seq, bytes((total >> 8, total & 255, rnd)))
+            if not (quick and end == total):
+                batch.append(fin)
+            self.keys.send_frames(batch)
+            st = None
+            for i in range(8):
+                self.sleep(0.1 + 0.1 * i)   # (it may still be writing)
+                st = self.look(seq)
+                if st is None:
+                    if rounds == 1 and end < total:
+                        log.warning("seq %d: the calculator left the request", seq)
+                    return end == total     # it has the whole answer and took the frame down (or was cancelled in between)
+                if st[0] == T_STATUS and len(st[2]) >= 4 and st[2][3] == rnd:
+                    break
+                if i in (2, 5):
+                    self.keys.send_frames([fin])
+                st = None
+            have = start if st is None else (st[2][0] << 8) | st[2][1]
+            if st is not None and st[2][2] == 1 and have >= total:
+                return True
+            if have < end:
+                self.lost += 1
+                log.info("seq %d: the calculator has %d of %d frames, sending the rest again", seq, have, total)
+            stuck = 0 if have > start else stuck + 1
+            start = max(0, min(have, total - 1))
+        return False
 
     def deliver(self, seq, resp, history=0, quick=False):
         # quick: this calculator knows LAST
@@ -519,6 +580,47 @@ class RealScreen:
 
 
 class RealKeys:
+    count = 0
+
+    def send_frames(self, frames):
+        """Each frame in the attribute fields of a message that presses the key nothing reacts to: 28 ms for 1.7 KB. A
+        calculator that is busy (writing what it got) refuses; then this waits a little and goes on with the same frame."""
+        import evo_usb as e
+        from usblock import usb_lock
+        done, t0 = 0, time.time()
+        base = e.file_attr('"', "B8") + e.file_attr("1", "4") + e.file_attr("@")
+
+        def talk(kind, data):
+            nonlocal seq
+            dev.write(e.make_packet(seq, kind, data, session=s), timeout=3000)
+            r = e.parse_packet(bytes(dev.read(timeout=3000)), session=s)
+            if r[1] != "Y":
+                raise RuntimeError("%s refused: %s" % (kind, e.transfer_error_text(r[2]) if r[1] == "E" else r[1]))
+            seq += 1
+            return r[2]
+        while done < len(frames):
+            try:
+                with usb_lock():
+                    dev, s, seq = e.connect(), e.KermitSession(), 0
+                    try:
+                        s.update_from_send_init(talk("S", e.S_INIT))
+                        while done < len(frames):
+                            RealKeys.count = RealKeys.count % 60 + 1
+                            t = usb_text(frames[done], 64 + RealKeys.count).ljust(FIELD * 2, b" ")      # (a short packet has another header)
+                            fields = b"".join(b"/" + bytes([32 + len(t[i:i + FIELD])]) + t[i:i + FIELD] for i in range(0, len(t), FIELD))
+                            for kind, data in (("F", b"hh01/sys/scancode"), ("A", base + fields),
+                                               ("D", e.encode(e.scancode_payload(KEEPALIVE_KEY))), ("Z", b"")):
+                                talk(kind, data)
+                            done += 1
+                            t0 = time.time()
+                        talk("B", b"")
+                    finally:
+                        e.release(dev)
+            except (RuntimeError, TimeoutError) as x:
+                if "BZ" not in str(x) and "BUSY" not in str(x) and "timed out" not in str(x) or time.time() - t0 > 20:
+                    raise
+                time.sleep(0.2)
+
     def send(self, symbols):
         import evo_usb
         from csc import GK2CSC

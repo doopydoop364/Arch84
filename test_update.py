@@ -430,6 +430,15 @@ class CalculatorSideTests(Base):
     def test_no_release_in_this_channel(self):
         self.assertIn("the stable channel has no release yet", self.rig.run("pacman -Syu"))
 
+    def test_arch84_in_flash_is_not_offered_releases_made_of_programs(self):
+        from unittest import mock
+        self.rig.run("echo channel = testing > /etc/pacman.conf")
+        with mock.patch.object(self.fs, "TI", type("TI", (), {"archive_free": 1})):
+            self.assertIn("the native-testing channel has no release yet", self.rig.run("pacman -Syu --noconfirm"))
+            self.assertIn("all parts are one piece", self.rig.run("pacman -R --noconfirm selftest"))
+        self.assertTrue(self.rig.sh.running)
+        self.assertEqual(self.calc.files, on_it(programs(B1)))
+
     def test_the_whole_way(self):
         self.rig.run("echo channel = testing > /etc/pacman.conf")
         out = self.rig.run("pacman -Syu --noconfirm")

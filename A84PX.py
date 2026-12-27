@@ -70,6 +70,7 @@ def drop_net():
         sys.modules.pop("A84BM", None)
         if "A84NC" not in sys.modules:
             sys.modules.pop("A84NT", None)
+            sys.modules.pop("A84NU", None)
             sys.modules.pop("A84NS", None)
     gc.collect()
 

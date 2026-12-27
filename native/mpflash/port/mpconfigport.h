@@ -14,7 +14,7 @@
 #define MICROPY_COMP_CONST          (0)
 #define MICROPY_COMP_DOUBLE_TUPLE_ASSIGN (0)
 #define MICROPY_ENABLE_GC           (1)
-#define MICROPY_GC_ALLOC_THRESHOLD  (0)
+#define MICROPY_GC_ALLOC_THRESHOLD  (1)     /* gc.threshold: without it what stays is scattered over the heap (largest free piece 8 of 70 KB) */
 #define MICROPY_HELPER_REPL         (0)   /* no REPL without the compiler */
 #define MICROPY_ERROR_REPORTING     (MICROPY_ERROR_REPORTING_NORMAL)
 #define MICROPY_BUILTIN_METHOD_CHECK_SELF_ARG (0)

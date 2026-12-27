@@ -13,6 +13,7 @@ T_REQ = 1
 T_STATUS = 2
 T_DATA = 3
 T_FIN = 4
+T_FAST = 5              # a request whose answer may come the fast way (A84NU)
 SYNC = (31, 0, 31, 0, 31, 0, 31, 0)
 ROWS = 10               # frame rows on screen (row 0 is a banner)
 COLS = 30               # symbols per row: columns 1..30 (the edge cells of the screen draw differently)

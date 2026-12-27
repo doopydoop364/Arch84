@@ -2415,5 +2415,37 @@ class FallbackTests(unittest.TestCase):
         self.assertIsInstance(sh.term, PlainTerm)
 
 
+class OutputTests(unittest.TestCase):
+    def test_pieces_that_end_inside_a_line(self):
+        # a download comes like this: nothing may pile up, and no line may be cut on the screen
+        sh, t = mk()
+        text = "".join("line %d\n" % i for i in range(2000))
+        most = [0]
+
+        def cmd(sh, args):
+            for i in range(0, len(text), 701):
+                sh.out(text[i:i + 701])
+                most[0] = max(most[0], sh._outn)
+        COMMANDS["pieces"] = cmd
+        try:
+            self.assertEqual(run(sh, t, "pieces"), text)
+            run(sh, t, "pieces > /tmp/f")
+            self.assertEqual(sh.vfs.read("/tmp/f"), text)
+        finally:
+            del COMMANDS["pieces"]
+        self.assertLess(most[0], 1300)
+
+    def test_output_that_does_not_fit_is_forgotten(self):
+        # it stayed, and every command after it failed as well, `echo` too (2026-12-26)
+        sh, t = mk()
+
+        class Big:
+            def __len__(self):
+                return 3
+        sh._out = [Big()]           # joining raises
+        self.assertRaises(TypeError, sh.flush_out)
+        self.assertEqual(run(sh, t, "echo hi"), "hi\n")
+
+
 if __name__ == "__main__":
     unittest.main()
