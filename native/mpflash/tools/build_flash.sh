@@ -75,7 +75,7 @@ for f in $LIBM; do
   ${DK}gcc -c $COPT $CM -Os -std=c99 -ffunction-sections -fdata-sections -w -Imicropython/ports/minimal -Imicropython -Imicropython/lib/libm_dbl -I"$B" \
     micropython/lib/libm_dbl/$f.c -o "$IMG/libm_$f.o"
 done
-find "$B" -name '*.o' ! -name 'main.o' ! -name 'uart_core.o' > "$IMG/objs_app.txt"
+find "$B" -name '*.o' ! -name 'main.o' ! -name 'uart_core.o' | LC_ALL=C sort > "$IMG/objs_app.txt"      # (sorted: the same code gives the same file)
 for o in $APP_OBJS; do echo "$IMG/$o.o" >> "$IMG/objs_app.txt"; done
 ${DK}gcc -shared $COPT $CM -nostdlib -Bsymbolic -Wl,--gc-sections -Wl,--emit-relocs -Wl,-T,"$TMPD/split.ld" -Wl,-e,mp_app_entry \
   @"$IMG/objs_app.txt" "$LIBGCC" -o "$IMG/libmp_app.so" 2>&1 | grep -viE "cannot find entry" || true

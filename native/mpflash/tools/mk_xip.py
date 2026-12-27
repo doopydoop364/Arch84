@@ -3,10 +3,10 @@
 
 A .mpy cannot run in place: it says its names (qstrs) as text, and the loader puts their numbers into a copy of the code.
 Here every name gets its number now. The numbers follow those of the firmware (its generated qstr list), so packs and
-firmware belong together: the build id says so, and port/pack.c refuses anything else.
+firmware belong together: the sum of the names says so, and port/pack.c refuses anything else.
 
 Pack ('APK1', as the EVOKER loader wants it): u32 magic, u32 count, count x {name_off, name_len, data_off, data_len}, ...
-  "#id"   u32 build id, u32 number of this pack, u32 how many packs, u32 how many names the firmware has, u32 their sum
+  "#id"   u32 sum of the names, u32 number of this pack, u32 how many packs, u32 how many names the firmware has, u32 their sum
   "#qs"   (pack 0) u32 count, u16 bucket[257] (first name of each hash), u16 offset[count], names {hash, len, text, 0}
   "X.mpy" a function: uint code_len, uint n_obj, uint n_functions, code, u16 argument names, objects, functions
   object: 'q' u16 name | 's' or 'b' uint len, text, 0 | 'f' 8 bytes | 'i' uint len, digits | 'e'
@@ -196,7 +196,8 @@ def main(argv):
     for _, m in mods[:first]:
         for rc in walk(m):
             for o in rc.objs:
-                if isinstance(o, str) and len(o.encode()) < 256 and size + len(o.encode()) + 5 < LIMIT - 200:
+                # (not the build id: a new name moves the numbers of the others, and with them every pack)
+                if isinstance(o, str) and not re.match(r"\d{9,}\.\w+\+?$", o) and len(o.encode()) < 256 and size + len(o.encode()) + 5 < LIMIT - 200:
                     add(o.encode())
     table.sort(key=lambda b: (qhash(b), b))
     for i, b in enumerate(table):
@@ -223,7 +224,9 @@ def main(argv):
     for b in fw[1:]:
         for c in bytes([qhash(b), len(b)]) + b:
             fsum = (fsum * 33 ^ c) & 0xffffffff
-    build = zlib.crc32(b"".join(b for _, b in blobs), zlib.crc32(qs, fsum))
+    # Packs fit together when their names have the same numbers. (Not a sum of all the code: then a change in one module
+    # would change every pack, and an update would have to download them all)
+    build = zlib.crc32(qs, fsum)
 
     packs, room = [[("#qs", qs)]], LIMIT - len(qs) - 100
     for name, b in blobs:
