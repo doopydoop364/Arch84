@@ -97,6 +97,7 @@ def store_lines(st, lines):
 
 
 class Kernel:
+    who = None          # the user since the start-up or the last `su` (A84US), whatever $USER says
     grown = False       # MicroPython's table of names has its next size (A84NM): of the class, as it stays so after a reboot
 
     def __init__(self, storage, log=None):

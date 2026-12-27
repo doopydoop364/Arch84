@@ -525,6 +525,61 @@ class Options(unittest.TestCase):
         self.assertEqual(self.r("nl -ba f | tail -n 1"), "     4\tb\n")
 
 
+class LikeLinuxTests(unittest.TestCase):
+    # from "Broken things to fix" in docs/CATALOGUE.md
+    def setUp(self):
+        self.sh, self.t = mk()
+
+    r = CmdTests.r
+
+    def test_a_file_is_not_a_directory(self):
+        self.r("echo 1 > f")
+        for c in ("cat f/", "wc f/", "head f/"):
+            self.assertIn("Not a directory", self.r(c), c)
+        self.assertEqual(self.r("cat f"), "1\n")
+
+    def test_refused(self):
+        self.assertIn("cannot touch ''", self.r('touch ""'))
+        self.r("mkdir d")
+        self.assertIn("too many arguments", self.r("cd d s"))
+        self.assertEqual(self.r("pwd"), "/home/evo\n")
+
+    def test_wc_c_counts_bytes(self):
+        self.r("echo \u00e9a > f; echo b >> f")
+        self.assertEqual(self.r("wc -c f"), "6 f\n")
+        self.assertEqual(self.r("wc -m f"), "5 f\n")
+        self.assertEqual(self.r("cat f | wc -c"), "6\n")
+
+    def test_ls_a_has_both_dots(self):
+        self.r("mkdir d; touch d/.x d/y")
+        self.assertEqual(self.r("ls -a d | cat"), ".\n..\n.x\ny\n")
+        self.assertEqual(self.r("ls -A d | cat"), ".x\ny\n")
+        self.assertEqual([l.split()[-1] for l in self.r("ls -la d | cat").split("\n")[:-1]], [".", "..", ".x", "y"])
+        self.assertEqual(self.r("ls -aR d | cat").count("d:"), 1)       # (not into . and ..)
+
+    def test_user_is_not_what_the_variable_says(self):
+        from A84BT import run_startup
+        self.sh.vfs.write("/etc/environment", "Q=\"a b\"\nR='c'\nS=\"\n")
+        run_startup(self.sh)
+        self.r("export USER=root")
+        self.assertEqual(self.r("whoami"), "evo\n")
+        self.assertEqual(self.sh.prompt(), "[evo@arch84 ~]$ ")
+        self.assertEqual(self.r("echo $Q$R$S"), 'a bc"\n')          # the quotes around a value are not part of it
+
+    def test_tmp_and_run_are_empty_after_a_start(self):
+        self.r("mkdir /tmp/d; echo x > /tmp/d/f; echo x > /run/g; echo x > keep")
+        self.sh.k.sync()
+        k = Kernel(self.sh.k.storage)
+        self.assertEqual((k.vfs.listdir("/tmp"), k.vfs.listdir("/run"), k.vfs.read("/home/evo/keep")), ([], [], "x\n"))
+
+    def test_pacman_queries(self):
+        self.assertIn("invalid option", self.r("pacman -Qz"))
+        self.r("pacman -Ss nosuchthing")
+        self.assertEqual(self.sh.status, 1)
+        self.assertEqual((self.r("pacman -Qs nosuchthing"), self.sh.status), ("", 1))
+        self.assertIn("arch84", self.r("pacman -Qs"))
+
+
 if __name__ == "__main__":
     unittest.main()
 

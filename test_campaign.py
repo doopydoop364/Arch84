@@ -79,7 +79,7 @@ class NameLimitTests(unittest.TestCase):
 
     def test_limit_name_saves(self):
         for name in ("a" * 255, "é" * 127 + "a"):
-            self.v.write("/tmp/" + name, "x")
+            self.v.write("/home/evo/" + name, "x")
         ms = MemStorage()
         k = Kernel(ms)
         k.vfs = self.v
@@ -195,7 +195,7 @@ class SyncRetryTests(unittest.TestCase):
     def test_one_transient_memoryerror_is_retried(self):
         ms = MemStorage()
         k = Kernel(ms)
-        k.vfs.write("/tmp/x", "hello")
+        k.vfs.write("/home/evo/x", "hello")
         real = ms.writer
         calls = []
 
@@ -212,14 +212,14 @@ class SyncRetryTests(unittest.TestCase):
         ms.writer = flaky
         k.sync()
         self.assertFalse(k.vfs.dirty)
-        self.assertEqual(walk(Kernel(ms).vfs)["/tmp/x"], "hello")
+        self.assertEqual(walk(Kernel(ms).vfs)["/home/evo/x"], "hello")
 
     def test_persistent_memoryerror_still_reports_and_keeps_old_save(self):
         ms = MemStorage()
         k = Kernel(ms)
-        k.vfs.write("/tmp/x", "old")
+        k.vfs.write("/home/evo/x", "old")
         k.sync()
-        k.vfs.write("/tmp/x", "new")
+        k.vfs.write("/home/evo/x", "new")
         real = ms.writer
 
         def always():
@@ -233,7 +233,7 @@ class SyncRetryTests(unittest.TestCase):
             k.sync()
         self.assertIn("out of memory", str(c.exception))
         self.assertTrue(k.vfs.dirty)
-        self.assertEqual(walk(Kernel(ms).vfs)["/tmp/x"], "old")
+        self.assertEqual(walk(Kernel(ms).vfs)["/home/evo/x"], "old")
 
 
 class QuotedCompletionTests(unittest.TestCase):
@@ -297,7 +297,7 @@ class BootLoadRetryTests(unittest.TestCase):
     def saved(self):
         ms = MemStorage()
         k = Kernel(ms)
-        k.vfs.write("/tmp/keep", "data")
+        k.vfs.write("/home/evo/keep", "data")
         k.sync()
         return ms
 
@@ -314,7 +314,7 @@ class BootLoadRetryTests(unittest.TestCase):
         ms.read = flaky
         k = Kernel(ms)
         self.assertTrue(k.sync_ok)
-        self.assertEqual(k.vfs.read("/tmp/keep"), "data")
+        self.assertEqual(k.vfs.read("/home/evo/keep"), "data")
         self.assertFalse(any("FAILED" in m for m in k.boot_msgs))
 
     def test_persistent_load_memoryerror_still_disables_saving(self):
@@ -380,7 +380,7 @@ class VerifyMemoryTests(unittest.TestCase):
         # after every list had been written and verified
         ms = MemStorage()
         k = Kernel(ms)
-        k.vfs.write("/tmp/x", "kept")
+        k.vfs.write("/home/evo/x", "kept")
         import A84CY                    # (an earlier test may have loaded it anew)
         real = A84CV.same_tree
 
@@ -392,7 +392,7 @@ class VerifyMemoryTests(unittest.TestCase):
         finally:
             A84CV.same_tree = real
         self.assertIn("tree compare skipped", " ".join(r[3]))
-        self.assertEqual(walk(Kernel(ms).vfs)["/tmp/x"], "kept")
+        self.assertEqual(walk(Kernel(ms).vfs)["/home/evo/x"], "kept")
 
 
 class PropertyTests(unittest.TestCase):

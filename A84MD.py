@@ -147,7 +147,7 @@ def ls(sh, args):
             sh.out(p + ":\n")
         base = q.rstrip("/") + "/"
         names = [(n, base + n) for n in sh.vfs.listdir(q) if n[:1] != "." or "a" in on or "A" in on]
-        listing(sh, on, base, names)
+        listing(sh, on, base, [(".", q), ("..", q.rstrip("/").rpartition("/")[0] or "/")] + names if "a" in on else names)
         if "R" in on:
             dirs = [(p.rstrip("/") + "/" + n, x) for n, x in names if sh.vfs.get(x, False).is_dir] + dirs
     return st

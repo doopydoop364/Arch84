@@ -21,7 +21,7 @@ def cmd_uname(sh, args):
 
 
 def cmd_whoami(sh, args):
-    sh.out(sh.k.env.get("USER", "evo") + "\n")
+    sh.out((sh.k.who or sh.k.env.get("USER", "evo")) + "\n")        # (not $USER, which anyone can set)
 
 
 def cmd_hostname(sh, args):

@@ -69,6 +69,8 @@ class Shell(Runner):
                 self._nothing = True
                 return iter_lines("")
             return iter_lines(self.stdin[0])
+        if arg[-1:] == "/" and self.vfs.isfile(self.resolve(arg)):
+            raise VFSError("Not a directory")
         return self.vfs.lines(self.resolve(arg))
 
     def fsize(self, arg):
@@ -91,7 +93,7 @@ class Shell(Runner):
             p = "~"
         elif p.startswith(home + "/"):
             p = "~" + p[len(home):]
-        return "[" + self.k.env.get("USER", "evo") + "@" + self.k.hostname() + " " + p + ("]# " if self.k.env.get("USER") == "root" else "]$ ")
+        return "[" + (self.k.who or self.k.env.get("USER", "evo")) + "@" + self.k.hostname() + " " + p + ("]# " if (self.k.who or self.k.env.get("USER")) == "root" else "]$ ")
 
     def new_editor(self):
         return LineEditor(self.k.history, self.complete)

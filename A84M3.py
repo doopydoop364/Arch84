@@ -42,7 +42,7 @@ PAGES.append(
     'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
     'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
-    'wc\twc [-lwcmL] [FILE...]\tlines, words, characters; -L the longest line\n'
+    'wc\twc [-lwcmL] [FILE...]\tlines, words, bytes; -m characters, -L the longest line\n'
     'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
     'whereis\twhereis NAME...\tevery place a command is found\n'
 )

@@ -93,6 +93,16 @@ def query(sh, mods, args):
         for p, size, s in meta["files"]:
             sh.out(p + "\n")
         return 0
+    if "s" in mods:
+        import A84YS
+        w = args[0].lower() if args else ""
+        ms = [db_read(vfs, n) for n in db_names(vfs)]
+        found = [m["name"] + " " + m["version"] + "\n    " + m["desc"] + "\n" for m in ms if w in m["name"] or w in m["desc"].lower()]
+        found += [r[0] + " " + A84YS.VERSION + "\n    " + r[3] + "\n" for r in A84YS.rows() if A84YS.here(r[0]) and (w in r[0] or w in r[3].lower())]
+        found.sort()
+        for r in found:
+            sh.out(r)
+        return 0 if found else 1
     names = args
     if not names:
         names = db_names(vfs)
@@ -158,10 +168,12 @@ def search(sh, mod, mods, rest):
                        + (b[1].split(":")[1] if b[1][:4] == "mod:" else ("net" if b[1][:4] == "net:" else "local")) + "\n")
         return st
     w = rest[0].lower()
+    st = 1          # nothing found
     for r in sorted([r[0] + " " + r[1] + "\n    " + r[4] + "\n" for r in pb.repo(sh.vfs) if w in r[0] or w in r[4].lower()]
                     + [r[0] + " " + ys.VERSION + (" [installed]" if ys.here(r[0]) else "") + "\n    " + r[3] + "\n" for r in ys.rows() if w in r[0] or w in r[3].lower()]):
         sh.out(r)
-    return 0
+        st = 0
+    return st
 
 
 def clean(sh, mod, everything):

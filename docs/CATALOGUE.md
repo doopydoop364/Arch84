@@ -342,7 +342,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 **Checked again for this list** (run on the PC version, or read directly in the code where it says so). Worst first.
 
 - [x] **`cat > file` wipes the file.** It empties the file and then says "missing operand". This loses data.
-- [ ] **A startup file can shut Arch84 on every start.** `true; exit` in `~/.profile` ends it before you ever see a prompt, `true && poweroff` does too, and `true; reboot` sets off a restart each time. Only the first word of a line is checked. Way out: hold CLEAR during start.
+- [x] **A startup file can shut Arch84 on every start.** `true; exit` in `~/.profile` ends it before you ever see a prompt, `true && poweroff` does too, and `true; reboot` sets off a restart each time. Only the first word of a line is checked. Way out: hold CLEAR during start. **Checked (Dec 26):** refused in startup files, wherever it stands in the line.
 - [x] **A script can close all of Arch84.** `echo in; exit 3` in a script shuts the system down. A line that begins with `exit` is refused instead, and the script carries on. Same cause as above, so fix both inside the shutdown code.
 - [x] **`poweroff --help` switches off**, and `reboot --help` restarts.
 - [x] **`pacman -Su` breaks other packages.** An app that needs `lib<2.0` is left with lib 2.0. Real pacman refuses.
@@ -352,32 +352,32 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Silent wrong answers from `grep` and `sed`:** patterns such as `^foo`, `[0-9]` or `[a-z]*` never match. The help says plain text only, but there is no warning.
 - [x] **Wrong lines:** `tail -n +3` prints the last 3 lines, `head -n -2` prints nothing, `sed 2,1d` deletes nothing, `sed 2p f g` starts counting again for each file, and `\n` in a sed replacement becomes the letter n.
 - [x] **Wrong maths:** `expr -7 / 2` gives -4 (real: -3), and `expr -7 % 3` gives 2 (real: -1).
-- [ ] **Options become files or folders:** `mkdir -v zz` makes a folder called `-v`, and `touch -c nope` makes `-c` and `nope`. **Partly (Dec 23):** touch is right; `mkdir -v` still makes a folder called -v.
+- [x] **Options become files or folders:** `mkdir -v zz` makes a folder called `-v`, and `touch -c nope` makes `-c` and `nope`. **Partly (Dec 23):** touch is right; `mkdir -v` still makes a folder called -v. **Done (Dec 26).**
 - [x] **Options become file names:** `cat -n`, `head -n1`, `tail -c`, `rm -v`, `rm -i`, `cut -s`, `nl -ba`, `du -h`. `rm -i` complains and then deletes without asking. `cp -v`, `cp -a`, `cp -rf` and `mv -v` do nothing but complain.
-- [ ] **`find` accepts nonsense:** `-type x` lists everything, and a second folder is ignored.
-- [ ] **Empty and spaced variables:** `cp f $EMPTY` copies f onto itself and says OK; `cat $V` with "f g" looks for one file. **Partly (Dec 23):** `cp f $EMPTY` refuses now.
+- [x] **`find` accepts nonsense:** `-type x` lists everything, and a second folder is ignored. **Checked (Dec 26):** both right.
+- [x] **Empty and spaced variables:** `cp f $EMPTY` copies f onto itself and says OK; `cat $V` with "f g" looks for one file. **Partly (Dec 23):** `cp f $EMPTY` refuses now. **Checked (Dec 26):** `cat $V` splits, `cat "$V"` does not, as in bash.
 - [x] **`${NOPE:-x}` and `${#HOME}` give nothing**, with no error. `$@`, `$*`, `$$` and `$!` print as they are.
 - [x] **Scripts and pipes leak:** `cd`, `export` and `alias` in a script change your shell, and so does `cd /etc | cat`.
-- [ ] **Accepted but should fail:** `cp f f`, `cp f nd/` (makes a file nd), `cat f/`, `touch ""`, `cd d s`, `cd ""`. **Partly (Dec 23):** `cp f f` refuses; `cp f nd/` still makes a file.
+- [x] **Accepted but should fail:** `cp f f`, `cp f nd/` (makes a file nd), `cat f/`, `touch ""`, `cd d s`, `cd ""`. **Partly (Dec 23):** `cp f f` refuses; `cp f nd/` still makes a file. **Done (Dec 26).** (`cd ""` stays where it is, as in bash.)
 - [x] **A missing last newline is forgotten:** `echo -n ab > n; cat n > m` gives 3 characters instead of 2.
 - [x] **An alias with `;` does not work**, and `cat f nofile` shows the error before the text.
-- [ ] **pacman ignores or misreads options:** `-Qz` is accepted, `-Qm` lists normal packages, `-Qs` does not search, `-Sw` does not download, `--needed` and `--noconfirm` are taken as package names, `-S` never reinstalls, `-Rc` and `-Rdd` are refused, and a search with no hit reports success.
+- [ ] **pacman ignores or misreads options:** `-Qz` is accepted, `-Qm` lists normal packages, `-Qs` does not search, `-Sw` does not download, `--needed` and `--noconfirm` are taken as package names, `-S` never reinstalls, `-Rc` and `-Rdd` are refused, and a search with no hit reports success. **Partly (Dec 26):** -Qz refused, -Qs searches, -Ss without a hit fails; -Qm was right (packages you added).
 - [ ] **Version order:** 1.a10 is not offered as an update to 1.a9; real `vercmp` says it is newer. `1:3.0-1` is refused.
-- [ ] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet.
-- [ ] **`/tmp` and `/run` keep their files** after a restart.
+- [x] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet. **Checked (Dec 26):** it says "no problems found".
+- [x] **`/tmp` and `/run` keep their files** after a restart. **Done (Dec 26).**
 - [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`.
 - [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right; `ls` shows folders blue.
-- [ ] **`export USER=root` makes you root** in the prompt and in whoami.
+- [x] **`export USER=root` makes you root** in the prompt and in whoami. **Done (Dec 26).**
 - [x] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
 - [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.
 - [x] **Smaller ones:** `find -name '[fg]'` finds nothing; `basename -s .txt a.txt` prints `-s`; `dirname a/b c/d` prints only the first; `touch -d yesterday f` makes three files; `ls l g` shows the folder before the file; `cat n n` puts pieces without a newline on separate lines; `pacman -Ss aa zzzz` ignores the second word.
-- [ ] **`wc -c` counts characters, not bytes**, so an accented e counts as 1 instead of 2.
+- [x] **`wc -c` counts characters, not bytes**, so an accented e counts as 1 instead of 2. **Done (Dec 26).**
 - [x] **A script cannot read what is piped into it:** `echo in | ./s` fails.
 - [x] **`pacman -R` deletes a config file you edited**, with no `.pacsave`.
 
 **Reported by the reviewers, not run again:**
 
-- [ ] A line `Q="a b"` in `/etc/environment` keeps the quote marks. Any text file can be run as a script. `wc` columns are wider than the real ones, and `ls -la` leaves out `.` and `..`.
+- [ ] A line `Q="a b"` in `/etc/environment` keeps the quote marks. Any text file can be run as a script. `wc` columns are wider than the real ones, and `ls -la` leaves out `.` and `..`. **Partly (Dec 26):** the quotes, and `.` and `..` in `ls -a`.
 - [ ] Some result numbers differ from the real commands (cut, tr, sed, man, unalias).
 
 # Impossible, and why

@@ -330,7 +330,7 @@ class ShellTests(unittest.TestCase):
         self.t.palette = "b"
         self.t.cols = 32
         self.assertEqual(self.r("ls"), "a-directory-name-longer-than-the-screen/\na-very-long-name-for-a-file.txt\n\x03bd/\x03w  \x03bdocs/\x03w  notes.txt\n")
-        self.assertEqual(self.r("ls -a d"), self.r("ls -A d"))
+        self.assertEqual(self.r("ls -a d"), "\x03b./\x03w  \x03b../\x03w  " + self.r("ls -A d"))
         self.assertEqual(self.r("ls d -r"), "f  \x03be/\x03w\n")
         self.assertIn(" \x03be/\n", self.r("ls -l d"))
         self.assertEqual(self.r("ls --color=never d"), "e/  f\n")

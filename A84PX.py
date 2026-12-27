@@ -269,6 +269,10 @@ def run_pacman(sh, args):
             lighten("net drop_net")
     try:
         if op == "Q":
+            for c in mods:
+                if c not in "ilkopuedtsm":
+                    sh.err("error: invalid option '-" + c + "'")
+                    return 1
             if "u" in mods:
                 for n, o, v, p in mod("A84PB").upgrades(vfs):
                     sh.out(n + " " + o + " -> " + v + "\n")

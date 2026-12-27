@@ -121,7 +121,7 @@ uptime	uptime [-p]	time since Arch84 started and the calculator tick counter
 useradd	useradd [-G wheel] NAME	add a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo
 userdel	userdel [-r] NAME	remove a user; -r: their home too. Without other users, modes stop to count
 watch	watch [-n SECONDS] COMMAND	run COMMAND again and again; hold CLEAR to stop
-wc	wc [-lwcmL] [FILE...]	lines, words, characters; -L the longest line
+wc	wc [-lwcmL] [FILE...]	lines, words, bytes; -m characters, -L the longest line
 wget	wget [-q] [-O FILE] URL	download a web page or file through the PC bridge (see net); -O names the file, -q is quiet
 whereis	whereis NAME...	every place a command is found
 which	which [-a] NAME...	what a command name refers to (alias, built-in, or a file on PATH); -a all of them

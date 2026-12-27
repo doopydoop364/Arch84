@@ -40,11 +40,14 @@ def cmd_wc(sh, args):
             st = 1
             continue
         nl = nw = long = 0
+        nbytes = nchars
         for line in it:
             nl += 1
             nw += len(line.split())
             long = max(long, len(line))
-        v = [{"l": nl, "w": nw, "L": long}.get(c, nchars) for c in flags]
+            if "c" in flags:
+                nbytes += len(line.encode()) - len(line)
+        v = [{"l": nl, "w": nw, "L": long, "c": nbytes}.get(c, nchars) for c in flags]
         for k in range(len(v)):
             tot[k] = max(tot[k], v[k]) if flags[k] == "L" else tot[k] + v[k]
         show(v, "" if implicit else " " + f)        # (standard input has no name)

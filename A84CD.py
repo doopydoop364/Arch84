@@ -42,7 +42,7 @@ def cmd_ls(sh, args):
             continue
         if len(paths) > 1:
             sh.out(p + ":\n")
-        names = []
+        names = [] if not show_all else [".", ".."] if plain else ["./", "../"]
         for n in sh.vfs.listdir(path):
             if n[:1] != "." or show_all:
                 if not plain and sh.vfs.isdir(path.rstrip("/") + "/" + n):
@@ -73,6 +73,9 @@ def show(sh, names, gap, color=True):
 
 
 def cmd_cd(sh, args):
+    if len(args) > 1:
+        sh.err("cd: too many arguments")
+        return 1
     if args:
         target = args[0]
     else:
@@ -125,6 +128,8 @@ def cmd_touch(sh, args):
     st = 0
     for a in args:
         try:
+            if not a:
+                raise VFSError("No such file or directory")
             sh.vfs.touch(sh.resolve(a))
         except VFSError as e:
             st = fail(sh, "touch", "cannot touch '" + a + "'", e)

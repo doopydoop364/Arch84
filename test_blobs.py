@@ -103,7 +103,8 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.r("head -n 1 f"), TEXT.split("\n")[0] + "\n")
         self.assertEqual(self.r("grep -c 'line 7' f"), "11\n")
         self.assertEqual(self.r("cat f | wc -l"), "120\n")
-        self.assertEqual(self.r("wc -c < f"), str(len(TEXT)) + "\n")
+        self.assertEqual(self.r("wc -c < f"), str(len(TEXT.encode())) + "\n")
+        self.assertEqual(self.r("wc -m < f"), str(len(TEXT)) + "\n")
         self.assertIn("f", self.r("ls"))
         self.assertIn(str(len(TEXT)), self.r("du f"))
 

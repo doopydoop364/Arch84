@@ -53,7 +53,7 @@ def ps1(sh):
                 out += CLR + letter
                 i = j + 1
         elif c == "u":
-            out += env.get("USER", "evo")
+            out += (sh.k.who or env.get("USER", "evo"))
         elif c == "h" or c == "H":
             out += sh.k.hostname()
         elif c == "w" or c == "W":
@@ -63,7 +63,7 @@ def ps1(sh):
                 p = "~" + p[len(home):]
             out += p[p.rfind("/") + 1:] or "/" if c == "W" else p
         elif c == "$":
-            out += "#" if env.get("USER") == "root" else "$"
+            out += "#" if (sh.k.who or env.get("USER")) == "root" else "$"
         elif c in "tAT@":
             if sh.vfs.clk is not None:
                 n = (sh.vfs.clk + mono_s()) % 86400

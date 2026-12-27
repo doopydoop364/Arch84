@@ -76,6 +76,11 @@ def boot(self):
     if self.vfs.ext:
         from A84BL import mark_saved
         mark_saved(self.vfs)            # the loaded tree is the saved one
+    for d in ("/tmp", "/run"):          # empty after a start, as everywhere
+        d = self.vfs.get(d)
+        if d is not None and d.is_dir and d.children:
+            d.children.clear()
+            self.vfs.dirty = True
     if migrated and self.sync_ok:
         self.say("[ FIX  ] Upgrading filesystem to v2")
     self.pend("Checking system files")
@@ -195,7 +200,10 @@ def load_environment(self):
             if not isname(c):
                 ok = False
         if ok:
-            self.k.env[name] = line[i + 1:].strip()
+            text = line[i + 1:].strip()
+            if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
+                text = text[1:-1]
+            self.k.env[name] = text
             n += 1
     return n
 
@@ -206,6 +214,7 @@ def run_startup(self):
     # the user out (there is no editor on the device yet).
     t = self.term
     load_environment(self)
+    self.k.who = self.k.env["USER"]
     uid = 0
     if self.vfs.isfile("/etc/passwd"):          # (A84US)
         for line in self.vfs.lines("/etc/passwd"):
