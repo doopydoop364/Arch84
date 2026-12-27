@@ -1685,3 +1685,5 @@ printf sleep yes time xargs watch sudo`.
   and 2ND + CLEAR held for a second as a way out. Modules load in 0.0 s by its own count, the prompt comes 1 s after the start.
 - Saves are a third faster (21.5 KB: 5.6 to 3.7 s; compressor, unpacker and checksum in C). When the Archive is nearly full the loader
   offers to free the space of old saves.
+- From the list of broken things: `wc -c` counts bytes, `ls -a` has `.` and `..`, `whoami` no longer believes $USER, `/tmp` and `/run` are
+  empty after a start, `cat f/`, `touch ""`, `cd a b` and `pacman -Qz` are refused, `pacman -Qs` searches. Several others were fixed long ago.

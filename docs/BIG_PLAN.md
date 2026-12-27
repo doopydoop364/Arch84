@@ -72,6 +72,10 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [x] **F7.** **Clean the Archive** (calculator, 2026-12-26): with less than 256 KB free and enough old records the loader asks, then calls the
   OS's own collection (`native/mploader/clean.h`). It asks because a power cut meanwhile can lose nearly the whole Archive.
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
+- [ ] **F9.** **Wrong date after a reboot** (from the code of A84BT, not seen yet): /etc/clock holds the chip's seconds at the moment of `date -s`;
+  a reboot sets the chip to 0, and once it has run longer than that again the old date is taken as valid. A way to notice a reboot
+  is needed, for example the chip's own day counter set to the real date (what TI's OS thinks of that is not known).
+- [ ] **F10.** A full send takes 400 KB of the Archive, as every build changes all packs. Packs that did not change could stay.
 
 ---
 
