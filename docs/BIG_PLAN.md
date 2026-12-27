@@ -64,7 +64,7 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [x] **F5.** Starts at once; the check screen comes only if something is wrong, or with DEL held. `exit` goes back to EVOKER.
 - [x] **F5a.** **Way out** (emulator; needs fingers on the calculator): 2ND and CLEAR held for a second leave Arch84 whatever Python is
   doing. Nothing is saved then. It cannot help when the OS itself hangs.
-- [ ] **F5b.** Remove the old test apps XIP2, XIPROB, FPRB2 from EVOKER.
+- [x] **F5b.** Remove the old test apps XIP2, XIPROB, FPRB2 from EVOKER. Done Dec 26 with `native/mpflash/tools/slots.py`, copies kept on the PC.
 - [ ] **F6.** **Records of plain bytes** instead of lists of numbers. Measured first: it saves only about 10% of the space and perhaps
   15% of the time, so F6a and F7 went before it.
 - [x] **F6a.** **Faster saves** (calculator, 2026-12-26): 21.5 KB in 3.7 s instead of 5.6. Half of the time was the compressor; it, the
