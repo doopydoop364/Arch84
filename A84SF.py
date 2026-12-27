@@ -43,7 +43,7 @@ def good(name, n, s):
     p = TI.part(name)
     if p is None or len(p) != n:
         return False
-    b, a = TI.adler(1, 0, p)[::-1]
+    a, b = TI.adler(1, 0, p)
     return "%x-%x" % (b, a) == s
 
 
@@ -104,7 +104,7 @@ def install(sh, build):
         need = sum([p[1] + 64 for p in todo])
         if need + 24000 > TI.archive_free():
             sh.err("error: the Archive has " + str(TI.archive_free() // 1024) + " KB free, this needs " + str(need // 1024 + 24)
-                   + ": type exit, start Arch84 again and let it free the space of old saves")
+                   + ": type reboot, let it free the space of old saves, then try again")
             return 1
         if todo:
             TI.part(o + "X", 0)
@@ -112,8 +112,17 @@ def install(sh, build):
             c, n, s = todo[i]
             gc.collect()
             sh.k.spin("(" + str(i + 1) + "/" + str(len(todo)) + ") Arch84, " + str((n + 1023) // 1024) + " KB")
+            mine = "MP" if o[1] == "Q" else "MQ"
+            mine = mine + "I" + c
+            same = good(mine, n, s)         # (this one did not change: from the version that runs)
             TI.part(o + c, n)
-            load(sh, url + "MPI" + c, o + c, n)
+            if same:
+                p = TI.part(mine)
+                for at in range(0, n, PART):
+                    TI.part(o + c, at, bytearray(p[at:at + PART]))
+                    sh.k.tick()
+            else:
+                load(sh, url + "MPI" + c, o + c, n)
             if not good(o + c, n, s):
                 raise A84NT.NetError("a part arrived damaged")
     except (A84NT.NetError, ValueError, RuntimeError) as e:

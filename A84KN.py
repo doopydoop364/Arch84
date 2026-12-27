@@ -297,11 +297,9 @@ def session(t):
     from A84FS import TI
     unload("", "A84BO")
     while boot_once(t[0]):
-        if hasattr(TI, "part"):
-            from A84SF import waiting
-            if waiting():
-                TI.restart()            # the loader starts the new version
-                return
+        if hasattr(TI, "restart"):
+            TI.restart()                # Arch84 in flash: its loader starts it, which looks for a new version, and for space
+            break
         scrub()
         evict()             # the loaded commands
         t[0].clear()

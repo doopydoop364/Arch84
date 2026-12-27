@@ -605,7 +605,7 @@ class InFlashTests(N.FastTests):
         r = random.Random(seed)
         code = r.randbytes(5000)
         head = struct.pack("<20I", 0x3458504D, 0, 5000, zlib.crc32(code), *[0] * 12, built, 2, 0, 0)
-        return {"MPIM": code, "MPIX": head + r.randbytes(3001), "MPIP": b"APK1" + r.randbytes(4096), "MPIQ": b"APK1" + bytes(2000)}
+        return {"MPIM": code, "MPIX": head + r.randbytes(3001), "MPIP": b"APK1" + r.randbytes(4096), "MPIQ": b"APK1" + r.randbytes(2000)}
 
     def update_rig(self, change=lambda f: None, free=900000):
         import a84nrelease
@@ -676,6 +676,16 @@ class InFlashTests(N.FastTests):
         del p.log[:]
         self.assertEqual(self.update(r)[0], 0)
         self.assertNotIn(("MQIM", 5000), p.log)     # (that one was here)
+        self.assertTrue(self.whole(p, new))
+
+    def test_what_did_not_change_is_not_downloaded(self):
+        r, p, new = self.update_rig()
+        p.d["MPIP"] = new["MPIP"]
+        asked = []
+        real = r.bridge.fetch_body
+        r.bridge.fetch_body = lambda u: (asked.append(u.rsplit("/", 1)[1]), real(u))[1]
+        self.assertEqual(self.update(r)[0], 0)
+        self.assertEqual(sorted(asked), ["MPIM", "MPIQ", "MPIX", "parts"])
         self.assertTrue(self.whole(p, new))
 
     def test_a_damaged_part_never_makes_a_whole_set(self):
