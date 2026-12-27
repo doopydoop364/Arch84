@@ -261,7 +261,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Apps appear by themselves** - A package adds its name, icon and command, as on Linux. `value 4 | S | built in` Needs: nothing.
 - [x] **Status bar** - Clock, free memory, unsaved mark, 2nd/alpha, PC link. `value 4 | S | package` Needs: startx.
 - [ ] **File manager and editor in the desktop** _(plan)_ - The same files and edit, with menus and "Open with". `value 4 | S | package` Needs: files, startx. **Partly (Dec 23):** files and edit start from the desktop.
-- [ ] **Software centre** - pacman with menus. `value 3 | M | package` Needs: memory: pacman is already large.
+- [x] **Software centre** _(done 2026-12-27: `software`, the Store, is part of the desktop)_ - pacman with menus. `value 3 | M | package` Needs: memory: pacman is already large.
 - [ ] **Two tiles side by side (i3 style)** - Only the focused one runs; the other is a still picture. `value 3 | M | package` Needs: memory test.
 - [ ] **Pop-up menus and message banners** - Right-click style menu and notify-send. `value 3 | S | package` Needs: app toolkit.
 - [ ] **Clock, calendar, system monitor** _(plan)_ - Small desktop apps. `value 3 | S | package` Needs: startx, set clock.
