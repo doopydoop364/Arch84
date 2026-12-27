@@ -90,6 +90,9 @@ class TiTerm:
         self.nw = 0     # lines added by the last write()
 
     def write(self, text):
+        if "\x1b" in text:
+            from A84P1 import ansi
+            text = ansi(self, text)
         n0 = len(self.lines)
         mark = ""
         if text.startswith(ERR):

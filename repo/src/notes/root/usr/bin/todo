@@ -44,7 +44,7 @@ i = 0
 old = list(a)
 while True:
     rows = [("[x] " + x[2:], "d") if x[:1] == "x" else ("[ ] " + x[2:], "w") for x in a] + [("+ new", "g")]
-    k, i = ui.choose(rows, i, "ENTER done  < delete  CLEAR quit", "clear left")
+    k, i = ui.choose(rows, i, "ENTER done  < drop  CLEAR quit", "clear left")
     if k == "clear":
         break
     if i == len(a):

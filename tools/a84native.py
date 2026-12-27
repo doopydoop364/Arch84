@@ -6,7 +6,7 @@ of this. Everything is asked for by exact name, after a fresh start of the calcu
 import struct
 import time
 
-SIDES = "AB"
+SIDES = ("A", "B")
 SAVES = ["A84", "A84Q", "ZTM"] + ["SHIS%d" % i for i in range(10)]
 PARTS = ["mpi" + chr(c) for c in range(ord("a"), ord("z") + 1)]
 SLOTS = ["evp" + chr(c) for c in range(ord("a"), ord("p") + 1)]

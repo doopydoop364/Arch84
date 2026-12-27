@@ -90,8 +90,7 @@ def cmd_edit(sh, args):
         sh.err("edit: out of memory")
         return 1
     ed = Editor(name, lines, term.cols, term.rows - 2)
-    if not existed:
-        ed.msg = "new file"
+    ed.msg = ("" if existed else "new file. ") + "CLEAR, wq: save+quit"
     term.reset()
     status = 0
     while True:

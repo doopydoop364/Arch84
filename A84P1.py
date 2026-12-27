@@ -5,6 +5,42 @@ from A84UI import strip
 SGR = "drgybmnw"            # \e[30m ... \e[37m: the letters of A84GX.COL (black would not be seen: grey)
 
 
+def colour(codes, now="w"):
+    # "1;32" -> our letter; what only makes text bold and the like keeps the colour of now
+    for n in codes.split(";"):
+        if n in ("", "0", "39"):
+            now = "w"
+        elif len(n) == 2 and n[0] in "39" and n[1] in "01234567":
+            now = SGR[int(n[1])]
+    return now
+
+
+def ansi(term, text):
+    # text with the usual terminal codes (ESC [ ... letter) -> with our marks; ESC [2J empties the screen, others go
+    out = []
+    now = "w"
+    for line in text.split("\n"):
+        parts = line.split("\x1b")
+        t = parts[0] if now == "w" else CLR + now + parts[0]
+        for p in parts[1:]:
+            if p[:1] != "[":
+                t += p
+                continue
+            j = 1
+            while j < len(p) and p[j] in "0123456789;?":
+                j += 1
+            if p[j:j + 1] == "m":
+                now = colour(p[1:j], now)
+                t += CLR + now
+            elif p[:j + 1] in ("[2J", "[3J"):
+                term.clear()
+                out = []
+                t = "" if now == "w" else CLR + now
+            t += p[j + 1:]
+        out.append(t)
+    return "\n".join(out)
+
+
 def two(n):
     return ("0" + str(n))[-2:]
 
@@ -46,11 +82,7 @@ def ps1(sh):
         if c == "e":
             j = s.find("m", i)
             if s[i:i + 1] == "[" and j > 0:
-                letter = "w"
-                for n in s[i + 1:j].split(";"):
-                    if len(n) == 2 and n[0] in "39" and n[1] in "01234567":
-                        letter = SGR[int(n[1])]
-                out += CLR + letter
+                out += CLR + colour(s[i + 1:j])
                 i = j + 1
         elif c == "u":
             out += (sh.k.who or env.get("USER", "evo"))

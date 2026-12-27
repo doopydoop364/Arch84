@@ -2011,6 +2011,24 @@ class FakeTD:
         self.ops.append(("text", x, y, text, self.color))
 
 
+class AnsiTests(unittest.TestCase):
+    def shown(self, *texts):
+        from A84UI import TiTerm
+        t = TiTerm(type("Ti", (), {"disp_clr": lambda s: None})())
+        for x in texts:
+            t.write(x)
+        return t.lines
+
+    def test_colours(self):
+        self.assertEqual(self.shown("\x1b[1;32mok\x1b[0m one\n"), ["\x03gok\x03w one"])
+        self.assertEqual(self.shown("a\x1b[31mb\nc\x1b[1md\x1b[0me\n"), ["a\x03rb", "\x03rc\x03rd\x03we"])
+
+    def test_other_codes_are_not_seen(self):
+        self.assertEqual(self.shown("a\x1b[2Kb\x1b[?25lc\n"), ["abc"])
+        self.assertEqual(self.shown("old\n", "x\x1b[2J\x1b[Hnew\n"), ["new"])
+        self.assertEqual(self.shown("\x1b[31", "\x1b"), ["", ""])
+
+
 class GfxTests(unittest.TestCase):
     GREEN = (0, 200, 0)
     RED = (235, 60, 60)

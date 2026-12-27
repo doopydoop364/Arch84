@@ -149,7 +149,7 @@ def remove(evo, really, backup=True, say=print):
             say("files saved in " + str(dest))
             if a84native.there(evo):
                 there = {n for k, n, r in mine if k == RECORD}
-                mine[:0] = [(RECORD, n + s, r) for n, r in save.items() for s in "AB"
+                mine[:0] = [(RECORD, n + s, r) for n, r in save.items() for s in a84native.SIDES
                             if n + s not in there and a84native.read(evo, n + s) is not None]
             else:
                 there = {n for k, n, r in mine if k == LIST}

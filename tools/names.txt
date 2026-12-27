@@ -77,6 +77,7 @@ _sub EP
 _wfail EQ
 add_blob ER
 add_history ES
+ansi DR
 apart EU
 apply EW
 arith EX
@@ -89,6 +90,8 @@ bname FF
 boot_msgs FG
 boot_part FH
 braces FI
+buffers DZ
+bufs ET
 cancel FJ
 checksum1 FL
 child FM
@@ -129,10 +132,13 @@ flash_used HB
 following HC
 frame_rows HD
 fsize HG
+ftype FE
 funcs HJ
+getkey FZ
 globs HK
 grown HL
 having HM
+heard GA
 hist_file HN
 hist_max HO
 hist_name HP
@@ -146,6 +152,7 @@ installer DC
 isname HW
 isword HX
 keep_in_lists DE
+lastkey GJ
 lighten HZ
 load_command IB
 magic IC
@@ -170,6 +177,7 @@ opts IZ
 outs JA
 parse_stamp JB
 passes JC
+past GL
 pats JD
 pend JE
 pick_term JF
@@ -184,7 +192,6 @@ read1 JM
 read_index JN
 read_meta JO
 reclaim JP
-records JQ
 redirected JS
 reframe JT
 refs JU
@@ -198,6 +205,7 @@ row_end KE
 run_startup KF
 run_words KG
 safe_key KH
+same_start HE
 same_tree KI
 save_again KJ
 save_history KK
@@ -231,5 +239,6 @@ utf8_split LQ
 vfs_copyfile LR
 vfs_rename LT
 vkey DF
+wait_for_answer HF
 warnings LV
 write_index LW
