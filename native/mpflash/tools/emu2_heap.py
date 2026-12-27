@@ -13,7 +13,7 @@ PACKS = [open(p, "rb").read() for p in sys.argv[4:]]
 PACK = struct.pack("<II", 0x4C4B5041, len(PACKS)) + b"".join(struct.pack("<I", 0x25010000 + i * 0x10000) for i in range(len(PACKS)))
 (magic, flash_vbase, flash_size, crc, ram_vbase, ram_filesz, ram_memsz,
  got_vaddr, entry, nreloc, raminit_off, reloc_off, b_vbase, b_size, b_off, b_crc) = struct.unpack_from("<16I", mpix, 0)
-assert magic == 0x3358504D and flash_size == len(mpim)
+assert magic == 0x3458504D and flash_size == len(mpim)
 assert zlib.crc32(mpim) & 0xFFFFFFFF == crc, "mpim CRC MISMATCH"
 ram_init = mpix[raminit_off:raminit_off + ram_filesz]
 assert zlib.crc32(mpix[b_off:b_off + b_size]) & 0xFFFFFFFF == b_crc and b_off + b_size == len(mpix), "mpix CRC MISMATCH"
@@ -187,7 +187,7 @@ if os.environ.get("MEASURE"): print(f"instructions={icount['n']}")
 # Clean return AND no in-shell error leaked to the console. Arch84's shell
 # catches command failures and prints "internal error"/"terminal error", so a
 # clean magic return alone is not enough -- fail if either appears in out=.
-clean_ret = hit and ret == 0x4D50B007 and "gc ok" in out
+clean_ret = hit and ret in (0x4D50B007, 0x4D50B008) and "gc ok" in out
 shell_err = ("internal error" in out) or ("terminal error" in out) or ("imp FAIL" in out)
 ok = clean_ret and not shell_err
 if not clean_ret:

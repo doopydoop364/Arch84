@@ -20,6 +20,7 @@ calculator can ask for nothing else (no files, no commands).
 Keepalive: the calculator turns itself off after a while; every few minutes the bridge presses
 the one key Arch84 ignores everywhere (scancode 0x28) to keep it awake.
 """
+import hashlib
 import argparse
 import difflib
 import logging
@@ -56,6 +57,7 @@ MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
 DEFAULT_HOSTS = ("doopydoop364.github.io",)
 INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs/index2"      # signed
+SYS_URL = "https://doopydoop364.github.io/arch84/sys/"             # .../BUILD/parts and the parts of Arch84 in flash
 OK, BAD_REQUEST, DENIED, FETCH_FAILED, HTTP_ERROR, TOO_BIG, UNKNOWN_OP = 0, 1, 2, 3, 4, 5, 6
 
 log = logging.getLogger("a84bridge")
@@ -264,6 +266,21 @@ class Bridge:
             self.cache.pop(url + ".sig", None)
             raise Denied("package index: " + str(e))
 
+    def check_part(self, url, data):
+        # Arch84 in flash: the list of a version's parts is signed and has the SHA-256 of each (tools/a84nrelease.py)
+        import a84update
+        base, _, name = url.rpartition("/")
+        try:
+            text = data if name == "parts" else self.body(base + "/parts")
+            a84update.verify(text, self.body(base + "/parts.sig"))
+            rows = {r[0]: r for r in (ln.split() for ln in text.decode().splitlines()) if len(r) == 4}
+            if name != "parts" and (name not in rows or rows[name][3] != hashlib.sha256(data).hexdigest()):
+                raise a84update.UpdateError(name + " is not the one that was signed")
+        except a84update.UpdateError as e:
+            for u in (url, base + "/parts", base + "/parts.sig"):
+                self.cache.pop(u, None)
+            raise Denied("update: " + str(e))
+
     # ------------------------------------------------------------------ ops
     def handle(self, op, args):
         """-> the answer: one status byte, then data."""
@@ -300,6 +317,8 @@ class Bridge:
             data = self.body(url)
             if url == INDEX_URL:
                 self.check_index(url, data)
+            elif url.startswith(SYS_URL):
+                self.check_part(url, data)
             diff = have[-1:] == "="                 # this calculator can put a changed index together
             have = have.rstrip("=")
             if have and have == text_sum(data):

@@ -73,6 +73,8 @@ def update(sh, sure, idle, left=None):
         elif idle:
             sh.out("nothing to do\n")
         return 0
+    if native():
+        return in_flash(sh, sure, o)
     if not sure:
         a = sh.ask(":: Arch84 " + o[0] + ": save, close and " + ("update (" + str(o[2] // 1024) + " KB from the computer)" if o[2] else "let the computer change it") + "? [Y/n] ")
         if a is None or a.strip().lower() not in ("", "y", "yes"):
@@ -103,6 +105,21 @@ def update(sh, sure, idle, left=None):
     sh.out(data.decode() + "\nLeave the cable in: the computer updates and starts Arch84.\n")
     sh.shutdown("exit") or sh.shutdown("exit")      # (it was saved above; the computer is waiting)
     return 0
+
+
+def in_flash(sh, sure, o):
+    # Arch84 in flash loads the new version itself, while this one goes on (A84SF)
+    from A84SF import install, waiting
+    if waiting():
+        sh.out("Arch84 is updated already: reboot starts the new version\n")
+        return 0
+    if not sure:
+        a = sh.ask(":: Arch84 " + o[0] + ": download and install (" + str(o[2] // 1024) + " KB)? [Y/n] ")
+        if a is None or a.strip().lower() not in ("", "y", "yes"):
+            return 1
+    sh.term.lines = sh.term.lines[-9:]
+    gc.collect()
+    return install(sh, o[1])
 
 
 def follow(sh, sure, idle, left=None):

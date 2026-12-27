@@ -182,6 +182,11 @@ static MP_DEFINE_CONST_FUN_OBJ_2(t_store_o, arch84_store_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_recall_o, arch84_recall_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_del_o, arch84_del_list);
 static MP_DEFINE_CONST_FUN_OBJ_0(t_free_o, arch84_archive_free);
+mp_obj_t arch84_part(size_t, const mp_obj_t *);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_part_o, 0, 3, arch84_part);
+extern int arch84_again;        /* restart(): once Arch84 has ended, the loader starts it anew (a new version, if there is one) */
+static mp_obj_t t_restart(void) { arch84_again = 1; return mp_const_none; }
+static MP_DEFINE_CONST_FUN_OBJ_0(t_restart_o, t_restart);
 mp_obj_t arch84_lz(mp_obj_t), arch84_unlz(size_t, const mp_obj_t *), arch84_adler(mp_obj_t, mp_obj_t, mp_obj_t);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_lz_o, arch84_lz);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_unlz_o, 6, 6, arch84_unlz);
@@ -194,6 +199,8 @@ static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_recall_list), MP_ROM_PTR(&t_recall_o) },
     { MP_ROM_QSTR(MP_QSTR_del_list), MP_ROM_PTR(&t_del_o) },
     { MP_ROM_QSTR(MP_QSTR_archive_free), MP_ROM_PTR(&t_free_o) },
+    { MP_ROM_QSTR(MP_QSTR_part), MP_ROM_PTR(&t_part_o) },
+    { MP_ROM_QSTR(MP_QSTR_restart), MP_ROM_PTR(&t_restart_o) },
     { MP_ROM_QSTR(MP_QSTR_usb_frame), MP_ROM_PTR(&t_usb_o) },
     { MP_ROM_QSTR(MP_QSTR_lz), MP_ROM_PTR(&t_lz_o) },
     { MP_ROM_QSTR(MP_QSTR_unlz), MP_ROM_PTR(&t_unlz_o) },

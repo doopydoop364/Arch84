@@ -294,10 +294,19 @@ def session(t):
     # the launcher's last call. t: (terminal, first line for a reboot)
     import gc
     from A84CD import evict, scrub, unload
+    from A84FS import TI
     unload("", "A84BO")
     while boot_once(t[0]):
+        if hasattr(TI, "part"):
+            from A84SF import waiting
+            if waiting():
+                TI.restart()            # the loader starts the new version
+                return
         scrub()
         evict()             # the loaded commands
         t[0].clear()
         gc.collect()
         t[0].post(t[1])
+    if hasattr(TI, "part"):
+        from A84SF import tidy
+        tidy()

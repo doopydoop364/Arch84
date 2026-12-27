@@ -20,7 +20,7 @@ static u32 ar_dead(void) {
 
 /* Little is left, and it is worth it: erasing wears flash out, so not at every start. */
 #ifndef CLEAN_BELOW
-#define CLEAN_BELOW 0x40000u
+#define CLEAN_BELOW 0x78000u      /* room for an update (A84SF) */
 #endif
 static int ar_full(void) {
     if (AR_U32(0x380000u) != 0x96F3B83Du || AR_U32(0x380014u) != 0x107u || AR_U32(0x380018u) != 0x1145u ||

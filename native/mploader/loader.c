@@ -14,45 +14,12 @@
 #include "evo_lib.h"
 #include "clean.h"
 
-#define ARCHIVE_LOOKUP 0x15B42Du   /* OS 7.1.0.4421 */
-#define ARCHIVE_DESC   0x103D3Du
-
-typedef int (*lookup_fn)(unsigned int cls, const void *name, unsigned int len);
-typedef int (*desc_fn)(int handle, void *out);
 /* interpreter entry: (api, heap_lo, heap_hi, pack_base) -> status.
  * pack_base is the flash address of the read-only 'APK1' .mpy pack (0 if none);
  * embed.c's mp_app_entry takes it as its 4th arg (r3). Must match that ABI. */
 typedef int (*mp_entry_fn)(void *api, void *heap_lo, void *heap_hi, void *pack);
 
-/* mpix metadata header, must match tools/mk_mpimage2.py (16 x u32 LE). Code B, the second
- * half of the interpreter, lies in mpix itself and runs there too. */
-typedef struct {
-    u32 magic, flash_vbase, flash_size, crc;
-    u32 ram_vbase, ram_filesz, ram_memsz, got_vaddr;
-    u32 entry, nreloc, raminit_off, reloc_off;
-    u32 b_vbase, b_size, b_off, b_crc;
-} mp2_hdr_t;
-#define MP2_MAGIC 0x3358504Du   /* 'MPX3' */
-
-/* zlib/IEEE CRC32 (reflected, poly 0xEDB88320) over the mpim flash blob */
-static u32 crc32_ieee(const unsigned char *p, u32 n) {
-    u32 c = 0xFFFFFFFFu;
-    for (u32 i = 0; i < n; i++) {
-        c ^= p[i];
-        for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
-    }
-    return c ^ 0xFFFFFFFFu;
-}
-
-/* resolve an 8-token archive name to the flash address of its var bytes */
-static unsigned int resolve_var(lookup_fn lk, desc_fn ds, const unsigned char *name) {
-    int hnd = lk(0x11u, name, 8u);
-    if (!hnd) return 0;
-    unsigned int info[16];
-    for (int i = 0; i < 16; i++) info[i] = 0;
-    ds(hnd, info);
-    return info[9] + info[7];
-}
+#include "pick.h"
 
 /* app heap window from app.ld */
 extern char __heap_low, __heap_high;
@@ -100,17 +67,16 @@ static int launch(void *entry, void *got, void *api, void *lo, void *hi, void *p
  * We MUST use these, not &__heap_low/&__heap_high: __heap_high is an absolute
  * symbol (0x1F000) that evimg does NOT bias, so &__heap_high is wrong at
  * runtime. We take the entry's 4 args explicitly instead of EVO_ENTRY. */
+static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi);
+
 __attribute__((section(".text.entry")))
 int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) {
+    while (start(api, ev_scratch, ev_heap_lo, ev_heap_hi)) {}       /* (1: `reboot` after an update) */
+    return 0;
+}
+
+static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) {
     (void)ev_scratch; (void)&__heap_low; (void)&__heap_high;
-    lookup_fn fw_lookup = (lookup_fn)(ARCHIVE_LOOKUP | 1u);
-    desc_fn   fw_desc   = (desc_fn)(ARCHIVE_DESC | 1u);
-
-    /* tokens (a=0): m=0x0C p=0x0F i=0x08 m=0x0C / x=0x17, each as 0xE8<idx> */
-    unsigned char nm_mpim[8] = {0x0C,0xE8, 0x0F,0xE8, 0x08,0xE8, 0x0C,0xE8};
-    unsigned char nm_mpix[8] = {0x0C,0xE8, 0x0F,0xE8, 0x08,0xE8, 0x17,0xE8};
-    unsigned char nm_pack[8] = {0x0C,0xE8, 0x0F,0xE8, 0x08,0xE8, 0x0F,0xE8}; /* "mpip" */
-
     unsigned int bad = 0, launched = 0, ret = 0;
     if (ar_full()) {
         api->clear(C_CREAM);
@@ -130,34 +96,13 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
             AR_COLLECT();
         }
     }
-    unsigned int mpim = resolve_var(fw_lookup, fw_desc, nm_mpim);  /* XIP code blob */
-    unsigned int mpix = resolve_var(fw_lookup, fw_desc, nm_mpix);  /* metadata */
-    /* flash .mpy pack (var "mpip"): pass its flash address as the 4th entry arg
-     * (r3) so embed.c's arch84_set_pack can mmap it. Validate range + 'APK1'
-     * magic; pass 0 if absent/bad so import simply finds no pack (no wild read). */
-    unsigned int pack = resolve_var(fw_lookup, fw_desc, nm_pack);
-    /* More packs follow as "mpiq", "mpir", ... (a var holds < 64 KB). The interpreter
-     * gets a table of them: 'APKL', count, addresses. It lives on this stack, which
-     * stays in place while the interpreter runs. */
-    u32 packs[2 + 10];
-    packs[0] = 0x4C4B5041u; packs[1] = 0;
-    while (packs[1] < 10 && pack >= 0x00100000u && pack < 0x01000000u && (pack & 3u) == 0 &&
-           *(const u32 *)pack == 0x314B5041u) {                 /* 'APK1' LE */
-        packs[2 + packs[1]++] = pack;
-        nm_pack[6]++;                                           /* next letter */
-        pack = resolve_var(fw_lookup, fw_desc, nm_pack);
-    }
-    int pack_ok = packs[1] != 0;
+    set_t set;                          /* (on this stack, which stays in place while the interpreter runs) */
+    pick(&set);
+    unsigned int mpim = set.mpim, mpix = (unsigned int)set.h, crc_calc = set.crc;
+    const mp2_hdr_t *h = set.h;
+    int ok_crc = !set.why, pack_ok = set.packs[1] != 0;
+    u32 *packs = set.packs;
     unsigned int pack_base = pack_ok ? (unsigned int)packs : 0;
-    mp2_hdr_t *h = (mpix >= 0x00100000u && mpix < 0x01000000u) ? (mp2_hdr_t *)mpix : 0;
-
-    int found   = (mpim >= 0x00100000u && mpim < 0x01000000u) && (h != 0);
-    int ok_magic = found && (h->magic == MP2_MAGIC);
-    int ok_size  = ok_magic && (h->flash_size != 0);
-    int ok_align = ok_size && ((mpim & 3u) == 0);          /* XIP needs 4-align */
-    u32 crc_calc = ok_align ? crc32_ieee((const unsigned char *)mpim, h->flash_size) : 0;
-    u32 crc_b = ok_align ? crc32_ieee((const unsigned char *)mpix + h->b_off, h->b_size) : 0;
-    int ok_crc   = ok_align && crc_calc == h->crc && crc_b == h->b_crc && (mpix & 3u) == 0;
 
     /* Memory window. heap_hi from the resident arg (base-biased). ram_base just
      * past the loader's own image (M3: reclaim the unused image region). Fall back
@@ -191,12 +136,12 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
         if (!launched && show) {
             api->clear(C_CREAM);
             draw_app_header(api, "ARCH84 MicroPython loader", C_BLUE);
-            if (!found)        api->draw_text(16, 70, "mpim/mpix not found", C_RED, 1);
-            else if (!ok_magic){ api->draw_text(16, 60, "bad magic @mpix:", C_RED, 1);
-                                 hex8(mpix, hb); api->draw_text(170, 60, hb, C_RED, 1); }
-            else if (!ok_align){ api->draw_text(16, 60, "mpim not 4-aligned:", C_RED, 1);
+            if (set.why == 1)      api->draw_text(16, 70, "Arch84 is not in the Archive", C_RED, 1);
+            else if (set.why == 2) api->draw_text(16, 60, "The parts are of another version", C_RED, 1);
+            else if (set.why == 5) api->draw_text(16, 60, "A pack is missing", C_RED, 1);
+            else if (set.why == 3) { api->draw_text(16, 60, "mpim not 4-aligned:", C_RED, 1);
                                  hex8(mpim, hb); api->draw_text(16, 76, hb, C_RED, 1); }
-            else if (!ok_crc)  { api->draw_text(16, 60, "mpim CRC mismatch", C_RED, 1);
+            else if (set.why)  { api->draw_text(16, 60, "mpim CRC mismatch", C_RED, 1);
                                  hex8(crc_calc, hb); api->draw_text(16, 76, hb, C_RED, 1);
                                  hex8(h->crc, hb);   api->draw_text(120, 76, hb, C_DGRAY, 1); }
             else {
@@ -279,6 +224,7 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
             ret = (unsigned int)launch(entry, got, api, (void *)heap_lo_v,
                                        (void *)heap_hi_v, (void *)pack_base);
 
+            if (ret == 0x4D50B008u) return 1;
             if (ret == 0x4D50B007u) return 0;     /* a normal end; else its last lines stay on the screen */
             hex8(ret, hb);
             api->draw_text(8, 6, "mp ret", C_DARK, 1);

@@ -150,6 +150,7 @@ int arch84_readline(vstr_t *line, const char *prompt) {
  * and `finally`. Like pulling the plug: what was not saved is gone, a save that was running leaves the last one. */
 unsigned arch84_loops;
 static nlr_buf_t *way_out;
+int arch84_again;
 void arch84_check_keys(void) {
     #define SLOT(off) (*(void **)((char *)g_api + (off)))
     int (*down)(uint16_t) = (int (*)(uint16_t))SLOT(128);
@@ -221,6 +222,7 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
             mp_import_name(qstr_from_str("ARCH84"),
                            mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
             mp_printf(&mp_plat_print, "[boot returned]\n");
+            status += arch84_again;               /* ...08: start again (mploader) */
             way_out = NULL;
             nlr_pop();
         } else if (nlr.ret_val == MP_OBJ_TO_PTR(mp_const_none)) {

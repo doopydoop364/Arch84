@@ -8,7 +8,7 @@ import time
 
 SIDES = ("A", "B")
 SAVES = ["A84", "A84Q", "ZTM"] + ["SHIS%d" % i for i in range(10)]
-PARTS = ["mpi" + chr(c) for c in range(ord("a"), ord("z") + 1)]
+PARTS = [m + chr(c) for m in ("mpi", "mqi") for c in range(ord("a"), ord("z") + 1)]
 SLOTS = ["evp" + chr(c) for c in range(ord("a"), ord("p") + 1)]
 FILLER = "evpz"
 
@@ -107,11 +107,11 @@ def find(evo, say=lambda s: None):
     series(("X%04d" % i for i in range(10000)), 40)
     say("parts of the system")
     parts = {n: read(evo, n) for n in PARTS}
-    known = {n for n, raw in parts.items() if raw is not None and (raw[:4] == b"APK1" or n == "mpix" and raw[:3] == b"MPX")}
+    known = {n for n, raw in parts.items() if raw is not None and (raw[:4] == b"APK1" or n[3] == "x" and raw[:3] == b"MPX")}
     for n, raw in parts.items():
         if raw is None:
             continue
-        out.append((n, raw, n in known or n == "mpim" and bool(known)))      # (mpim is code without a mark: ours beside the others)
+        out.append((n, raw, n in known or n[3] == "m" and any(k[:3] == n[:3] for k in known)))      # (mpim is code without a mark: ours beside the others)
     raw = read(evo, FILLER)
     if raw is not None:
         out.append((FILLER, raw, raw[:13] == b"ARCH84 filler"))

@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
+from pathlib import Path
 from unittest import mock
 
 sys.path[:0] = [".", "tools"]
@@ -570,6 +572,174 @@ class ScreenTests(unittest.TestCase):
     def test_the_charging_screen_is_not_arch84(self):
         self.assertEqual(self.state(((16, 252, 0), (125, 100, 153, 134)), bar=(0, 0, 0)), "unknown")
 
+
+class InFlashTests(N.FastTests):
+    """Arch84 in flash loads its own new version (A84SF, tools/a84nrelease.py), over the fast bridge"""
+    class Parts:
+        def __init__(self, free=900000):
+            self.d, self.free, self.log, self.fail = {}, free, [], None
+
+        def part(self, name=None, at=None, b=None):
+            if name is None:
+                return "P"
+            assert name[:3] in ("MPI", "MQI")
+            if at is None:
+                return self.d.get(name)
+            assert name[:3] == "MQI", "what runs is changed"
+            if b is None:
+                self.d.pop(name, None)
+                if at:
+                    self.d[name] = bytearray(b"\xff" * at)
+                    self.free -= at + 60
+                self.log.append((name, at))
+                return
+            if self.fail == name:
+                self.fail = None
+                raise RuntimeError("archive write")
+            assert at % 4 == 0 and set(self.d[name][at:at + len(b)]) <= {255} and at + len(b) <= len(self.d[name])
+            self.d[name][at:at + len(b)] = b
+
+    def parts(self, built, seed):
+        import random
+        import struct
+        r = random.Random(seed)
+        code = r.randbytes(5000)
+        head = struct.pack("<20I", 0x3458504D, 0, 5000, zlib.crc32(code), *[0] * 12, built, 2, 0, 0)
+        return {"MPIM": code, "MPIX": head + r.randbytes(3001), "MPIP": b"APK1" + r.randbytes(4096), "MPIQ": b"APK1" + bytes(2000)}
+
+    def update_rig(self, change=lambda f: None, free=900000):
+        import a84nrelease
+        build = "1700000002.bbbbbbb"
+        new = self.parts(1700000002, 2)
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        size = a84nrelease.write(d.name, new, key="")
+        files = {"/sys/" + build + "/" + n: Path(d.name, n).read_bytes() for n in os.listdir(d.name)}
+        change(files)
+        q = mock.patch.dict(sys.modules, {"A84NT": N.A84NT})        # (others load it anew: the one that the rig prepares)
+        q.start()
+        self.addCleanup(q.stop)
+        r = self.rig(files)
+        p = self.Parts(free)
+        p.d.update(self.parts(1700000001, 1))
+        r.ti.part, r.ti.archive_free = p.part, lambda: p.free
+        r.ti.adler = lambda a, b, data: (zlib.adler32(bytes(data)) & 65535, zlib.adler32(bytes(data)) >> 16)
+        import A84SF
+        for m in (A84SF, sys.modules["A84FS"]):
+            q = mock.patch.object(m, "TI", r.ti)
+            q.start()
+            self.addCleanup(q.stop)
+        q = mock.patch.object(sys.modules["A84FS"], "BUILD", "1700000001.aaaaaaa")
+        q.start()
+        self.addCleanup(q.stop)
+        for x in ("/etc/pacman.d", "/var/lib/pacman", "/var/lib/pacman/sync"):
+            if not r.sh.vfs.isdir(x):
+                r.sh.vfs.mkdir(x)
+        r.sh.vfs.write("/etc/pacman.d/mirror", r.server.base + "/pkgs\n")
+        r.sh.vfs.write("/var/lib/pacman/sync/remote.db", "ARCH84-REPO 2\n" + a84nrelease.row("0.1.0", build, size) + "\n")
+        return r, p, new
+
+    def update(self, r):
+        import A84PU
+        r.t.text = ""
+        r.t.lines = []
+        return A84PU.update(r.sh, True, True), (r.sh.flush_out(), r.t.text)[1]
+
+    def whole(self, p, new):
+        return {n: bytes(b) for n, b in p.d.items() if n[1] == "Q"} == {"MQ" + n[2:]: b for n, b in new.items()}
+
+    def test_the_whole_update(self):
+        import A84SF
+        r, p, new = self.update_rig()
+        old = {n: b for n, b in p.d.items()}
+        self.assertFalse(A84SF.waiting())
+        st, out = self.update(r)
+        self.assertEqual(st, 0, out)
+        self.assertIn("reboot starts", out)
+        self.assertTrue(self.whole(p, new))
+        self.assertEqual({n: b for n, b in p.d.items() if n[1] == "P"}, old)
+        self.assertEqual(p.log[-1][0], "MQIX")
+        self.assertTrue(A84SF.waiting())
+        A84SF.tidy()                                # (the old version never deletes the new one)
+        self.assertTrue(self.whole(p, new))
+        self.assertIn("updated already", self.update(r)[1])
+
+    def test_it_goes_on_where_it_was_stopped(self):
+        import A84SF
+        r, p, new = self.update_rig()
+        p.fail = "MQIP"
+        st, out = self.update(r)
+        self.assertEqual(st, 1)
+        self.assertIn("this version stays", out)
+        self.assertFalse(A84SF.waiting())
+        self.assertNotIn("MQIX", p.d)
+        del p.log[:]
+        self.assertEqual(self.update(r)[0], 0)
+        self.assertNotIn(("MQIM", 5000), p.log)     # (that one was here)
+        self.assertTrue(self.whole(p, new))
+
+    def test_a_damaged_part_never_makes_a_whole_set(self):
+        def change(f):
+            n = next(x for x in f if x.endswith("MPIQ"))
+            f[n] = f[n][:-1] + b"!"
+        r, p, new = self.update_rig(change)
+        st, out = self.update(r)
+        self.assertEqual(st, 1)
+        self.assertIn("damaged", out)
+        self.assertNotIn("MQIX", p.d)
+
+    def test_a_part_that_is_too_long_or_short(self):
+        for cut in (b"", b"xxxx"):
+            def change(f):
+                n = next(x for x in f if x.endswith("MPIP"))
+                f[n] = f[n][:-4] + cut + cut
+            r, p, new = self.update_rig(change)
+            self.assertEqual(self.update(r)[0], 1)
+            self.assertNotIn("MQIX", p.d)
+
+    def test_a_full_archive(self):
+        r, p, new = self.update_rig(free=20000)
+        st, out = self.update(r)
+        self.assertEqual((st, p.log), (1, []))
+        self.assertIn("free", out)
+
+    def test_the_older_version_goes(self):
+        import A84SF
+        r, p, new = self.update_rig()
+        p.d.update({"MQ" + n[2:]: b for n, b in self.parts(1600000000, 3).items()})
+        A84SF.tidy()
+        self.assertEqual({n[:2] for n in p.d}, {"MP"})
+        self.assertEqual(p.log[0], ("MQIX", 0))
+
+    def test_the_bridge_checks_the_signature(self):
+        import a84bridge
+        import a84nrelease
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        key = os.path.join(d.name, "key")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], check=True)
+        a84nrelease.write(d.name + "/b", self.parts(5, 5), key)
+        base = a84bridge.SYS_URL + "b/"
+        files = {base + n: Path(d.name, "b", n).read_bytes() for n in os.listdir(d.name + "/b")}
+        b = a84bridge.Bridge(None, None, ("doopydoop364.github.io",))
+        b.fetch_body = files.__getitem__
+        real = U.verify
+        with mock.patch.object(U, "verify", lambda data, sig: real(data, sig, key + ".pub")):
+            ask = lambda n: b.op_get((base + n + "#+").encode())
+            self.assertEqual(ask("MPIM"), b"\0" + files[base + "MPIM"])
+            self.assertEqual(ask("parts")[0], 0)
+            files[base + "MPIP"] += b"!"
+            self.assertEqual(ask("MPIP")[0], a84bridge.DENIED)
+            files[base + "parts"] += b"MPIZ 1 1-1 00\n"
+            b.cache.clear()
+            self.assertEqual(ask("parts")[0], a84bridge.DENIED)
+            self.assertEqual(ask("MPIM")[0], a84bridge.DENIED)
+
+
+# (the tests of FastTests itself run in test_net.py)
+for _n in dir(N.FastTests):
+    if _n.startswith("test_"):
+        setattr(InFlashTests, _n, None)
 
 if __name__ == "__main__":
     unittest.main()

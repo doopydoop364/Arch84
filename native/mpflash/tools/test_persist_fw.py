@@ -129,8 +129,32 @@ def other_os():
     check("another OS: nothing written, no crash", "archive: 0 writes" in o and "ABNORMAL" not in o, o)
 
 
+def parts():
+    # ti_system.part: a new version is written beside the one that runs (A84SF)
+    a = tmp / "p.bin"
+    o = run(a, "python -c 'import ti_system as t; print(t.part(), t.part(\"MQIM\")); t.part(\"MQIM\", 5003); x = bytearray(range(251)); "
+               "[t.part(\"MQIM\", i, x) for i in range(0, 4769, 251)]; t.part(\"MQIM\", 5000, bytearray(b\"end\"))'\\nexit\\n", ARCHIVE_KB=1024)
+    check("a part is written", good(o) and "None None" in o and "Error" not in o, o)
+    base = a.read_bytes()
+    import zlib
+    want = bytearray(b"\xff" * 5003)
+    for i in range(0, 4769, 251): want[i:i + 251] = bytes(range(251))
+    want[5000:] = b"end"
+    s = zlib.adler32(bytes(want))
+    o = run(a, "python -c 'import ti_system as t; p = t.part(\"MQIM\"); print(len(p), t.adler(1, 0, p))'\\nexit\\n")
+    check("and is there after a restart", "5003 (%d, %d)" % (s & 65535, s >> 16) in o, o)
+    o = run(a, "python -c 'import ti_system as t; t.part(\"MQIM\", 0); print(t.part(\"MQIM\"))'\\nexit\\n")
+    check("and away", good(o) and "None" in o, o)
+    for name, what in (("other names are refused", 't.part("MPXX", 0)'), ("a part that is too large", 't.part("MQIX", 65001)'),
+                       ("writing past the end", 't.part("MQIM", 5000, bytearray(4))'), ("a second time in the same place", 't.part("MQIM", 0, b"abc")')):
+        f = tmp / (name.replace(" ", "") + ".bin")
+        f.write_bytes(base)
+        o = run(f, "python -c 'import ti_system as t; %s'\\nexit\\n" % what)
+        check(name, "Error" in o and "OS ERROR" not in o and "ABNORMAL" not in o, o)
+
+
 pool = ThreadPoolExecutor(6)        # emulators at a time
 with ThreadPoolExecutor(6) as top:
-    for f in [top.submit(t) for t in (basic, clock, many, lists, big, full, other_os)]: f.result()
+    for f in [top.submit(t) for t in (basic, clock, many, lists, big, full, other_os, parts)]: f.result()
 print("FAILED: " + ", ".join(bad) if bad else "PASS")
 sys.exit(bool(bad))

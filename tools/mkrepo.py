@@ -140,7 +140,15 @@ def system_rows(sysdir, release=None):
         rel, line, files = release
         rows = [r for r in rows if r.split("\t")[4] != rel.channel] + [line]
         for f in files:
-            shutil.copy(f, sysdir)
+            if os.path.isdir(f):            # Arch84 in flash (tools/a84nrelease.py): the 3 newest stay
+                shutil.copytree(f, os.path.join(sysdir, os.path.basename(f)), dirs_exist_ok=True)
+                keep = {r.split("\t")[2] for r in rows}
+                dirs = sorted(d for d in os.listdir(sysdir) if os.path.isfile(os.path.join(sysdir, d, "parts")))
+                for d in dirs[:-3]:
+                    if d not in keep:
+                        shutil.rmtree(os.path.join(sysdir, d))
+            else:
+                shutil.copy(f, sysdir)
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write("".join(r + "\n" for r in sorted(rows)))
         import a84update

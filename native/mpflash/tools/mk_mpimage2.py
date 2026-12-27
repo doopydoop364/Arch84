@@ -2,7 +2,7 @@
 """Pack the linked .so into the TWO-VAR device format (each < 64 KB):
 
   mpim  = code A: .text                              (runs in flash, 4-aligned)
-  mpix  = [header(64B) | RAM image | reloc table(nreloc x u16) | code B: .text2 .. .rodata (runs in flash too)]
+  mpix  = [header(80B) | RAM image | reloc table(nreloc x u16) | code B: .text2 .. .rodata (runs in flash too)]
 
 The two lie anywhere in the Archive, so no branch can reach from one to the other: the distance is not known. port/split.ld
 puts the compiler and other parts into .text2; every bl/b.w that crosses goes to a stub at the end of its own part,
@@ -13,14 +13,15 @@ stops the build (needs the .so linked with --emit-relocs).
 The reloc table holds each R_ARM_RELATIVE location as an offset from ram_vbase; the loader reads the stored address and adds
 the base of the part it points into (A, B or RAM). A CRC32 of A and of B is stored.
 """
-import sys, struct, zlib
+import sys, struct, zlib, time
 from elftools.elf.elffile import ELFFile
 
 R_ARM_RELATIVE = 23
-MAGIC = 0x3358504D   # 'MPX3'
-HDR_WORDS = 16
+MAGIC = 0x3458504D   # 'MPX4'
+HDR_WORDS = 20
 
 so, out_mpim, out_mpix, out_hdr = sys.argv[1:5]
+npacks, built = int(sys.argv[5]), int(sys.argv[6].split(".")[0] or time.time())     # the loader takes the newest
 elf = ELFFile(open(so, "rb"))
 entry = elf.header.e_entry
 sec = elf.get_section_by_name
@@ -129,8 +130,8 @@ table += bytes(-len(table) % 4)
 b_off = reloc_off + len(table)
 crc = zlib.crc32(A.b) & 0xFFFFFFFF
 # where B starts and ends, seen from A, is all the loader needs: RAM addresses are above both
-hdr = struct.pack("<16I", MAGIC, A.lo, len(A.b), crc, ram_vbase, len(ram), len(ram), got,
-                  entry, len(offs), hdr_size, reloc_off, B.lo, len(B.b), b_off, zlib.crc32(B.b) & 0xFFFFFFFF)
+hdr = struct.pack("<20I", MAGIC, A.lo, len(A.b), crc, ram_vbase, len(ram), len(ram), got,
+                  entry, len(offs), hdr_size, reloc_off, B.lo, len(B.b), b_off, zlib.crc32(B.b) & 0xFFFFFFFF, built, npacks, 0, 0)
 mpix = hdr + bytes(ram) + table + bytes(B.b)
 assert B.lo > A.lo and ram_vbase >= B.end
 open(out_mpim, "wb").write(A.b)

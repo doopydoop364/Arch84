@@ -164,3 +164,65 @@ mp_obj_t arch84_archive_free(void) {
     check_os();
     return mp_obj_new_int_from_uint(ar_free());
 }
+
+/* The parts of Arch84 itself. There are two sets of names, MPI? and MQI?; the loader takes the newest whole one
+ * (native/mploader/pick.h), so a new version is written beside the one that runs (A84SF).
+ *   part()             -> "P" or "Q", the set that runs now; None: in neither
+ *   part(NAME)         -> its bytes, as they lie in flash; None: there is none
+ *   part(NAME, n)      a new one of n bytes, 0: away with it
+ *   part(NAME, at, b)  writes b there, and reads it back */
+static uint32_t where(const name_t *n, uint32_t *len) {
+    uint32_t info[16], h = ar_lookup(CLS, n->tok, n->len);
+    if (!h) return 0;
+    ar_describe(h, info);
+    *len = info[5] - info[7];
+    return info[5] < info[7] ? 0 : info[9] + info[7];
+}
+
+static int runs(void) {
+    name_t n;
+    uint32_t len, me = (uint32_t)&runs;
+    n.tok[0] = 0xE80C; n.tok[2] = 0xE808; n.len = 8;
+    for (int i = 0; i < 4; i++) {
+        n.tok[1] = 0xE80F + (i >> 1);
+        n.tok[3] = i & 1 ? 0xE817 : 0xE80C;                 /* mp?m, mp?x: where the code is */
+        uint32_t p = where(&n, &len);
+        if (p && me - p < len) return 'P' + (i >> 1);
+    }
+    return 0;
+}
+
+mp_obj_t arch84_part(size_t cnt, const mp_obj_t *a) {
+    name_t n;
+    uint32_t len = 0, p;
+    check_os();
+    int me = runs();
+    char c = (char)me;
+    if (!cnt) return me ? mp_obj_new_str(&c, 1) : mp_const_none;
+    get_name(a[0], &n);
+    n.len -= 2;
+    if (n.len != 8 || n.tok[0] != 0xE80C || (n.tok[1] != 0xE80F && n.tok[1] != 0xE810) || n.tok[2] != 0xE808) mp_raise_ValueError(NULL);
+    p = where(&n, &len);
+    if (cnt == 1) return p ? mp_obj_new_memoryview('B', len, (void *)p) : mp_const_none;
+    if (n.tok[1] - 0xE80Fu + 'P' == (uint32_t)me) mp_raise_ValueError(NULL);       /* never what runs */
+    uint32_t at = mp_obj_get_int(a[1]);
+    if (cnt == 2) {
+        if (at && (at > 65000 || at + 60 + SPARE > ar_free()))
+            mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("archive full"));
+        if (p) ar_retire(CLS, n.tok, n.len, 0);
+        if (!at) return mp_const_none;
+        rec[0] = 1; rec[1] = rec[2] = rec[3] = 0; rec[4] = 1; rec[5] = CLS; rec[6] = rec[7] = 0;
+        ar_create(CLS, n.tok, n.len, at, 8, 0, NULL);
+        ar_write(CLS, n.tok, n.len, 0, rec, 8);
+        return mp_const_none;
+    }
+    mp_buffer_info_t b;
+    mp_get_buffer_raise(a[2], &b, MP_BUFFER_READ);
+    if (!p || at > len || b.len > len - at || (uint32_t)b.buf < 0x20000000u) mp_raise_ValueError(NULL);
+    for (uint32_t i = 0; i < b.len; i++)                    /* a second time in the same place stops the OS (error 26) */
+        if (((uint8_t *)p)[at + i] != 0xFF) mp_raise_ValueError(NULL);
+    ar_write(CLS, n.tok, n.len, 8 + at, b.buf, b.len);
+    if (memcmp((void *)(p + at), b.buf, b.len))
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("archive write"));
+    return mp_const_none;
+}
