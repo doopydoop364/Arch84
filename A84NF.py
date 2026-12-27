@@ -92,6 +92,9 @@ def palette(sh):
 
 def cmd_neofetch(sh, args):
     try:
+        if args:
+            sh.err("neofetch: unknown option: " + args[0])
+            return 1
         info = facts(sh)
         solid = hasattr(sh.term, "palette") and sh._sink is None
         for i in range(max(len(info), len(LOGO))):

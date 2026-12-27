@@ -34,7 +34,7 @@ PAGES.append(
     'net\tnet\tshow the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from\n'
     'nl\tnl [-b a|t|n] [FILE...]\tnumber lines; empty ones only with -b a\n'
     "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
-    "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[s] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. Parts of Arch84 come from the PC. --noconfirm Quote 'a>=1'\n"
+    "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[scdd] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Rc also what needs it, -Rdd anyway, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. --noconfirm. Quote 'a>=1'\n"
 )
 PAGES.append(
     'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'

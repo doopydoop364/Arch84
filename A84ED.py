@@ -8,7 +8,7 @@
 #   N          go to line N   /text  find    n   find next
 #   d          delete line (kept)   y  copy line   p  paste below
 #   u          undo the last change (typing a word, Enter, Backspace, d, p, s...); u again redoes
-#   s/old/new/ replace in this line     %s/old/new/  replace in every line
+#   s/old/new/ replace in this line     %s/old/new/  in every line; the first match, with g at the end all
 MAXLINES = 1500
 HELP = "CLEAR=cmd  w save  q quit"
 
@@ -259,12 +259,13 @@ class Editor:
 
     def subst(self, c):
         whole = c[0] == "%"
-        parts = c[c.find("/") + 1:].split("/")
+        parts = c[c.find("/") + 1:].replace("\\/", "\0").split("/")
         if len(parts) < 2 or parts[0] == "":
             self.msg = "use s/old/new/"
             return
-        old = parts[0]
-        new = parts[1]
+        old = parts[0].replace("\0", "/")
+        new = parts[1].replace("\0", "/")
+        most = -1 if "g" in parts[2:] else 1        # each match of a line, or its first
         rows = [self.row]
         if whole:
             rows = range(len(self.lines))
@@ -273,8 +274,8 @@ class Editor:
         for r in rows:
             ln = self.lines[r]
             if old in ln:
-                hits += ln.count(old)
-                self.lines[r] = ln.replace(old, new)
+                hits += ln.count(old) if most < 0 else 1
+                self.lines[r] = ln.replace(old, new, most)
         if hits:
             self.dirty = True
             self.msg = str(hits) + " replaced"

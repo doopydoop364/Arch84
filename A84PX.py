@@ -97,7 +97,7 @@ def agreed(sh, names, what):
 def uninstall(sh, mods, rest):
     vfs = sh.vfs
     pi = mod("A84PR")
-    metas = pi.removal_set(sh, rest, "s" in mods)
+    metas = pi.removal_set(sh, rest, mods)
     if not metas:
         return 0
     if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
@@ -253,7 +253,11 @@ def run_pacman(sh, args):
         sh.err(USAGE)
         return 1
     SURE[0] = "--noconfirm" in args
-    args = [a for a in args if a != "--noconfirm"]
+    args = [a for a in args if a != "--noconfirm" and a != "--needed"]      # (what is here is never installed again)
+    for a in args:
+        if a[:2] == "--":
+            sh.err("error: unrecognized option '" + a + "'")
+            return 1
     if not args:
         args = ["-"]
     op = args[0][1:2]
@@ -268,11 +272,11 @@ def run_pacman(sh, args):
         if op == "R":                       # (A84PG, the installer, takes these from here)
             lighten("net drop_net")
     try:
+        for c in mods:
+            if c not in {"Q": "ilkopuedtsm", "S": "yuclsi", "R": "nscd"}.get(op, ""):
+                sh.err("error: invalid option '-" + c + "'")
+                return 1
         if op == "Q":
-            for c in mods:
-                if c not in "ilkopuedtsm":
-                    sh.err("error: invalid option '-" + c + "'")
-                    return 1
             if "u" in mods:
                 for n, o, v, p in mod("A84PB").upgrades(vfs):
                     sh.out(n + " " + o + " -> " + v + "\n")

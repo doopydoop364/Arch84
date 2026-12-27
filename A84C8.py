@@ -47,7 +47,7 @@ def cmd_cut(sh, args):
         elif a[:2] in ("-d", "-f", "-c", "-b"):
             if len(a) == 2 and not args:
                 sh.err("cut: option requires an argument -- '" + a[1] + "'")
-                return 2
+                return 1
             v = a[2:] or args.pop(0)
             if a[1] == "d":
                 delim = v
@@ -56,16 +56,16 @@ def cmd_cut(sh, args):
                 spec = v
         elif a[:1] == "-" and len(a) > 1:
             sh.err("cut: invalid option -- '" + a[1:] + "'")
-            return 2
+            return 1
         else:
             files.append(a)
     rs = ranges(spec) if mode else None
     if rs is None:
         sh.err("cut: you must specify a list of fields (-f) or characters (-c)")
-        return 2
+        return 1
     if len(delim) != 1:
         sh.err("cut: the delimiter must be a single character")
-        return 2
+        return 1
     if glue is None:
         glue = delim
     if not files:
@@ -136,13 +136,13 @@ def cmd_tr(sh, args):
         for c in a[1:]:
             if c not in "cCdst":
                 sh.err("tr: invalid option -- '" + c + "'")
-                return 2
+                return 1
         let += a[1:].lower()
     dele = "d" in let
     squ = "s" in let
     if not (len(args) == 2 and dele <= squ or len(args) == 1 and (dele != squ)):
         sh.err("usage: tr [-cst] SET1 SET2 | tr -d [-c] SET | tr -s [-c] SET   (reads standard input)")
-        return 2
+        return 1
     try:
         a = expand(args[0])
         b = expand(args[-1])
@@ -152,7 +152,7 @@ def cmd_tr(sh, args):
     to = len(args) == 2 and not dele        # translate
     if to and not b:
         sh.err("tr: SET2 is empty")
-        return 2
+        return 1
     inv = "c" in let
     if inv:
         a = "".join([c for c in set(a)])

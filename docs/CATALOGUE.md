@@ -361,15 +361,15 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Accepted but should fail:** `cp f f`, `cp f nd/` (makes a file nd), `cat f/`, `touch ""`, `cd d s`, `cd ""`. **Partly (Dec 23):** `cp f f` refuses; `cp f nd/` still makes a file. **Done (Dec 26).** (`cd ""` stays where it is, as in bash.)
 - [x] **A missing last newline is forgotten:** `echo -n ab > n; cat n > m` gives 3 characters instead of 2.
 - [x] **An alias with `;` does not work**, and `cat f nofile` shows the error before the text.
-- [ ] **pacman ignores or misreads options:** `-Qz` is accepted, `-Qm` lists normal packages, `-Qs` does not search, `-Sw` does not download, `--needed` and `--noconfirm` are taken as package names, `-S` never reinstalls, `-Rc` and `-Rdd` are refused, and a search with no hit reports success. **Partly (Dec 26):** -Qz refused, -Qs searches, -Ss without a hit fails; -Qm was right (packages you added).
-- [ ] **Version order:** 1.a10 is not offered as an update to 1.a9; real `vercmp` says it is newer. `1:3.0-1` is refused.
+- [x] **pacman ignores or misreads options:** `-Qz` is accepted, `-Qm` lists normal packages, `-Qs` does not search, `-Sw` does not download, `--needed` and `--noconfirm` are taken as package names, `-S` never reinstalls, `-Rc` and `-Rdd` are refused, and a search with no hit reports success. **Partly (Dec 26):** -Qz refused, -Qs searches, -Ss without a hit fails; -Qm was right (packages you added). **Done (Dec 26):** -Rc, -Rdd, --needed; what it does not know is refused (-Sw too: a download is installed at once). -S does not reinstall, on purpose: downloads take minutes.
+- [x] **Version order:** 1.a10 is not offered as an update to 1.a9; real `vercmp` says it is newer. `1:3.0-1` is refused. **Done (Dec 26):** the order of vercmp. No epochs (`1:3.0`) and no `-1`: our versions have neither.
 - [x] **`fsck -r` repairs everything and still says "1 problem remain".** Seen on a system that had never been saved: the "problem" is only that nothing is saved yet. **Checked (Dec 26):** it says "no problems found".
 - [x] **`/tmp` and `/run` keep their files** after a restart. **Done (Dec 26).**
-- [ ] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`.
-- [ ] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right; `ls` shows folders blue.
+- [x] **Ignored without a word:** `history 2`, `env X=1 cmd`, `hostname newname`, `uptime -p`, `neofetch --anything`, `df /`. **Partly (Dec 23):** all right but `neofetch --anything`. **Done (Dec 26).**
+- [x] **Refused but normal on Linux:** `uname -m`, `date +%Y`, `ls --color`, `seq 1 0.5 2`, `test -s`, `test a -a b`, `expr 7 - 2 - 1`, `man 1 ls`, `unalias -a`, `cd -`, `echo -e`. **Partly (Dec 23):** all right; `ls` shows folders blue. 
 - [x] **`export USER=root` makes you root** in the prompt and in whoami. **Done (Dec 26).**
 - [x] **Package toys** (from their code): cowsay uses only the first word and no pipe, and its box does not grow; fortune always gives the same quote.
-- [ ] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood.
+- [x] **Editor** (from its code): `s/a/b/` changes every match in the line, not just the first, and `\/` is not understood. **Done (Dec 26),** and `/g`.
 - [x] **Smaller ones:** `find -name '[fg]'` finds nothing; `basename -s .txt a.txt` prints `-s`; `dirname a/b c/d` prints only the first; `touch -d yesterday f` makes three files; `ls l g` shows the folder before the file; `cat n n` puts pieces without a newline on separate lines; `pacman -Ss aa zzzz` ignores the second word.
 - [x] **`wc -c` counts characters, not bytes**, so an accented e counts as 1 instead of 2. **Done (Dec 26).**
 - [x] **A script cannot read what is piped into it:** `echo in | ./s` fails.
@@ -377,8 +377,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 **Reported by the reviewers, not run again:**
 
-- [ ] A line `Q="a b"` in `/etc/environment` keeps the quote marks. Any text file can be run as a script. `wc` columns are wider than the real ones, and `ls -la` leaves out `.` and `..`. **Partly (Dec 26):** the quotes, and `.` and `..` in `ls -a`.
-- [ ] Some result numbers differ from the real commands (cut, tr, sed, man, unalias).
+- [ ] A line `Q="a b"` in `/etc/environment` keeps the quote marks. Any text file can be run as a script. `wc` columns are wider than the real ones, and `ls -la` leaves out `.` and `..`. **Partly (Dec 26):** the quotes, and `.` and `..` in `ls -a`. **(Dec 26):** the columns of `wc`. Left: a text file without the x right runs as a script.
+- [x] Some result numbers differ from the real commands (cut, tr, sed, man, unalias). **Done (Dec 26).**
 
 # Impossible, and why
 
@@ -528,7 +528,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 ### From 9. Help and learning
 
-- [ ] **apropos, whatis, info** - The usual names for man -k. `value 2 | S | built in` Needs: nothing.
+- [x] **apropos, whatis, info** - The usual names for man -k. `value 2 | S | built in` Needs: nothing. **Partly (Dec 26):** apropos, whatis.
 - [ ] **Website made from the man pages** - With the package list. `value 2 | S | PC side` Needs: nothing.
 - [ ] **pacstrap, genfstab, arch-chroot walk** - The manual Arch install, for fun. `value 2 | M | package` Needs: mount. **Partly (Dec 23):** pacstrap.
 

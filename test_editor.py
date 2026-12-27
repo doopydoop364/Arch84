@@ -208,11 +208,20 @@ class StateMachineTests(unittest.TestCase):
     def test_substitute(self):
         e = self.ed(["a b a", "a"])
         e.key("clear"); self.type(e, "s/a/X/"); e.key("enter")
+        self.assertEqual(e.lines, ["X b a", "a"])                   # the first one, as in vi and sed
+        e.key("clear"); self.type(e, "s/a/X/g"); e.key("enter")
         self.assertEqual(e.lines, ["X b X", "a"])
-        e.key("clear"); self.type(e, "%s/X/yy/"); e.key("enter")
+        e.key("clear"); self.type(e, "%s/X/yy/g"); e.key("enter")
         self.assertEqual(e.lines, ["yy b yy", "a"])
         e.key("clear"); self.type(e, "s/q/z/"); e.key("enter")
         self.assertEqual(e.msg, "not found")
+
+    def test_substitute_a_slash(self):
+        e = self.ed(["a/b/c"])
+        e.key("clear"); self.type(e, "s/\\//-/"); e.key("enter")
+        self.assertEqual(e.lines, ["a-b/c"])
+        e.key("clear"); self.type(e, "s/-/\\/\\//"); e.key("enter")
+        self.assertEqual(e.lines, ["a//b/c"])
 
     def test_quit_rules(self):
         e = self.ed(["x"])

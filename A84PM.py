@@ -162,13 +162,21 @@ def dep_ok(d, have):
 
 
 def vkey(v):
-    # sortable version key: numeric parts compare as numbers
+    # sortable version key, the order of vercmp: 1.0a < 1.0rc < 1.0 < 1.0.a < 1.0.1, and 1.a9 < 1.a10.
+    # Runs of digits and of letters in turn; (1, 0, "") is the end, letters come after it only behind a separator
     out = []
-    for p in v.replace("_", ".").replace("+", ".").split("."):
-        if p != "" and p.strip("0123456789") == "":
-            out.append((1, int(p), ""))
-        else:
-            out.append((0, 0, p))
+    sep = True
+    for c in v:
+        d = "0" <= c <= "9"
+        if not d and c in "._+":
+            sep = True
+            continue
+        if sep or d != (out[-1][0] == 3):
+            out.append((3, 0, "") if d else (2 if sep else 0, 0, ""))
+        k, n, t = out[-1]
+        out[-1] = (k, n * 10 + int(c), "") if d else (k, 0, t + c)
+        sep = False
+    out.append((1, 0, ""))
     return out
 
 

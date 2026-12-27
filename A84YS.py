@@ -15,7 +15,7 @@ gawk||AK AT AV AW AO AU AG|awk: a small language for columns of text
 grep||GP|grep egrep fgrep: lines that match a pattern
 less||LS|less more: look through long texts
 makepkg||PK|makepkg: make packages of your own
-man-db||MN M1 M2 M3|man: the manual pages
+man-db||MN M1 M2 M3|man apropos whatis: the manual pages
 sed||CS CA|sed rev: change text line by line
 selftest|archive bc edit findutils gawk grep less makepkg man-db sed vm|T1 T2 T3 T4 TS TX|selftest: checks all of Arch84
 vm||VM|Memory pages in lists, for programs that need more room

@@ -62,13 +62,37 @@ def run(sh, args):
                 sh.err("man: no manual page for " + name)
             else:
                 sh.err("man: no such command: " + name)
-            st = 1
+            st = 16
             continue
         sh.out(page[0] + " - " + page[2] + "\\nusage: " + page[1] + "\\n")
     return st
 
 
-COMMANDS["man"] = cmd_man
+def cmd_apropos(sh, args):
+    if not args:
+        sh.err("apropos what?")
+        return 1
+    return cmd_man(sh, ["-k", args[0]])
+
+
+def cmd_whatis(sh, args):
+    st = 0 if args else 1
+    if st:
+        sh.err("whatis what?")
+    try:
+        for name in args:
+            page = find(name)
+            if page is None:
+                sh.err(name + ": nothing appropriate.")
+                st = 16
+            else:
+                sh.out(name + " (1) - " + page[2] + "\\n")
+    finally:
+        unload("man", "A84MN", *PARTS)
+    return st
+
+
+COMMANDS.update({"man": cmd_man, "apropos": cmd_apropos, "whatis": cmd_whatis})
 """
 
 

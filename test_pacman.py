@@ -110,7 +110,7 @@ class FormatTests(unittest.TestCase):
             self.assertFalse(ok_path(p), p)
 
     def test_version_ordering(self):
-        order = ["0.9", "1.0", "1.0.1", "1.2", "1.10", "2"]
+        order = ["0.9", "1.0a", "1.0b", "1.0beta", "1.0p", "1.0pre", "1.0rc", "1.0", "1.0.a", "1.0.1", "1.2", "1.10", "2", "2.a9", "2.a10"]
         for i in range(len(order) - 1):
             self.assertLess(vkey(order[i]), vkey(order[i + 1]), order[i])
 
@@ -793,6 +793,16 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(self.r("pacman -R app lib"), "removed app 1\nremoved lib 1\n")     # dependents first
         self.assertEqual(self.r("pacman -Qdt"), "core 1\n")                                 # now an orphan
         self.assertEqual(self.r("pacman -R core"), "removed core 1\n")
+
+    def test_rc_and_rdd(self):
+        self.chain()
+        self.r("pacman -S app tool")
+        self.assertEqual(self.r("pacman -Rdd lib"), "removed lib 1\n")                       # app stays, broken
+        self.assertEqual(self.r("pacman -Qm"), "app 1\ncore 1\ntool 1\n")
+        self.r("pacman -S lib")
+        self.assertEqual(self.r("pacman -Rc core"), "removed app 1\nremoved lib 1\nremoved core 1\n")   # all that needs it
+        self.assertEqual(self.r("pacman -Qm"), "tool 1\n")
+        self.assertIn("is up to date", self.r("pacman -S --needed tool"))
 
     def test_rns_removes_unneeded_dependencies_only(self):
         self.chain()

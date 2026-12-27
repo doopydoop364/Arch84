@@ -579,6 +579,31 @@ class LikeLinuxTests(unittest.TestCase):
         self.assertEqual((self.r("pacman -Qs nosuchthing"), self.sh.status), ("", 1))
         self.assertIn("arch84", self.r("pacman -Qs"))
 
+    def test_wc_columns(self):
+        self.r("echo a b > f; seq 1 9 > g")
+        self.assertEqual(self.r("wc f"), "1 2 4 f\n")
+        self.assertEqual(self.r("wc f g"), " 1  2  4 f\n 9  9 18 g\n10 11 22 total\n")
+        self.assertEqual(self.r("wc -l f g"), " 1 f\n 9 g\n10 total\n")
+        self.assertEqual(self.r("cat f | wc"), "      1       2       4\n")
+        self.assertEqual(self.r("wc -l < f"), "1\n")
+
+    def test_result_numbers(self):
+        for line, want in (("cut", 1), ("cut -z", 1), ("tr", 1), ("tr -z a b", 1), ("wc -z", 1), ("unalias", 2), ("unalias zz", 1),
+                           ("man nosuch", 16), ("man", 1), ("neofetch --anything", 1), ("neofetch", 0), ("whatis nosuch", 16)):
+            self.r(line)
+            self.assertEqual(self.sh.status, want, line)
+
+    def test_whatis_and_apropos(self):
+        self.assertEqual(self.r("whatis whoami"), "whoami (1) - show the user name\n")
+        self.assertEqual(self.r("apropos 'user name'"), self.r("man -k 'user name'"))
+        self.assertIn("whoami - ", self.r("apropos 'user name'"))
+
+    def test_pacman_refuses_what_it_does_not_know(self):
+        for line in ("pacman -Sw cowsay", "pacman -S --asdeps cowsay", "pacman -Rq x", "pacman -Uz x"):
+            self.assertIn("option", self.r(line), line)
+            self.assertEqual(self.sh.status, 1, line)
+        self.assertIn("target not found: nope", self.r("pacman -S --needed nope"))
+
 
 if __name__ == "__main__":
     unittest.main()

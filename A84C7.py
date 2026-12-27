@@ -171,7 +171,7 @@ def cmd_history(sh, args):
 
 def cmd_unalias(sh, args):
     if not need(sh, "unalias", args):
-        return 1
+        return 2
     st = 0
     for a in list(sh.k.aliases) if args[0] == "-a" else args:
         if a in sh.k.aliases:

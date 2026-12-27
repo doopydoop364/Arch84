@@ -6,6 +6,7 @@ PAGES.append(
     ':\t:\tdo nothing, successfully\n'
     '[\t[ EXPR ]\tsame as test; the last argument must be ]\n'
     'alias\talias [-p] [NAME[=VALUE]...]\tlist or define aliases (first word of a command)\n'
+    'apropos\tapropos WORD\tlist the manual pages mentioning WORD, as man -k\n'
     'arch\tarch\tthe machine, as uname -m\n'
     'archinstall\tarchinstall\tmenus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept\n'
     'archive\tarchive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME\tpack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.\n'
@@ -38,7 +39,7 @@ PAGES.append(
     'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
     'du\tdu [-ashc] [-d N] [PATH...]\tcharacters used by files; -s only totals, -a files too, -h like 12K, -c a sum at the end, -d N at most N folders deep\n'
     'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
-    'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace\n'
+    'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace (the first in a line; /g all)\n'
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
     'env\tenv [-i] [-u NAME] [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
 )

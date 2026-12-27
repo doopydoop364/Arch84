@@ -1690,3 +1690,5 @@ printf sleep yes time xargs watch sudo`.
 - The calculator's "weird modes" explained (NATIVE_PLAN, update 13): EVOKER's memory block moves when the number of variables changes, its
   copy of TI's texts with it. The script that opens EVOKER notices and repairs it.
 - After a restart of the calculator the old date is never taken for valid any more (`date` says so); it needs `date -s` or `ntpdate`.
+- More of the broken things: versions sort as with vercmp, pacman -Rc -Rdd --needed and no unknown options, `wc` columns, result numbers of
+  cut tr man unalias, s/a/b/ in the editor changes the first match only (/g all). New: `apropos`, `whatis`.

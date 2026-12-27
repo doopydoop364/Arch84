@@ -33,9 +33,9 @@ def deepest_first(dirs):
     return out
 
 
-def removal_set(sh, names, recurse):
+def removal_set(sh, names, mods):
     # {name: meta} of everything `pacman -R[s]` would remove; raises if something
-    # that stays still needs one of them
+    # that stays still needs one of them (c: that goes too, dd: never mind)
     vfs = sh.vfs
     out = {}
     for n in names:
@@ -46,7 +46,13 @@ def removal_set(sh, names, recurse):
                 return {}
             raise PkgError("target not found: " + n)
         out[n] = m
-    if recurse:
+    if "c" in mods:
+        todo = list(out)
+        while todo:
+            for n in requirers(vfs, todo.pop(), out):
+                out[n] = db_read(vfs, n)
+                todo.append(n)
+    if "s" in mods:
         more = True
         while more:
             more = False
@@ -59,7 +65,7 @@ def removal_set(sh, names, recurse):
                     if m is not None and m["reason"] == "dep" and not requirers(vfs, dn, out):
                         out[dn] = m
                         more = True
-    for n in out:
+    for n in () if "dd" in mods else out:
         need = requirers(vfs, n, out)
         if need:
             raise PkgError(n + " is required by " + " ".join(need))

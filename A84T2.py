@@ -42,7 +42,7 @@ CASES = [
     'wc -l\x1f1 f\n\x1fecho a b > f\x1fwc -l f',
     'wc -w\x1f2 f\n\x1fecho a b > f\x1fwc -w f',
     'wc -c\x1f4 f\n\x1fecho a b > f\x1fwc -c f',
-    'wc\x1f      1      2      4 f\n\x1fecho a b > f\x1fwc f',
+    'wc\x1f1 2 4 f\n\x1fecho a b > f\x1fwc f',
     'basename\x1fb\n\x1fbasename /a/b.txt .txt',
     'dirname\x1f/a\n\x1fdirname /a/b.txt',
     'dirname dot\x1f.\n\x1fdirname b',
@@ -63,4 +63,5 @@ CASES = [
     'big tail\x1fend\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcp b c\x1fecho end >> c\x1ftail -n 1 c',
     'big head\x1fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fhead -n 1 b',
     'big du\x1f  3232 b\n\x1fecho xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fcat b b > a\x1fcat a a > b\x1fdu -s b',
+    'clear\x1f#clear\x1fclear',
 ]

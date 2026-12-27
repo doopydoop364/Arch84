@@ -44,9 +44,10 @@ PAGES.append(
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, bytes; -m characters, -L the longest line\n'
     'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
-    'whereis\twhereis NAME...\tevery place a command is found\n'
+    'whatis\twhatis COMMAND...\twhat a command does, in one line\n'
 )
 PAGES.append(
+    'whereis\twhereis NAME...\tevery place a command is found\n'
     'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'
     'who\twho\twho is logged in\n'
     'whoami\twhoami\tshow the user name\n'

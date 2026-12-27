@@ -15,7 +15,7 @@ def cmd_wc(sh, args):
                     flags += c
                 else:
                     sh.err("wc: invalid option -- '" + c + "'")
-                    return 2
+                    return 1
         else:
             files.append(a)
     implicit = False
@@ -28,9 +28,17 @@ def cmd_wc(sh, args):
     flags = [c for c in "lwmcL" if c in (flags or "lwc")]
     tot = [0] * len(flags)
     st = 0
+    w = 7 if "-" in files else 0            # as wide as the size of all files, like the real one
+    if not w and len(files) + len(flags) > 2:
+        for f in files:
+            try:
+                w += sh.fsize(f)
+            except VFSError:
+                pass
+        w = len(str(w))
 
     def show(v, name):
-        sh.out((str(v[0]) if len(v) == 1 else "".join([pad(n, 7) for n in v])) + name + "\n")
+        sh.out((str(v[0]) if implicit and len(v) == 1 else " ".join([pad(n, w) for n in v])) + name + "\n")
     for f in files:
         try:
             it = sh.lines(f)
