@@ -103,6 +103,10 @@ CASES2 = [
     ("watch usage", ["watch"], "~usage"),
     ("genfstab arch-chroot", ["genfstab x 2>&1 | cat; arch-chroot 2>&1 | cat"], "usage: genfstab [-U] /mnt\nusage: arch-chroot /mnt [COMMAND]\n"),
     ("software", ["software x 2>&1 | cut -c 1-15"], "usage: software\n"),
+    ("declare typeset readonly", ["a=(x 'y z'); a+=(w); echo ${#a[@]} ${a[1]}; typeset -i n=2+3; echo $n; readonly k=1; k=2 2>&1"],
+     "3 y z\n5\nash: k: readonly variable\n"),
+    ("mapfile readarray", ["printf 'p\\nq\\n' | { mapfile -t m; echo ${m[1]}; readarray -t e; echo ${#e[@]}; }"], "q\n0\n"),
+    ("trap exec", ["sh -c 'trap \"echo end\" EXIT; echo a'; sh -c 'exec echo b; echo c'"], "a\nend\nb\n"),
     ("theme lsblk timedatectl", ["theme x 2>&1 | cut -c 1-24; lsblk | tail -1; timedatectl x 2>&1 | cut -c 1-18"],
      "theme: no theme 'x': arc\n`-rootfs          part /\nusage: timedatectl\n"),
 ]

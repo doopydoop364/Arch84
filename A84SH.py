@@ -48,7 +48,13 @@ class Shell(Runner):
         self._levels = 0        # how many loops break/continue still has to leave
         self.funcs = {}         # functions: name -> parsed body (A84SL)
         self.hidden = set()     # variables that were not exported
-        self.opts = ""          # set -e -u -x
+        self.opts = ""          # set -e -u -x, p: -o pipefail
+        self.traps = {}         # trap: EXIT, INT, ERR -> what to run (A84SE)
+        self._trap = False      # one of them is running
+        self._keep = False      # `exec > FILE`: the redirection stays
+        self.pipes = None       # PIPESTATUS of the last pipeline
+        self.last = ""          # $_
+        self.lineno = 0
 
     # -- helpers used by commands
     def typed(self):
@@ -254,6 +260,8 @@ class Shell(Runner):
                 self.execute(line, self.more)
             except KeyboardInterrupt:
                 self.stopped()
+                if "INT" in self.traps:
+                    self.helper("A84SE").fire(self, "INT")
             except MemoryError:
                 evict()                 # the next try gets the room of all loaded commands
                 self.warn(ERR + "ash: out of memory\n")

@@ -56,7 +56,7 @@ def cmd_export(sh, args):
         if i >= 0:
             name = a[:i]
         ok = name != "" and not ("0" <= name[0] <= "9")
-        for c in name:
+        for c in name[:-1] if name[-1:] == "+" and i > 0 else name:
             if not isname(c):
                 ok = False
         if not ok:
@@ -67,7 +67,10 @@ def cmd_export(sh, args):
         if not ok:
             pass
         elif i >= 0:
-            sh.k.env[name] = a[i + 1:]
+            hid = name in sh.hidden
+            sh.setvar(name, a[i + 1:])
+            if not hid:
+                sh.hidden.discard(name)
         elif name not in sh.k.env:
             sh.k.env[name] = ""
     return st
@@ -80,8 +83,11 @@ def cmd_unset(sh, args):
         sh.err("unset: " + o + ": invalid option")
         return 2
     for a in args[1:] if o else args:
-        if o != "-f" and (a in sh.k.env or o == "-v"):
-            sh.k.env.pop(a, None)
+        if o != "-f" and (a in sh.k.env or o == "-v" or "[" in a):
+            if "[" in a or "\x01" in sh.k.env:
+                sh.helper("A84SD").drop(sh, a)
+            else:
+                sh.k.env.pop(a, None)
         else:
             sh.funcs.pop(a, None)
 

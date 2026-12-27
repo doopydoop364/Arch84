@@ -58,6 +58,13 @@ def skip(line, i):
             raise More("unterminated `")
         return k + 1
     a = line[i + 1:i + 2]
+    if a == "'":                    # $'...'
+        k = i + 2
+        while k < n and line[k] != "'":
+            k += 2 if line[k] == "\\" else 1
+        if k >= n:
+            raise More("unterminated quote")
+        return k + 1
     if a != "(" and a != "{":
         return i + 1
     b = ")" if a == "(" else "}"
@@ -106,6 +113,8 @@ def expand(line, i, env):
         return f(line[i:k]), k
     if c == "?" or c == "#":
         return env.get(c, "0"), j + 1
+    if c == "-":
+        return env.get(c, ""), j + 1
     if c == "@" or c == "*":
         return " ".join(env.get("@", ())), j + 1
     if c == "$":
@@ -128,6 +137,8 @@ def lookup(name, env):
             v = env["$()"]("${" + name + "}")
         elif "-u" in env:
             raise ParseError(name + ": unbound variable")
+    elif v[:1] == "\x1c":           # an array (A84SD): its first value
+        v = env["$()"]("${" + name + "[0]}") if "$()" in env else ""
     return v
 
 
@@ -153,7 +164,7 @@ def split_commands(line):
             elif q == '"':
                 if c == "\\":
                     i += 1
-                elif c == "`" or c == "$":
+                elif c == "`" or (c == "$" and line[i + 1:i + 2] != "'"):
                     i = skip(line, i)
                     continue
             i += 1
@@ -163,7 +174,7 @@ def split_commands(line):
             k = i
             while k < n and line[k] not in " \t\n;|&()<>'\"$\\`":
                 k += 1
-            if c == "(" or (k > i and (" " + line[i:k] + " " in KEYWORDS or line[k:].lstrip()[:2] == "()")):
+            if c == "(" or (k > i and (" " + line[i:k] + " " in KEYWORDS or (line[k:].lstrip()[:2] == "()" and line[k - 1] != "="))):
                 raise Compound()
         if c == "\\":
             if i + 1 >= n:
@@ -174,6 +185,9 @@ def split_commands(line):
         if c == "`" or c == "$":
             i = skip(line, i)
             start = False
+            continue
+        if c == "(" and i and line[i - 1] == "=":       # NAME=(...)
+            i += skip("$" + line[i:], 0) - 1
             continue
         if c == "'" or c == '"':
             q = c

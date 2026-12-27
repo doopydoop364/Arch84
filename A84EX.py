@@ -112,7 +112,9 @@ class Runner:
             self.err("ash: " + msg)
             self.status = 2
             return
+        k = 0
         for text, conn in segs:
+            k += 1
             if self._jump:
                 return
             if (conn == "&&" and self.status) or (conn == "||" and not self.status):
@@ -121,11 +123,17 @@ class Runner:
                 self.simple(text)
             else:
                 self.execute_one(text)
-            if self.status and "e" in self.opts and not self._jump:
+            if self.status and not self._jump and ("e" in self.opts or "ERR" in self.traps):
                 # set -e: a failure ends the script, unless && or || looks at it
-                k = segs.index((text, conn)) + 1
                 if k == len(segs) or segs[k][1] == ";":
-                    self._jump = "exit"
+                    self.failed()
+
+    def failed(self):
+        # a command failed and nothing looked at its status
+        if "ERR" in self.traps:
+            self.helper("A84SE").fire(self, "ERR")
+        if "e" in self.opts:
+            self._jump = self._jump or "exit"
 
     def simple(self, text):
         # one pipeline as typed: an alias in front may turn it into more than one command
@@ -144,17 +152,23 @@ class Runner:
 
         def more():
             for x in it:
+                self.lineno += 1
                 return x
             return None
 
         bad = 0
         for line in it:
+            self.lineno += 1
             s = line.strip()
             if s == "" or s[0] == "#":
                 continue
             self.k.tick()
             try:
                 self.execute(line, more)
+            except KeyboardInterrupt:
+                if not self._depth or "INT" not in self.traps:
+                    raise
+                self.helper("A84SE").fire(self, "INT")      # (then the script goes on)
             except (RuntimeError, MemoryError) as e:
                 self.trouble(e)
                 self._jump = "exit"     # going on could run the rest of an `if` without its condition
@@ -185,6 +199,11 @@ class Runner:
         for i in range(len(a)):
             env[str(i)] = a[i]
         env["$()"] = self.subst
+        env["[]"] = self.items
+        env["_"] = self.last
+        env["-"] = self.opts.replace("p", "")
+        env["PPID"] = "1"
+        env["LINENO"] = str(self.lineno or 1)
         env["*"] = self.globs
         if self.k.aliases:
             env["|"] = self.expand_alias
@@ -196,6 +215,9 @@ class Runner:
         if text[1:3] == "((" and text[-2:] == "))":
             return str(self.helper("A84SM").arith(self, text[3:-2]))
         return self.helper("A84SX").subst(self, text)
+
+    def items(self, text):
+        return self.helper("A84SD").values(self, text)
 
     def globs(self, word):
         return self.helper("A84SG").globs(self, word)
@@ -231,13 +253,17 @@ class Runner:
             self.run_words((s[0], s[4]))
             self.flush_out()
             return
-        self.pipeline([(self.run_stage, s) for s in stages])
+        if len(stages) == 1:
+            self.run_stage(s)
+        else:
+            self.pipeline([(self.run_stage, s) for s in stages])
 
     def pipeline(self, stages):
         # [(function, argument), ...]: each one's output is the next one's input
         stdin = first = self.stdin
         sink = self._sink
         n = len(stages) - 1
+        st = []
         try:
             for i in range(n + 1):
                 self.stdin = stdin
@@ -246,6 +272,7 @@ class Runner:
                     old = dict(self.k.env)
                     cwd = self.cwd
                 stages[i][0](stages[i][1])
+                st.append(self.status)
                 if i < n:
                     self.flush_out()
                     self.cwd = cwd
@@ -256,6 +283,9 @@ class Runner:
         finally:
             self.stdin = first
             self._sink = sink
+        self.pipes = st
+        if "p" in self.opts:                # pipefail: the last one that failed counts
+            self.status = ([x for x in st if x] or [0])[-1]
 
     def opened(self, redir):
         # like a real shell: the target is opened (and a ">" target emptied) before the command runs
@@ -271,6 +301,8 @@ class Runner:
         return path, old
 
     def setvar(self, name, value):
+        if "[" in name or value[:1] == "\x1c" or "\x01" in self.k.env or self.k.env.get(name, "")[:1] == "\x1c":
+            name, value = self.helper("A84SD").setting(self, name, value)       # arrays, readonly, declare -i
         if name not in self.k.env:
             self.hidden.add(name)
         self.k.env[name] = value
@@ -280,11 +312,22 @@ class Runner:
     def assign(self, a, put):
         # NAME=value or NAME+=value
         i = a.find("=")
+        if "[" in a[:i]:
+            i = a.find("=", a.find("]"))
         n = a[:i]
         v = a[i + 1:]
         if n[-1] == "+":
             n = n[:-1]
-            v = self.k.env.get(n, "") + v
+            env = self.k.env
+            if "[" in n or v[:1] == "\x1c" or "\x01" in env or env.get(n, "")[:1] == "\x1c":
+                n, v = self.helper("A84SD").setting(self, n, v, True)
+                if n not in env:
+                    self.hidden.add(n)
+                env[n] = v
+                if self._env is not None:
+                    self._env[n] = v
+                return n
+            v = env.get(n, "") + v
         put(n, v)
         return n
 
@@ -325,12 +368,15 @@ class Runner:
             self.err("ash: " + argv[0] + ": scripts nested too deeply")
             return 126
         env = self.k.env
-        keep = (self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals)
+        keep = (self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals, self.traps, self.lineno,
+                self.stdin, self._sink, self._esink)
         old = dict(env)
         for n in self.hidden:
             env.pop(n, None)
         self.args = argv
         self.opts = opts
+        self.traps = {}
+        self.lineno = 0
         self.locals = None
         self.hidden = set()
         self.funcs = dict(self.funcs)
@@ -339,11 +385,15 @@ class Runner:
         self.status = 0
         try:
             self.feed(lines)
+            if "EXIT" in self.traps:
+                self.helper("A84SE").fire(self, "EXIT")
+            self.flush_out()
             return self.status
         finally:
             self._depth -= 1
             self._jump = ""
-            self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals = keep
+            (self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals, self.traps, self.lineno,
+             self.stdin, self._sink, self._esink) = keep
             env.clear()
             env.update(old)
 
@@ -423,15 +473,25 @@ class Runner:
             if self._wfail:
                 self.status = 1
         finally:
-            self.stdin, self._sink, self._esink = keep
+            if self._keep:
+                self._keep = False          # exec > FILE
+                if redir is not None and name in ("/dev/tty", "/dev/stdout"):
+                    self._sink = None
+            else:
+                self.stdin, self._sink, self._esink = keep
 
     def run_words(self, arg):
         words, asg = arg
         if not words:
-            for a in asg:
-                self.assign(a, self.setvar)
-            self.status = self._sub or 0
+            try:
+                for a in asg:
+                    self.assign(a, self.setvar)
+                self.status = self._sub or 0
+            except ParseError as e:
+                self.err("ash: " + str(e))
+                self.status = 1
             return
+        self.last = words[-1]
         if "x" in self.opts:
             self.err("+ " + " ".join(asg + words))
         if words[1:] == ["--help"]:
@@ -451,7 +511,7 @@ class Runner:
         try:
             try:
                 self.status = fn(self, words[1:]) or 0
-            except VFSError as e:             # (no permission, for example)
+            except (VFSError, ParseError) as e:     # (no permission, for example, or readonly)
                 self.err(words[0] + ": " + str(e))
                 self.status = 1
         finally:

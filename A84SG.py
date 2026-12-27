@@ -77,6 +77,26 @@ def files(sh, w):
         last = n == len(parts) - 1
         out = []
         for b in bases:
+            if p == "**":                       # this folder and every one below it
+                todo = [b]
+                if last and b:
+                    out.append(b)
+                while todo:
+                    q = todo.pop(0)
+                    d = sh.resolve(q or ".")
+                    try:
+                        names = [x for x in sorted(sh.vfs.listdir(d)) if x[0] != "."]
+                    except VFSError:
+                        continue
+                    if not last:
+                        out.append(q)
+                    for x in names:
+                        if last:
+                            out.append(q + x)
+                        x = q + x + "/"
+                        if sh.vfs.isdir(sh.resolve(x)) and not sh.vfs.islink(sh.resolve(x[:-1])):
+                            todo.append(x)
+                continue
             if p == "" or not ("*" in p or "?" in p or "[" in p):
                 q = b + unmark(p)
                 if (last and p != "" and not sh.vfs.exists(sh.resolve(q))):
@@ -95,4 +115,4 @@ def files(sh, w):
                 elif sh.vfs.isdir(d.rstrip("/") + "/" + x):
                     out.append(b + x + "/")
         bases = out
-    return bases
+    return sorted(bases) if "**" in parts else bases

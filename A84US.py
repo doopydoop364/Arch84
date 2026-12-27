@@ -106,10 +106,16 @@ def cmd_sudo(sh, args):
     if args[:1] == ["-u"] and len(args) > 1:
         name = args[1]
         args = args[2:]
+    if args == ["-l"]:
+        if sh.vfs.uid and me(sh) not in wheel(sh):
+            sh.out("User " + me(sh) + " is not allowed to run sudo on " + sh.k.hostname() + ".\n")
+            return 1
+        sh.out("User " + me(sh) + " may run the following commands on " + sh.k.hostname() + ":\n    (ALL) ALL\n")
+        return 0
     if args[:1] in (["-i"], ["-s"]):
         args = ["su"] + (["-"] if args[0] == "-i" else []) + [name]
     if not args:
-        sh.err("usage: sudo [-u USER] COMMAND | -i")
+        sh.err("usage: sudo [-u USER] COMMAND | -i | -l")
         return 1
     if name not in table(sh):
         sh.err("sudo: unknown user " + name)

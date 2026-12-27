@@ -18,7 +18,9 @@ def run(sh, line, more):
 def each(sh, tree, cond=False):
     # cond: this is the condition of an if or while, where set -e does not count
     ran = False
+    k = 0
     for node, conn in tree:
+        k += 1
         if sh._jump:
             return
         ran = not ((conn == "&&" and sh.status) or (conn == "||" and not sh.status))
@@ -26,15 +28,18 @@ def each(sh, tree, cond=False):
             if cond:
                 opts = sh.opts
                 sh.opts = opts.replace("e", "")
+                trap = sh.traps.pop("ERR", None)
                 try:
                     step(sh, node)
                 finally:
                     sh.opts = opts
+                    if trap is not None:
+                        sh.traps["ERR"] = trap
             else:
                 step(sh, node)
-                if sh.status and conn != "&&" and conn != "||" and "e" in sh.opts and isinstance(node, str):
-                    if node is tree[-1][0] or tree[tree.index((node, conn)) + 1][1] == ";":
-                        sh._jump = sh._jump or "exit"
+                if sh.status and conn != "&&" and conn != "||" and isinstance(node, str) and ("e" in sh.opts or "ERR" in sh.traps):
+                    if k == len(tree) or tree[k][1] == ";":
+                        sh.failed()
 
 
 def step(sh, node):

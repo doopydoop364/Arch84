@@ -1,5 +1,19 @@
 # A84PW: shell parser, part 2 (Arch84 module): one pipeline -> words and redirections
-from A84PE import MAX_LINE, MAX_STAGES, MAX_WORDS, More, ParseError, expand, isname, magic, mark, unmark
+from A84PE import MAX_LINE, MAX_STAGES, MAX_WORDS, More, ParseError, expand, isname, magic, mark, skip, unmark
+
+ARR = "\x1c"            # (the words of NAME=(...) are read behind this one)
+DECLARE = ("declare", "typeset", "local", "readonly", "export")      # their NAME=value is no list of words either
+
+
+def bracket(line, i):
+    # line[i] is [ : the index of its ], or 0
+    d = 0
+    while i < len(line) and line[i] != "\n":
+        d += 1 if line[i] == "[" else -1 if line[i] == "]" else 0
+        if d == 0:
+            return i
+        i += 1
+    return 0
 
 
 def parse(line, env, home):
@@ -46,7 +60,7 @@ def parse(line, env, home):
                     err = (">&", "1")
             pend = None
         elif isasg:
-            asg.append(unmark(w))
+            (words if words else asg).append(unmark(w))
         elif wild and magic(w) and "*" in env:
             words.extend(env["*"](w))
         else:
@@ -74,6 +88,9 @@ def parse(line, env, home):
             asg = []
             out = err = infile = None
             i += 1
+            if line[i:i + 1] == "&":        # |& : errors too
+                i += 1
+                stages[-1] = stages[-1][:3] + ((">&", "1"), stages[-1][4])
             if "|" in env:
                 line = env["|"](line[i:])
                 i = 0
@@ -111,6 +128,22 @@ def parse(line, env, home):
                     i += 2 if d == "$" and line[i + 1] == "@" else 4
                     if not args and line[i:i + 1] == '"' and i - quoted <= 4 and not cur:
                         quoted = -1             # "$@" without arguments is no word at all
+                elif d == "$" and line[i + 1:i + 2] == "'":
+                    cur.append(d)
+                    i += 1
+                elif d == "$" and line[i + 1:i + 2] == "{" and "@" in line[i:skip(line, i)] and "[]" in env:
+                    k = skip(line, i)               # "${NAME[@]}": the same
+                    args = env["[]"](line[i + 2:k - 1])
+                    if args is None:
+                        args = [expand(line, i, env)[0]]
+                    for w in range(len(args)):
+                        if w:
+                            started = True
+                            finish()
+                        cur.append(mark(args[w]))
+                    if not args and line[k:k + 1] == '"' and i == quoted and not cur:
+                        quoted = -1
+                    i = k
                 elif d == "$" or d == "`":
                     t, i = expand(line, i, env)
                     cur.append(mark(t))
@@ -129,6 +162,13 @@ def parse(line, env, home):
                 started = True
                 lit = False
             i += 2
+        elif c == "$" and line[i + 1:i + 2] == "'":
+            k = skip(line, i)
+            from A84SP import unescape
+            cur.append(mark(unescape(line[i + 2:k - 1].replace("\\'", "'").replace('\\"', '"'))))
+            started = True
+            lit = False
+            i = k
         elif c == "$" or c == "`":
             t, i = expand(line, i, env)
             lit = False
@@ -191,16 +231,38 @@ def parse(line, env, home):
                 i = n
         elif c == ";" or c == "&":
             raise ParseError("unsupported syntax: " + c)
+        elif c == "[" and not started and words[:1] == [ARR] and line[bracket(line, i) + 1:][:1] == "=":     # [KEY]=value
+            b = bracket(line, i)
+            cur.append("[" + " ".join(parse("_ " + line[i + 1:b], env, home)[0][0][1:]) + "]=")
+            started = isasg = True
+            lit = False
+            i = b + 2
         else:
             k = i
-            if not started and not words and pend is None and not ("0" <= c <= "9"):
+            if not started and (not words or words[0] in DECLARE) and pend is None and not ("0" <= c <= "9"):
                 while k < n and isname(line[k]):
                     k += 1
+                b = bracket(line, k) if k > i and line[k:k + 1] == "[" else 0
+                if b and (line[b + 1:b + 2] == "=" or line[b + 1:b + 3] == "+="):     # NAME[KEY]=value
+                    w = line[k + 1:b]
+                    if "$" in w or "'" in w or '"' in w or "`" in w:
+                        w = " ".join(parse("_ " + w, env, home)[0][0][1:])
+                    cur.append(line[i:k] + "[" + w + "]")
+                    i = k = b + 1
+                    isasg = True
                 if line[k:k + 2] == "+=":
                     k += 1
-                isasg = k > i and line[k:k + 1] == "="
+                isasg = (k > i or isasg) and line[k:k + 1] == "="
                 if isasg:
                     k += 1
+                    if line[k:k + 1] == "(" and not cur:                # NAME=(...)
+                        b = skip("$" + line[k:], 0) - 1 + k
+                        from A84SD import literal
+                        cur.append(line[i:k] + literal(parse(ARR + " " + line[k + 1:b - 1], env, home)[0][0][1:]))
+                        started = True
+                        i = b
+                        finish()
+                        continue
             if not isasg or started:
                 k = i + 1
                 while k < n and line[k] not in " \t\n'\"\\$`><~#|;&":

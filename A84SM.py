@@ -24,6 +24,9 @@ class Maths:
             if isname(c):
                 while k < len(s) and isname(s[k]):
                     k += 1
+                if s[k:k + 1] == "[":               # NAME[KEY]
+                    from A84PW import bracket
+                    k = (bracket(s, k) or k - 1) + 1
             elif s[n:n + 3] in OPS:
                 k = n + 3
             elif s[n:n + 2] in OPS:
@@ -132,6 +135,8 @@ class Maths:
 
     def get(self, name):
         v = self.sh.vars().get(name)
+        if "[" in name or (v or "")[:1] == "\x1c":
+            v = self.sh.subst("${" + name + "}")
         if v is None and name in ("RANDOM", "SECONDS"):
             v = self.sh.subst("${" + name + "}")
         v = (v or "").strip()

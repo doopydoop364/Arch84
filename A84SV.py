@@ -10,6 +10,20 @@ def arith(sh, s):
 def braces(sh, t):
     # the inside of ${...}
     env = sh.vars()
+    if "@" in t or "*" in t:
+        w = sh.helper("A84SD").values(sh, t[1:] if t[0] == "#" and len(t) > 1 else t)
+        if w is not None:
+            return str(len(w)) if t[0] == "#" and len(t) > 1 else " ".join(w)
+    if t[:1] == "!" and len(t) > 1:             # ${!NAME}: the variable whose name is in NAME; ${!NA*}: names
+        if t[-1] in "*@":
+            return " ".join(sorted([n for n in sh.k.env if n[:len(t) - 2] == t[1:-1] and n > " "]))
+        k = 1
+        while k < len(t) and isname(t[k]):
+            k += 1
+        n = env.get(t[1:k], "")
+        if n == "":
+            raise ParseError("${" + t + "}: bad substitution")
+        t = n + t[k:]
     size = t[0:1] == "#" and len(t) > 1
     if size:
         t = t[1:]
@@ -32,12 +46,17 @@ def braces(sh, t):
             if name == "SECONDS":
                 from A84FS import ms_since
                 return str((ms_since(sh.k.t0) or 0) // 1000)
-    if name == "BASH_REMATCH" and not size:
-        # the groups of the last [[ text =~ pattern ]]
-        m = getattr(sh, "rematch", ())
-        k = op[1:-1] if op[:1] == "[" and op[-1:] == "]" else "0" if op == "" else ""
-        if k.isdigit():
-            return m[int(k)] if int(k) < len(m) else ""
+    if op[:1] == "[" or name in ("BASH_REMATCH", "PIPESTATUS") or (val or "")[:1] == "\x1c":
+        from A84PW import bracket           # NAME[KEY]
+        SD = sh.helper("A84SD")
+        k = bracket(op, 0) if op[:1] == "[" else 0
+        sub = word(sh, op[1:k]) if k else "0"
+        val = SD.pick(sh, name, sub)
+        if k:
+            name += "[" + sub + "]"
+            op = op[k + 1:]
+        if val is None and op == "" and not size and "-u" in env:
+            raise ParseError(name + ": unbound variable")
     if name == "" or (size and op):
         raise ParseError("${" + t + "}: bad substitution")
     if size:
@@ -60,7 +79,13 @@ def braces(sh, t):
         if empty:
             raise ParseError(name + ": " + (word(sh, o[1:]) or "parameter not set"))
         return val
-    val = val or ""
+    return change(sh, val or "", op, t)
+
+
+def change(sh, val, op, t):
+    # the forms that cut or change the value
+    o = op[1:] if op[0] == ":" else op
+    c = o[:1]
     if op[0] == ":":                    # ${X:from:count}
         p = o.split(":")
         a = arith(sh, p[0])

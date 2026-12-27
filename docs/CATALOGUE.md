@@ -64,7 +64,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **Splitting $VAR into words** - cat $FILES opens each file; an empty variable disappears. `value 4 | S | built in` Needs: parser.
 - [x] **Functions, local, return** _(plan)_ - Your own commands in ~/.ashrc. `value 4 | M | built in` Needs: parser.
 - [x] **Unfinished lines** - A > prompt when a quote, if or pipe is not finished, and \ at the end of a line. `value 4 | S | built in` Needs: parser.
-- [ ] **Special variables** - $@ $* $0 $$ $_ $PWD $OLDPWD $RANDOM $SECONDS $LINENO; $! only with queued jobs. `value 4 | S | built in` Needs: nothing. **Partly (Dec 23):** `$_` and `$LINENO` are empty.
+- [x] **Special variables** - $@ $* $0 $$ $_ $PWD $OLDPWD $RANDOM $SECONDS $LINENO; $! only with queued jobs. `value 4 | S | built in` Needs: nothing. **Partly (Dec 23):** `$_` and `$LINENO` are empty. **Dec 27:** `$_`, `$LINENO`, `$PPID`, `$-`, `${!A}` too.
 - [x] **> without a space** _(plan)_ - a>f and cat<f the way everyone types it. `value 4 | S | built in` Needs: nothing.
 - [x] **Error redirects 2> 2>&1 &> >&2 |&** _(plan)_ - Send errors to a file, to nowhere or into a pipe. `value 4 | S | built in` Needs: nothing.
 - [x] **Typing into a command** - cat > notes.txt reads what you type until an end key, as on Linux. `value 4 | S | built in` Needs: pick an end key.
@@ -385,13 +385,13 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 Found by comparing a list of Linux commands with the commands, packages and plans here, and by trying shell features on the PC. All could exist in the flash build.
 
 ### Shell
-- [ ] **${!A}, $LINENO, $PPID, $_, $-** - The first is an error, the others are empty or wrong. `value 3 | S | built in` Needs: nothing.
-- [ ] **|&, case with ;& and ;;&, printf %q** - Today these are errors. `value 2 | S | built in` Needs: nothing.
-- [ ] **** and [[:alpha:]] in file names** - `shopt -s globstar`, and the letter groups. `value 3 | S | built in` Needs: nothing.
+- [x] **${!A}, $LINENO, $PPID, $_, $-** - The first is an error, the others are empty or wrong. `value 3 | S | built in` Needs: nothing. **Done (Dec 27).**
+- [ ] **|&, case with ;& and ;;&, printf %q** - Today these are errors. `value 2 | S | built in` Needs: nothing. **Partly (Dec 27):** `|&`.
+- [x] **** and [[:alpha:]] in file names** - `shopt -s globstar`, and the letter groups. `value 3 | S | built in` Needs: nothing. **Done (Dec 27):** always on, no `shopt` needed.
 - [ ] **compgen, complete, disown, suspend, coproc** - Own Tab completion; the last three belong to jobs. `value 2 | M | built in` Needs: F11 for the last three.
 
 ### Commands
-- [ ] **chroot, runuser, sudoedit, newgrp, sudo -l and -i** - `sudo -l` is taken for a command today. `value 3 | S | built in` Needs: F12.
+- [ ] **chroot, runuser, sudoedit, newgrp, sudo -l and -i** - `sudo -l` is taken for a command today. `value 3 | S | built in` Needs: F12. **Partly (Dec 27):** sudo -l; -i was there.
 - [ ] **groupdel, groupmod, gpasswd, chage, chfn, nologin, faillock** - The rest of the account tools. `value 2 | S | package` Needs: F12.
 - [ ] **crontab, batch, systemd-run, systemd-cat, systemd-tmpfiles** - Beside timers. `value 2 | S | built in` Needs: F11a.
 - [ ] **pidof, pstree, pmap, slabtop, fuser, setsid, chrt, taskset, prlimit** - Tools for real processes. `value 2 | S | package` Needs: F11.
@@ -411,7 +411,7 @@ Found by comparing a list of Linux commands with the commands, packages and plan
 
 ### Files and folders
 - [ ] **/etc/shells, hosts, services, environment, bash.bashrc, skel** - And group, sudoers, fstab from the start, not only when a tool writes them. `value 2 | S | built in` Needs: nothing.
-- [ ] **/dev/urandom, /dev/random, /dev/tcp/HOST/PORT** - The last one needs a network of its own. `value 3 | S | built in` Needs: nothing for the first two.
+- [ ] **/dev/urandom, /dev/random, /dev/tcp/HOST/PORT** - The last one needs a network of its own. `value 3 | S | built in` Needs: nothing for the first two. First a good source of random numbers (key timing): today they start from the clock, so passwords made from them could be guessed. pwgen and uuidgen wait for it too.
 - [ ] **/lib, /sbin** - Links to /usr, as on Arch. `value 1 | S | built in` Needs: nothing.
 
 # Impossible, and why
@@ -507,16 +507,16 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 ### From 3. Shell language
 
 - [ ] **[[ ]] tests** - Friendlier conditions with patterns. `value 2 | S | built in` Needs: parser.
-- [ ] **Lists of values a=(x y z)** - Arrays. `value 2 | M | built in` Needs: variables.
-- [ ] **eval, exec, : , trap, select** - Rarer script tools; select makes number menus. `value 2 | S | built in` Needs: parser.
-- [ ] **declare, readonly, export -p and -n** - Mark and list variables. `value 2 | S | built in` Needs: variables.
+- [x] **Lists of values a=(x y z)** - Arrays. `value 2 | M | built in` Needs: variables. **Done (Dec 27):** arrays with numbers or names, slices, `mapfile`, `read -a`.
+- [ ] **eval, exec, : , trap, select** - Rarer script tools; select makes number menus. `value 2 | S | built in` Needs: parser. **Partly (Dec 27):** all but select.
+- [ ] **declare, readonly, export -p and -n** - Mark and list variables. `value 2 | S | built in` Needs: variables. **Partly (Dec 27):** all but export -p and -n.
 - [ ] **Several redirects, noclobber, <( )** - More than one redirect per command. `value 2 | S | built in` Needs: nothing.
-- [ ] **pipefail, PIPESTATUS, no leaks from pipes** - cd or export inside a pipe stays there. `value 2 | S | built in` Needs: parser.
+- [x] **pipefail, PIPESTATUS, no leaks from pipes** - cd or export inside a pipe stays there. `value 2 | S | built in` Needs: parser. **Done (Dec 27).**
 - [ ] **Queued jobs: &, jobs, wait, fg, kill %1** _(plan)_ - Runs things one after another between prompts, not at the same time. `value 2 | M | built in` Needs: parser.
-- [ ] **$'a\tb', ~user, ~+, X=~/f** - Rare quoting and home-folder forms. `value 1 | S | built in` Needs: parser.
+- [ ] **$'a\tb', ~user, ~+, X=~/f** - Rare quoting and home-folder forms. `value 1 | S | built in` Needs: parser. **Partly (Dec 27):** `$'...'`.
 - [ ] **umask, ulimit, hash, times, bind, shopt, enable** - Small built-ins people rarely type. `value 1 | S | built in` Needs: file rights for umask.
 
-- [ ] **mapfile, readarray, typeset, printf -v, caller** (found missing 2026-12-27) - With arrays and declare. `value 1 | S | built in` Needs: arrays.
+- [ ] **mapfile, readarray, typeset, printf -v, caller** (found missing 2026-12-27) - With arrays and declare. `value 1 | S | built in` Needs: arrays. **Partly (Dec 27):** mapfile, readarray, typeset.
 
 ### From 4. Typing, history, Tab and the prompt
 

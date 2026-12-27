@@ -18,14 +18,17 @@ def apart(sh, fn, arg):
     # a subshell: its folder, variables and `exit` are its own
     env = sh.k.env
     old = dict(env)
-    keep = (sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden)
+    keep = (sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden, sh.traps, sh.stdin, sh._sink, sh._esink)
+    sh.traps = {}
     sh.hidden = set(sh.hidden)
     sh._loop += 1
     try:
         fn(arg)
+        if sh.traps:
+            sh.helper("A84SE").fire(sh, "EXIT")
         sh.flush_out()
     finally:
-        sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden = keep
+        sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden, sh.traps, sh.stdin, sh._sink, sh._esink = keep
         sh._jump = ""
         env.clear()
         env.update(old)
@@ -78,6 +81,20 @@ def word(sh, s, keep=False):
     return s if keep else unmark(s)
 
 
+def inside(name, c):
+    # [:name:]
+    low = "a" <= c <= "z"
+    up = "A" <= c <= "Z"
+    num = "0" <= c <= "9"
+    if name == "xdigit":
+        return num or "a" <= c.lower() <= "f"
+    if name == "punct":
+        return "!" <= c <= "~" and not (low or up or num)
+    if name in ("space", "blank"):
+        return c in (" \t\n\r" if name == "space" else " \t")
+    return (low and name in ("alpha", "alnum", "lower")) or (up and name in ("alpha", "alnum", "upper")) or (num and name in ("alnum", "digit"))
+
+
 def match(pat, s):
     # * ? [a-z] [!a-z]; quoted ones are marked and match themselves
     p = i = back = 0
@@ -95,6 +112,8 @@ def match(pat, s):
             ok = True
         elif c == "[" and pat.find("]", p + 2) > 0:
             nxt = pat.find("]", p + 3 if pat[p + 1] in "!^" else p + 2)
+            while pat.rfind("[:", p, nxt) >= 0 and pat[nxt - 1] == ":" and pat.find("]", nxt + 1) > 0:      # [[:alpha:]]
+                nxt = pat.find("]", nxt + 1)
             t = pat[p + 1:nxt]
             nxt += 1
             neg = t[0] in "!^"
@@ -102,7 +121,11 @@ def match(pat, s):
                 t = t[1:]
             k = 0
             while k < len(t):
-                if t[k + 1:k + 2] == "-" and k + 2 < len(t):
+                if t[k:k + 2] == "[:" and t.find(":]", k) > 0:
+                    e = t.find(":]", k)
+                    ok = ok or inside(t[k + 2:e], s[i])
+                    k = e + 2
+                elif t[k + 1:k + 2] == "-" and k + 2 < len(t):
                     ok = ok or t[k] <= s[i] <= t[k + 2]
                     k += 3
                 else:

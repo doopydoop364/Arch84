@@ -60,6 +60,8 @@ def cmd_local(sh, args):
     if sh.locals is None:
         sh.err("local: can only be used in a function")
         return 1
+    if args and args[0][:1] == "-":
+        return sh.helper("A84SD").cmd_declare(sh, args, "local")
     for a in args:
         i = a.find("=")
         n = a if i < 0 else a[:i]
@@ -72,10 +74,13 @@ def cmd_local(sh, args):
 
 
 def cmd_read(sh, args):
-    prompt = ""
+    prompt = array = ""
     i = 0
     while i < len(args) and args[i][:1] == "-":
-        if args[i][-1:] == "p" and i + 1 < len(args):
+        if args[i][-1:] == "a" and i + 1 < len(args):       # -a NAME: the words into an array
+            i += 1
+            array = args[i]
+        elif args[i][-1:] == "p" and i + 1 < len(args):
             i += 1
             prompt = args[i]
         elif args[i] != "-r":
@@ -83,8 +88,10 @@ def cmd_read(sh, args):
             return 2
         i += 1
     names = args[i:] or ["REPLY"]
+    if array:
+        names = ["REPLY"]
     for n in names:
-        if not named(n):
+        if not named(n) and not (n[-1:] == "]" and named(n[:n.find("[")])):
             sh.err("read: '" + n + "': not a valid identifier")
             return 1
     line = None
@@ -108,6 +115,14 @@ def cmd_read(sh, args):
     st = 1 if line is None else 0
     ifs = sh.k.env.get("IFS", " \t\n")
     line = line or ""
+    if array:
+        for c in ifs:
+            line = line.replace(c, "\x1f")
+        out = line.split("\x1f")
+        if ifs.strip(" \t\n") == "":
+            out = [w for w in out if w]
+        sh.setvar(array, sh.helper("A84SD").pack([["", w] for w in out]))
+        return st
     white = "".join([c for c in ifs if c in " \t\n"])
     for k in range(len(names)):
         if white:
@@ -174,15 +189,25 @@ def cmd_set(sh, args):
     if not args:
         env = sh.k.env
         for n in sorted(env):
-            sh.out(n + "=" + env[n] + "\n")
+            if env[n][:1] == "\x1c":
+                sh.out(sh.helper("A84SD").shown(sh, n) + "\n")
+            elif n > " ":
+                sh.out(n + "=" + env[n] + "\n")
         return
     i = 0
     while i < len(args) and args[i][:1] in ("-", "+") and len(args[i]) > 1 and args[i] != "--":
+        sign = args[i][0]
         for c in args[i][1:]:
+            if c == "o":
+                i += 1
+                st = sh.helper("A84SE").option(sh, sign == "-", args[i] if i < len(args) else None)
+                if st:
+                    return st
+                continue
             if c not in "eux":
                 sh.err("set: -" + c + ": invalid option")
                 return 2
-            sh.opts = sh.opts.replace(c, "") + (c if args[i][0] == "-" else "")
+            sh.opts = sh.opts.replace(c, "") + (c if sign == "-" else "")
         i += 1
     if i < len(args):
         sh.args = sh.args[:1] + args[i + (args[i] == "--"):]

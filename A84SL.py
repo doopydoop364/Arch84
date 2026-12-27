@@ -119,7 +119,7 @@ class Reader:
                 return node
             t = self.raw(";|&()\n").strip()
             return ("redir", node, t) if t else node
-        if w and isname(w[0]):
+        if w and isname(w[0]) and "=" not in w:
             k = self.i
             self.i += len(w)
             if self.blank() == "(":
@@ -281,6 +281,12 @@ class Reader:
                     self.fill()
                     continue
                 k += 1
+            elif c == "(" and ";" in stops and s[i - 1:i] == "=":       # NAME=(...)
+                try:
+                    k = skip("$" + s[i:], 0) - 1 + i
+                except More:
+                    self.fill()
+                    continue
             elif c == "&" and (s[k:k + 1] == ">" or s[i - 1:i] == ">"):
                 pass
             elif c == "#" and (i == 0 or s[i - 1] in " \t\n"):
@@ -358,7 +364,7 @@ def quoted(s, i):
         c = s[k]
         if c == q:
             return k + 1
-        if q == '"' and (c == "$" or c == "`"):
+        if q == '"' and (c == "`" or (c == "$" and s[k + 1:k + 2] != "'")):
             k = skip(s, k)
             continue
         if q == '"' and c == "\\":

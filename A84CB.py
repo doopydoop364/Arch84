@@ -22,7 +22,8 @@ def cmd_printenv(sh, args):
         names = list(sh.k.env.keys())
         names.sort()
         for n in names:
-            sh.out(n + "=" + sh.k.env[n] + "\n")
+            if n > " " and sh.k.env[n][:1] != "\x1c":
+                sh.out(n + "=" + sh.k.env[n] + "\n")
         return 0
     st = 0
     for a in args:

@@ -6,6 +6,9 @@ from A84CD import COMMANDS
 ESC = {"n": "\n", "t": "\t", "\\": "\\", "a": "", "r": "", "b": "", "e": "\x1b", '"': '"', "'": "'"}
 
 
+HEX = "0123456789abcdefABCDEF"
+
+
 def unescape(s):
     out = []
     i = 0
@@ -22,6 +25,10 @@ def unescape(s):
                 while k < len(s) and k < i + 2 + (c == "0") and "0" <= s[k] <= "7":
                     k += 1
                 c = chr(int(s[i - 1:k], 8) & 127)
+                i = k
+            elif c == "x" and s[i:i + 1] and s[i] in HEX:
+                k = i + (2 if s[i + 1:i + 2] and s[i + 1] in HEX else 1)
+                c = chr(int(s[i:k], 16) & 127)
                 i = k
             else:
                 c = "\\" + c

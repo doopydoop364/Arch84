@@ -65,6 +65,7 @@ _env EA
 _esink EB
 _frame EC
 _jump EE
+_keep JQ
 _levels EF
 _loop EG
 _meta EH
@@ -76,6 +77,7 @@ _record EM
 _starting EN
 _stream EO
 _sub EP
+_trap KQ
 _wfail EQ
 add_blob ER
 add_history ES
@@ -85,19 +87,20 @@ apply EW
 arith EX
 arrays EY
 asdep EZ
-assign FA
 attrs FB
 begin_transaction FC
 bname FF
 boot_msgs FG
 boot_part FH
 braces FI
+bracket KY
 buffers DZ
 bufs ET
 cancel FJ
 checksum1 FL
 child FM
 cmd_date FO
+cmd_declare LJ
 cmds FP
 complete AL
 completer FQ
@@ -128,10 +131,10 @@ feed GV
 fetch_file GW
 fetch_text GX
 find_command GY
+fire LL
 flash_lines GZ
 flash_rows HA
 flash_used HB
-following HC
 frame_rows HD
 fsize HG
 ftype FE
@@ -158,6 +161,7 @@ iter_lines IV
 keep_in_lists DE
 lastkey GJ
 lighten HZ
+literal LU
 load_command IB
 magic IC
 make_room ID
@@ -218,6 +222,7 @@ scaled KM
 script_path KN
 segs KO
 set_zone JW
+setting LW
 setvar KP
 sink KR
 slices KS
@@ -231,6 +236,7 @@ subst KZ
 suggest LA
 take_data LB
 to_symbols LC
+traps LX
 truth LE
 unary LF
 unesc LG
