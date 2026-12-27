@@ -24,14 +24,15 @@ typedef int (*desc_fn)(int handle, void *out);
  * embed.c's mp_app_entry takes it as its 4th arg (r3). Must match that ABI. */
 typedef int (*mp_entry_fn)(void *api, void *heap_lo, void *heap_hi, void *pack);
 
-/* mpix metadata header, must match tools/mk_mpimage2.py (16 x u32 LE) */
+/* mpix metadata header, must match tools/mk_mpimage2.py (16 x u32 LE). Code B, the second
+ * half of the interpreter, lies in mpix itself and runs there too. */
 typedef struct {
     u32 magic, flash_vbase, flash_size, crc;
     u32 ram_vbase, ram_filesz, ram_memsz, got_vaddr;
     u32 entry, nreloc, raminit_off, reloc_off;
-    u32 rsv0, rsv1, rsv2, rsv3;
+    u32 b_vbase, b_size, b_off, b_crc;
 } mp2_hdr_t;
-#define MP2_MAGIC 0x3258504Du   /* 'MPX2' */
+#define MP2_MAGIC 0x3358504Du   /* 'MPX3' */
 
 /* zlib/IEEE CRC32 (reflected, poly 0xEDB88320) over the mpim flash blob */
 static u32 crc32_ieee(const unsigned char *p, u32 n) {
@@ -155,7 +156,8 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
     int ok_size  = ok_magic && (h->flash_size != 0);
     int ok_align = ok_size && ((mpim & 3u) == 0);          /* XIP needs 4-align */
     u32 crc_calc = ok_align ? crc32_ieee((const unsigned char *)mpim, h->flash_size) : 0;
-    int ok_crc   = ok_align && (crc_calc == h->crc);
+    u32 crc_b = ok_align ? crc32_ieee((const unsigned char *)mpix + h->b_off, h->b_size) : 0;
+    int ok_crc   = ok_align && crc_calc == h->crc && crc_b == h->b_crc && (mpix & 3u) == 0;
 
     /* Memory window. heap_hi from the resident arg (base-biased). ram_base just
      * past the loader's own image (M3: reclaim the unused image region). Fall back
@@ -244,12 +246,15 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
             for (u32 i = h->ram_filesz; i < h->ram_memsz; i++) ram[i] = 0;
 
             /* apply two-bias relocations (reloc offsets table lives in mpix) */
-            const u32 *rel = (const u32 *)(mpix + h->reloc_off);
+            const unsigned short *rel = (const unsigned short *)(mpix + h->reloc_off);
             for (u32 i = 0; i < h->nreloc; i++) {
                 u32 off = rel[i];
                 u32 *slot = (u32 *)(ram + off);
                 u32 v = *slot;
-                if (v < h->ram_vbase) {               /* flash pointer */
+                if (v >= h->b_vbase && v < h->ram_vbase) {      /* code B */
+                    if (v - h->b_vbase >= h->b_size) bad++;
+                    *slot = v - h->b_vbase + mpix + h->b_off;
+                } else if (v < h->ram_vbase) {        /* flash pointer */
                     u32 nv = v - h->flash_vbase + flash_base;
                     if (nv < flash_base || nv >= flash_base + h->flash_size) bad++;
                     *slot = nv;

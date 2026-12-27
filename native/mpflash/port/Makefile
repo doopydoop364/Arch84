@@ -44,12 +44,11 @@ endif
 LIBS =
 
 SRC_C = \
+	extmod/modurandom.c \
 	main.c \
 	uart_core.c \
 	lib/utils/printf.c \
 	lib/utils/stdout_helpers.c \
-	lib/utils/pyexec.c \
-	lib/mp-readline/readline.c \
 
 ifeq ($(CROSS), 1)
 SRC_C += lib/libc/string0.c

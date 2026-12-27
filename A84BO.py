@@ -204,6 +204,8 @@ def load_all(d, t0, bundles, first, build, left=""):
         import sys
         import urandom
         sys.modules["random"] = urandom
+        if _ms is not None:
+            urandom.seed(_ms())         # (or it begins with the same numbers each time)
     except ImportError:
         pass
     note = ""

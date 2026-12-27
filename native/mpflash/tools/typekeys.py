@@ -8,9 +8,12 @@ from csc import GK2CSC as G
 import A84UI as U
 alpha = {v: k for k, v in U.ALPHA.items()}
 norm = {v: k for k, v in U.NORM.items()}
+sec = {v: k for k, v in U.SEC.items()}
 out = []
 for ch in sys.argv[1].replace("\\n", "\n"):
     if ch == "\n": out.append(9)
     elif ch in norm: out.append(G[norm[ch]])
-    else: out += [48, G[alpha[ch]]]
+    elif ch in alpha: out += [48, G[alpha[ch]]]
+    elif ch in sec: out += [54, G[sec[ch]]]
+    else: out += [48, 54, G[alpha[ch.lower()]]]        # a capital: alpha, 2nd, letter
 print(*out)

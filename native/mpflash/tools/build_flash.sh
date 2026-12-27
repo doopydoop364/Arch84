@@ -28,7 +28,8 @@ LOG=$TMPD/build_flash.log
 
 # The modules of a start and an exit: together in the first packs.
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
-APP_OBJS="embed arch84_gfx arch84_store arch84_lz pack strtoll float_stubs libm_floor libm_fmod libm_pow libm_scalbn libm_sqrt libm_nearbyint libm_rint"
+LIBM="floor fmod pow scalbn sqrt nearbyint rint acos asin atan atan2 ceil copysign cos __cos exp expm1 frexp ldexp log log1p modf __rem_pio2 __rem_pio2_large sin __sin tan __tan trunc __fpclassify __signbit"
+APP_OBJS="embed arch84_gfx arch84_store arch84_lz pack strtoll $(printf 'libm_%s ' $LIBM)"
 # Opt-in interactive key input (KEY_INPUT=1): compiles arch84_keymap + defines the
 # flag so embed.c uses wait_key instead of scripted stdin. Default build unchanged.
 KIDEF=""
@@ -61,24 +62,26 @@ done
 python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$IMG" $files --first $(echo $PACK_MODS | wc -w)
 
 echo ">> compile app C + link"
+python3 "$HERE/tools/mk_split.py" "${DK}ld" "$TMPD/split.ld"
 for f in embed pack strtoll arch84_gfx arch84_store arch84_lz ${KEY_INPUT:+arch84_keymap}; do
   ${DK}gcc -c $COPT $CM -Os -std=c99 $KIDEF -Imicropython/ports/minimal -Imicropython -I"$B" \
     micropython/ports/minimal/$f.c -o "$IMG/$f.o"
 done
-# pow: our integer-exponent stub replaces lib/libm_dbl/pow.c (~2.5 KB saved).
-${DK}gcc -c $COPT $CM -Os -std=c99 -Imicropython/ports/minimal -Imicropython -I"$B" \
-  micropython/ports/minimal/pow_stub.c -o "$IMG/libm_pow.o"
+for f in $LIBM; do
+  ${DK}gcc -c $COPT $CM -Os -std=c99 -ffunction-sections -fdata-sections -w -Imicropython/ports/minimal -Imicropython -Imicropython/lib/libm_dbl -I"$B" \
+    micropython/lib/libm_dbl/$f.c -o "$IMG/libm_$f.o"
+done
 find "$B" -name '*.o' ! -name 'main.o' ! -name 'uart_core.o' > "$IMG/objs_app.txt"
 for o in $APP_OBJS; do echo "$IMG/$o.o" >> "$IMG/objs_app.txt"; done
-${DK}gcc -shared $COPT $CM -nostdlib -Bsymbolic -Wl,--gc-sections -Wl,-e,mp_app_entry \
+${DK}gcc -shared $COPT $CM -nostdlib -Bsymbolic -Wl,--gc-sections -Wl,--emit-relocs -Wl,-T,"$TMPD/split.ld" -Wl,-e,mp_app_entry \
   @"$IMG/objs_app.txt" "$LIBGCC" -o "$IMG/libmp_app.so" 2>&1 | grep -viE "cannot find entry" || true
 undef=$(${DK}nm -u "$IMG/libmp_app.so" 2>/dev/null | wc -l)
 [ "$undef" -eq 0 ] || { echo "FAIL: $undef undefined symbols:"; ${DK}nm -u "$IMG/libmp_app.so"; exit 1; }
 
 echo ">> pack two-var device image"
 out=$(.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/mp2_image.h" 2>&1)
-echo "$out" | grep -E "mpim_bytes|under_64k" || true
-echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: mpim over 64 KB (one-var limit)"; exit 1; }
+echo "$out" | grep -E "mpim_bytes|mpix_bytes|\"ram\"|slots|under_64k|REFUSE|Error" || true
+echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: mpim or mpix does not fit in one variable"; exit 1; }
 
 echo ">> OK: $IMG/{mpim.bin,mpix.bin,pack.bin} built clean"
 [ "${1:-}" = "--no-emu" ] && exit 0

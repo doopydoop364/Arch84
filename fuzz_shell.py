@@ -136,6 +136,9 @@ def main():
             print("LINE", line, "\nOUT", t.t)
         print(i, h(line), sh.status, h(t.t), len(t.t), t.t[:60].replace("\n", "|") if "internal" in t.t or "EXC" in t.t else "")
     boot_part().fix_system_files(k)    # what the next boot repairs anyway
+    for d in ("/tmp", "/run"):         # empty after a start, as on Linux
+        if k.vfs.isdir(d):
+            k.vfs.get(d).children.clear()
     k.sync()
     before = dump(k.vfs)
     k = sh = t = r = None       # one kernel at a time, like the device

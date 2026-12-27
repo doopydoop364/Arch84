@@ -5,7 +5,7 @@
 // You can disable the built-in MicroPython compiler by setting the following
 // config option to 0.  If you do this then you won't get a REPL prompt, but you
 // will still be able to execute pre-compiled scripts, compiled with mpy-cross.
-#define MICROPY_ENABLE_COMPILER     (0)   /* all code ships as .mpy; saves ~20 KB (Thumb2) */
+#define MICROPY_ENABLE_COMPILER     (1)   /* `python`, awk, programs from packages; it lies in mpix (tools/mk_split.py) */
 
 #define MICROPY_QSTR_BYTES_IN_HASH  (1)
 #define MICROPY_ARCH84_XIP          (1)   /* modules run where they lie in flash: pack.c, tools/mk_xip.py */
@@ -16,7 +16,7 @@
 #define MICROPY_ENABLE_GC           (1)
 #define MICROPY_GC_ALLOC_THRESHOLD  (0)
 #define MICROPY_HELPER_REPL         (0)   /* no REPL without the compiler */
-#define MICROPY_ERROR_REPORTING     (MICROPY_ERROR_REPORTING_TERSE)
+#define MICROPY_ERROR_REPORTING     (MICROPY_ERROR_REPORTING_NORMAL)
 #define MICROPY_BUILTIN_METHOD_CHECK_SELF_ARG (0)
 #define MICROPY_PY_ASYNC_AWAIT      (0)
 #define MICROPY_PY_ASSIGN_EXPR      (0)
@@ -39,6 +39,7 @@
  * device OS stack before flashing). */
 #define MICROPY_STACK_CHECK         (1)
 #define MICROPY_PY_ARRAY            (0)
+#define MICROPY_PY_ARRAY_SLICE_ASSIGN (1)      /* b[i:j] = ...: network, swap, big files */
 #define MICROPY_PY_ATTRTUPLE        (0)
 #define MICROPY_PY_COLLECTIONS      (0)
 #define MICROPY_PY_IO               (0)
@@ -46,19 +47,18 @@
 #define MICROPY_PY_SYS              (1)
 /* double float: A84ST/A84AI have float consts parsed at .mpy LOAD time. math
  * modules OFF to avoid acos/etc; soft-double __aeabi_d* come from libgcc. */
+#define MICROPY_PY_URANDOM          (1)     /* games, $RANDOM; A84BO gives it a seed */
+#define MICROPY_PY_URANDOM_EXTRA_FUNCS (1)
 #define MICROPY_PY_BUILTINS_FLOAT   (1)
 #define MICROPY_FLOAT_IMPL          (MICROPY_FLOAT_IMPL_DOUBLE)
 #define MICROPY_PY_BUILTINS_COMPLEX (0)
-#define MICROPY_PY_MATH             (0)
+#define MICROPY_PY_MATH             (1)
 #define MICROPY_PY_CMATH            (0)
 #define MICROPY_MODULE_FROZEN_MPY   (0)
 #define MICROPY_CPYTHON_COMPAT      (1)
-/* Arch84's save path computes 32-bit CRC/hash values that overflow a 31-bit
- * small int. LONGLONG (int64 big ints) is far smaller than MPZ (MPZ overflowed
- * the 64 KB XIP var at 67032 B). Our .mpy carry no big-int literals (scan
- * confirmed), so LONGLONG vs MPZ does not affect .mpy loading; small_int_bits
- * stays 31. We supply strtoll (strtoll.c) and set the freeze flag accordingly. */
-#define MICROPY_LONGINT_IMPL        (MICROPY_LONGINT_IMPL_LONGLONG)
+/* Integers of any size, as in Python on the computer: bc and users' programs need them. The code
+ * fits because the interpreter is in two parts (tools/mk_split.py). small_int_bits stays 31. */
+#define MICROPY_LONGINT_IMPL        (MICROPY_LONGINT_IMPL_MPZ)
 #define MICROPY_MODULE_GETATTR      (0)
 
 /* Load Arch84 modules as .mpy from a read-only flash pack (pack.c provides

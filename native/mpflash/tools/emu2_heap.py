@@ -12,15 +12,16 @@ HEAP_SIZE = int(sys.argv[3], 0) if len(sys.argv) > 3 else 0x1C620
 PACKS = [open(p, "rb").read() for p in sys.argv[4:]]
 PACK = struct.pack("<II", 0x4C4B5041, len(PACKS)) + b"".join(struct.pack("<I", 0x25010000 + i * 0x10000) for i in range(len(PACKS)))
 (magic, flash_vbase, flash_size, crc, ram_vbase, ram_filesz, ram_memsz,
- got_vaddr, entry, nreloc, raminit_off, reloc_off, *_) = struct.unpack_from("<16I", mpix, 0)
-assert magic == 0x3258504D and flash_size == len(mpim)
+ got_vaddr, entry, nreloc, raminit_off, reloc_off, b_vbase, b_size, b_off, b_crc) = struct.unpack_from("<16I", mpix, 0)
+assert magic == 0x3358504D and flash_size == len(mpim)
 assert zlib.crc32(mpim) & 0xFFFFFFFF == crc, "mpim CRC MISMATCH"
 ram_init = mpix[raminit_off:raminit_off + ram_filesz]
-offs = struct.unpack_from(f"<{nreloc}I", mpix, reloc_off)
+assert zlib.crc32(mpix[b_off:b_off + b_size]) & 0xFFFFFFFF == b_crc and b_off + b_size == len(mpix), "mpix CRC MISMATCH"
+offs = struct.unpack_from(f"<{nreloc}H", mpix, reloc_off)
 
-FLASH_BASE = 0x08120000; RAM_BASE = 0x2401A000
+FLASH_BASE = 0x08120000; MPIX_BASE = 0x07340004; RAM_BASE = 0x2401A000
 HEAP_BASE = 0x24030000
-STACK_BASE = 0x24100000; STACK_SIZE = 0x8000
+STACK_BASE = 0x28000000; STACK_SIZE = 0x7800        # 30 KB, as on the calculator
 API_BASE = 0x30000000; TRAP_BASE = 0x30001000; MAGIC_RET = 0x40000000
 PACK_BASE = 0x25000000   # flash-like read-only .mpy pack (XIP)
 PAGE = 0x1000
@@ -30,16 +31,25 @@ ram = bytearray(ram_init) + bytes(ram_memsz - ram_filesz)
 bad = 0
 for o in offs:
     S = struct.unpack_from("<I", ram, o)[0]
-    if S < ram_vbase:
+    if S < b_vbase:
         if not (flash_vbase <= S < flash_vbase + flash_size): bad += 1
         patched = FLASH_BASE + (S - flash_vbase)
+    elif S < ram_vbase:
+        if S >= b_vbase + b_size: bad += 1
+        patched = MPIX_BASE + b_off + (S - b_vbase)
     else:
         patched = RAM_BASE + (S - ram_vbase)
     struct.pack_into("<I", ram, o, patched)
 assert bad == 0
 
+# `mrs rN, psplim` (where the stack ends) reads 0 here: mov.w rN, #STACK_BASE in its place
+i = mpim.find(b"\xef\xf3\x0b")
+assert i % 2 == 0 and mpim.count(b"\xef\xf3\x0b") == 1
+mpim = mpim[:i] + struct.pack("<HH", 0xF04F, 0x5020 | (mpim[i + 3] & 15) << 8) + mpim[i + 4:]
+
 uc = Uc(UC_ARCH_ARM, UC_MODE_THUMB | UC_MODE_MCLASS)
 uc.mem_map(FLASH_BASE, au(flash_size)); uc.mem_write(FLASH_BASE, mpim)
+uc.mem_map(MPIX_BASE & ~(PAGE - 1), au(len(mpix)) + PAGE, UC_PROT_READ | UC_PROT_EXEC); uc.mem_write(MPIX_BASE, mpix)      # (code B runs there)
 uc.mem_map(RAM_BASE, au(ram_memsz)); uc.mem_write(RAM_BASE, bytes(ram))
 for base, sz in [(HEAP_BASE, au(HEAP_SIZE)), (STACK_BASE, STACK_SIZE),
                  (API_BASE, PAGE), (TRAP_BASE, PAGE), (MAGIC_RET & ~(PAGE-1), PAGE)]:

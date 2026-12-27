@@ -4,7 +4,7 @@
 # See A84CZ for the record stream format.
 import gc
 import sys
-from A84FS import SPLIT, dpieces, whole
+from A84FS import SPLIT, TI, dpieces, whole
 from A84CZ import CHUNK, FACTORY1_DIRS, VERSION_FILE, factory_vfs, walk
 whole("A84CM", "make_frame")    # apart from this module: each half needs less memory to load
 from A84CM import LZ_HASH, lz_compress, make_frame
@@ -207,8 +207,8 @@ def save(k, stats, chunk=CHUNK):
         k.tick()
     w.finish()
     k.tick()
-    if getattr(sys.implementation, "name", "") != "cpython" and "A84AR" not in sys.modules:
-        # all is written: without the compressor there is room to read it back and compare (A84KN.sync drops
+    if getattr(sys.implementation, "name", "") != "cpython" and "A84AR" not in sys.modules and not hasattr(TI, "lz"):
+        # (Arch84 in flash: its code takes no room) all is written: without the compressor there is room to read it back and compare (A84KN.sync drops
         # this module after every save, so nobody meets it without these)
         for n in ("lz_compress", "make_frame", "fs_stream", "fs_measure", "Out", "begin", "write_meta", "rec_file", "rec_small"):
             globals().pop(n, None)
