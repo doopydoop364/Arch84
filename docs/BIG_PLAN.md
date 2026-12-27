@@ -74,6 +74,10 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [ ] **F11. Jobs that run at the same time** (the owner's question, 2026-12-27): `&`, `jobs`, `fg`, `bg`, `wait`, Ctrl-Z. The interpreter switches between
       stacks of its own in C every few hundred steps of Python (as Linux does on one core). First an experiment: two counters at once, and what a stack
       takes (guess: 8 KB of the 75 free). Needs a third code part (about 1,200 bytes left in two), and a shell object for each job (folder, variables, output)
+- [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask; salted hash in /etc/shadow; none set = in at once, as now;
+      `archinstall` asks; forgotten = reset from the live system. Users, owners and modes are there already (A84US, A84UA)
+- [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
+      Off unless chosen in `archinstall`: a forgotten password means the files are gone. Needs the third code part (see F11)
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 - [x] **F9.** **Wrong date after a reboot**: a mark in the clock chip's alarm registers is gone after a reboot (Dec 26, NATIVE_PLAN update 13).
 - [ ] **F10.** A full send takes 400 KB of the Archive, as every build changes all packs. Packs that did not change could stay.

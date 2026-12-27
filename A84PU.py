@@ -112,14 +112,23 @@ def in_flash(sh, sure, o):
     from A84SF import install, waiting
     if waiting():
         sh.out("Arch84 is updated already: reboot starts the new version\n")
-        return 0
+        return restart(sh, sure)
     if not sure:
         a = sh.ask(":: Arch84 " + o[0] + ": download and install (" + str(o[2] // 1024) + " KB)? [Y/n] ")
         if a is None or a.strip().lower() not in ("", "y", "yes"):
             return 1
     sh.term.lines = sh.term.lines[-9:]
     gc.collect()
-    return install(sh, o[1])
+    return install(sh, o[1]) or restart(sh, sure)
+
+
+def restart(sh, sure):
+    # only Arch84 starts again, not the calculator
+    if not sure:
+        a = sh.ask(":: Restart Arch84 now? [Y/n] ")
+        if a is not None and a.strip().lower() in ("", "y", "yes"):
+            sh.shutdown("reboot")
+    return 0
 
 
 def follow(sh, sure, idle, left=None):

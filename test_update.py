@@ -739,6 +739,17 @@ class InFlashTests(N.FastTests):
         self.assertTrue(r.sh.running)
         self.assertNotIn("shutdown", r.sh.__dict__)
 
+    def test_it_asks_to_restart(self):
+        import A84PU
+        for answer, want in (("", ["reboot"]), ("n", []), (None, [])):
+            r, p, new = self.update_rig()
+            r.t.text, r.t.lines, did, asked = "", [], [], []
+            answers = ["y", answer]
+            with mock.patch.object(r.sh, "ask", lambda q: asked.append(q) or answers.pop(0)), mock.patch.object(r.sh, "shutdown", did.append):
+                self.assertEqual(A84PU.update(r.sh, False, True), 0)
+            self.assertEqual((did, len(asked)), (want, 2))
+            self.assertTrue(self.whole(p, new))
+
     def test_archinstall_that_fails_or_is_not_wanted_changes_nothing(self):
         def cut(files):
             files["/sys/1700000002.bbbbbbb/MPIP"] = b"x"

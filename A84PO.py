@@ -2,7 +2,7 @@
 # about, install and remove. pacman does the work, after this (and the desktop, which comes back afterwards) left the
 # memory: sh.then. (Until 2026-12-27 a package, which one had to install to install packages)
 from A84CD import COMMANDS
-from A84FS import BUILD, iter_lines
+from A84FS import BUILD, TI, iter_lines
 
 DB = "/var/lib/pacman/local"
 INDEX = "/var/lib/pacman/sync/remote.db"
@@ -12,9 +12,9 @@ OF = "/var/lib/pacman/sync/build"
 def packages(v):
     # -> [(name, version, size, what it is)]
     out = []
-    if BUILD and not (v.isfile(INDEX) and v.isfile(OF) and v.read(OF) == BUILD):
+    if BUILD and not hasattr(TI, "part") and not (v.isfile(INDEX) and v.isfile(OF) and v.read(OF) == BUILD):
         from A84A1 import pieces            # the list that came with this system
-        data = list(pieces("index"))
+        data = list(pieces("index"))          # (Arch84 in flash has none: + get the newest list)
     else:
         data = v._file(INDEX).data if v.isfile(INDEX) else ""
     if data:

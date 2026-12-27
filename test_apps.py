@@ -195,6 +195,15 @@ class SoftwareTests(unittest.TestCase):
             self.assertIn(w, t.frames[1])
         self.assertEqual(sh.then, "")
 
+    def test_in_flash_the_downloaded_list_counts_after_an_update_too(self):
+        from unittest import mock
+        import types
+        import A84PO
+        with mock.patch.object(A84PO, "BUILD", "1.new"), mock.patch.object(A84PO, "TI", types.SimpleNamespace(part=None)):
+            sh, t = self.shop(CLEAR)
+        self.assertEqual(sh.errors, [""])
+        self.assertIn("> calc", t.frames[1])
+
     def test_what_it_asks_the_shell_to_do(self):
         # pacman runs when the program is gone: it needs the memory
         sh, t = self.shop("c", ENTER, ENTER)
