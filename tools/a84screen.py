@@ -92,8 +92,23 @@ def read_symbols(rgb, rows=range(1, A84NT.ROWS + 1), quick=False):
     return out
 
 
+STRIP_Y = CANVAS_Y + 198          # Arch84 in flash: dots below the last row of text (A84NU.show), 40 bytes to a line of pixels
+
+
+def read_strip(rgb):
+    """The frame in the strip; False when the strip is black: this calculator asks nothing (any more), or in rows of text."""
+    raw = rgb[STRIP_Y * W * 2:H * W * 2]
+    if not any(raw):
+        return False
+    bits = int("".join("1" if raw[i] or raw[i + 1] else "0" for i in range(0, len(raw), 2)), 2)
+    return A84NT.parse(bits.to_bytes(len(raw) // 16, "big"))
+
+
 def read_frame(rgb):
     """The frame on the screen -> (type, seq, payload), or None when there is none (or it is damaged)."""
+    fr = read_strip(rgb)
+    if fr:
+        return fr
     first = read_symbols(rgb, rows=[1], quick=True)
     if len(first) < 2 or first[0] != 21 or first[1] < 0:      # 0xA8 = symbols 21, 2..: the frame magic
         return None

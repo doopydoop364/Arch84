@@ -10,6 +10,7 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tools"))
 import a84backup as B
+import a84native as N
 import a84uninstall as U
 import evo_usb
 from A84FS import StorageError
@@ -105,14 +106,86 @@ class UninstallTests(unittest.TestCase):
         self.assertEqual(self.calc.deleted, [])
 
 
+def stored(data):
+    """an Archive record as USB gives it"""
+    return b"\xbf" + evo_usb.cbor_text("data") + evo_usb.cbor_bytes(data) + b"\xff"
+
+
+class NativeCalc(Calc):
+    def __getattr__(self, n):
+        return getattr(evo_usb, n) if n[:5] == "cbor_" else super().__getattr__(n)
+
+
+class NativeTests(unittest.TestCase):
+    """Arch84 in flash: its lists are records in the Archive, beside EVOKER and what else is there"""
+    system = BackupTests.system
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.d = Path(t.name)
+        for p in (mock.patch.object(B, "HOME", self.d / "backups"), mock.patch.object(B, "running", lambda: False),
+                  mock.patch("usblock.usb_lock", lambda timeout: mock.MagicMock())):
+            p.start()
+            self.addCleanup(p.stop)
+        self.lists = self.system("echo hello > a", "sync")
+        self.ours = {n + "A": stored(N.record(v, 3)) for n, v in self.lists.items()}
+        self.ours["A84B"] = stored(N.record([1.5], 2))              # the side before this one
+        self.ours.update({"MPIM": stored(b"code"), "MPIX": stored(b"MPX3" + bytes(80)), "MPIP": stored(b"APK1 pack"),
+                          "EVPZ": stored(b"ARCH84 filler, may be deleted..."), "EVPC": stored(bytes(12) + b"MPLOADER" + bytes(20))})
+        self.theirs = {"EVPA": stored(bytes(12) + b"PONG" + bytes(20)), "EVPB": stored(b""), "MPIA": stored(b"somebody else's"),
+                       "X0030A": stored(b"mine"), "EVOA": stored(b"EVOKER")}
+        self.calc = NativeCalc({}, {**self.ours, **self.theirs})
+        self.said = []
+
+    def run_it(self, *argv):
+        return U.main(list(argv), self.calc, self.said.append)
+
+    def test_everything_of_arch84_goes_and_nothing_else(self):
+        self.run_it("--delete")
+        self.assertEqual(self.calc.programs, self.theirs)
+        self.assertEqual(self.calc.deleted[0], "A84A")              # first what makes the save live
+        self.assertEqual(self.calc.deleted[-1], "EVPC")             # the loader last
+        self.assertIn("not made by Arch84, stays: X0030A", self.said)
+        d = next((self.d / "backups").iterdir())
+        self.assertEqual((d / "files" / "home" / "evo" / "a").read_text(), "hello\n")
+
+    def test_looking_deletes_nothing(self):
+        self.run_it()
+        self.assertEqual(self.calc.deleted, [])
+
+    def test_what_was_cut_short_is_finished_the_next_time(self):
+        self.calc.stuck = "MPIP"
+        self.assertRaises(RuntimeError, self.run_it, "--delete")
+        self.calc.stuck = None
+        self.run_it("--delete")
+        self.assertEqual(self.calc.programs, self.theirs)
+
+    def test_a_code_part_alone_is_not_known(self):
+        self.calc.programs = {"MPIM": stored(b"?")}
+        self.run_it("--delete")
+        self.assertEqual(list(self.calc.programs), ["MPIM"])
+
+    def test_the_later_whole_side_counts(self):
+        mem = self.calc.programs = {"S0000A": stored(N.record([1.5], 255)), "S0000B": stored(N.record([2.5], 0))}
+        self.assertEqual(B.numbers(evo_usb, N.get(self.calc, "S0000")), [2.5])
+        mem["S0000B"] = stored(N.record([2.5], 0)[:-1])             # not finished
+        self.assertEqual(B.numbers(evo_usb, N.get(self.calc, "S0000")), [1.5])
+
+    def test_a_record_read_from_the_calculator(self):
+        raw = N.record([8484.5, 2.5, 1099511627775.5], 7)
+        self.assertEqual(N.body(raw), (7, [8484.5, 2.5, 1099511627775.5]))
+        self.assertIsNone(N.body(raw[:-1] + b"\0"))
+
+
 class CommandTests(unittest.TestCase):
     """`uninstall` on the calculator, with the real bridge code"""
     def setUp(self):
-        import test_net as N
-        self.rig = N.Rig()
+        import test_net
+        self.rig = test_net.Rig()
         self.addCleanup(self.rig.close)
         self.calls = []
-        self.rig.bridge.uninstaller = lambda: self.calls.append(self.rig.sh.running)
+        self.rig.bridge.uninstaller = lambda native: self.calls.append((self.rig.sh.running, native))
         self.rig.run("echo hello > a")
 
     def answer(self, text):
@@ -133,6 +206,14 @@ class CommandTests(unittest.TestCase):
         self.assertFalse(self.rig.sh.running)
         self.assertFalse(self.rig.sh.vfs.dirty)             # saved: the copy has everything
         self.assertFalse(self.rig.bridge.busy)
+
+    def test_arch84_in_flash_says_so(self):
+        import A84FS
+        with mock.patch.object(A84FS, "TI", type("TI", (), {"archive_free": 1})):
+            out = self.answer("uninstall")
+        self.assertIn("EVOKER stays", out)
+        self.settle(1)
+        self.assertEqual(self.calls, [(False, True)])
 
     def test_any_other_answer_deletes_nothing(self):
         for text in ("", "y", "yes", None):
@@ -156,7 +237,7 @@ class CommandTests(unittest.TestCase):
         self.settle(0)
 
     def test_a_failing_uninstaller_does_not_end_the_bridge(self):
-        def boom():
+        def boom(native):
             self.calls.append(1)
             raise RuntimeError("cable")
         self.rig.bridge.uninstaller = boom

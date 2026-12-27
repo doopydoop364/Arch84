@@ -167,7 +167,7 @@ class TiTerm:
         return NORM.get(k)
 
     def read_key(self):
-        k = self.keys.pop(0) if self.keys else self.ti.get_key(1)
+        self.lastkey = k = self.keys.pop(0) if self.keys else self.ti.get_key(1)
         self.waiting(k)
         return k
 

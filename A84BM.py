@@ -37,6 +37,8 @@ def write_list(st, busy, ids, buf, n, i):
     st._put(lname(i), pack5(buf, (MAGIC + 0.5, i + 0.5, n + 0.5), size))
     busy.add(i)
     ids.append(i)
+    if st.progress is not None:
+        st.progress()
     return i + 1
 
 

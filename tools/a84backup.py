@@ -92,6 +92,8 @@ def fetch(evo):
     """-> {name: container} of everything the live save uses; the meta list is the last entry"""
     from A84BL import lname, used_ids
     from A84ST import META_NAME, block_name
+    import a84native
+    get = a84native.get if a84native.there(evo) else globals()["get"]       # (Arch84 in flash: the same lists, as records)
     meta = get(evo, META_NAME)
     if meta is None:
         return None

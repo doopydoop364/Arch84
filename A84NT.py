@@ -210,10 +210,15 @@ def receive(sh, seq, sink, banner, wait=40.0, idle=20.0, bufs=None):
     try:
         if fast():
             import A84NU
-            A84NU.wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
-        else:
-            wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
+            try:
+                A84NU.wait_for_answer(sh, seq, sink, wait, idle, bufs)
+            finally:
+                A84NU.show(sh)
+            return
+        wait_for_answer(sh, seq, sink, banner, wait, idle, bufs)
     except BaseException:
+        if fast():
+            raise                   # (nothing was typed)
         hush(sh)                    # whatever went wrong (timeout, CLEAR, memory), give the screen back:
         raise                       # the bridge sees it and stops typing
 
@@ -226,7 +231,11 @@ def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
     _n[0] += 1
     seq = new_seq(_n[0])
     banner = "NET " + label[:18] + " CLEAR=quit"
-    show(sh, T_FAST if fast() else T_REQ, seq, bytes((op,)) + args, banner)
+    if fast():
+        import A84NU
+        A84NU.show(sh, T_FAST, seq, bytes((op,)) + args)
+    else:
+        show(sh, T_REQ, seq, bytes((op,)) + args, banner)
     receive(sh, seq, sink, banner, wait, idle, bufs)
 
 

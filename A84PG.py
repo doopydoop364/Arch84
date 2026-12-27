@@ -123,6 +123,7 @@ def install(sh, files, asdep, down):
                 vfs.remove(paths[k])            # the mirror has it again: no cached copy needed
             sh.k.stop_spin()
             show(sh, meta, old)
+            sh.flush_out()
     finally:
         for k in range(len(paths)):
             if paths[k] in came:

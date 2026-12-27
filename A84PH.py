@@ -87,7 +87,7 @@ def some(sh, args, left):
             gc.collect()
             a = now[k]
             p = paths[k]
-            sh.k.spin("Installing " + called(a))
+            sh.k.spin(("(" + str(len(args) - len(left) + 1) + "/" + str(len(args)) + ") " if len(args) > 1 else "") + "Installing " + called(a))
             meta, old = put(vfs, p, "explicit" if a[0] == "=" else "dep" if a[0] == "+" else None, p in came)
             keep_in_lists(vfs, meta)
             if p in came or vfs.isfile(p) and vfs._file(p).m == KEPT:
@@ -95,6 +95,7 @@ def some(sh, args, left):
             left.pop(0)
             sh.k.stop_spin()
             show(sh, meta, old)
+            sh.flush_out()
     finally:
         sh.k.stop_spin()
         for p in came:

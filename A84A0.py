@@ -20,6 +20,7 @@ def say(t, text):
 def show(sh, cmd):
     # a program with the normal screen; what it printed stays until a key is pressed
     t = sh.term
+    t.lastkey = 0
     say(t, "opening " + cmd.split(" ")[0].strip(";"))       # (a game takes 15 seconds to load)
     try:
         sh.execute(cmd)
@@ -29,7 +30,7 @@ def show(sh, cmd):
     except (MemoryError, RuntimeError) as e:
         sh.trouble(e)
     sh._jump = ""
-    if t.lines and sh.running and not sh.then:
+    if t.lines and t.lastkey != 45 and sh.running and not sh.then:      # (left with CLEAR: it was read)
         t.busy()
         t.read_key()
     if sh.running:

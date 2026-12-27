@@ -283,9 +283,9 @@ class Bridge:
         if op == A84NT.OP_UPDATE:
             return self.op_update(args)
         if op == A84NT.OP_UNINSTALL and self.uninstaller is not None:
-            if args != b"all":
+            if args not in (b"all", b"native"):
                 return bytes((BAD_REQUEST,))
-            self.leaving = True
+            self.leaving = args.decode()
             return bytes((OK,)) + b"ok"
         return bytes((UNKNOWN_OP,)) + b"unknown operation"
 
@@ -369,11 +369,11 @@ class Bridge:
             else:
                 self.updater.rel = None     # the calculator never heard the answer: it stays as it is
         if self.leaving:
-            self.leaving = False
+            leaving, self.leaving = self.leaving, False
             if ok:
                 self.busy = True            # (no keepalive key in between)
                 try:
-                    self.uninstaller()
+                    self.uninstaller(leaving == "native")
                 except (Exception, SystemExit) as e:
                     log.error("uninstall stopped: %r", e)
                 finally:
@@ -396,13 +396,17 @@ class Bridge:
                 log.info("no picture of the screen: %s (again)", e)
                 self.sleep(1.0 + i)
 
-    def look(self, seq):
+    def look(self, seq, quick=False):
         """The frame of this request; None when it is really gone (one that is just being drawn cannot be read)."""
+        gone = 0
         for i in range(4):
             fr = self.see()
             if fr is not None:
                 return fr if fr[1] == seq else None     # (its next request is up already)
-            self.sleep(0.4)
+            gone = gone + 1 if quick and getattr(self.screen, "black", False) else 0
+            if gone == 2:
+                return None                 # (dots are drawn at once: a black strip means that it is through)
+            self.sleep(0.05 if gone else 0.4)
         return None
 
     def deliver_fast(self, seq, resp, history=0, quick=False):
@@ -425,7 +429,7 @@ class Bridge:
             st = None
             for i in range(8):
                 self.sleep(0.1 + 0.1 * i)   # (it may still be writing)
-                st = self.look(seq)
+                st = self.look(seq, True)
                 if st is None:
                     if rounds == 1 and end < total:
                         log.warning("seq %d: the calculator left the request", seq)
@@ -548,12 +552,18 @@ class Bridge:
         return False
 
 
-def uninstall():
-    """Arch84 is closing: wait for that, go to the home screen, copy its files to this computer and delete it."""
+def uninstall(native=False):
+    """Arch84 is closing: wait for that, go to the home screen, copy its files to this computer and delete it.
+    native: Arch84 in flash leaves to EVOKER, and with that in memory no transfer is safe: the calculator starts anew."""
     import a84uninstall
     from a84update import Calculator
     calc = Calculator()
-    calc.leave()
+    if native:
+        import a84native
+        a84native.closed(calc)
+        a84native.restart(calc)
+    else:
+        calc.leave()
     calc.patient(a84uninstall.remove, calc.e, True, say=log.info)       # (can start again where it was stopped)
 
 
@@ -574,9 +584,13 @@ def unstick():
 
 
 class RealScreen:
+    black = False               # was the strip of Arch84 in flash empty, in the last picture?
+
     def frame(self):
         import a84screen
-        return a84screen.read_frame(a84screen.grab())
+        rgb = a84screen.grab()
+        self.black = a84screen.read_strip(rgb) is False
+        return a84screen.read_frame(rgb)
 
 
 class RealKeys:

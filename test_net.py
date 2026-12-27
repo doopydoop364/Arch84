@@ -1232,6 +1232,7 @@ class FastTi(SimTi):
 
     def get_key(self, wait):
         k = SimTi.get_key(self, wait)
+        self.term.seen = bytes(self.term.img)
         with self.lock:
             if self.coming:
                 self.mem = self.coming.popleft()
@@ -1251,6 +1252,38 @@ class FastTi(SimTi):
         t[:o] = out[:o]
         lz_decompress(bytes(c[:n]), end - o, i, None, t, o)
         out[o:end] = t[o:end]
+
+
+class PixelTerm(SimTerm):
+    """the last 12 lines of pixels; what is drawn is seen at the next get_key"""
+    seen = bytes(320 * 240 * 2)
+    color = 0
+
+    def __init__(self, ti):
+        SimTerm.__init__(self, ti)
+        self.img = bytearray(320 * 240 * 2)
+
+    def set_color(self, r, g, b):
+        self.color = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3
+
+    def fill_rect(self, x, y, w, h):
+        assert y >= 198 and y + h <= 210 and x >= 0 and x + w <= 320, (x, y, w, h)
+        for j in range(y + 30, y + 30 + h):
+            self.img[(j * 320 + x) * 2:(j * 320 + x + w) * 2] = self.color.to_bytes(2, "little") * w
+
+    def draw_text(self, x, y, text):
+        raise AssertionError("the text must stay")
+
+
+class PixelScreen:
+    black = False
+
+    def __init__(self, term):
+        self.term = term
+
+    def frame(self):
+        self.black = a84screen.read_strip(self.term.seen) is False
+        return a84screen.read_frame(self.term.seen)
 
 
 class FastKeys(SimKeys):
@@ -1276,7 +1309,9 @@ class FastTests(unittest.TestCase):
         import A84NU
         r = Rig(files, bridge=False)
         ti = FastTi(drop)
-        r.ti = r.t.ti = ti
+        ti.term = r.t = r.sh.term = PixelTerm(ti)
+        r.ti = ti
+        r.bridge.screen = PixelScreen(r.t)
         r.keys = r.bridge.keys = FastKeys(ti)
         for m in (A84NT, A84NU):
             p = mock.patch.object(m, "TI", ti)
@@ -1315,6 +1350,27 @@ class FastTests(unittest.TestCase):
         self.assertTrue(r.sh.vfs.isfile("/home/evo/f"), out)
         self.assertEqual(r.sh.vfs.read("/home/evo/f"), text)
         self.assertGreater(r.bridge.lost, 0)
+
+    def test_the_longest_request_in_the_strip(self):
+        import A84NU
+        t = PixelTerm(None)
+        sh = type("Sh", (), {"term": t})
+        for data in (bytes(range(A84NT.MAXPAYLOAD)), b"\xff" * A84NT.MAXPAYLOAD, b"\0"):
+            A84NU.show(sh, A84NT.T_FAST, 16000100, data)
+            self.assertEqual(a84screen.read_frame(bytes(t.img)), (A84NT.T_FAST, 16000100, data))
+            self.assertEqual({t.img[i] | t.img[i + 1] << 8 for i in range(0, len(t.img), 2)}, {0, 2 << 11 | 5 << 5 | 2})    # hardly to be seen
+        A84NU.show(sh)
+        self.assertFalse(any(t.img))
+
+    def test_no_bridge_leaves_a_clean_strip(self):
+        r = self.rig()
+        r.stop.set()
+        r.thread.join(3)
+        import A84NU
+        out = []
+        self.assertRaises(A84NT.NetError, A84NT.request, r.sh, A84NT.OP_PING, b"", out.append, 0.3, 0.3)
+        self.assertFalse(any(r.t.img))
+
 
 if __name__ == "__main__":
     unittest.main()
