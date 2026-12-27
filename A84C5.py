@@ -1,7 +1,7 @@
 # A84C5: date (Arch84 module, split from A84C2 so each lazily loaded piece
 # has a small compile-time memory peak). Registers itself into COMMANDS.
 
-from A84FS import VFSError, mono_s
+from A84FS import VFSError, mono_s, same_start
 from A84CD import COMMANDS, pad
 
 
@@ -56,7 +56,7 @@ def clock_now(sh):
     if now is None:
         return None, None, "no clock available"
     el = now - mono
-    if el < 0:
+    if el < 0 or not same_start(mono):
         return None, None, "clock lost, calculator restarted (date -s ...)"
     t = secs + el
     return days + t // 86400, t % 86400, None
@@ -229,6 +229,7 @@ def cmd_date(sh, args):
             try:
                 sh.vfs.write(CLOCK_FILE, str(st[0]) + " " + str(st[1]) + " " + str(now) + "\n")
                 sh.vfs.clk = (st[0] - 18262) * 86400 + st[1] - now
+                same_start(now, True)
             except VFSError as e:
                 sh.err("date: cannot save clock: " + str(e))
                 return 1

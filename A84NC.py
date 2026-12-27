@@ -2,7 +2,7 @@
 # They talk to the bridge program on the computer through A84NT (the request is drawn on the
 # screen, the answer typed in by the bridge: nothing else may touch the calculator meanwhile;
 # CLEAR cancels). Registers into COMMANDS.
-from A84FS import VFSError, mono_s, now_ms, ms_since
+from A84FS import VFSError, mono_s, now_ms, ms_since, same_start
 from A84CD import COMMANDS, fail
 import A84NT
 from A84NT import NetError
@@ -145,6 +145,7 @@ def cmd_ntpdate(sh, args):
     try:
         sh.vfs.write("/etc/clock", str(local // 86400) + " " + str(local % 86400) + " " + str(mono) + "\n")
         sh.vfs.clk = local - 18262 * 86400 - mono
+        same_start(mono, True)
     except VFSError as e:
         fail(sh, "ntpdate", "/etc/clock", e)
         return 1

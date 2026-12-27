@@ -55,6 +55,21 @@ def basic():
           set(r) == {"one", "two"}, "\n".join(x for x in r if len(x) > 6))
 
 
+def clock():
+    # the date set by hand: known as long as the calculator is not restarted, however long the chip has run after a restart
+    a = tmp / "k.bin"
+    o = run(a, r"date -s 2026-12-26 20:00\nexit\n")
+    check("date -s", good(o) and "2026" in o.split("20:00", 1)[1], o)
+    r = re.search(r"clock: (.*)", o).group(1)
+    later = "9," + r.split(",", 1)[1]
+    b = tmp / "k2.bin"
+    b.write_bytes(a.read_bytes())
+    o = run(a, r"date\nexit\n", CLOCK=later)
+    check("the date after leaving Arch84 and coming back", good(o) and "2026" in o and "lost" not in o, o)
+    o = run(b, r"date\nexit\n", CLOCK="9,1,2,4,0,0,0")
+    check("no date after a restart, though the chip has passed the old count", good(o) and "clock lost" in o, o)
+
+
 def many():
     # the real heap, a save after each file: twelve of 70 characters, four of 150 (before update 10, memory ended at the sixth)
     a, rnd = tmp / "m.bin", random.Random(7)
@@ -116,6 +131,6 @@ def other_os():
 
 pool = ThreadPoolExecutor(6)        # emulators at a time
 with ThreadPoolExecutor(6) as top:
-    for f in [top.submit(t) for t in (basic, many, lists, big, full, other_os)]: f.result()
+    for f in [top.submit(t) for t in (basic, clock, many, lists, big, full, other_os)]: f.result()
 print("FAILED: " + ", ".join(bad) if bad else "PASS")
 sys.exit(bool(bad))

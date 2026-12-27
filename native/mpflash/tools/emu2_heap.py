@@ -95,7 +95,7 @@ AR_BASE = 0x00B00000; writes = {"n": 0, "bytes": 0}; stop = {"why": ""}
 fw = open(os.environ.get("FWDUMP", os.path.expanduser(
     "~/Downloads/rEVOluTIon/evo-flash-dump/flash_00100000_00190000.bin")), "rb").read()
 uc.mem_map(0x100000, au(len(fw))); uc.mem_write(0x100000, fw)
-uc.mem_map(0x40102000, PAGE); uc.mem_write(0x40102000, struct.pack("<4I", 5, 1, 2, 3))     # the clock chip: 3 days 2:01:05
+uc.mem_map(0x40102000, PAGE); uc.mem_write(0x40102000, struct.pack("<7I", *map(int, os.environ.get("CLOCK", "5,1,2,3,0,0,0").split(","))))     # the clock chip: 3 days 2:01:05, alarm 0
 uc.mem_map(0x380000, PAGE)
 uc.mem_write(0x380000, struct.pack("<I", 0x96F3B83D))
 uc.mem_write(0x380014, struct.pack("<II", 0x107, int(os.environ.get("OSBUILD", "0x1145"), 0)))
@@ -162,6 +162,7 @@ except UcError as e:
         print(f"  .so offsets: PC={e_pc:#x} LR={e_lr:#x}")
 ret = uc.reg_read(UC_ARM_REG_R0); out = "".join(cap)
 depth = SP_TOP - min_sp["v"]
+print("clock:", ",".join(map(str, struct.unpack("<7I", uc.mem_read(0x40102000, 28)))))
 if ARCH: open(ARCH, "wb").write(uc.mem_read(AR_BASE, len(flash)))
 print(f"archive: {writes['n']} writes, {writes['bytes']} bytes {stop['why']}")
 print(f"HEAP_SIZE={HEAP_SIZE:#x} ({HEAP_SIZE//1024}KB)  ret={ret:#x}")

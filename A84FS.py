@@ -79,6 +79,19 @@ def mono_s():
     return n // 1000
 
 
+def same_start(m, put=False):
+    # is the counter still the one that was at m when the date was set (put)? A restart begins it at 0 and clears the mark
+    n = mono_s()
+    if n is None:
+        return False
+    if hasattr(_time, "mark"):
+        if put:
+            _time.mark(m & 32767)
+        if _time.mark() != m & 32767:
+            return False
+    return n >= m
+
+
 def ms_since(t0):
     n = now_ms()
     if n is None or t0 is None:

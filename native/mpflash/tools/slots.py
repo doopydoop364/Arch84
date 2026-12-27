@@ -3,6 +3,7 @@
     slots.py SAVE_DIR                       read every slot into SAVE_DIR/<slot>.bin, print slot, title, size
     slots.py SAVE_DIR --delete TITLE...     delete these (only what was read and saved first, and the title must match)
     slots.py SAVE_DIR --put SLOT...         put saved copies back
+    slots.py --pad                          add the filler record evpz, or remove it (against the "weird mode", see docs/NATIVE_PLAN.md)
 After a fresh reboot and before EVOSETUP, as every transfer; holds the USB lock."""
 import os, sys
 from pathlib import Path
@@ -26,7 +27,20 @@ def read(slot):
 def title(b): return b[12:28].split(b"\0", 1)[0].decode("ascii", "replace")
 
 
+def pad():
+    t = install._name_tokens("evpz")        # not one of EVOKER's slots, so it is not in its list
+    if read("evpz") is None:
+        install.store_archive_container(t, install._binary_container(b"ARCH84 filler, may be deleted...", t))
+        print("filler added")
+    else:
+        install.delete_archive_name(t)
+        print("filler removed")
+
+
 def main(a):
+    if a == ["--pad"]:
+        os.chdir(REVO); install.init_usb_client()
+        return pad()
     d = Path(a[0]).resolve(); d.mkdir(parents=True, exist_ok=True)
     os.chdir(REVO); install.init_usb_client()
     names = ["evp" + c for c in "abcdefghijklmnop"]

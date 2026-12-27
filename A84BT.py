@@ -1,6 +1,6 @@
 # A84BT: what only a boot needs (Arch84 module): loading the filesystem, repairing system files, the
 # startup files, login. Shell.run drops it afterwards; `fsck -r` loads it again.
-from A84FS import DEFAULT_DIRS, HOME, StorageError, VERSION, VFS, VFSError, Node, mono_s
+from A84FS import DEFAULT_DIRS, HOME, StorageError, VERSION, VFS, VFSError, Node, same_start
 from A84CZ import decode_stream
 
 # the factory /etc/profile exports the defaults that /etc/environment now owns
@@ -69,7 +69,7 @@ def boot(self):
     if self.vfs.isfile("/etc/clock"):       # (date -s, ntpdate): day since 1970, second of the day, counter at that moment
         try:
             d, s, m = [int(x) for x in self.vfs.read("/etc/clock").split()]
-            if mono_s() >= m:
+            if same_start(m):
                 self.vfs.clk = (d - 18262) * 86400 + s - m
         except (ValueError, TypeError):
             pass

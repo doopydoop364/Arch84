@@ -1687,3 +1687,6 @@ printf sleep yes time xargs watch sudo`.
   offers to free the space of old saves.
 - From the list of broken things: `wc -c` counts bytes, `ls -a` has `.` and `..`, `whoami` no longer believes $USER, `/tmp` and `/run` are
   empty after a start, `cat f/`, `touch ""`, `cd a b` and `pacman -Qz` are refused, `pacman -Qs` searches. Several others were fixed long ago.
+- The calculator's "weird modes" explained (NATIVE_PLAN, update 13): EVOKER's memory block moves when the number of variables changes, its
+  copy of TI's texts with it. The script that opens EVOKER notices and repairs it.
+- After a restart of the calculator the old date is never taken for valid any more (`date` says so); it needs `date -s` or `ntpdate`.

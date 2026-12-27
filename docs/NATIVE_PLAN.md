@@ -1594,3 +1594,20 @@ COMPILE + keep the emu PASS, and verify archive correctness on hardware with Eli
   with the new C code, so there are 4.6 KB of room again.
   The compressor works on the stack (4.3 KB): with files loaded the largest free piece of the heap was 1,914 bytes of 50 KB, so its 2 KB
   table did not fit and data was stored as it is.
+
+  === 2026-12-26 UPDATE 13: the two "weird modes" are one bug, and the clock's mark ===
+  Seen: (a) after EVOSETUP, [2nd][quit] in the Python app types "(c)1990-2026 Texas Instruments"; (b) the bar of the home screen reads
+  DIAGNOSTICS ON:ENG... or FIX>DEGREE>(c)1990... A reboot clears both.
+  Cause: EVOKER's resident lies in the OS's downward heap, whose blocks MOVE when one above them changes size. The table of variables
+  does, by 4 bytes per variable. EVOKER has pointed the OS's text table (locale_ptr_cell 0x200A7F98) at a copy inside that block, to
+  name its tile; the pointer stays behind, so text n becomes text n-1, n+1 or n-2. Table 0x5165BC: 4 = the copyright line, 6 =
+  "[2nd][quit]"; 171 DIAGNOSTICS ON, 172 NORMAL; 174 ENG, 175 FLOAT, 176 FIX. EVOKER's rows, app directory and code pointers stay
+  behind too: in the weird mode do NOT open EVOKER, reboot.
+  Proof on the calculator: with EVOKER in RAM one list was sent (refused, yet enough): FLOAT -> FIX, RADIAN -> DEGREE. And EVOSETUP
+  with an odd number of extra records: 3 of 3 runs bad (handle ..570); without, 2 of 2 good (..574); with two, 1 of 1 good (..56C). So on
+  leaving Python the block moves by 8 bytes when the count is odd. Any new or deleted program, list or app changes that.
+  Now: open_loader.sh sees that the "Quit Python App?" window is missing, reboots, adds or removes a filler record (slots.py --pad) and
+  tries once more (tested by making the count odd). EVOSETUP itself is unchanged. By hand: reboot, make or delete one variable, again.
+  Yesterday's "only an OS reinstall helps" fits: it changed the number of variables.
+  Clock: +0x10..0x18 (alarm; it is off) keep what is written and are 0 after a reboot; +0x1C keeps nothing. time.mark(n) puts 15 bits
+  there, with an hour from 24 to 31 that never comes; `date -s` and ntpdate set it, A84FS.same_start compares.

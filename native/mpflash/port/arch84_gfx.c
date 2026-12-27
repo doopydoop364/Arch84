@@ -144,6 +144,17 @@ static mp_obj_t c_mono(void) {
     return MP_OBJ_NEW_SMALL_INT(t & 0x3FFFFFFF);
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(c_mono_o, c_mono);
+/* time.mark(n): remember 15 bits until the next reboot, in the chip's alarm (it is off, and an hour from 24 to 31 never comes);
+ * time.mark(): that number, or -1 after a reboot. The chip has no other register to spare (+0x1C keeps nothing). */
+static mp_obj_t c_mark(size_t n, const mp_obj_t *a) {
+    volatile uint32_t *r = (volatile uint32_t *)0x40102010;
+    if (n) {
+        uint32_t v = mp_obj_get_int(a[0]);
+        r[0] = v & 63; r[1] = v >> 6 & 63; r[2] = 24 | (v >> 12 & 7);
+    }
+    return MP_OBJ_NEW_SMALL_INT((r[2] & 24) == 24 ? (int)((r[2] & 7) << 12 | (r[1] & 63) << 6 | (r[0] & 63)) : -1);
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_mark_o, 0, 1, c_mark);
 static mp_obj_t c_sleep(mp_obj_t s) {
     mp_float_t t = mp_obj_get_float(s);
     flush();
@@ -159,6 +170,7 @@ static const mp_rom_map_elem_t c_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_ticks_ms), MP_ROM_PTR(&c_ms_o) },
     { MP_ROM_QSTR(MP_QSTR_ticks_diff), MP_ROM_PTR(&c_diff_o) },
     { MP_ROM_QSTR(MP_QSTR_monotonic), MP_ROM_PTR(&c_mono_o) },
+    { MP_ROM_QSTR(MP_QSTR_mark), MP_ROM_PTR(&c_mark_o) },
     { MP_ROM_QSTR(MP_QSTR_sleep), MP_ROM_PTR(&c_sleep_o) },
 };
 static MP_DEFINE_CONST_DICT(c_dict, c_tab);

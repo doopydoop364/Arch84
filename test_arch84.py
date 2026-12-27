@@ -1697,19 +1697,20 @@ class Phase5Tests(unittest.TestCase):
 
     def test_date_rolls_over_midnight_and_detects_lost_clock(self):
         import A84C5 as m
+        import A84FS
         real = m.mono_s
         try:
-            m.mono_s = lambda: 1000
+            m.mono_s = A84FS.mono_s = lambda: 1000
             self.r("date -s '2026-12-31 23:59:50'")
-            m.mono_s = lambda: 1020                   # 20 s later
+            m.mono_s = A84FS.mono_s = lambda: 1020                   # 20 s later
             out = self.r("date")
             self.assertTrue(out.startswith("Fri Jan  1 00:00:10 2027"), out)
-            m.mono_s = lambda: 5                      # counter restarted
+            m.mono_s = A84FS.mono_s = lambda: 5                      # counter restarted
             self.assertIn("clock lost", self.r("date"))
-            m.mono_s = lambda: None
+            m.mono_s = A84FS.mono_s = lambda: None
             self.assertIn("no clock", self.r("date"))
         finally:
-            m.mono_s = real
+            m.mono_s = A84FS.mono_s = real
 
     def test_corrupt_clock_file_is_reported_not_crashing(self):
         self.r("echo junk > /etc/clock")

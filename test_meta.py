@@ -56,6 +56,32 @@ class MetaTests(unittest.TestCase):
         self.assertIn("Modify: 2026-12-23 03:54\n", self.r("stat f"))
         self.assertIsNotNone(self.reload().clk)
 
+    def test_a_restart_is_noticed_by_the_mark(self):
+        # the chip starts at 0 again and may run past the old count: only its mark tells (time.mark, native build)
+        class Clock:
+            n, m = 1000, -1
+
+            def monotonic(self):
+                return self.n
+
+            def mark(self, *v):
+                if v:
+                    self.m = v[0]
+                return self.m
+        real, A84FS._time = A84FS._time, Clock()
+        try:
+            for start in (1000, 99999):                 # (more than the 15 bits it keeps)
+                A84FS._time.n = start
+                self.r("date -s '2026-12-23 03:54:10'")
+                A84FS._time.n += 60
+                self.assertIn("03:55:10", self.r("date"))
+                self.assertIsNotNone(self.reload().clk)
+                A84FS._time.m, A84FS._time.n = -1, start + 5000
+                self.assertIn("clock lost", self.r("date"))
+                self.assertIsNone(self.reload().clk)
+        finally:
+            A84FS._time = real
+
     def test_chmod(self):
         self.r("echo a > f")
         for spec, want in (("755", "0755/-rwxr-xr-x"), ("u-x", "0655/-rw-r-xr-x"), ("go=", "0600/-rw-------"),

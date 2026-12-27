@@ -20,10 +20,11 @@ LIBGCC=$(arm-none-eabi-gcc -print-libgcc-file-name -mthumb -mcpu=cortex-m33+nods
 COPT="-fpic -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative -fvisibility=hidden"
 CM="-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft"
 B=$ROOT/micropython/ports/minimal/build
+TMPD=${SCRATCH:-$HOME/arch84-mpflash/build-tmp}; mkdir -p "$TMPD"        # logs and .mpy files; survives a reboot of the PC
 MPY=$ROOT/micropython/mpy-cross/mpy-cross
 IMG=$ROOT/image
-MPYOUT=${SCRATCH:-/tmp/claude-1000/s/225537775368/scratchpad}/mpy
-LOG=${SCRATCH:-/tmp/claude-1000/s/225537775368/scratchpad}/build_flash.log
+MPYOUT=$TMPD/mpy
+LOG=$TMPD/build_flash.log
 
 # The modules of a start and an exit: together in the first packs.
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
