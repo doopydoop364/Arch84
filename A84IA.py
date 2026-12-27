@@ -117,8 +117,11 @@ def genfstab(sh, args):
 def chroot(sh, args):
     if not new_system(sh, args, "arch-chroot /mnt [COMMAND]"):
         return 1
+    iso = sh.k.env.pop("HOSTNAME", None)            # (the name is that of the new system in there)
     if args[1:]:
         sh.execute(" ".join(args[1:]))
+        if iso:
+            sh.k.env["HOSTNAME"] = iso
         return sh.status
     if "shutdown" in sh.__dict__:
         return 0
@@ -138,6 +141,8 @@ def chroot(sh, args):
         if kind != "exit":
             return sh.shutdown(kind)
         sh.cwd = was
+        if iso:
+            sh.k.env["HOSTNAME"] = iso
         return True
     sh.prompt = prompt
     sh.shutdown = leave
@@ -158,7 +163,9 @@ def archinstall(sh):
     ui = App(sh, "archinstall")
     v = sh.vfs
     k = sh.k
-    host, user, theme = was = "arch84" if live else k.hostname(), "evo" if live else k.env.get("USER", "evo"), A84TH.current(v)
+    host, user, theme = was = "" if live else k.hostname(), "evo" if live else k.env.get("USER", "evo"), A84TH.current(v)
+    if live:
+        host = v.read("/etc/hostname").strip() if v.isfile("/etc/hostname") else "arch84"
     zone = zone0 = A84SI.zone(v)
     rc = ("/home/evo" if live else k.env.get("HOME", "/home/evo")) + "/.ashrc"
     desk = v.isfile(rc) and "startx" in v.lines(rc)

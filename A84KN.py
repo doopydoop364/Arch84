@@ -187,6 +187,8 @@ class Kernel:
         return A84PF.node(self, path)
 
     def hostname(self):
+        if self.env.get("HOSTNAME") == "archiso":
+            return "archiso"            # the starter (A84BT); /etc/hostname is that of the system it installs
         try:
             h = self.vfs.read("/etc/hostname").strip()
         except VFSError:

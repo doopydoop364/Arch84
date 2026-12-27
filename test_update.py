@@ -727,9 +727,9 @@ class InFlashTests(N.FastTests):
 
     def test_by_hand_as_in_the_installation_guide(self):
         lines = ["genfstab -U /mnt", "arch-chroot /mnt", "timedatectl set-ntp true", "lsblk", "pacstrap -K /mnt base notes", "genfstab -U /mnt >> /mnt/etc/fstab",
-                 "arch-chroot /mnt", "echo by-hand > /etc/hostname", "timedatectl set-timezone UTC-5", "theme nord", "exit", "arch-chroot /mnt hostname", "reboot"]
+                 "arch-chroot /mnt", "echo by-hand > /etc/hostname", "timedatectl set-timezone UTC-5", "theme nord", "exit", "arch-chroot /mnt hostname", "hostname", "reboot"]
         r, p, new, st, did = self.archinstall([], lines=lines)
-        self.assertEqual(st, [1, 1] + [0] * 11, r.t.text)
+        self.assertEqual(st, [1, 1] + [0] * 12, r.t.text)
         self.assertTrue(self.whole(p, new))
         v = r.sh.vfs
         self.assertEqual((v.read("/etc/hostname"), v.read("/etc/theme")), ("by-hand\n", "nord\n"))

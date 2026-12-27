@@ -479,6 +479,8 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **$'a\tb', ~user, ~+, X=~/f** - Rare quoting and home-folder forms. `value 1 | S | built in` Needs: parser.
 - [ ] **umask, ulimit, hash, times, bind, shopt, enable** - Small built-ins people rarely type. `value 1 | S | built in` Needs: file rights for umask.
 
+- [ ] **mapfile, readarray, typeset, printf -v, caller** (found missing 2026-12-27) - With arrays and declare. `value 1 | S | built in` Needs: arrays.
+
 ### From 4. Typing, history, Tab and the prompt
 
 - [ ] **Skip history on purpose** - HISTCONTROL, HISTIGNORE, and a leading space for private lines. `value 2 | S | built in` Needs: nothing.
@@ -526,6 +528,9 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **kill, pkill, pgrep, nice, nohup** - Names only; they could unload a module or drop a queued job. `value 1 | S | package` Needs: queued jobs.
 - [ ] **Language and number style (locale)** - Translated messages. `value 1 | M | package` Needs: messages are fixed in the code.
 
+- [ ] **findmnt, mountpoint, killall, loginctl** (found missing 2026-12-27) - Small ones beside mount, kill and systemctl. `value 1 | S | built in` Needs: nothing.
+- [ ] **/mnt, /opt, /srv, /sys** (found missing 2026-12-27) - The folders every Linux has. `value 2 | S | built in` Needs: nothing.
+
 ### From 9. Help and learning
 
 - [x] **apropos, whatis, info** - The usual names for man -k. `value 2 | S | built in` Needs: nothing. **Partly (Dec 26):** apropos, whatis.
@@ -560,7 +565,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 
 ### From 15. With the PC plugged in
 
-- [ ] **ping HOST, ip, ss, nmcli, dig, host, traceroute** - The PC looks things up for you. `value 2 | S | PC side` Needs: new bridge requests.
+- [ ] **ping HOST, ip, ss, nmcli, dig, nslookup, whois, host, traceroute** - The PC looks things up for you. `value 2 | S | PC side` Needs: new bridge requests.
 - [ ] **A PC folder under /mnt/pc, rsync, scp** - Works, but very slow. `value 2 | M | PC side` Needs: push and pull, mount.
 - [ ] **mkinitcpio -P** - Arch's name for rebuilding the boot bundle. `value 2 | S | PC side` Needs: nothing.
 - [ ] **Windows and Mac tools, Arch package of the PC tools** - So friends without Linux can join. `value 2 | M | PC side` Needs: those machines to test on.

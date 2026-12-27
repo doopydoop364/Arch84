@@ -51,7 +51,15 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 - To release: commit, `KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu`, `python3 tools/a84nrelease.py --publish`.
 - The loader itself (MPLOADER) is not updated this way: `native/mpflash/tools/install_loader.py --install`.
 
-## An empty calculator: the starter and `archinstall`
+## An empty calculator, Arch84 in flash: the live system
+1. `python3 native/mpflash/tools/install_loader.py --install` (MPLOADER, once), then
+   `IMAGE_DIR=~/arch84-mpflash/image/starter bash native/mpflash/tools/send_build.sh` (`build_flash.sh` makes it beside the whole system).
+2. At `root@archiso ~ #`: `archinstall`, or by hand `pacstrap /mnt base [PACKAGE...]`, `genfstab -U /mnt >> /mnt/etc/fstab`, `arch-chroot /mnt`
+   (host name, `theme`, `timedatectl set-timezone UTC-5`), `exit`, `reboot`.
+3. It downloads the newest release beside itself as `pacman -Syu` does. The live system is given up after the first good session of the new one.
+The files are the same in both, so `/mnt` is a link to `/`. The live system is one second older than the release built with it.
+
+## An empty calculator, the older build of programs: the starter and `archinstall`
 Like the USB stick of Arch: a very small Arch84 (9 programs, about 115 KB) that can start, save and run `archinstall`.
 1. Set up the PC side once: `python3 tools/install_bridge.py`. The PC must keep a release (`python3 tools/a84update.py --status`).
 2. Calculator plugged in, at its home screen: `python3 tools/a84update.py --starter`. (`--starter FOLDER` writes the programs to a

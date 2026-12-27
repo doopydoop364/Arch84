@@ -71,6 +71,9 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
   unpacker and the checksum are in C now (`port/arch84_lz.c`), with the same results byte for byte (`tools/test_lz.py`).
 - [x] **F7.** **Clean the Archive** (calculator, 2026-12-26): with less than 256 KB free and enough old records the loader asks, then calls the
   OS's own collection (`native/mploader/clean.h`). It asks because a power cut meanwhile can lose nearly the whole Archive.
+- [ ] **F11. Jobs that run at the same time** (the owner's question, 2026-12-27): `&`, `jobs`, `fg`, `bg`, `wait`, Ctrl-Z. The interpreter switches between
+      stacks of its own in C every few hundred steps of Python (as Linux does on one core). First an experiment: two counters at once, and what a stack
+      takes (guess: 8 KB of the 75 free). Needs a third code part (about 1,200 bytes left in two), and a shell object for each job (folder, variables, output)
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 - [x] **F9.** **Wrong date after a reboot**: a mark in the clock chip's alarm registers is gone after a reboot (Dec 26, NATIVE_PLAN update 13).
 - [ ] **F10.** A full send takes 400 KB of the Archive, as every build changes all packs. Packs that did not change could stay.
@@ -196,8 +199,16 @@ What one downloads and sends first is a very small Arch84, like the Arch USB sti
 - [x] An Arch84 that is already there is found and kept: never set up over existing files without asking
 Limits: Python on the calculator cannot write programs, so this step needs the cable and the PC bridge.
 
+**Arch84 in flash (2026-12-27), done and tried on the calculator:** a live system of its own (5 parts, 292 KB; `root@archiso`), in it `archinstall` (host name, user
+name, time zone, theme, desktop or shell, extras) or by hand `pacstrap /mnt base`, `genfstab`, `arch-chroot`, `timedatectl`. About a minute from "y" to the new
+system. All parts of the system come together there, so the choices Minimal, Standard and Full are only for the older build.
+- [ ] Still not asked: language, keyboard, more users, the mirror
+
 ## B6. Extras when plugged in
 - [ ] `push` / `pull` files
+- [ ] **A network of its own** (the owner's idea, 2026-12-27): the PC is its router. The calculator gets an address (10.84.0.2, `ip addr`) and opens
+      connections by host and port (`nc`, sockets for Python, later ssh); the PC does TCP, as a round trip takes 0.5-0.9 s and the interpreter's two
+      code parts are full (about 1,200 bytes left). Today only listed hosts are allowed: anything more is a switch on the PC, off at first
 - [ ] `ask`: a question to Claude over the bridge (uses your account, so set up together)
 
 ## B7. Later
