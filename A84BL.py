@@ -36,6 +36,8 @@ class Pieces:
 
 
 class Ext:
+    tail = ""               # the end of a growing file, not in a list yet (A84BM.grow; settled before each save)
+
     def __init__(self, store, ids, n):
         self.store = store
         self.ids = ids          # list numbers, in order
@@ -58,6 +60,8 @@ class Ext:
             except (StorageError, ValueError):
                 raise VFSError("Input/output error")
             yield raw
+        if self.tail:
+            yield self.tail
 
 
 def used_ids(vfs):

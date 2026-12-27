@@ -60,7 +60,8 @@ def tidy(d):
             v = getattr(o, a)
             if v != getattr(Node, a):
                 if a == "data" and hasattr(v, "ids"):
-                    v = v.__class__(v.store, list(v.ids), v.n)
+                    v, t = v.__class__(v.store, list(v.ids), v.n), v.tail
+                    v.tail = t
                 setattr(n, a, fresh(v))
         names[fresh(k)] = n
     d.children = names

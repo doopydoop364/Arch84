@@ -156,6 +156,7 @@ class VFSError(Exception):
 MAXNAME = 255   # bytes of UTF-8 per path component (the saved format's limit)
 SPLIT = 512     # small, uniform pieces: they fit the holes a fragmented heap has
 BIGMIN = 1024
+HOLD = 4096 if hasattr(TI, "archive_free") else 0     # Arch84 in flash: larger files go to the Archive as they are written
 
 
 def dnew(s):
@@ -419,6 +420,8 @@ class VFS:
             raise VFSError("Is a directory")
         else:
             node.data = dnew(data)
+        if HOLD and len(data) > HOLD and self._tx is None:
+            self.externalize(path)
         self.stamp(node)
 
     def put(self, path, data):
@@ -447,6 +450,13 @@ class VFS:
         else:
             parent, name = self._parent(path, True)
             self._record(parent, name)
+            d = node.data
+            if HOLD and self._tx is None and self.store is not None and dlen(d) + len(data) > HOLD:
+                from A84BM import grow
+                d = grow(self, d, data)
+                if d is not None:
+                    node.data = d
+                    return self.stamp(node)
             node.data = dappend(node.data, data)
             self.stamp(node)
 

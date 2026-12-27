@@ -982,5 +982,55 @@ class MigrationTests(unittest.TestCase):
         self.assertTrue(same_tree(Kernel(ti_store(ti)).vfs, k.vfs))
 
 
+class HoldTests(unittest.TestCase):
+    """Arch84 in flash: files above A84FS.HOLD go to the Archive as they are written, only the end of a growing one waits in memory"""
+    def setUp(self):
+        import A84FS
+        from unittest import mock
+        p = mock.patch.object(A84FS, "HOLD", 4096)
+        p.start()
+        self.addCleanup(p.stop)
+        self.ms = MemStorage()
+        self.k = Kernel(self.ms)
+        self.v = self.k.vfs
+
+    def data(self, p):
+        return self.v.get(p).data
+
+    def test_a_growing_file(self):
+        text = "".join("%d \u20ac\n" % i for i in range(9000))
+        for i in range(0, len(text), 777):
+            self.v.append("/home/evo/f", text[i:i + 777])
+            d = self.data("/home/evo/f")
+            self.assertEqual(hasattr(d, "ids"), i + 777 > 4096)
+            self.assertLess(len(getattr(d, "tail", "")), 2000)
+        self.assertEqual(self.v.read("/home/evo/f"), text)
+        self.k.sync()
+        self.assertEqual(self.data("/home/evo/f").tail, "")
+        self.v.append("/home/evo/f", "more\n")
+        self.k.sync()
+        self.assertEqual(Kernel(self.ms).vfs.read("/home/evo/f"), text + "more\n")
+
+    def test_copies_do_not_change_with_it(self):
+        self.v.write("/home/evo/f", "x" * 5000)
+        self.v.append("/home/evo/f", "y")
+        self.v.copyfile("/home/evo/f", "/home/evo/g")
+        self.v.append("/home/evo/f", "z" * 3000)
+        self.assertEqual(self.v.read("/home/evo/g"), "x" * 5000 + "y")
+        self.assertEqual(self.v.read("/home/evo/f"), "x" * 5000 + "y" + "z" * 3000)
+
+    def test_small_files_stay_and_a_full_archive_keeps_the_text(self):
+        self.v.write("/home/evo/s", "a" * 4000)
+        self.assertFalse(hasattr(self.data("/home/evo/s"), "ids"))
+        self.v.write("/home/evo/f", "b" * 5000)
+        self.v.append("/home/evo/f", "c")
+
+        def full(name, nums):
+            raise StorageError("archive full")
+        self.ms._put = full
+        self.v.append("/home/evo/f", "d" * 3000)
+        self.assertEqual(self.v.read("/home/evo/f"), "b" * 5000 + "c" + "d" * 3000)
+
+
 if __name__ == "__main__":
     unittest.main()

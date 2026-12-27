@@ -1,9 +1,11 @@
 # A84BM: the writing half of A84BL (Arch84 module, loaded only while files are moved into lists, then
 # dropped again): allocation of list numbers and writing the lists. See A84BL for the layout and rules.
-from A84FS import StorageError, VFSError, dpieces
+from A84FS import StorageError, VFSError, dchunks, dpieces
 from A84ST import pack5
 from A84CZ import utf8_cut
 from A84BL import MAGIC, PER, MAXID, Ext, lname, used_ids
+
+TAIL = 1940              # so many characters at the end of a growing file wait in memory: four lists
 
 
 def saved_ids(store):
@@ -83,6 +85,54 @@ class BlobWriter:
             self.fill = 0
         self.ext.n = self.n
         return self.ext
+
+
+def grow(vfs, d, text):
+    # a file's data d with text added, for Arch84 in flash (A84FS.HOLD): only the end stays in memory, the rest goes to the
+    # Archive. A new Ext each time: a copy of the file, or an undo, can still have the old one. None: the Archive is full
+    out = Ext(vfs.store, [], 0)
+    old = getattr(d, "ids", None)
+    if old is None:
+        d = dpieces(d)
+    else:
+        out.ids = list(old)
+        out.n = d.n - len(d.tail)
+        d = [d.tail]
+    try:
+        if old is not None and len(d[0]) + len(text) < TAIL:
+            out.tail = d[0] + text
+        else:
+            w = BlobWriter(vfs)
+            w.ids = out.ids
+            for p in d:
+                w.feed(p)
+            w.feed(text)
+            out.tail = str(bytes(memoryview(w.buf)[:w.fill]), "utf8")
+            out.n += w.n - len(out.tail)
+    except (StorageError, VFSError):
+        return None
+    out.n += len(out.tail)
+    vfs.ext = True
+    return out
+
+
+def settle(vfs):
+    # before a save: it writes down list numbers, so nothing may be left in memory
+    stack = [vfs.root]
+    while stack:
+        node = stack.pop()
+        if node.is_dir:
+            stack.extend(node.children.values())
+        elif getattr(node.data, "tail", ""):
+            d = node.data
+            w = BlobWriter(vfs)
+            w.ids = ids = list(d.ids)
+            try:
+                w.feed(d.tail)
+                w.finish()
+                node.data = Ext(d.store, ids, d.n)
+            except (StorageError, VFSError):
+                node.data = dchunks(d.pieces())     # (the Archive is full: the save may still fit)
 
 
 def make(vfs, pieces):

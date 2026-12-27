@@ -201,6 +201,9 @@ def fs_measure(vfs):
 
 def save(k, stats, chunk=CHUNK):
     # writes the filesystem of the kernel k (A84KN.sync_run, which catches a shortage of memory)
+    if k.vfs.ext:
+        from A84BM import settle
+        settle(k.vfs)
     w = k.storage.writer()
     for fr in fs_stream(k.vfs, stats, chunk):
         w.feed(fr)
