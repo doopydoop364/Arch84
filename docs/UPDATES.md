@@ -39,6 +39,18 @@ part is added or taken away, the calculator asks for the same build again with t
 the launcher (`_LEFT`), which goes last. Programs of a removed part stay in the
 Archive until they are deleted there; Arch84 no longer looks at them. `a84update.py --file`, `--back` and `deploy.py` install all parts.
 
+## Arch84 in flash (the native build)
+`sudo pacman -Syu` downloads the new version while Arch84 goes on running, `reboot` starts it. Only Arch84 starts again, not the calculator.
+- Arch84 is 8 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive. There are two sets of names, `MPI?` and `MQI?`: the new
+  version is written to the set that does not run, `?X` last, which makes it whole. A pulled cable leaves the running version as it was; `-Syu` again goes on.
+- A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code
+  gives new numbers to the others, and then most parts change (38 s).
+- The loader starts the newest whole set, the other one if that is damaged. The old set is given up after the first good session of the new one.
+- Space: about 510 KB must be free. The Archive gives space back only when it is cleaned: the loader asks at the start when little is left (ENTER, about 50 s).
+- `<site>/arch84/sys/BUILD/parts` lists the parts with their sums, signed; the bridge checks the signature and SHA-256, the calculator its own sum.
+- To release: commit, `KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu`, `python3 tools/a84nrelease.py --publish`.
+- The loader itself (MPLOADER) is not updated this way: `native/mpflash/tools/install_loader.py --install`.
+
 ## An empty calculator: the starter and `archinstall`
 Like the USB stick of Arch: a very small Arch84 (9 programs, about 115 KB) that can start, save and run `archinstall`.
 1. Set up the PC side once: `python3 tools/install_bridge.py`. The PC must keep a release (`python3 tools/a84update.py --status`).
