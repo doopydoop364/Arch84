@@ -128,13 +128,16 @@ def restart(calc, limit=60):
     time.sleep(5)
     calc.wait(("home",), limit)             # "RAM cleared"
     calc.keys(0x0F)
-    s = calc.wait(("menu", "home"), 15)
-    if s == "menu":
+    calm = 0
+    for _ in range(30):                     # (the first screen, which looks like home, stays a moment before the menu comes)
         time.sleep(1)
-        calc.keys(0x09)
-        calc.wait(("home",), 15)
-    time.sleep(1)
-    calc.wait(("home",), 5)
+        s = calc.state()
+        calm = calm + 1 if s == "home" else 0
+        if calm == 3:
+            return
+        if s == "menu":
+            calc.keys(0x09)
+    calc.wait(("home",), 1)
 
 
 def closed(calc, limit=60):
