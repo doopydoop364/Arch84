@@ -10,7 +10,13 @@ GROUP = "/etc/group"
 
 def table(sh):
     # {name: (number, home)}
-    out = {"root": (0, "/root"), "evo": (1000, "/home/evo")}
+    e = sh.k.env
+    who = e.get("USER", "evo")          # (archinstall can give the one user another name)
+    out = {"root": (0, "/root")}
+    if who == "root" or sh.vfs.isfile(PASSWD):
+        out["evo"] = 1000, "/home/evo"
+    else:
+        out[who] = 1000, e.get("HOME", "/home/evo")
     if sh.vfs.isfile(PASSWD):
         for ln in sh.vfs.lines(PASSWD):
             f = ln.split(":")

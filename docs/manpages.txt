@@ -3,6 +3,7 @@
 [	[ EXPR ]	same as test; the last argument must be ]
 alias	alias [-p] [NAME[=VALUE]...]	list or define aliases (first word of a command)
 arch	arch	the machine, as uname -m
+arch-chroot	arch-chroot /mnt [COMMAND]	on the starter, after pacstrap: a prompt in the new system (host name, theme ...), exit leaves it
 archinstall	archinstall	menus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept
 archive	archive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME	pack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.
 awk	awk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]	for each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.
@@ -39,6 +40,7 @@ file	file FILE...	say what is in a file: text, script, folder, link, empty
 find	find [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \;|+] [-quit]	list files below PATH that fit; join tests with -a -o ! \( \). +N is more than N, -N less
 free	free [-hbkml]	heap memory: total, used, free; -h in K, -l the largest free piece
 fsck	fsck [-r]	check the saved filesystem, archives, packages and system files; -r repairs what is safe
+genfstab	genfstab [-U] /mnt	on the starter, after pacstrap: the line for /mnt/etc/fstab
 getopts	getopts OPTIONS NAME [ARG...]	the next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet
 groups	groups [USER]	the groups of a user
 grep	grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]	print lines that match. Patterns: . [a-z] * ^ $ \(a\|b\); -E: + ? {2,3} ( | ) without \. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red
@@ -56,6 +58,7 @@ local	local NAME[=VALUE]...	variables of this function only
 logger	logger [-t NAME] [TEXT...]	write a line in the journal (or the input)
 logout	logout	the same as exit
 ls	ls [-alhtSr1dRF] [PATH...]	list a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; folders are blue on the screen (--color=never: not)
+lsblk	lsblk	the storage: the free Archive, the installed versions of Arch84 in it, and the files
 makepkg	makepkg [-d DEP]... DIR NAME VERSION [DESCRIPTION]	pack the tree in DIR (laid out like /) into /var/cache/pacman/pkg/NAME-VERSION.ar84
 man	man [COMMAND | -k WORD]	manual page of a command; -k lists pages mentioning WORD
 mkdir	mkdir [-pv] DIR...	make directories; -v tells; -p makes parents too and accepts existing ones
@@ -102,8 +105,10 @@ sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 systemctl	systemctl [--now] VERB [UNIT...]	services: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active
 tail	tail [-qv] [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
+theme	theme [NAME]	the colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme
 test	test EXPR   or   [ EXPR ]	conditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true
 time	time COMMAND	how long COMMAND takes
+timedatectl	timedatectl [status | set-ntp true | set-timezone ZONE | set-time 'YYYY-MM-DD HH:MM']	show the clock, take it from the computer, or set it by hand; ZONE is like UTC-5 or UTC+5:30, or local for the computer's
 timeout	timeout SECONDS COMMAND	stop COMMAND after that time (1.5, 2m); $? is 124 then
 touch	touch [-c] [-d 'YYYY-MM-DD HH:MM' | -t [[CC]YY]MMDDhhmm | -r FILE] FILE...	create empty files, or set the date of files to now, to -d, -t or to that of -r; -c creates nothing
 tr	tr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET	translate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \n \t \012

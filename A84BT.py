@@ -186,6 +186,11 @@ def load_environment(self):
     # /etc/environment: NAME=value lines replace the built-in defaults
     # (USER, HOME, PATH, SHELL, HISTSIZE, HISTFILE, HOSTNAME ...)
     path = "/etc/environment"
+    if starter():
+        self.k.env.update({"USER": "root", "HOME": "/root", "HOSTNAME": "archiso"})      # the starter, like the USB stick of Arch
+        if not self.vfs.exists("/root"):
+            self.vfs.mkdir("/root")
+        return 0
     if not self.vfs.isfile(path):
         return 0
     n = 0
@@ -208,12 +213,21 @@ def load_environment(self):
     return n
 
 
+def starter():
+    # is this the starter, which has little more than archinstall?
+    import A84FS
+    return " archiso " in A84FS.LEFT
+
+
 def run_startup(self):
     # /etc/profile, ~/.profile, ~/.ashrc: one command per line.
     # exit/reboot/poweroff are refused here so a bad file cannot lock
     # the user out (there is no editor on the device yet).
     t = self.term
     load_environment(self)
+    if self.vfs.isfile("/etc/theme"):
+        from A84TH import current, use
+        use(current(self.vfs))
     self.k.who = self.k.env["USER"]
     uid = 0
     if self.vfs.isfile("/etc/passwd"):          # (A84US)

@@ -11,6 +11,7 @@ DATA_ELEMS AQ
 DBDIR AS
 DEFAULT_DIRS AY
 ELEM_BYTES AZ
+EXTRA HY
 Expressions BA
 FACTORY1_DIRS BD
 FACTORY1_FILES BE
@@ -136,6 +137,7 @@ ftype FE
 funcs HJ
 getkey FZ
 globs HK
+good_host IA
 grown HL
 having HM
 heard GA
@@ -213,8 +215,8 @@ saveas KL
 scaled KM
 script_path KN
 segs KO
+set_zone JW
 setvar KP
-shutdown KQ
 sink KR
 slices KS
 slot KT
@@ -222,7 +224,7 @@ spec KU
 spin KV
 split_dep KW
 stop_spin KX
-store_for KY
+store_for JZ
 subst KZ
 suggest LA
 take_data LB
@@ -241,4 +243,4 @@ vfs_rename LT
 vkey DF
 wait_for_answer HF
 warnings LV
-write_index LW
+write_index KA

@@ -137,6 +137,11 @@ def cmd_ntpdate(sh, args):
     try:
         f = data.decode().split(" ")
         local = int(f[0]) + int(f[1])
+        if sh.vfs.isfile("/etc/timezone"):
+            from A84SI import minutes, zone
+            z = minutes(zone(sh.vfs))
+            if z is not None:
+                local = int(f[0]) + 60 * z
     except (ValueError, IndexError, UnicodeError):
         status = 1
     if status != 0 or mono is None:

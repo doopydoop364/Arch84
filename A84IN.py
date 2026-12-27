@@ -58,6 +58,10 @@ def cmd_archinstall(sh, args):
     if args or sh._sink is not None or not hasattr(sh.term, "translate"):
         sh.err("usage: archinstall (on the calculator's screen)")
         return 2
+    from A84PU import native
+    if native():
+        from A84IA import archinstall
+        return archinstall(sh)
     from A84TK import App
     ui = App(sh, "archinstall")
     host = was = sh.k.hostname()
@@ -132,6 +136,10 @@ def cmd_archinstall(sh, args):
 
 def cmd_pacstrap(sh, args):
     # pacstrap [/mnt] base [PART...]: exactly these. There is one system, so /mnt means nothing here
+    from A84PU import native
+    if native():
+        from A84IA import pacstrap
+        return pacstrap(sh, args)
     names = [a for a in args if a != "/mnt"]
     if names[:1] != ["base"]:
         sh.err("usage: pacstrap [/mnt] base [PART...]")
@@ -151,4 +159,14 @@ def cmd_pacstrap(sh, args):
     return 0
 
 
-COMMANDS.update({"archinstall": cmd_archinstall, "pacstrap": cmd_pacstrap})
+def cmd_genfstab(sh, args):
+    from A84IA import genfstab
+    return genfstab(sh, args)
+
+
+def cmd_chroot(sh, args):
+    from A84IA import chroot
+    return chroot(sh, args)
+
+
+COMMANDS.update({"archinstall": cmd_archinstall, "pacstrap": cmd_pacstrap, "genfstab": cmd_genfstab, "arch-chroot": cmd_chroot})

@@ -7,7 +7,10 @@ set -e -o pipefail
 shot now || true
 ! is now defrag || { echo "STOPPED: the calculator is cleaning its Archive, wait"; exit 1; }
 fresh_calc_screen
-[ $# -gt 0 ] || set -- mpim mpix mpip mpiq mpir mpis mpit mpiu
+[ $# -gt 0 ] || {
+  set -- mpim mpix; I=${IMAGE_DIR:-$HOME/arch84-mpflash/image}
+  for p in "$I"/pack[0-9].bin; do n=${p##*/pack}; set -- "$@" "mpi$(printf %s pqrstuvwyz | cut -c $((${n%.bin} + 1)))"; done
+}
 for v in "$@"; do
   for try in 1 2 3; do
     out=$(flock /tmp/arch84-usb.lock timeout 200 python3 native/mpflash/tools/store_mpvars.py --store "$v" 2>&1) && { echo "$out" | grep STORED; continue 2; }

@@ -53,4 +53,5 @@ CASES = [
     'quotes\x1fa  b c d\n\x1fecho \'a  b\' "c d"',
     'tilde\x1f/home/evo\n\x1fecho ~',
     'redirect\x1fhello world\n\x1fecho "hello world" > t\x1fcat t',
+    'append\x1fa\nb\n\x1fecho a > t\x1fecho b >> t\x1fcat t',
 ]

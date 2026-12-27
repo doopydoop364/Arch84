@@ -87,6 +87,18 @@ out=$(.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$I
 echo "$out" | grep -E "mpim_bytes|mpix_bytes|\"ram\"|slots|under_64k|REFUSE|Error" || true
 echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: mpim or mpix does not fit in one variable"; exit 1; }
 
+echo ">> the starter: the same interpreter with only what archinstall needs (A84IA), one second older than the whole system"
+S="$IMG/starter"; mkdir -p "$S" "$TMPD/starter"; files=""; LEFT=" archiso"
+STARTER="$PACK_MODS A84IN A84IA A84TH A84SF A84PU A84PX A84PM A84PD A84PN A84YS A84TK A84NT A84NS A84NU A84NC A84P1 A84PF A84V1 A84CP A84NM A84BM A84TR A84C2 A84C5 A84US A84C8 A84CM A84CV A84CY A84SW A84PC A84PV A84C7 A84SI A84LN A84ED A84EV"
+for m in $ALL; do case " $STARTER " in *" $m "*) ;; *) LEFT="$LEFT ${m#A84}";; esac; done
+SBUILD=$((${BUILD%%.*} - 1)).${BUILD#*.}
+sed "s/^_BUILD = \"\"/_BUILD = \"$SBUILD\"/; s/^_LEFT = \"\"/_LEFT = \"$LEFT \"/" "$SRC/ARCH84.py" > "$TMPD/starter/ARCH84.py"; grep -q "^_LEFT = \" archiso " "$TMPD/starter/ARCH84.py"
+"$MPY" -s ARCH84.py -o "$TMPD/starter/ARCH84.mpy" "$TMPD/starter/ARCH84.py"
+for m in $STARTER; do f="$MPYOUT/$m.mpy"; [ $m = ARCH84 ] && f="$TMPD/starter/ARCH84.mpy"; files="$files $f"; done
+python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$S" $files --first $(echo $PACK_MODS | wc -w)
+.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$S/mpim.bin" "$S/mpix.bin" "$TMPD/starter/image.h" "$(ls "$S"/pack?.bin | wc -l)" "${SBUILD%+}" > "$TMPD/starter/log" 2>&1
+grep -q '"under_64k": true' "$TMPD/starter/log" && cmp "$IMG/mpim.bin" "$S/mpim.bin" || { echo "FAIL: starter"; exit 1; }
+
 echo ">> OK: $IMG/{mpim.bin,mpix.bin,pack.bin} built clean"
 echo "$BUILD" > "$IMG/build"
 [ "${1:-}" = "--no-emu" ] && exit 0

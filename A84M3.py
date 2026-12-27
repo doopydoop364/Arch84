@@ -2,25 +2,26 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
-    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
     'shift\tshift [N]\tdrop the first N arguments\n'
     'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
     'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
     "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
     'startx\tstartx\tthe desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)\n'
-)
-PAGES.append(
     'stat\tstat FILE...\tsize, mode, owner and date of files\n'
     'su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. No passwords here\n'
+)
+PAGES.append(
     'sudo\tsudo [-u USER] COMMAND | -i\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)\n'
     'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
     'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
     'tail\ttail [-qv] [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
-)
-PAGES.append(
     'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
     'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
+)
+PAGES.append(
+    'theme\ttheme [NAME]\tthe colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme\n'
     'time\ttime COMMAND\thow long COMMAND takes\n'
+    "timedatectl\ttimedatectl [status | set-ntp true | set-timezone ZONE | set-time 'YYYY-MM-DD HH:MM']\tshow the clock, take it from the computer, or set it by hand; ZONE is like UTC-5 or UTC+5:30, or local for the computer's\n"
     'timeout\ttimeout SECONDS COMMAND\tstop COMMAND after that time (1.5, 2m); $? is 124 then\n'
     "touch\ttouch [-c] [-d 'YYYY-MM-DD HH:MM' | -t [[CC]YY]MMDDhhmm | -r FILE] FILE...\tcreate empty files, or set the date of files to now, to -d, -t or to that of -r; -c creates nothing\n"
     'tr\ttr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET\ttranslate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \\n \\t \\012\n'

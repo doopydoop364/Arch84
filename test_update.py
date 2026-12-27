@@ -2,6 +2,7 @@
 Run: python3 test_update.py. The emulated calculator's part is emu/updtest.py."""
 import contextlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -619,6 +620,8 @@ class InFlashTests(N.FastTests):
         q = mock.patch.dict(sys.modules, {"A84NT": N.A84NT})        # (others load it anew: the one that the rig prepares)
         q.start()
         self.addCleanup(q.stop)
+        for m in ("A84PN", "A84PC", "A84NC"):                       # (those that have another one)
+            sys.modules.pop(m, None)
         r = self.rig(files)
         p = self.Parts(free)
         p.d.update(self.parts(1700000001, 1))
@@ -647,6 +650,113 @@ class InFlashTests(N.FastTests):
 
     def whole(self, p, new):
         return {n: bytes(b) for n, b in p.d.items() if n[1] == "Q"} == {"MQ" + n[2:]: b for n, b in new.items()}
+
+    def starter(self):
+        s = Path("native/mpflash/tools/build_flash.sh").read_text()
+        first, more = re.search(r'^PACK_MODS="(.*)"$', s, re.M)[1], re.search(r'^STARTER="\$PACK_MODS (.*)"$', s, re.M)[1]
+        return set((first + " " + more).split())
+
+    def test_the_starter_has_what_its_modules_load_at_once(self):
+        have = self.starter()
+        for m in have:
+            need = set(re.findall(r"^(?:from|import) (A84\w\w)", Path(m + ".py").read_text(), re.M))
+            self.assertLessEqual(need, have, m)
+
+    def archinstall(self, steps, answer="y", live=True, change=lambda f: None, lines=(), **kw):
+        """runs it in the starter: a module that this does not have cannot be loaded"""
+        import builtins
+        import A84IN
+        import A84TK
+        r, p, new = self.update_rig(change, **kw)
+        r.server.files["/pkgs/index2"] = r.sh.vfs.read("/var/lib/pacman/sync/remote.db").encode()
+        r.sh.vfs.remove("/var/lib/pacman/sync/remote.db")
+        have, real, missing = self.starter(), builtins.__import__, []
+
+        def load(name, g=None, *a):
+            if live and name[:3] == "A84" and name not in have:
+                missing.append(name)
+                raise ImportError(name)
+            return real(name, g, *a)
+
+        class Menus(A84TK.App):
+            def __init__(self, sh, title):
+                self.sh, self.msg = sh, ""
+
+            def close(self):
+                pass
+
+            def choose(self, rows, i=0, foot="", keys="clear"):
+                return steps.pop(0)
+
+            def ask(self, prompt, text=""):
+                return steps.pop(0)
+        did = []
+        r.t.text, r.t.lines, r.t.translate = "", [], None
+        run = r.sh.execute
+        import A84GX
+        cols = dict(A84GX.COL)
+        self.addCleanup(A84GX.COL.update, cols)
+        with mock.patch.object(A84TK, "App", Menus), mock.patch.object(r.sh, "ask", lambda q: answer), mock.patch.object(builtins, "__import__", load), \
+                mock.patch.object(r.sh, "execute", lambda ln: did.append(ln) or (None if ln == "reboot" else run(ln))), \
+                mock.patch.object(sys.modules["A84FS"], "LEFT", " archiso " if live else ""):
+            if lines:
+                st = []
+                for ln in lines:
+                    r.sh.status = 0
+                    r.sh.execute(ln)
+                    r.sh.flush_out()
+                    st.append(r.sh.status)
+            else:
+                st = A84IN.cmd_archinstall(r.sh, [])
+        r.sh.flush_out()
+        self.assertEqual((steps, missing), ([], []), r.t.text)
+        return r, p, new, st, did
+
+    def test_archinstall_from_the_starter(self):
+        ent = lambda i: ("enter", i)
+        r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(1), "eli", ent(2), "UTC+5:30", ent(3), ent(1), ent(4), ent(5), ("clear", 0), ent(6)])
+        self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
+        self.assertTrue(self.whole(p, new))
+        v = r.sh.vfs
+        self.assertEqual((v.read("/etc/hostname"), v.read("/etc/theme")), ("my-evo\n", "dracula\n"))
+        self.assertEqual(v.read("/etc/environment").split("\n")[-3:], ["USER=eli", "HOME=/home/eli", ""])
+        self.assertEqual(v.read("/etc/timezone"), "UTC+5:30\n")
+        self.assertIn("startx\n", v.read("/home/eli/.ashrc"))
+        self.assertIn("alias ll", v.read("/home/eli/.ashrc"))
+        self.assertIsNotNone(v.clk)
+
+    def test_by_hand_as_in_the_installation_guide(self):
+        lines = ["genfstab -U /mnt", "arch-chroot /mnt", "timedatectl set-ntp true", "lsblk", "pacstrap -K /mnt base notes", "genfstab -U /mnt >> /mnt/etc/fstab",
+                 "arch-chroot /mnt", "echo by-hand > /etc/hostname", "timedatectl set-timezone UTC-5", "theme nord", "exit", "arch-chroot /mnt hostname", "reboot"]
+        r, p, new, st, did = self.archinstall([], lines=lines)
+        self.assertEqual(st, [1, 1] + [0] * 11, r.t.text)
+        self.assertTrue(self.whole(p, new))
+        v = r.sh.vfs
+        self.assertEqual((v.read("/etc/hostname"), v.read("/etc/theme")), ("by-hand\n", "nord\n"))
+        self.assertIn("rootfs / vfs", v.read("/etc/fstab"))
+        self.assertIn("pacman -S --noconfirm notes", v.read("/etc/archinstall"))
+        self.assertIsNotNone(v.clk)
+        self.assertTrue(r.sh.running)
+        self.assertNotIn("shutdown", r.sh.__dict__)
+
+    def test_archinstall_that_fails_or_is_not_wanted_changes_nothing(self):
+        def cut(files):
+            files["/sys/1700000002.bbbbbbb/MPIP"] = b"x"
+        ent = lambda i: ("enter", i)
+        for kw in ({"answer": "n"}, {"change": cut}):
+            r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(6)], **kw)
+            self.assertEqual(st, 1)
+            self.assertNotIn("reboot", did)
+            self.assertFalse(r.sh.vfs.exists("/etc/theme"))
+            self.assertNotEqual(r.sh.k.hostname(), "my-evo")
+            self.assertFalse(self.whole(p, new))
+
+    def test_archinstall_in_a_whole_system_changes_settings(self):
+        ent = lambda i: ("enter", i)
+        r, p, new, st, did = self.archinstall([ent(1), "Bad Name", ent(1), "sam", ent(2), "nowhere", ent(6)], live=False)
+        self.assertEqual((st, did), (0, []), r.t.text)
+        self.assertEqual(r.sh.k.env["USER"], "sam")
+        self.assertFalse(self.whole(p, new))
 
     def test_the_whole_update(self):
         import A84SF
