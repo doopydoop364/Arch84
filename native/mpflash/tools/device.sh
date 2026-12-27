@@ -18,7 +18,8 @@ green = sum(1 for x in range(100, 220) for y in range(150, 170) if p((x, y))[1] 
 kind = "arch84" if bar and max(p((318, 236))) < 20 and max(p((2, 33))) < 250 else \
        "grid" if p((30, 40))[2] > 200 and p((30, 40))[0] < 60 and not bar else \
        "cleared" if bar and green > 100 else \
-       "calc" if bar and all(min(p((x, 130))) > 240 for x in range(0, 320, 5)) else "other"
+       "defrag" if bar and sum(1 for x in range(90, 230) if max(p((x, 85))) < 60) > 15 and all(min(p((x, 60))) > 240 for x in range(0, 320, 5)) else \
+       "calc" if bar and all(min(p((x, 130))) > 240 for x in range(0, 320, 5)) else "other"   # defrag: TI cleans the Archive; never reboot then
 print("screen:", kind)
 sys.exit(kind != sys.argv[2])
 P
