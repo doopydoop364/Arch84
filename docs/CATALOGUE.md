@@ -380,7 +380,44 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] A line `Q="a b"` in `/etc/environment` keeps the quote marks. Any text file can be run as a script. `wc` columns are wider than the real ones, and `ls -la` leaves out `.` and `..`. **Partly (Dec 26):** the quotes, and `.` and `..` in `ls -a`. **(Dec 26):** the columns of `wc`. Left: a text file without the x right runs as a script.
 - [x] Some result numbers differ from the real commands (cut, tr, sed, man, unalias). **Done (Dec 26).**
 
+# What Linux has and no plan had (2026-12-27)
+
+Found by comparing a list of Linux commands with the commands, packages and plans here, and by trying shell features on the PC. All could exist in the flash build.
+
+### Shell
+- [ ] **${!A}, $LINENO, $PPID, $_, $-** - The first is an error, the others are empty or wrong. `value 3 | S | built in` Needs: nothing.
+- [ ] **|&, case with ;& and ;;&, printf %q** - Today these are errors. `value 2 | S | built in` Needs: nothing.
+- [ ] **** and [[:alpha:]] in file names** - `shopt -s globstar`, and the letter groups. `value 3 | S | built in` Needs: nothing.
+- [ ] **compgen, complete, disown, suspend, coproc** - Own Tab completion; the last three belong to jobs. `value 2 | M | built in` Needs: F11 for the last three.
+
+### Commands
+- [ ] **chroot, runuser, sudoedit, newgrp, sudo -l and -i** - `sudo -l` is taken for a command today. `value 3 | S | built in` Needs: F12.
+- [ ] **groupdel, groupmod, gpasswd, chage, chfn, nologin, faillock** - The rest of the account tools. `value 2 | S | package` Needs: F12.
+- [ ] **crontab, batch, systemd-run, systemd-cat, systemd-tmpfiles** - Beside timers. `value 2 | S | built in` Needs: F11a.
+- [ ] **pidof, pstree, pmap, slabtop, fuser, setsid, chrt, taskset, prlimit** - Tools for real processes. `value 2 | S | package` Needs: F11.
+- [ ] **mkfifo, mknod, flock** - Named pipes and locks: useful once two jobs run. `value 2 | M | package` Needs: F11.
+- [ ] **sftp, telnet, netstat, arp, resolvectl** - Beside nc and ssh. `value 2 | S | package` Needs: a network of its own.
+- [ ] **gpg, openssl, age, pwgen, uuidgen, sha512sum** - `enc` for one file, keys, good passwords. `value 3 | M | package` Needs: F13 shares the C code.
+- [ ] **getfacl, setfacl, getcap** - Rights finer than rwx. `value 1 | M | package` Needs: nothing.
+- [ ] **dir, vdir, dircolors, hostid, pinky, ptx, stdbuf, basenc** - The last of coreutils. `value 1 | S | package` Needs: nothing.
+- [ ] **col, colrm, ul, namei, lslogins, lsns, lsmem, blkid, fallocate, getopt, scriptreplay** - The last of util-linux. `value 1 | S | package` Needs: nothing.
+- [ ] **bzip2, xz, zstd, cpio, ar** - Beside gzip; unpacking needs C to be quick. `value 1 | M | package` Needs: the third code part.
+- [ ] **sdiff, iconv, dos2unix, envsubst, pv, parallel, entr, inotifywait, rlwrap, tig** - Small text and work tools. `value 2 | M | package` Needs: F11 for parallel, entr, inotifywait.
+- [ ] **rg, btop, zoxide, stow, mc, starship, banner** - Well-known extras; some have a planned cousin (grep -r, htop, z). `value 2 | M | package` Needs: nothing.
+- [ ] **strace, ltrace, gdb** - For Python programs: show each file and command a program uses. `value 2 | M | package` Needs: nothing.
+- [ ] **sensors, acpi, lspci** - Battery and temperature, if the calculator tells. `value 2 | M | package` Needs: a test on the calculator.
+- [ ] **pacdiff, paclog, updpkgsums** - The last of pacman-contrib and makepkg. `value 2 | S | package` Needs: nothing.
+- [ ] **setfont, setterm, loadkeys, showkey, agetty** - Another font is possible now that C draws the letters. `value 2 | M | package` Needs: a test on the calculator.
+
+### Files and folders
+- [ ] **/etc/shells, hosts, services, environment, bash.bashrc, skel** - And group, sudoers, fstab from the start, not only when a tool writes them. `value 2 | S | built in` Needs: nothing.
+- [ ] **/dev/urandom, /dev/random, /dev/tcp/HOST/PORT** - The last one needs a network of its own. `value 3 | S | built in` Needs: nothing for the first two.
+- [ ] **/lib, /sbin** - Links to /usr, as on Arch. `value 1 | S | built in` Needs: nothing.
+
 # Impossible, and why
+
+**Written for the older build. In flash (native) these are possible or done:** things in the background, Ctrl-Z and pipes that run at the same time (BIG_PLAN F11),
+reading the Archive in place, updating while Arch84 stays open (done), encrypted files (F13), connections by host and port through the PC (BIG_PLAN).
 
 - **Real Arch packages and programs** (bash, vim, git, Python from Arch): made for PC processors and the Linux kernel. We write small look-alikes.
 - **Things running in the background**, Ctrl-Z, signals, live `tail -f` of a changing file: no threads or processes are known. Work can be queued or done between prompts.
@@ -529,7 +566,6 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **Language and number style (locale)** - Translated messages. `value 1 | M | package` Needs: messages are fixed in the code.
 
 - [ ] **findmnt, mountpoint, killall, loginctl** (found missing 2026-12-27) - Small ones beside mount, kill and systemctl. `value 1 | S | built in` Needs: nothing.
-- [ ] **/mnt, /opt, /srv, /sys** (found missing 2026-12-27) - The folders every Linux has. `value 2 | S | built in` Needs: nothing.
 
 ### From 9. Help and learning
 
