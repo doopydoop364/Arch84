@@ -64,4 +64,5 @@ CASES = [
     'list: setenv\x1fhi\n\x1fsetenv GREETING=hi\x1fecho $GREETING',
     'list: /etc/environment\x1f~GREETING=hi\x1fsetenv GREETING=hi\x1fcat /etc/environment',
     'list: printenv NAME\x1fhi\n\x1fsetenv GREETING=hi\x1fprintenv GREETING',
+    'list: unsetenv\x1f[]\n\x1fsetenv GREETING=hi\x1funsetenv GREETING\x1fecho [$GREETING]',
 ]

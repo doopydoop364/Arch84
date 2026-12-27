@@ -95,6 +95,7 @@ setenv	setenv NAME=VALUE...	set variables system-wide: updates /etc/environment 
 sh	sh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE	run a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one
 shift	shift [N]	drop the first N arguments
 sleep	sleep SECONDS	wait (1.5, 2m); hold CLEAR to stop
+software	software	the Store (also in startx): all packages in a list, to read about, install and remove
 sort	sort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]	sort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file
 source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
 startx	startx	the desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)

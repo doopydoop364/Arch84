@@ -10,7 +10,7 @@ from test_editor import shell
 from test_packages import install
 
 
-PACKAGES = ("files", "notes", "calc", "software", "write", "clock", "chem", "solve", "stats", "settings", "convert", "cards", "calendar")
+PACKAGES = ("files", "notes", "calc", "write", "clock", "chem", "solve", "stats", "settings", "convert", "cards", "calendar")
 
 
 def play(line, *keys, setup=(), gfx=True):

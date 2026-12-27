@@ -102,6 +102,7 @@ CASES2 = [
     ("less more", ["seq 3 | less | tail -n 1", "seq 2 | more | wc -l"], "2\n"),
     ("watch usage", ["watch"], "~usage"),
     ("genfstab arch-chroot", ["genfstab x 2>&1 | cat; arch-chroot 2>&1 | cat"], "usage: genfstab [-U] /mnt\nusage: arch-chroot /mnt [COMMAND]\n"),
+    ("software", ["software x 2>&1 | cut -c 1-15"], "usage: software\n"),
     ("theme lsblk timedatectl", ["theme x 2>&1 | cut -c 1-24; lsblk | tail -1; timedatectl x 2>&1 | cut -c 1-18"],
      "theme: no theme 'x': arc\n`-rootfs          part /\nusage: timedatectl\n"),
 ]

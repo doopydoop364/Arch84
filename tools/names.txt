@@ -18,6 +18,7 @@ FACTORY1_FILES BE
 FS_VERSION BF
 HELPERS BG
 HOMEDIR BI
+INDEX IL
 INDEXOF BH
 KEPT DJ
 KINDS BK
@@ -153,6 +154,7 @@ inrows HV
 installer DC
 isname HW
 isword HX
+iter_lines IV
 keep_in_lists DE
 lastkey GJ
 lighten HZ

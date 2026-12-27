@@ -162,7 +162,7 @@ class DesktopTests(unittest.TestCase):
         self.assertFalse(sh.running)
 
     def test_quit_ends_arch84(self):
-        sh, t = start("startx", DOWN, DOWN, RIGHT, ENTER)
+        sh, t = start("startx", DOWN, DOWN, RIGHT, RIGHT, ENTER)
         self.assertEqual(sh.ran[1:2], ["poweroff"])
         self.assertFalse(sh.running)
 

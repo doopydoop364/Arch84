@@ -36,13 +36,14 @@ def apps(sh):
                         k, s, t = ln.partition("=")
                         if k in ("Name", "Exec", "Icon"):
                             a[("Name", "Exec", "Icon").index(k)] = t
-                    if a[1]:
+                    if a[1] and a[1] != "software":         # (a package once, now of the system)
                         out.append(a)
     own = [x.split("|") for x in SYSTEM.split("\n")]
     return own[:1] + out + own[1:]
 
 
 SYSTEM = """Console|terminal|kg5854gac54gfg54gak54g5o54wkqb3
+Store|software|bw4cskwb439wm439wb4e3ggf49gcmc3gfp63
 System|system|bw45sjk78mdg9h33gde36ghb39wfo63wbre3
 Quit|poweroff|rw8a3gwpa3gw8qk3w8a63wma63wh53c"""
 
