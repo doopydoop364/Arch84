@@ -43,7 +43,8 @@ def series(p):
         return None
     try:
         step = abs(int(p[2])) if len(p) == 3 else 1
-        chars = len(p[0]) == 1 and len(p[1]) == 1 and not p[0].isdigit()
+        # two letters; anything mixed ({a..5}) is no number below and stays as typed
+        chars = all([len(q) == 1 and ("a" <= q <= "z" or "A" <= q <= "Z") for q in p[:2]])
         a = ord(p[0]) if chars else int(p[0])
         b = ord(p[1]) if chars else int(p[1])
     except ValueError:
