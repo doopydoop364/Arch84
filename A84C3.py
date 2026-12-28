@@ -47,14 +47,17 @@ def cmd_wc(sh, args):
             sh.err("wc: " + f + ": " + str(e))
             st = 1
             continue
-        nl = nw = long = 0
+        nl = nw = long = seen = 0
         nbytes = nchars
         for line in it:
             nl += 1
             nw += len(line.split())
             long = max(long, len(line))
+            seen += len(line) + 1
             if "c" in flags:
                 nbytes += len(line.encode()) - len(line)
+        if seen > nchars:               # -l counts the newlines, and the last line has none
+            nl -= 1
         v = [{"l": nl, "w": nw, "L": long, "c": nbytes}.get(c, nchars) for c in flags]
         for k in range(len(v)):
             tot[k] = max(tot[k], v[k]) if flags[k] == "L" else tot[k] + v[k]

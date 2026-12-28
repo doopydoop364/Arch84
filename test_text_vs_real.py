@@ -220,6 +220,8 @@ timeout 0.3 sleep 0.1 && echo in time
 ls --color=auto f g
 ls --colour f
 head -n x f
+printf 'a\nb' > u; wc u; wc -l u; wc -l < u; wc -w u; wc -c u; wc -lL u; wc u f; printf 'c\n' >> u; wc u
+printf 'a\nb' | wc; printf 'a' | wc -l; printf '\na' | wc -l; printf 'a\n\n' | wc -l; printf '' | wc; echo -n a b | wc
 '''.strip("\n").split("\n")
 
 
