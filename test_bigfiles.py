@@ -372,6 +372,25 @@ class CommandTests(unittest.TestCase):
         self.assertLess(max(sizes), 1024 + 64)
         self.assertTrue(all_canonical(self.sh.vfs))
 
+    def test_sed_without_last_newline_exact_and_streamed(self):
+        text = self.make_big() + "no newline"
+        self.sh.vfs.write("/home/evo/big", text)
+        sizes = []
+        real = self.sh.vfs.append
+        def spy(path, data):
+            sizes.append(len(data))
+            return real(path, data)
+        self.sh.vfs.append = spy
+        self.r("sed 's/no newline/none/' big > copy")
+        self.sh.vfs.append = real
+        want = text[:-10] + "none"
+        self.assertEqual(self.sh.vfs.read("/home/evo/copy"), want)
+        self.assertLess(max(sizes), 1024 + 64)
+        self.assertGreater(len(sizes), 5)
+        self.r("sed -i 's/no newline/none/' big")
+        self.assertEqual(self.sh.vfs.read("/home/evo/big"), want)
+        self.assertTrue(all_canonical(self.sh.vfs))
+
     def test_cat_file_onto_itself_terminates(self):
         text = self.make_big("s", 200)
         self.r("cat s >> s")
