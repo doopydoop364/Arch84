@@ -47,6 +47,8 @@ case "a b" in "a b") echo q;; esac
 case '*' in \*) echo star;; *) echo no;; esac
 case 7 in [0-9]) echo digit;; esac
 case k in [!a-j]) echo not;; esac
+false; case a in a) echo $?;; esac; false; case a in a) ;& b) echo $?;; esac; false; case a in a) echo x;;& a) echo $?;; esac
+false; case a in a) ;& b) ;; esac; echo $?; case a in a) false;& esac; echo $?; false; case a in b) echo no;; esac; echo $?
 echo $(case b in b) echo q;; esac) $(case b in (b) echo r;; esac)
 X=$(case a in a|b) echo 1;; *) echo 2;; esac); echo "$X $(case z in a) echo 1;; *) echo 2;; esac)"
 echo $(echo a; case x in x) echo $(case y in y) echo in;; esac);; esac) $(case x in x) echo esac;; esac)
