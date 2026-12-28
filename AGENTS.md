@@ -14,7 +14,7 @@ Use four-space indentation, `snake_case` functions, `A84XX.py` module names, and
 
 ## Testing Guidelines
 
-Desktop tests use `unittest` classes and `test_` methods. Add focused regression tests, then run affected files and the emulator gate for device-facing work. `test_vm_pressure.py` needs small-heap MicroPython. On hardware, run `selftest 2` from a fresh boot; reboot after self-test before other commands. There is no coverage threshold.
+Desktop tests use `unittest` classes and `test_` methods. Add focused regression tests, then run affected files and the emulator gate for device-facing work. `test_vm_pressure.py` needs small-heap MicroPython. On hardware, run `selftest 2` from a fresh boot; reboot after self-test before other commands. Test the flash build on emulated calculators first (`tools/evoemu.sh`, see `native/mpflash/README.md`); the real one is the last proof. There is no coverage threshold.
 
 ## Calculator and USB Operations
 

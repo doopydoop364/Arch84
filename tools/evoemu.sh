@@ -2,6 +2,8 @@
 # evoemu.sh DIR COMMAND...: the calculator of DIR, emulated on the PC (native/evoemu). Several can run at once, each in its own DIR.
 #   start [FLASH [STATE]]   start it in the background (FLASH: DIR/flash)      ctl LINE   save F S | load F S | key NAME 1 | info | quit
 #   run COMMAND...          run a tool against it (every tool that takes the calculator on the USB: tools/evo, send_build.sh, type.sh)
+#   install [FLASH]         FLASH as evo-cli wrote it: EVOKER, our loader and the current build on it, up to the prompt (2 minutes);
+#                           snapshot DIR/new.flash DIR/new.state for `start`. EVOKER_ONLY=DIR2: DIR2's evoker.flash is used, 45 s
 # New flash: evo-cli provision TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file FLASH (https://github.com/connerglover/ti84evo-emu)
 WT=$(cd "$(dirname "$0")/.." && pwd); D=$(realpath -m "$1"); C=$2; shift 2; mkdir -p "$D"
 case $C in
@@ -15,5 +17,12 @@ a = s.makefile().readline().strip(); print(a); sys.exit(a[:2] != "ok")
 P
     ;;
   run) EVO_USB_SERIAL="$D/tty" ARCH84_USB_LOCK="$D/lock" SHOTDIR="${SHOTDIR:-$D}" exec "$@";;
-  *) sed -n 2,5p "$0"; exit 2;;
+  install) export SHOTDIR=$D; M=$WT/native/mpflash/tools; E=${EVOKER_ONLY:-$D}; R="$0 $D run"; cd "$WT"; export SPEED=${SPEED:-12}
+    if [ -z "$EVOKER_ONLY" ]; then
+      "$0" "$D" start "$1" && $R bash -c ". $M/device.sh; TRIES=25 wait_for calc; fresh_calc_screen" && $R python3 $M/install_loader.py --install &&
+      $R python3 native/evoemu/evoker.py && "$0" "$D" ctl save "$D/evoker.flash" "$D/evoker.state" || exit 1
+    else "$0" "$D" start "$E/evoker.flash" "$E/evoker.state" || exit 1; fi
+    sleep 1; $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 3; TRIES=15 wait_for arch84" && sleep 2 &&
+    "$0" "$D" ctl save "$D/new.flash" "$D/new.state";;
+  *) sed -n 2,7p "$0"; exit 2;;
 esac

@@ -32,3 +32,19 @@ Tests after a build: `tools/test_xip.py` (half a minute) and `tools/test_persist
 A send of all packs uses 400 KB of the Archive, so after a few the loader asks whether to clean it. LOOK at the screen before typing.
 
 Stuck? Hold 2ND and CLEAR for a second: Arch84 ends without saving.
+
+## The whole calculator on the PC (since 2026-12-27: test here first)
+
+`tools/evoemu.sh` runs TI's OS, EVOKER and Arch84 in an emulator (`native/evoemu`, on https://github.com/connerglover/ti84evo-emu, MIT)
+behind a serial port, so every USB tool works with it. About twice as fast as the calculator, and several run at once.
+
+    (cd native/evoemu && cargo build --release)
+    evo-cli provision TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file fresh.flash   # once; evo-cli: cargo build in a checkout of that project
+    tools/evoemu.sh DIR install fresh.flash                                     # EVOKER, the loader, the current build
+    tools/evoemu.sh DIR2 start DIR/new.flash DIR/new.state                      # a copy at the prompt, in a second
+    tools/evoemu.sh DIR2 run bash native/mpflash/tools/type.sh out 'ls /\n'     # DIR2/out.png
+    tools/evoemu.sh DIR2 run python3 tools/a84bridge.py                         # its own network bridge
+    python3 emu/devtest.py FLASH STATE OUT                                      # every app by key presses (a snapshot with all packages)
+
+Not in it: held keys through USB (use `ctl key NAME 1`), the real speed of the flash chip, a battery that runs down. The real
+calculator stays the last proof of a release.
