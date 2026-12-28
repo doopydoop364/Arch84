@@ -137,8 +137,9 @@ def head_tail(sh, name, args):
     for a in files:
         try:
             it = sh.lines(a)
+            left = sh.fsize(a)              # below 0 after a last line without its newline (as in ends())
             if unit == "c":
-                t = "".join([ln + "\n" for ln in it])[:sh.fsize(a)]
+                t = "".join([ln + "\n" for ln in it])[:left]
         except VFSError as e:
             st = fail(sh, name, a, e)
             continue
@@ -153,18 +154,19 @@ def head_tail(sh, name, args):
         if keep or skip >= 0 or n:
             for line in it:
                 i += 1
-                if skip >= 0:
+                left -= len(line) + 1
+                if head:
+                    held.append(line + ("\n" if left >= 0 else ""))
+                    if i > keep:
+                        sh.out(held.pop(0))
+                    if i == n:
+                        break
+                elif skip >= 0:
                     if i > skip:
                         sh.out(line + "\n")
-                elif not keep:
-                    sh.out(line + "\n")
-                    if i >= n:
-                        break
                 else:
                     held.append(line)
-                    if head and i > keep:
-                        sh.out(held.pop(0) + "\n")
-                    elif len(held) > 2 * keep + 32:
+                    if len(held) > 2 * keep + 32:
                         held = held[-keep:]      # a rolling window: tail never holds the file
         if not head and keep and skip < 0:
             for line in held[-keep:]:
