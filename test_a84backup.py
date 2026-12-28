@@ -110,14 +110,51 @@ class BackupTests(unittest.TestCase):
         self.assertTrue(mine.is_dir())                          # and never one made by hand
         self.assertEqual(evo.sent, [])                          # the calculator is only read
 
+    def clock(self):
+        # each backup a second after the one before: names never clash, however fast the PC is
+        p = mock.patch.object(B.datetime, "datetime")
+        dt = p.start()
+        self.addCleanup(p.stop)
+        dt.now.return_value.strftime.side_effect = ("2099-01-01-0000%02d" % i for i in range(60))
+
     def test_a_damaged_save_pushes_no_good_backup_out(self):
-        evo = Evo(self.system("echo one > one"))
-        a = B.auto(evo, self.d, keep=1)
-        n = [n for n in evo.mem if n != "A84"][0]
-        evo.mem[n] = container(n, [1.5] * 100)
-        with self.assertRaises(ValueError):
-            B.auto(evo, self.d, keep=1)
-        self.assertEqual([d.name for d in self.d.iterdir()], [a.name])
+        self.clock()
+        for n, why in (("X0000", "/home/evo/big: Input/output error"), ("S0000", "damaged save: block 0")):
+            with self.subTest(n):
+                home = self.d / n
+                evo = Evo(self.system("echo one > one"))
+                a = B.auto(evo, home, keep=1)
+                evo.mem[n] = container(n, [1.5] * 100)
+                with self.assertRaisesRegex(ValueError, why):
+                    B.auto(evo, home, keep=1)
+                self.assertEqual([d.name for d in home.iterdir()], [a.name])
+                B.check(evo, a)
+
+    def test_a_damaged_newest_backup_stops_no_new_one(self):
+        self.clock()
+
+        def cut(f):
+            f.write_bytes(f.read_bytes()[:50])
+
+        def empty(f):
+            f.write_bytes(b"")
+        for n in ("X0000", "S0000", "A84"):
+            for harm, why in ((Path.unlink, "missing"), (cut, "damaged"), (empty, "damaged")):
+                with self.subTest(n, harm=harm.__name__):
+                    home = self.d / (n + harm.__name__)
+                    evo = Evo(self.system("echo one > one"))
+                    a = B.auto(evo, home, keep=1)
+                    harm(a / "lists" / (n + ".list"))
+                    left = sorted(p.name for p in (a / "lists").iterdir())
+                    with self.assertLogs(B.log, "WARNING") as l:
+                        b = B.auto(evo, home, keep=1)
+                    self.assertEqual(len(l.output), 1)
+                    self.assertIn(n + ".list is " + why, l.output[0])
+                    self.assertIn(str(a), l.output[0])
+                    self.assertEqual(B.check(evo, b)[0], B.fetch(evo))
+                    self.assertEqual(sorted(p.name for p in (a / "lists").iterdir()), left)     # kept as it was
+                    with self.assertNoLogs(B.log):
+                        self.assertEqual(B.auto(evo, home, keep=1), b)      # nothing changed: said once, no third copy
 
     def test_the_program_that_brings_the_files_back(self):
         import a84rescue
