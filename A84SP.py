@@ -36,6 +36,21 @@ def unescape(s):
     return "".join(out)
 
 
+def integer(s):
+    # [the number s starts with, whether that is all of s], as C reads it: 0x1f is hex, 017 octal
+    s = s.lstrip()
+    t = s[1:] if s[:1] in ("-", "+") else s
+    b = 8 if t[:1] == "0" else 10
+    if t[:2] in ("0x", "0X"):
+        b = 16
+        t = t[2:]
+    k = 0
+    while k < len(t) and t[k] in HEX and int(t[k], 16) < b:
+        k += 1
+    n = int(t[:k] or "0", b)
+    return [-n if s[:1] == "-" else n, 0 < k == len(t)]
+
+
 def cmd_printf(sh, args):
     if not args:
         sh.err("usage: printf FORMAT [ARG...]")
@@ -73,18 +88,21 @@ def cmd_printf(sh, args):
                 a = a[:1] if c == "c" else unescape(a) if c == "b" else a
                 c = "s"
             else:
-                try:
-                    a = a or "0"
-                    if a[0] in "'\"":
-                        a = ord(a[1:2] or "\0")
-                    elif c in "feg":
+                w = a = a or "0"
+                ok = True
+                if a[0] in "'\"":
+                    a = ord(a[1:2] or "\0")
+                elif c in "feg":
+                    try:
                         a = float(a)
-                    else:
-                        a = int(a, 16) if a[:2] == "0x" else int(a)
-                except ValueError:
-                    sh.err("printf: " + a + ": invalid number")
+                    except ValueError:
+                        a = 0
+                        ok = False
+                else:
+                    a, ok = integer(a)
+                if not ok:              # (the numbers before the wrong letter still count, as in bash)
+                    sh.err("printf: " + w + ": invalid number")
                     st = 1
-                    a = 0
                 if c in "iu":
                     c = "d"
             out.append((spec + c) % (a,))
