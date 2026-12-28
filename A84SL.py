@@ -65,7 +65,7 @@ class Reader:
             if c == "":
                 return out
             if ends and conn not in ("&&", "||"):
-                if self.word() in ends or (c in ends) or (";;" in ends and self.s.startswith(";;", self.i)):
+                if self.word() in ends or (c in ends) or (";;" in ends and self.s[self.i:self.i + 2] in (";;", ";&")):
                     if not out and ends != ("esac", ";;"):
                         self.bad()
                     return out
@@ -76,7 +76,7 @@ class Reader:
             if two == "&&" or two == "||":
                 conn = two
                 self.i += 2
-            elif two == ";;":
+            elif two == ";;" or two == ";&":
                 if ";;" not in ends:
                     self.bad()
             elif c == ";" or c == "\n":
@@ -240,9 +240,12 @@ class Reader:
                 if c != "|":
                     self.i -= 1
                     self.bad()
-            arms.append((pats, self.commands(("esac", ";;"))))
-            if self.s.startswith(";;", self.i):
-                self.i += 2
+            b = self.commands(("esac", ";;"))
+            for e in (";;&", ";;", ";&", ""):       # "": esac, the last arm needs none
+                if self.s.startswith(e, self.i):
+                    break
+            self.i += len(e)
+            arms.append((pats, b, e))
 
     def body(self):
         self.expect("do")

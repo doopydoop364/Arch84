@@ -212,6 +212,15 @@ printf '%d %d %d %i %u\n' 010 -010 +010 0755 00; printf '%x %X %o|%5d|%-5d|%05d\
 printf '%d %d %d %d\n' 0x1f 0X1F -0x1f ' 010'; printf '%s %c %g\n' 010 010 010; printf '%d\n' "'A"
 for n in 08 018 0x 0x1g 12abc 1.5 1_000 '5 ' - + --5 abc; do printf '%d\n' "$n" 2> /dev/null; echo $?; done
 printf '%d %s\n' 08 a 011 b 2> /dev/null; echo $?
+case a in a) echo 1;& b) echo 2;; c) echo 3;; esac; case a in a) echo 1;;& b) echo 2;; [a-c]) echo 3;; *) echo 4;; esac; case a in a) echo 1;& esac; case a in a) echo 1;;&esac
+case ab in a*) echo 1;;& *b) echo 2;& x) echo 3;;& c) echo 4;;& *) echo 5;; *) echo 6;; esac; case z in a) echo 1;& b) echo 2;; esac; echo $?
+case a in a) ;& (b) echo 2 ; ;& c|d) { echo 3; };;& a|e) if true; then echo 4; fi;& f) case x in x) echo 5;& y) echo 6;; esac;; g) echo 7; esac
+for i in 1 2 3; do case $i in 1) echo a; continue;& 2) echo b;;& [12]) echo c;& 9) echo d;; *) echo e; break;& x) echo f;; esac; echo $i; done
+f() { case $1 in 1) echo 1; return 3;& 2) echo 2;& 3) echo 3;;& ?) echo 4 | cat;; esac; }; f 1; echo $?; f 2; f 3; f 4; f 55
+case a in a) false;;& b) ;; esac; echo $?; case a in a) false;& b) ;; esac; echo $?; case a in a) false;;& a) (exit 5);& esac; echo $?; case a in a) exit 3;& b) echo no;; esac
+set -e; case a in a) false;& b) echo no;; esac; echo no
+case a in a) echo err >&2;& b) echo out 2>&1;;& *) x=1;& z) echo $x && echo y;; esac 2> /dev/null
+case a in a) echo 1;&; b) echo 2;; esac 2> /dev/null
 '''
 
 
