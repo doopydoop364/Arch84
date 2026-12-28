@@ -1,0 +1,30 @@
+# Every PC test on every pull request and on main. No secrets, read only: a pull request can come from anyone.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: archlinux:latest      # the tests compare with bash, gawk and util-linux as Arch has them
+    steps:
+      - name: What the tests compare with
+        run: pacman -Syu --noconfirm --needed git python python-pillow python-sympy gawk bc util-linux openssh vim diffutils which less >/dev/null
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0             # test_gfx looks at older versions
+          persist-credentials: false
+      - name: evo_usb.py (public, not ours, so not in this repository)
+        run: |
+          curl -sSfo evo_usb.py https://raw.githubusercontent.com/Evo-Programming/evo_usb_py/537b8d9343bc5f61385b3e1d21a53749afb7722b/evo_usb.py
+          echo "d2778e2684bda2471252694a7b25b21cb05e79bc0bb73320494418ebc3d0c832  evo_usb.py" | sha256sum -c
+      - name: Every test_*.py except test_vm_pressure (needs a 32-bit MicroPython)
+        run: |
+          useradd -m evo && chown -R evo . && su evo -c 'bash tools/run_tests.sh'
