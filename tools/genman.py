@@ -58,14 +58,25 @@ def run(sh, args):
     for name in args:
         page = find(name)
         if page is None:
-            if name in all_commands():
-                sh.err("man: no manual page for " + name)
-            else:
-                sh.err("man: no such command: " + name)
+            d = None if name in all_commands() else packaged(sh, name)
+            if d:
+                sh.out(name + " - " + d + "\\n")
+                continue
+            sh.err("man: no manual entry for " + name)
             st = 16
             continue
         sh.out(page[0] + " - " + page[2] + "\\nusage: " + page[1] + "\\n")
     return st
+
+
+def packaged(sh, name):
+    # the package that brought this command: what it says about itself, or None
+    from A84PD import db_read, owner
+    try:
+        pkg = owner(sh.vfs, "/usr/bin/" + name)
+        return pkg and db_read(sh.vfs, pkg, False)["desc"] + " (package " + pkg + ")"
+    finally:
+        unload("", "A84PD", "A84PM")
 
 
 def cmd_apropos(sh, args):
@@ -83,6 +94,10 @@ def cmd_whatis(sh, args):
         for name in args:
             page = find(name)
             if page is None:
+                d = packaged(sh, name)
+                if d:
+                    sh.out(name + " (1) - " + d + "\\n")
+                    continue
                 sh.err(name + ": nothing appropriate.")
                 st = 16
             else:

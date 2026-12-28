@@ -593,6 +593,12 @@ class LikeLinuxTests(unittest.TestCase):
             self.r(line)
             self.assertEqual(self.sh.status, want, line)
 
+    def test_man_of_a_package(self):
+        self.r("mkdir -p /var/lib/pacman/local /usr/bin; touch /usr/bin/worm")
+        self.r("printf 'name worm\\nversion 1\\ndesc A worm\\n%%files\\nf\\t/usr/bin/worm\\t0\\t0\\n' > /var/lib/pacman/local/worm")
+        self.assertEqual(self.r("man worm"), "worm - A worm (package worm)\n")
+        self.assertEqual(self.r("whatis worm"), "worm (1) - A worm (package worm)\n")
+
     def test_whatis_and_apropos(self):
         self.assertEqual(self.r("whatis whoami"), "whoami (1) - show the user name\n")
         self.assertEqual(self.r("apropos 'user name'"), self.r("man -k 'user name'"))

@@ -110,7 +110,6 @@ conn FU
 copyfile FV
 dappend FW
 db_names FX
-db_read FY
 db_remove DG
 db_write BJ
 dchunks GD

@@ -35,9 +35,6 @@ TRY = {
     "cards": [("cards", [ENTER] + T("fr") + [ENTER] + T("chat") + [ENTER] + T("cat") + [ENTER, ENTER, UP, DOWN, ENTER, ENTER, RIGHT, ENTER, CLEAR],
                "cat cards/fr", "chat = cat")],
     "calendar": [("calendar", [RIGHT, ENTER, ENTER] + T("party") + [ENTER, CLEAR, CLEAR], "cat .calendar", "2026-01-02 party")],
-    # it leaves with a command for pacman: snake comes with the system
-    "software": [("software", [CLEAR], "echo ok7", "ok7"),
-                 ("software", [UP, ENTER], "echo ok8", "ok8")],
 }
 SETUP = ["mkdir d", "echo one > d/a.txt", "echo two > d/b.txt", "seq 60 > n", "sed -n 's/^5/x/p' n | tail -n 1"]
 

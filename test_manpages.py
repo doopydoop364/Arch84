@@ -81,7 +81,7 @@ class ManTests(unittest.TestCase):
         self.assertIn("fsck - ", sh.term.text)
         sh.term.text = ""
         sh.execute("man nosuch")
-        self.assertIn("no such command", sh.term.text)
+        self.assertIn("no manual entry", sh.term.text)
         sh.term.text = ""
         sh.execute("man")
         self.assertIn("usage: man", sh.term.text)
