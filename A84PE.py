@@ -47,6 +47,20 @@ def magic(w):
             or ("{" in w and "}" in w and ("," in w or ".." in w)))
 
 
+def first(line, k, pattern):
+    # is the word at line[k] where a command starts (so "case" or "esac" is a keyword, not an argument)?
+    p = k - 1
+    while line[p] in " \t":
+        p -= 1
+    c = line[p]
+    if c in "\n;(&|" or c == ")" and pattern:
+        return True
+    j = p
+    while j >= 0 and line[j] not in " \t\n;(&|)":
+        j -= 1
+    return line[j + 1:p + 1] in ("then", "do", "else", "elif", "if", "while", "until", "{", "!", "in")
+
+
 def skip(line, i):
     # line[i] is ` or $: the index after the whole `...`, $(...), ${...} (after the $ otherwise)
     n = len(line)
@@ -70,6 +84,7 @@ def skip(line, i):
     b = ")" if a == "(" else "}"
     d = 0
     q = ""
+    cs = []                         # $(... case ... esac ...): the depths with a case open, whose "x)" ends a pattern
     k = i + 1
     while k < n:
         c = line[k]
@@ -83,9 +98,19 @@ def skip(line, i):
         elif c == a:
             d += 1
         elif c == b:
-            d -= 1
-            if d == 0:
-                return k + 1
+            if cs and cs[-1] == d:
+                pass
+            else:
+                d -= 1
+                if d == 0:
+                    return k + 1
+        elif a == "(" and (c == "c" or c == "e") and line[k - 1] in " \t\n;(|&)" and line[k + 4:k + 5] in ("", " ", "\t", "\n", ";", ")"):
+            w = line[k:k + 4]
+            if (w == "case" or w == "esac" and cs) and first(line, k, cs and cs[-1] == d):
+                if w == "case":
+                    cs.append(d)
+                else:
+                    cs.pop()
         k += 1
     raise More("unterminated $" + a)
 

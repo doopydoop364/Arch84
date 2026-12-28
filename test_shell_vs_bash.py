@@ -47,6 +47,11 @@ case "a b" in "a b") echo q;; esac
 case '*' in \*) echo star;; *) echo no;; esac
 case 7 in [0-9]) echo digit;; esac
 case k in [!a-j]) echo not;; esac
+echo $(case b in b) echo q;; esac) $(case b in (b) echo r;; esac)
+X=$(case a in a|b) echo 1;; *) echo 2;; esac); echo "$X $(case z in a) echo 1;; *) echo 2;; esac)"
+echo $(echo a; case x in x) echo $(case y in y) echo in;; esac);; esac) $(case x in x) echo esac;; esac)
+echo $(echo case) $(echo esac) $(echo $(echo a) case) $(case x in esac) y
+echo $(if true; then case a in a) echo t;; esac; fi)
 f() { echo "f $1 $#"; }; f a b
 f() { return 3; }; f; echo $?
 f() { local x=1; x=2; echo $x; }; x=9; f; echo $x
