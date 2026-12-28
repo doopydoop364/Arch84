@@ -13,7 +13,7 @@ fresh_calc_screen
 }
 for v in "$@"; do
   for try in 1 2 3; do
-    out=$(flock /tmp/arch84-usb.lock timeout 200 python3 native/mpflash/tools/store_mpvars.py --store "$v" 2>&1) && { echo "$out" | grep STORED; continue 2; }
+    out=$(flock "${ARCH84_USB_LOCK:-/tmp/arch84-usb.lock}" timeout 200 python3 native/mpflash/tools/store_mpvars.py --store "$v" 2>&1) && { echo "$out" | grep STORED; continue 2; }
     echo "$out" | grep -q "DR (" || { echo "$out" | tail -3; exit 1; }
     echo "$v: the calculator cleans its Archive, waiting"        # (error DR; the page is gone after about 30 s)
     sleep 8; TRIES=100 wait_for calc

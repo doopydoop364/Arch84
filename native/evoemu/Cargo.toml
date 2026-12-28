@@ -1,0 +1,16 @@
+[package]
+name = "evoemu"
+version = "0.1.0"
+edition = "2024"
+
+# The emulator of the calculator: https://github.com/connerglover/ti84evo-emu (MIT), this revision was read before it was used
+[dependencies]
+evo-core = { git = "https://github.com/connerglover/ti84evo-emu", rev = "5e7df95bca117b50b41d871d921299d47ceb412b" }
+evo-image = { git = "https://github.com/connerglover/ti84evo-emu", rev = "5e7df95bca117b50b41d871d921299d47ceb412b" }
+libc = "0.2"
+
+[profile.release]
+codegen-units = 1
+lto = "fat"
+
+[workspace]

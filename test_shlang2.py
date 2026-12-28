@@ -39,9 +39,10 @@ echo $'a\tb\n\x41 it\'s' "c $'d'"
 trap 'echo bye' EXIT; echo hi
 trap 'echo bye $?' EXIT; exit 3
 trap 'echo bad' ERR; false; true; false || true; if false; then :; fi; echo ok
-trap 'echo x' EXIT; trap - EXIT; trap 'a b' INT; trap -p INT; trap -p EXIT
+trap 'echo x' EXIT; trap - EXIT; trap 'a b' TERM; trap -p TERM; trap -p EXIT
 (trap 'echo sub' EXIT; echo in); echo out
 exec echo gone; echo never
+trap 'echo end' EXIT; echo x; exec echo last; echo never
 exec > out.txt; echo one; echo two; exec >&2
 ( exec > o.txt; echo one ); cat o.txt; echo shown
 mkdir -p d/e; touch d/e/f.x d/g.x h.x; shopt -s globstar 2>/dev/null; echo **/*.x; echo d/**

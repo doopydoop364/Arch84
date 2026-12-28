@@ -4,7 +4,7 @@
 # scrambled the calculator's menu texts (2026-12-26, twice; a reboot cleared it).
 WT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 SHOTDIR=${SHOTDIR:-/tmp}
-usb() { (cd "$WT" && flock /tmp/arch84-usb.lock timeout "${T:-20}" python3 evo_usb.py "$@" 2>&1 | tail -1); }
+usb() { (cd "$WT" && flock "${ARCH84_USB_LOCK:-/tmp/arch84-usb.lock}" timeout "${T:-20}" python3 evo_usb.py "$@" 2>&1 | tail -1); }
 key() { usb --key "$1"; sleep "${2:-1}"; }
 shot() { T=30 usb --screenshot "$SHOTDIR/$1.png" >/dev/null; [ -s "$SHOTDIR/$1.png" ]; }
 is() {  # is NAME calc|cleared|grid|arch84 : what does that screenshot show?

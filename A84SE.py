@@ -61,6 +61,8 @@ def cmd_exec(sh, args):
     if not args:
         sh._keep = True
         return 0
+    if sh._depth:
+        sh.traps.pop("EXIT", None)          # (the shell that would run it is gone)
     sh.call(args)
     if sh._depth:
         sh._jump = "exit"
