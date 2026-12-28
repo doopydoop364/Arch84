@@ -114,9 +114,13 @@ a package. And Python on the calculator cannot write programs; only a USB transf
 - [x] **Way back**: the PC keeps the previous version; `pacman -U` or one PC command returns to it.
 - [ ] **Two channels**: `testing` (what `main` builds) and `stable` (tried on the calculator).
   **Partly:** both work in flash; `tools/release_check.py` tests a build on emulated calculators, puts it in `testing`, and with `--stable` in `stable`.
+- [ ] **EVOKER 2 (rEVOluTIon v2.0.0 and later, 2026-12-27)**: found by Claude Duet: it changed the app format and refuses our `mploader.ev2i`. Whoever
+  installs the newest EVOKER cannot start Arch84. Until the loader is ported: v1.2.1. Look also at what v2 can do now (apps run from the Archive).
 - [ ] **Releases that make themselves** (the owner's wish, 2026-12-27: Claude Duet does small fixes and they reach everyone without us).
   A merge to `main` -> GitHub Actions builds, runs `tools/release_check.py`, signs, publishes to `testing`; after some days there, the same build to `stable`.
   - First find out whether the build and the emulator work on GitHub's machines. TI's OS file comes from TI each time, never into the repo.
+  - The build has paths of one PC in it (`build_flash.sh`) and needs MicroPython 1.13 with our patch, mpy-cross, two ARM compilers and pyelftools:
+    one script that sets all that up comes first.
   - The signing key is a secret of a protected environment: no agent sees it. Changes to `.github/`, `tools/`, `native/`, saving, starting and
     updating are never merged by an agent alone: who can change the checks can get around them.
   - An off switch for the owner. Duet may merge small fixes itself after about 10 good pull requests; until then we merge them.
