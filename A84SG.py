@@ -50,7 +50,7 @@ def series(p):
     except ValueError:
         return None
     step = step or 1
-    form = "%d"
+    form = "%d "
     for q in p[:2]:                             # {08..11}: a 0 in front of either end makes all as wide as the longer end
         q = q.lstrip("-")
         if q[:1] == "0" and q != "0":
