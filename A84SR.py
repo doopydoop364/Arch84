@@ -145,21 +145,23 @@ def do_count(sh, node):
 def do_case(sh, node):
     x = sh.helper("A84SX")
     s = x.word(sh, node[1])
-    sh.status = 0
-    on = False
+    on = ran = empty = False        # $? in an arm is still the one from before the case, as in bash
     for pats, body, end in node[2]:
         if not on:
             for p in pats:
                 if x.match(x.word(sh, p, True), s):
-                    on = True
+                    on = ran = True
                     break
         if on:
-            if not body:
-                sh.status = 0
             each(sh, body)
+            if not body and (sh._jump or "&" not in end):
+                sh.status = 0                   # the case ends with an empty arm: 0 (a fall-through keeps $?)
             if sh._jump or "&" not in end:
                 return
             on = end == ";&"            # the next arm too, whatever it says; ;;& looks for another that fits
+            empty = not body
+    if not ran or empty:
+        sh.status = 0
 
 
 def do_maths(sh, node):
