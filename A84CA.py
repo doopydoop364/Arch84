@@ -3,7 +3,7 @@
 #   address: N  $  /pattern/  N,M  N,$  N,+K  N~STEP  /a/,/b/   with ! for "all others"
 #   commands: s/old/new/[N][g][p][i]  d  p  =  q  y/abc/xyz/  a\\TEXT  i\\TEXT  c\\TEXT  n  h H g G x
 from A84FS import VFSError, dappend, dchunks
-from A84CD import COMMANDS
+from A84CD import COMMANDS, ends
 from A84CS import Script, SedError
 
 
@@ -123,11 +123,20 @@ class Sed:
         self.hold = ""
         self.quit = False
 
-    def feed(self, line, last):
+    gap = ""
+    hnl = "\n"
+
+    def say(self, t, nl="\n"):
+        # as GNU sed: a line that came without its newline goes out without it, unless more follows
+        self.put(self.gap + t + nl)
+        self.gap = "" if nl else "\n"
+
+    def feed(self, line, nl, last):
         # one line through the script; False when it asked for the next one in the middle (n)
+        # nl: its newline, "" for a last line without one (h H g G x take it along, q writes one)
         self.n += 1
         n = self.n
-        put = self.put
+        put = self.say
         after = []
         dead = False
         for cmd in self.cmds:
@@ -142,26 +151,27 @@ class Sed:
             if c == "s":
                 line, hit = substitute(line, arg)
                 if hit and "p" in arg[2]:
-                    put(line + "\n")
+                    put(line, nl)
             elif c == "d" or c == "D":
                 dead = True
                 break
             elif c == "p":
-                put(line + "\n")
+                put(line, nl)
             elif c == "=":
-                put(str(n) + "\n")
+                put(str(n))
             elif c == "q":
                 self.quit = True
+                nl = "\n"
                 break
             elif c == "y":
                 line = "".join([arg[1][arg[0].index(x)] if x in arg[0] else x for x in line])
             elif c == "a":
                 after.append(arg)
             elif c == "i":
-                put(arg + "\n")
+                put(arg)
             elif c == "c":
                 if cmd[1] is None or cmd[2] or not cmd[5] or last:
-                    put(arg + "\n")
+                    put(arg)
                 dead = True
                 break
             elif c == "n":
@@ -171,18 +181,23 @@ class Sed:
                 break
             elif c == "h":
                 self.hold = line
+                self.hnl = nl
             elif c == "H":
                 self.hold += "\n" + line
+                self.hnl = nl
             elif c == "g":
                 line = self.hold
+                nl = self.hnl
             elif c == "G":
                 line += "\n" + self.hold
+                nl = self.hnl
             elif c == "x":
                 line, self.hold = self.hold, line
+                nl, self.hnl = self.hnl, nl
         if not self.quiet and not dead:
-            put(line + "\n")
+            put(line, nl)
         for t in after:
-            put(t + "\n")
+            put(t)
 
     skip = None
 
@@ -242,15 +257,15 @@ def cmd_sed(sh, args):
                 def put(t):
                     data[0] = dappend(data[0], t)
                 sed = Sed(Script(sh, script, ere).cmds, quiet, put)
-            for line in sh.lines(f):
+            for line in ends(sh, f):
                 if held is not None:
-                    sed.feed(held, False)
+                    sed.feed(held[0], held[1], False)
                 held = line
                 if sed.quit:
                     break
             if inplace:
                 if held is not None and not sed.quit:
-                    sed.feed(held, True)
+                    sed.feed(held[0], held[1], True)
                 held = None
                 sh.vfs.put(sh.resolve(f), dchunks(data[0]))
         except VFSError as e:
@@ -259,7 +274,7 @@ def cmd_sed(sh, args):
         if sed.quit and not inplace:
             return st
     if held is not None:
-        sed.feed(held, True)
+        sed.feed(held[0], held[1], True)
     return st
 
 

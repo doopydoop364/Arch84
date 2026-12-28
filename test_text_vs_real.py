@@ -152,7 +152,7 @@ sed 1d f g
 sed -n '$p' f g
 sed '/^$/d' f
 sed 's/[/]/_/g' h
-printf 'a' | sed 's/a/b/'
+printf 'a' | sed 's/a/b/'; echo
 printf '' | sed 's/a/b/'
 head -n 3 g
 head -n3 g
@@ -225,6 +225,9 @@ printf 'a\nb' | wc; printf 'a' | wc -l; printf '\na' | wc -l; printf 'a\n\n' | w
 printf 'a\nb' > u; cat u u; echo; cat u g u | wc -c; cat u > c; cat u >> c; wc -c c; cat < u | wc -c; printf p | cat | wc -c
 printf 'a\nb' > u; cat -n u u; echo; cat -E u; echo; cat -b u f; cat -A u; echo; cat -s u f | wc -c; cat -ns f u; echo
 printf 'a\nb' > u; tee t < u | wc -c; wc -c t; printf z | tee -a t; echo; wc -c t; printf '' | tee t; wc -c t; cat u - u < g | wc -c
+printf 'a\nb' > u; for s in p 2d 1d '$!d' '$a X' '$i X' '$c X' = G 'H;x' '1h;$g' x 2q 'n;d' 's/b/X/'; do sed "$s" u; echo .; sed "$s" u g | wc -c; sed -n "$s;p" u; echo .; done
+printf 'a\nb' > u; sed -i 's/b/c/' u; wc -c u; sed -i '$a X' u; wc -c u; printf z > z; sed -i 1p u z; wc -c u z; sed -i d z; wc -c z; sed -i p z; wc -c z
+printf 'a\nb' > u; sed s/x/y/ u > c; wc -c c; sed p < u | wc -c; printf q | sed s/q/r/ | wc -c; cat u | sed s/a/b/ - u g | wc -c; printf '' | sed p | wc -c
 '''.strip("\n").split("\n")
 
 
