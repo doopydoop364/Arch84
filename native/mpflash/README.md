@@ -6,8 +6,9 @@ Status, rules and what to read: `ARCH84_HANDOFF.md` (in the main checkout). Task
 ## Work from this worktree
 - `port/` our MicroPython 1.13 port; `micropython-1.13-py.patch` our changes to its core (already applied in the checkout)
 - `../mploader/` the EVOKER app that starts it (build: `sh native/build.sh native/mploader/loader.c native/mploader/mploader.ev2i`)
-- `~/arch84-mpflash/` only the MicroPython checkout, prebuilt libm objects, the emulator's venv and the output (`image/`)
+- `~/arch84-mpflash/` only the MicroPython checkout, the emulator's venv and the output (`image/`); on a new machine also the compiler
 
+    bash native/mpflash/tools/setup_build.sh                        # once, on a new machine: fetches and builds what the build needs (20 s)
     KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu   # from this worktree's A84*.py
     bash native/mpflash/tools/install_device.sh                     # reboots (CLEARS RAM), stores everything
     bash native/mpflash/tools/open_loader.sh                        # EVOSETUP, EVOKER, down to MPLOADER; then look at r5.png

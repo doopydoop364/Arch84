@@ -11,18 +11,22 @@
 #         tools/build_flash.sh --no-emu   # build only
 set -euo pipefail
 
-ROOT=/home/iuselinuxbtw/arch84-mpflash
+ROOT=$HOME/arch84-mpflash                               # setup_build.sh fills it on a new machine
 HERE=$(cd "$(dirname "$0")/.." && pwd)                  # native/mpflash: the port's sources and tools
 SRC=$(cd "$HERE/../.." && pwd)                          # Arch84 .py sources: this worktree
 PORT=$ROOT/micropython/ports/minimal
+[ -d "$PORT" ] || { echo "FAIL: no $PORT: run $HERE/tools/setup_build.sh first"; exit 1; }
+# the compiler and libgcc: what setup_build.sh brought, else devkitARM as installed and the libgcc of the system's compiler
 DK=/opt/devkitpro/devkitARM/bin/arm-none-eabi-
-LIBGCC=$(arm-none-eabi-gcc -print-libgcc-file-name -mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft)   # the system's compiler: devkitARM has no v8-m.main
+[ ! -x "$ROOT/devkitARM/bin/arm-none-eabi-gcc" ] || DK=$ROOT/devkitARM/bin/arm-none-eabi-
+LIBGCC=$ROOT/libgcc-v8m/libgcc.a                         # (devkitARM has none for v8-m.main)
+[ -f "$LIBGCC" ] || LIBGCC=$(arm-none-eabi-gcc -print-libgcc-file-name -mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft)
 COPT="-fpic -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative -fvisibility=hidden"
 CM="-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft"
 B=$ROOT/micropython/ports/minimal/build
-TMPD=${SCRATCH:-$HOME/arch84-mpflash/build-tmp}; mkdir -p "$TMPD"        # logs and .mpy files; survives a reboot of the PC
+TMPD=${SCRATCH:-$ROOT/build-tmp}; mkdir -p "$TMPD"        # logs and .mpy files; survives a reboot of the PC
 MPY=$ROOT/micropython/mpy-cross/mpy-cross
-IMG=$ROOT/image
+IMG=$ROOT/image; mkdir -p "$IMG"
 MPYOUT=$TMPD/mpy
 LOG=$TMPD/build_flash.log
 

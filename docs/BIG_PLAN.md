@@ -119,8 +119,8 @@ a package. And Python on the calculator cannot write programs; only a USB transf
 - [ ] **Releases that make themselves** (the owner's wish, 2026-12-27: Claude Duet does small fixes and they reach everyone without us).
   A merge to `main` -> GitHub Actions builds, runs `tools/release_check.py`, signs, publishes to `testing`; after some days there, the same build to `stable`.
   - First find out whether the build and the emulator work on GitHub's machines. TI's OS file comes from TI each time, never into the repo.
-  - The build has paths of one PC in it (`build_flash.sh`) and needs MicroPython 1.13 with our patch, mpy-cross, two ARM compilers and pyelftools:
-    one script that sets all that up comes first.
+  - Done (2026-12-27): `native/mpflash/tools/setup_build.sh` sets up all that the build needs on a clean machine; commit fe22e47 built that way is the
+    released 0.0.9, byte for byte.
   - The signing key is a secret of a protected environment: no agent sees it. Changes to `.github/`, `tools/`, `native/`, saving, starting and
     updating are never merged by an agent alone: who can change the checks can get around them.
   - An off switch for the owner. Duet may merge small fixes itself after about 10 good pull requests; until then we merge them.
