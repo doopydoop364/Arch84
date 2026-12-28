@@ -13,7 +13,6 @@ import a84backup as B
 import a84native as N
 import a84uninstall as U
 import evo_usb
-from A84FS import StorageError
 from test_a84backup import BackupTests, Evo, container
 
 THEIRS = {"BLGAME": b"import BLRUN", "A84ZZ": b"print('my own program')", "PYTHON1": b"# notes about A84"}
@@ -88,7 +87,7 @@ class UninstallTests(unittest.TestCase):
     def test_no_backup_no_delete(self):
         for n in [n for n in self.calc.mem if n[0] == "S" and n[2:] == "000"]:
             self.calc.mem[n] = container(n, [8484.5, 7.5])
-        with self.assertRaises(StorageError):
+        with self.assertRaisesRegex(ValueError, "damaged save"):
             self.run_it("--delete")
         self.assertEqual(self.calc.deleted, [])
         self.run_it("--delete", "--no-backup")

@@ -12,6 +12,7 @@ is ever deleted there. The bridge makes one by itself before each update (auto-<
 """
 import argparse
 import datetime
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -22,6 +23,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
 HOME = Path.home() / "Arch84Backups"
+log = logging.getLogger("a84backup")
 
 
 def numbers(evo, body):
@@ -60,18 +62,31 @@ def get(evo, name):
         raise
 
 
+def blocks(nums):
+    """the names of the lists that a meta list says the filesystem is in"""
+    from A84ST import block_name
+    m = [int(x) for x in nums]
+    if len(m) != 6 or m[0] != 8484 or not 0 < m[3] <= 999:
+        raise ValueError("list A84 is not an Arch84 save")
+    return [block_name(m[2], i) for i in range(m[3])]
+
+
 def load(lists):
-    """-> the filesystem in {name: numbers}, read by Arch84 itself (raises when damaged)"""
+    """-> the filesystem in {name: numbers}, read by Arch84 itself (raises ValueError when damaged)"""
     from A84BT import load_fs
     from A84KN import Kernel
     from A84MS import MemStorage
     st = MemStorage()
     st.d = lists
     k = Kernel(st)
-    if st.read() is None:
+    try:
+        got = st.read()
+        for data in got[1] if got else ():      # the whole stream: its checksum is tested at the end
+            pass
+    except Exception as e:              # (A84ST's own error; named here, tools/names.txt could not shorten it: test_bundle)
+        raise ValueError("damaged save: " + str(e)) from e
+    if got is None:
         raise ValueError("no saved filesystem in there")
-    for data in st.read()[1]:           # the whole stream: its checksum is tested at the end
-        pass
     err = load_fs(k)[1]
     if err is not None:
         raise ValueError(err)
@@ -91,18 +106,14 @@ def walk(vfs, path="/"):
 def fetch(evo):
     """-> {name: container} of everything the live save uses; the meta list is the last entry"""
     from A84BL import lname, used_ids
-    from A84ST import META_NAME, block_name
+    from A84ST import META_NAME
     import a84native
     get = a84native.get if a84native.there(evo) else globals()["get"]       # (Arch84 in flash: the same lists, as records)
     meta = get(evo, META_NAME)
     if meta is None:
         return None
-    m = [int(x) for x in numbers(evo, meta)]
-    if len(m) != 6 or m[0] != 8484 or not 0 < m[3] <= 999:
-        raise ValueError("list A84 is not an Arch84 save")
     raw = {}
-    for i in range(m[3]):
-        n = block_name(m[2], i)
+    for n in blocks(numbers(evo, meta)):
         raw[n] = get(evo, n)
         if raw[n] is None:
             raise ValueError("list " + n + " is missing")
@@ -150,36 +161,60 @@ def save(evo, raw, dest):
 
 def auto(evo, home=HOME, keep=10):
     """what the bridge does before each update, while Arch84 is closed: a backup named auto-<date>, unless the newest one is the
-    same; of these the last `keep` stay. Raises (and removes nothing) when the save cannot be read. -> its folder or None"""
+    same; of these the last `keep` stay. Raises (and removes nothing) when the save cannot be read. A newest one that is damaged
+    stays as it is, the log says what is wrong with it, and the new one is made all the same. -> its folder or None"""
     raw = fetch(evo)
     if raw is None:
         return None
     old = sorted(Path(home).glob("auto-*"))
+    damaged = None
     if old:
         try:
             if check(evo, old[-1])[0] == raw:
                 return old[-1]
-        except (ValueError, OSError):
-            pass
+        except (ValueError, OSError) as e:
+            damaged = old[-1]
+            log.warning("the backup %s is damaged (%s): it stays there, a new one is made", damaged, e)
     dest = Path(home) / ("auto-" + datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S"))
     save(evo, raw, dest)
     for d in old[:max(0, len(old) + 1 - keep)]:
+        if d == damaged:
+            continue
         shutil.rmtree(d, ignore_errors=True)
     return dest
 
 
 def check(evo, src):
-    """-> ({name: container}, filesystem) of a backup; raises unless every file in it is readable"""
+    """-> ({name: container}, filesystem) of a backup; raises ValueError unless every file in it is readable"""
+    from A84BL import lname, used_ids
+    from A84FS import VFSError
+    from A84ST import META_NAME
     raw = {}
+    lists = {}
     for f in sorted((Path(src) / "lists").glob("*.list")):
         b = f.read_bytes()
-        if evo.evo_checksum(b[:-2]) != int.from_bytes(b[-2:], "big"):
+        if len(b) < 3 or evo.evo_checksum(b[:-2]) != int.from_bytes(b[-2:], "big"):
             raise ValueError(f.name + " is damaged")
         raw[f.stem] = b[:-2]
-    vfs = load({n: numbers(evo, b) for n, b in raw.items()})
+        try:
+            lists[f.stem] = numbers(evo, b[:-2])
+        except ValueError as e:
+            raise ValueError(f.name + " is damaged: " + str(e)) from e
+
+    def need(names):
+        for n in names:
+            if n not in raw:
+                raise ValueError(n + ".list is missing")
+    need([META_NAME])
+    need(blocks(lists[META_NAME]))
+    vfs = load(lists)
+    need(lname(i) for i in sorted(used_ids(vfs)))
     for p in walk(vfs):
         if vfs.isfile(p):
-            vfs.read(p)
+            try:
+                vfs.read(p)
+            except VFSError as e:
+                raise ValueError(p + ": " + str(e)) from e
     return raw, vfs
 
 
