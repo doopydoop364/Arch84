@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""A release only if it proves itself: clean commit -> all PC tests -> build -> `testing` online -> on emulated calculators (tools/evoemu.sh)
+a fresh install and an update from the last stable version, both with the whole self-test -> with --stable, the same build for everyone.
+
+  python3 tools/release_check.py            up to testing (about 5 minutes)
+  python3 tools/release_check.py --stable   and then stable
+
+Needs ~/ti84evo-emu-src/stable: evoker.flash/.state (an empty calculator with EVOKER and the loader), new.flash/.state (the last stable
+version at its prompt; --stable replaces them). How it reads the screen: Arch84 prints PASS or FAIL, and pixels are compared."""
+import argparse
+import glob
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE = os.path.expanduser("~/ti84evo-emu-src/stable")
+INDEX = "https://doopydoop364.github.io/arch84/pkgs/index2"
+ROW = (0, 31, 60, 48)           # where the first word of the first line is
+
+
+def sh(*cmd, **kw):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **kw)
+    if r.returncode:
+        raise SystemExit("STOPPED: %s\n%s" % (" ".join(cmd)[:120], (r.stdout + r.stderr)[-1500:]))
+    return r.stdout.strip()
+
+
+class Calc:
+    def __init__(self, name, start=True):
+        self.dir = os.path.join(BASE, name)
+        self.name = name
+        shutil.rmtree(self.dir, ignore_errors=True)     # (only this program makes it)
+        os.makedirs(self.dir)
+        self.env = dict(os.environ, SHOTDIR=self.dir, SPEED="12", EVOKER_ONLY=BASE)
+        self.bridge = None
+        if start:
+            self.tool("start", BASE + "/new.flash", BASE + "/new.state")
+            time.sleep(1)
+
+    def tool(self, *a):
+        return sh(ROOT + "/tools/evoemu.sh", self.dir, *a, env=self.env, timeout=300)
+
+    def type(self, line, secs=1):
+        self.tool("run", "bash", "native/mpflash/tools/type.sh", "out", line + "\n", str(secs))
+
+    def word(self):
+        from PIL import Image
+        self.tool("run", "python3", "evo_usb.py", "--screenshot", self.dir + "/out.png")
+        return Image.open(self.dir + "/out.png").convert("RGB").crop(ROW).tobytes()
+
+    def learn(self):
+        self.type("clear; echo PASS", 2)
+        self.good = self.word()
+        self.type("clear; echo FAIL", 2)
+        self.bad = self.word()
+        if self.good == self.bad:
+            raise SystemExit("STOPPED: %s: the screen does not show what is typed (%s/out.png)" % (self.name, self.dir))
+
+    def ask(self, what, test, limit):
+        self.type("clear; if %s; then clear; echo PASS; else clear; echo FAIL; fi" % test)
+        end = time.time() + limit
+        while time.time() < end:
+            w = self.word()
+            if w in (self.good, self.bad):
+                print("  %-7s %-42s %s" % (self.name, what, "ok" if w == self.good else "FAILED"), flush=True)
+                if w == self.bad:
+                    raise SystemExit("STOPPED: %s: %s" % (self.name, what))
+                return
+            time.sleep(2)
+        raise SystemExit("STOPPED: %s: no answer: %s (%s/out.png)" % (self.name, what, self.dir))
+
+    def close(self):
+        if self.bridge:
+            self.bridge.terminate()
+        subprocess.run([ROOT + "/tools/evoemu.sh", self.dir, "ctl", "quit"], capture_output=True)
+
+
+def tests():
+    def one(f):
+        r = subprocess.run([sys.executable, f], cwd=ROOT, capture_output=True, text=True, timeout=280)
+        return f, r.returncode, r.stderr[-800:]
+    names = [os.path.basename(p) for p in sorted(glob.glob(ROOT + "/test_*.py")) if "vm_pressure" not in p]
+    with ThreadPoolExecutor(6) as p:
+        bad = [(f, e) for f, code, e in p.map(one, names) if code]
+    if bad:
+        raise SystemExit("STOPPED: PC tests\n" + "\n".join(f + "\n" + e for f, e in bad))
+    print("  PC      %d test files %32s" % (len(names), "ok"), flush=True)
+
+
+def fresh(build):
+    c = Calc("fresh", start=False)
+    try:
+        c.tool("install")
+        c.learn()
+        c.ask("fresh install runs " + build, '[ "$(uname -v)" = %s ]' % build, 20)
+        c.ask("self-test", "selftest > /dev/null", 240)
+    finally:
+        c.close()
+
+
+def update(build, keep):
+    c = Calc("update")
+    try:
+        c.learn()
+        c.bridge = subprocess.Popen([ROOT + "/tools/evoemu.sh", c.dir, "run", "python3", "tools/a84bridge.py"], cwd=ROOT, env=c.env,
+                                    stdout=open(c.dir + "/bridge.log", "w"), stderr=subprocess.STDOUT)
+        time.sleep(2)
+        c.type("clear; echo before > kept; echo 'channel = testing' | sudo tee -a /etc/pacman.conf", 2)
+        c.ask("update from the last stable version", "pacman -Syu --noconfirm > /dev/null", 240)
+        c.type("reboot", 20)
+        c.ask("the new version runs", '[ "$(uname -v)" = %s ]' % build, 40)
+        c.ask("files are still there", '[ "$(cat kept)" = before ]', 20)
+        c.ask("self-test", "selftest > /dev/null", 240)
+        if keep:
+            # the base of the next check: as it was, but updated
+            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; rm kept; sync; clear", 5)
+            c.tool("ctl", "save %s/next.flash %s/next.state" % (BASE, BASE))
+    finally:
+        c.close()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--stable", action="store_true", help="for everyone, when all is well")
+    a = ap.parse_args()
+    if sh("git", "status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit("STOPPED: commit first")
+    t = time.time()
+    tests()
+    sh("bash", "native/mpflash/tools/build_flash.sh", "--no-emu", env=dict(os.environ, KEY_INPUT="1"))
+    build = open(os.path.expanduser("~/arch84-mpflash/image/build")).read().strip()
+    sh(sys.executable, "tools/a84nrelease.py", "--publish", "--channel", "testing")
+    for _ in range(40):
+        req = urllib.request.Request(INDEX + "?" + str(time.time()), headers={"Cache-Control": "no-cache"})
+        if any(build in r and "native-testing" in r for r in urllib.request.urlopen(req, timeout=20).read().decode().split("\n")):
+            break
+        time.sleep(5)
+    else:
+        raise SystemExit("STOPPED: the web site does not show " + build)
+    print("  online  testing: " + build, flush=True)
+    with ThreadPoolExecutor(2) as p:
+        jobs = [p.submit(fresh, build), p.submit(update, build, a.stable)]
+    for j in jobs:
+        j.result()
+    if a.stable:
+        sh(sys.executable, "tools/a84nrelease.py", "--publish")
+        for x in ("flash", "state"):
+            os.replace(BASE + "/next." + x, BASE + "/new." + x)
+    print("ALL OK in %d s: %s is %s" % (time.time() - t, build, "stable" if a.stable else "in testing"))
+
+
+if __name__ == "__main__":
+    main()
