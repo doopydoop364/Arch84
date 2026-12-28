@@ -222,6 +222,9 @@ ls --colour f
 head -n x f
 printf 'a\nb' > u; wc u; wc -l u; wc -l < u; wc -w u; wc -c u; wc -lL u; wc u f; printf 'c\n' >> u; wc u
 printf 'a\nb' | wc; printf 'a' | wc -l; printf '\na' | wc -l; printf 'a\n\n' | wc -l; printf '' | wc; echo -n a b | wc
+printf 'a\nb' > u; cat u u; echo; cat u g u | wc -c; cat u > c; cat u >> c; wc -c c; cat < u | wc -c; printf p | cat | wc -c
+printf 'a\nb' > u; cat -n u u; echo; cat -E u; echo; cat -b u f; cat -A u; echo; cat -s u f | wc -c; cat -ns f u; echo
+printf 'a\nb' > u; tee t < u | wc -c; wc -c t; printf z | tee -a t; echo; wc -c t; printf '' | tee t; wc -c t; cat u - u < g | wc -c
 '''.strip("\n").split("\n")
 
 

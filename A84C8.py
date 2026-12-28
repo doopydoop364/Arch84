@@ -1,6 +1,6 @@
 # A84C8: cut tr nl seq (Arch84 module, lazily loaded). Registers itself into COMMANDS.
 from A84FS import VFSError
-from A84CD import COMMANDS, pad
+from A84CD import COMMANDS, ends, pad
 
 
 def ranges(spec):
@@ -185,23 +185,35 @@ def cmd_tr(sh, args):
     return 0
 
 
+def lined(sh, f):
+    # nl ends every line
+    for x in sh.lines(f):
+        yield x, "\n"
+
+
 def number(sh, cmd, files, how, end=""):
     # how: "a" all lines get a number, "t" all but empty ones, "n" none; s in it: only one of several empty lines
+    # cat keeps a last line without a newline as it is, and the next file goes on that line
     n = 0
     st = 0
     last = "x"
+    start = True
     for f in files or ["-"]:
         try:
-            for line in sh.lines(f):
-                if "s" in how and line == last == "":
-                    continue
-                last = line
-                if "a" in how or "t" in how and line:
-                    n += 1
-                    line = pad(n, 6) + "\t" + line
-                elif cmd == "nl":
-                    line = "       "
-                sh.out(line + end + "\n")
+            for line, nl in (ends(sh, f) if cmd == "cat" else lined(sh, f)):
+                if start:
+                    if "s" in how and line == last == "":
+                        continue
+                    last = line
+                    if "a" in how or "t" in how and line:
+                        n += 1
+                        line = pad(n, 6) + "\t" + line
+                    elif cmd == "nl":
+                        line = "       "
+                else:
+                    last = "x"          # goes on the line before: not empty, no number
+                sh.out(line + (end if nl else "") + nl)
+                start = nl != ""
         except VFSError as e:
             sh.err(cmd + ": " + f + ": " + str(e))
             st = 1
