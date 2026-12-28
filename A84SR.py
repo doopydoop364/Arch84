@@ -146,11 +146,20 @@ def do_case(sh, node):
     x = sh.helper("A84SX")
     s = x.word(sh, node[1])
     sh.status = 0
-    for pats, body in node[2]:
-        for p in pats:
-            if x.match(x.word(sh, p, True), s):
-                each(sh, body)
+    on = False
+    for pats, body, end in node[2]:
+        if not on:
+            for p in pats:
+                if x.match(x.word(sh, p, True), s):
+                    on = True
+                    break
+        if on:
+            if not body:
+                sh.status = 0
+            each(sh, body)
+            if sh._jump or "&" not in end:
                 return
+            on = end == ";&"            # the next arm too, whatever it says; ;;& looks for another that fits
 
 
 def do_maths(sh, node):

@@ -386,7 +386,7 @@ Found by comparing a list of Linux commands with the commands, packages and plan
 
 ### Shell
 - [x] **${!A}, $LINENO, $PPID, $_, $-** - The first is an error, the others are empty or wrong. `value 3 | S | built in` Needs: nothing. **Done (Dec 27).**
-- [ ] **|&, case with ;& and ;;&, printf %q** - Today these are errors. `value 2 | S | built in` Needs: nothing. **Partly (Dec 27):** `|&`.
+- [ ] **|&, case with ;& and ;;&, printf %q** - Today these are errors. `value 2 | S | built in` Needs: nothing. **Partly (Dec 27):** `|&`, `;&` and `;;&`.
 - [x] **** and [[:alpha:]] in file names** - `shopt -s globstar`, and the letter groups. `value 3 | S | built in` Needs: nothing. **Done (Dec 27):** always on, no `shopt` needed.
 - [ ] **compgen, complete, disown, suspend, coproc** - Own Tab completion; the last three belong to jobs. `value 2 | M | built in` Needs: F11 for the last three.
 
