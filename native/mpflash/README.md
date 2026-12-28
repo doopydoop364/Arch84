@@ -47,5 +47,8 @@ behind a serial port, so every USB tool works with it. About twice as fast as th
     tools/evoemu.sh DIR2 run python3 tools/a84bridge.py                         # its own network bridge
     python3 emu/devtest.py FLASH STATE OUT                                      # every app by key presses (a snapshot with all packages)
 
+`install` waits until the calculator answers and shows the screen it needs, for each one LIMIT seconds at most (180): a slow PC only takes
+longer (try it with SPEED=0.25). `cargo test` in `native/evoemu` tests the serial port.
+
 Not in it: held keys through USB (use `ctl key NAME 1`), the real speed of the flash chip, a battery that runs down. The real
 calculator stays the last proof of a release.
