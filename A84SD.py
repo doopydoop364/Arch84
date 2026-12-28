@@ -194,12 +194,14 @@ def values(sh, s):
         p = op[1:].split(":")
         a = number(sh, p[0])
         if n in ("@", "*"):
-            if a == 0:
+            if a <= 0:                  # counting from the end reaches $0 too, as in bash
                 t = [["0", sh.args[0]]] + t
             elif a > 0:
                 a -= 1
         if a < 0:
-            a = max(0, len(t) + a)
+            a += len(t)
+            if a < 0:
+                return []
         return [x[1] for x in t[a:a + number(sh, p[1]) if len(p) > 1 else len(t)]]
     if op[0] in ":-+=?":
         if (len(t) > 0) == ("+" in op[:2]):

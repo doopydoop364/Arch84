@@ -90,7 +90,9 @@ def change(sh, val, op, t):
         p = o.split(":")
         a = arith(sh, p[0])
         if a < 0:
-            a = max(0, len(val) + a)
+            a += len(val)
+            if a < 0:                   # from before the start: nothing, as in bash
+                return ""
         if len(p) < 2:
             return val[a:]
         n = arith(sh, p[1])
