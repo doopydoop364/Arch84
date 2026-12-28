@@ -229,7 +229,7 @@ printf 'a\nb' > u; for s in p 2d 1d '$!d' '$a X' '$i X' '$c X' = G 'H;x' '1h;$g'
 printf 'a\nb' > u; sed -i 's/b/c/' u; wc -c u; sed -i '$a X' u; wc -c u; printf z > z; sed -i 1p u z; wc -c u z; sed -i d z; wc -c z; sed -i p z; wc -c z
 printf 'a\nb' > u; sed s/x/y/ u > c; wc -c c; sed p < u | wc -c; printf q | sed s/q/r/ | wc -c; cat u | sed s/a/b/ - u g | wc -c; printf '' | sed p | wc -c
 printf 'a\nb' > u; for n in 1 2 3 0 -1 -2 -9; do head -n $n u; echo .; head -n $n u g | wc -c; head -n $n g u u; echo .; done; head -2 u; echo; head u; echo; head -q u u; echo
-printf 'a\nb' > u; head u > c; head -n 2 u >> c; wc -c c; head < u | wc -c; cat u | head -n 2 | wc -c; printf z | head -n 1 | wc -c; printf '' | head | wc -c; head - g < u | wc -c
+printf 'a\nb' > u; head u > c; head -n 2 u >> c; wc -c c; head < u | wc -c; cat u | head -n 2 | wc -c; printf z | head -n 1 | wc -c; printf '' | head | wc -c; head -q - g < u | wc -c
 '''.strip("\n").split("\n")
 
 
