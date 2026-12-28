@@ -95,6 +95,21 @@ class Calc:
             time.sleep(2)
         return None
 
+    def settle(self, limit):
+        # until nothing on the screen has moved for 15 s (work that is under way turns a star)
+        end = time.time() + limit
+        last, since = None, time.time()
+        while time.time() < end:
+            self.word()
+            with open(self.dir + "/out.png", "rb") as f:
+                now = f.read()
+            if now != last:
+                last, since = now, time.time()
+            elif time.time() - since > 15:
+                return
+            time.sleep(2)
+        raise SystemExit("STOPPED: %s: still busy (%s/out.png)" % (self.name, self.dir))
+
     def close(self):
         if self.bridge:
             self.bridge.terminate()
@@ -119,6 +134,7 @@ def fresh(build):
         c.tool("install")
         c.learn()
         c.ask("fresh install runs " + build, '[ "$(uname -v)" = %s ]' % build, 20)
+        c.ask("number formats of its Python", '[ "$(echo {08..10} {-01..1})" = "08 09 10 -01 000 001" ]', 20)
         c.ask("self-test", "selftest > /dev/null", 240)
     finally:
         c.close()
@@ -132,8 +148,10 @@ def update(build, keep):
                                     stdout=open(c.dir + "/bridge.log", "w"), stderr=subprocess.STDOUT)
         time.sleep(2)
         c.type("clear; echo before > kept; echo 'channel = testing' | sudo tee -a /etc/pacman.conf", 2)
-        c.ask("update from the last stable version", "pacman -Syu --noconfirm > /dev/null", 240)
-        c.type("reboot", 20)
+        c.type("clear; pacman -Syu --noconfirm", 5)
+        c.settle(300)                   # (Arch84 itself comes after pacman has ended, so pacman's status says nothing about it)
+        c.type("reboot", 10)
+        c.settle(90)
         c.ask("the new version runs", '[ "$(uname -v)" = %s ]' % build, 40)
         c.ask("files are still there", '[ "$(cat kept)" = before ]', 20)
         c.ask("self-test", "selftest > /dev/null", 240)
