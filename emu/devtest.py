@@ -35,7 +35,7 @@ def one(job):
 
     def usb(*a):
         for _ in range(4):
-            r = subprocess.run(tool + ["run", "timeout", "20", "python3", WT + "/evo_usb.py"] + list(a), cwd=WT, capture_output=True, text=True)
+            r = subprocess.run(tool + ["run", "timeout", "20", WT + "/tools/evo"] + list(a), cwd=WT, capture_output=True, text=True)
             if r.returncode == 0:
                 return
             time.sleep(1)

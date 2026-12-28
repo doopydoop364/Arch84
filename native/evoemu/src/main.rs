@@ -214,7 +214,8 @@ fn run() -> Res<()> {
                     Err(e) => bad = Some(e),
                 }
             }
-            match m.usb_in(u.input) {
+            // (only when the last bytes are taken, as with a real cable: a tool that starts must not read what was meant for the one before)
+            match if back.is_empty() { m.usb_in(u.input) } else { Err(UsbError::Nak) } {
                 Ok(p) => {
                     busy = busy || !p.is_empty();
                     back.extend(p);

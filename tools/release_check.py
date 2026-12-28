@@ -52,7 +52,7 @@ class Calc:
         from PIL import Image
         for i in range(8):          # (the link is shared with the bridge, and a picture can fail; looking again changes nothing)
             try:
-                self.tool("run", "python3", "evo_usb.py", "--screenshot", self.dir + "/out.png")
+                self.tool("run", "tools/evo", "--screenshot", self.dir + "/out.png")
                 return Image.open(self.dir + "/out.png").convert("RGB").crop(ROW).tobytes()
             except SystemExit:
                 if i == 7:
