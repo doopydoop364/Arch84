@@ -147,11 +147,21 @@ def cmd_cat(sh, args):
     st = 0
     for a in args:
         try:
-            for line in sh.lines(a):    # streamed: never the whole file
-                sh.out(line + "\n")
+            for line, nl in ends(sh, a):    # streamed: never the whole file
+                sh.out(line + nl)
         except VFSError as e:
             st = fail(sh, "cat", a, e)
     return st
+
+
+def ends(sh, f):
+    # the lines of FILE ("-": standard input), each with its newline: "" for a last line
+    # that has none, so a copy is exact. Streamed: only the size is known ahead
+    it = sh.lines(f)
+    left = sh.fsize(f)                  # (before any of it is copied: cat f >> f)
+    for line in it:
+        left -= len(line) + 1
+        yield line, "\n" if left >= 0 else ""
 
 
 def cmd_echo(sh, args):

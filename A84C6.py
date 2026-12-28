@@ -2,7 +2,7 @@
 # Registers itself into COMMANDS.
 
 from A84FS import VFSError
-from A84CD import COMMANDS, fail, need, pad
+from A84CD import COMMANDS, ends, fail, need, pad
 
 
 def cmd_uniq(sh, args):
@@ -89,8 +89,8 @@ def cmd_tee(sh, args):
         except VFSError as e:
             sh.err("tee: " + f + ": " + str(e))
             st = 1
-    for line in sh.lines("-"):
-        text = line + "\n"
+    for line, nl in ends(sh, "-"):
+        text = line + nl
         sh.out(text)
         for f, p in paths:
             try:

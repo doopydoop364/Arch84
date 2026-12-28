@@ -321,7 +321,11 @@ class CommandTests(unittest.TestCase):
 
     def test_cat_missing_newline_and_empty(self):
         self.sh.vfs.write("/home/evo/a", "x" * 5000)           # one huge line, no newline
-        self.assertEqual(self.r("cat a"), "x" * 5000 + "\n")
+        self.assertEqual(self.r("cat a"), "x" * 5000 + "\n")   # (the screen ends the line before the prompt)
+        self.r("cat a a > c")                                   # the bytes: none added, as in bash
+        self.assertEqual(self.sh.vfs.read("/home/evo/c"), "x" * 10000)
+        self.r("tee t < a")
+        self.assertEqual(self.sh.vfs.read("/home/evo/t"), "x" * 5000)
         self.sh.vfs.write("/home/evo/e", "")
         self.assertEqual(self.r("cat e"), "")
         self.sh.vfs.write("/home/evo/n", "\n")
@@ -350,6 +354,23 @@ class CommandTests(unittest.TestCase):
         self.sh.vfs.append = real
         self.assertLess(max(sizes), 1024 + 64)
         self.assertGreater(len(sizes), 5)
+
+    def test_copy_without_last_newline_exact_and_streamed(self):
+        text = self.make_big() + "no newline"
+        self.sh.vfs.write("/home/evo/big", text)
+        sizes = []
+        real = self.sh.vfs.append
+        def spy(path, data):
+            sizes.append(len(data))
+            return real(path, data)
+        self.sh.vfs.append = spy
+        self.r("cat big > copy")
+        self.r("cat big | tee tcopy > /dev/null")
+        self.sh.vfs.append = real
+        self.assertEqual(self.sh.vfs.read("/home/evo/copy"), text)
+        self.assertEqual(self.sh.vfs.read("/home/evo/tcopy"), text)
+        self.assertLess(max(sizes), 1024 + 64)
+        self.assertTrue(all_canonical(self.sh.vfs))
 
     def test_cat_file_onto_itself_terminates(self):
         text = self.make_big("s", 200)
