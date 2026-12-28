@@ -49,10 +49,15 @@ def series(p):
     except ValueError:
         return None
     step = step or 1
+    form = "%d"
+    for q in p[:2]:                             # {08..11}: a 0 in front of either end makes all as wide as the longer end
+        q = q.lstrip("-")
+        if q[:1] == "0" and q != "0":
+            form = "%%0%dd" % max(len(p[0]), len(p[1]))
     r = range(a, b + 1, step) if a <= b else range(a, b - 1, -step)
     if len(r) > 256:
         raise ParseError("too many arguments")
-    return [chr(x) if chars else str(x) for x in r]
+    return [chr(x) if chars else form % x for x in r]
 
 
 def globs(sh, w):

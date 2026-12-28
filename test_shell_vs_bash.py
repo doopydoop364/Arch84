@@ -88,6 +88,8 @@ false || false; echo $?
 true; false; echo $?
 echo a; echo b
 echo {a,b,c} x{1,2}y {1..5} {5..1} {a..e} {1..10..3}
+echo {08..11} {8..011} {001..3} {11..08} {01..10..3} {10..01..3} {1..10..03} {00..2} {0..2} x{08..10}y {a..e..2}
+echo {-5..05} {-05..5} {-0..2} {-00..2} {2..-02} {-9..-011} {-01..-3} {5..-5..5} {05..-5..5} {+01..3} {01..+003}
 echo {a,b{1,2}} {} {a} "{a,b}"
 touch a.txt b.txt c.md; echo *.txt; echo *.zip; echo "*.txt" ?.md [ab].txt [!a].txt
 touch .h v; echo *; echo .h*
