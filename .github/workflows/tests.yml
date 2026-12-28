@@ -16,7 +16,7 @@ jobs:
     container: archlinux:latest      # the tests compare with bash, gawk and util-linux as Arch has them
     steps:
       - name: What the tests compare with
-        run: pacman -Syu --noconfirm --needed git python python-pillow python-sympy gawk bc util-linux openssh vim diffutils which less >/dev/null
+        run: pacman -Syu --noconfirm --needed git python python-pillow python-sympy gawk bc util-linux openssh vim diffutils patch which less >/dev/null
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0             # test_gfx looks at older versions
