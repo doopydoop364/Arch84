@@ -50,8 +50,14 @@ class Calc:
 
     def word(self):
         from PIL import Image
-        self.tool("run", "python3", "evo_usb.py", "--screenshot", self.dir + "/out.png")
-        return Image.open(self.dir + "/out.png").convert("RGB").crop(ROW).tobytes()
+        for i in range(8):          # (the link is shared with the bridge, and a picture can fail; looking again changes nothing)
+            try:
+                self.tool("run", "python3", "evo_usb.py", "--screenshot", self.dir + "/out.png")
+                return Image.open(self.dir + "/out.png").convert("RGB").crop(ROW).tobytes()
+            except SystemExit:
+                if i == 7:
+                    raise
+                time.sleep(2)
 
     def learn(self):
         self.type("clear; echo PASS", 2)

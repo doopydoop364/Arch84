@@ -95,7 +95,8 @@ In its own folder, `~/.local/share/arch84/bridge` (`tools/install_bridge.py` cop
 progress.
 
 ## Channels
-`testing` = a build of `main` that passed the tests. `stable` = the owner tried it on the calculator. `/etc/pacman.conf`:
+`testing` = a build of `main` that passed the tests. `stable` = it also passed `tools/release_check.py --stable` (fresh install and update on
+emulated calculators, self-test on both). `/etc/pacman.conf`:
 `channel = testing`; without that line it is `stable`. While a channel has no release, `-Syu` says so.
 
 After a change to `tools/a84bridge.py` or `tools/a84update.py`, run `tools/install_bridge.py` again: the service uses its own copy
