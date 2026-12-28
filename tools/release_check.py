@@ -64,21 +64,36 @@ class Calc:
         self.good = self.word()
         self.type("clear; echo FAIL", 2)
         self.bad = self.word()
-        if self.good == self.bad:
+        self.type("clear; echo WAIT", 2)
+        self.wait = self.word()
+        if len({self.good, self.bad, self.wait}) != 3:
             raise SystemExit("STOPPED: %s: the screen does not show what is typed (%s/out.png)" % (self.name, self.dir))
+        # does this program see a failure that comes late, after a PASS? (it once took the PASS before for the answer)
+        if self.answer("true", 20) is not True or self.answer("sleep 5; false", 30) is not False:
+            raise SystemExit("STOPPED: %s: this check cannot tell PASS from FAIL" % self.name)
 
     def ask(self, what, test, limit):
+        got = self.answer(test, limit)
+        print("  %-7s %-42s %s" % (self.name, what, {True: "ok", False: "FAILED", None: "NO ANSWER"}[got]), flush=True)
+        if not got:
+            raise SystemExit("STOPPED: %s: %s (%s/out.png)" % (self.name, what, self.dir))
+
+    def answer(self, test, limit):
+        # True, False, or None: no answer in time. WAIT must be on the screen first, or an older answer could be read
+        for _ in range(5):
+            self.type("clear; echo WAIT")
+            if self.word() == self.wait:
+                break
+        else:
+            return None
         self.type("clear; if %s; then clear; echo PASS; else clear; echo FAIL; fi" % test)
         end = time.time() + limit
         while time.time() < end:
             w = self.word()
             if w in (self.good, self.bad):
-                print("  %-7s %-42s %s" % (self.name, what, "ok" if w == self.good else "FAILED"), flush=True)
-                if w == self.bad:
-                    raise SystemExit("STOPPED: %s: %s" % (self.name, what))
-                return
+                return w == self.good
             time.sleep(2)
-        raise SystemExit("STOPPED: %s: no answer: %s (%s/out.png)" % (self.name, what, self.dir))
+        return None
 
     def close(self):
         if self.bridge:
