@@ -4,12 +4,15 @@
 //! SPEED: at most so many times faster than the real one (default 4). Memory only: FLASH changes only by `save`.
 use evo_core::{CPU_HZ, Key, Machine, NvState, StopReason, UsbError};
 use evo_image::Layout;
+use port::Port;
 use std::collections::VecDeque;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::os::fd::{AsRawFd, FromRawFd};
+use std::io::{BufRead, BufReader, Write};
+use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::time::{Duration, Instant};
+
+mod port;
 
 const MS: u64 = CPU_HZ / 1000;
 type Res<T> = Result<T, String>;
@@ -124,21 +127,10 @@ fn run() -> Res<()> {
         Some(s) => load(&a[1], s)?,
         None => open_flash(&a[1])?,
     };
-    // the serial port: the other side stays open here too, or reading fails while no tool has it open
-    let (mut master, mut slave) = (0, 0);
-    let mut name = [0 as libc::c_char; 128];
-    let mut t: libc::termios = unsafe { std::mem::zeroed() };
-    unsafe {
-        libc::cfmakeraw(&mut t);
-        if libc::openpty(&mut master, &mut slave, name.as_mut_ptr(), &t, std::ptr::null()) != 0 {
-            return Err("no pseudo terminal".into());
-        }
-        libc::fcntl(master, libc::F_SETFL, libc::O_NONBLOCK);
-    }
-    let tty = unsafe { std::ffi::CStr::from_ptr(name.as_ptr()) }.to_string_lossy().into_owned();
+    let mut port = Port::new().map_err(|e| format!("no pseudo terminal: {e}"))?;
+    let tty = port.name.clone();
     let _ = std::fs::remove_file(&a[2]);
     std::os::unix::fs::symlink(&tty, &a[2]).map_err(|e| e.to_string())?;
-    let mut port = unsafe { std::fs::File::from_raw_fd(master) };
     let _ = std::fs::remove_file(&a[3]);
     let ctl = UnixListener::bind(&a[3]).map_err(|e| e.to_string())?;
     ctl.set_nonblocking(true).map_err(|e| e.to_string())?;
@@ -191,13 +183,12 @@ fn run() -> Res<()> {
             continue;
         }
         if out.len() < 65536 {
-            if let Ok(n) = port.read(&mut buf) {
-                out.extend(&buf[..n]);
-            }
+            let n = port.take(usb.is_some(), &mut buf);
+            out.extend(&buf[..n]);
         }
         while !back.is_empty() {
             let n = back.make_contiguous();
-            match port.write(n) {
+            match port.file.write(n) {
                 Ok(k) if k > 0 => drop(back.drain(..k)),
                 _ => break,
             }
@@ -233,7 +224,10 @@ fn run() -> Res<()> {
             }
         } else if m.sched.now >= wait {
             match plug(&mut m) {
-                Ok(u) => usb = Some(u),
+                Ok(u) => {
+                    port.take(false, &mut buf);         // (a tool may have given up meanwhile)
+                    usb = Some(u);
+                }
                 Err(e) if e.starts_with("stopped") => res = Err(e),
                 Err(_) => {
                     m.usb_attach(false);
@@ -259,7 +253,7 @@ fn run() -> Res<()> {
         let real = t0.elapsed().as_secs_f64();
         let guest = (m.sched.now - c0) as f64 / CPU_HZ as f64 / speed;
         if guest > real + 0.002 {
-            let mut p = libc::pollfd { fd: port.as_raw_fd(), events: libc::POLLIN, revents: 0 };
+            let mut p = libc::pollfd { fd: port.file.as_raw_fd(), events: libc::POLLIN, revents: 0 };
             unsafe { libc::poll(&mut p, 1, ((guest - real) * 1000.0).min(20.0) as i32) };
         } else if real > guest + 0.5 {
             (t0, c0) = (Instant::now(), m.sched.now);       // (it was busier than the PC could follow: no catching up)
