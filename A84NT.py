@@ -13,6 +13,7 @@
 # (chunks it has, done flag, the same round number) and the bridge resends from the first missing one.
 # Short cut: a DATA frame with flag 64 is the last one, the calculator clears the screen and needs no FIN.
 from A84FS import TI, ms_since, now_ms
+from A84CD import BUSY
 from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_FAST, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
                    MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, OP_UNINSTALL, STATUS, NetError, NoNet,
                    to_symbols, from_symbols, checksum, build, parse, frame_symbols, frame_rows, utf8_split, show,
@@ -206,12 +207,12 @@ def hush(sh):
             t = now_ms()
 
 
-def receive(sh, seq, sink, banner, wait=40.0, idle=20.0, bufs=None):
+def receive(sh, seq, sink, banner, wait=40.0, idle=20.0, bufs=None, ask=b""):
     try:
         if fast():
             import A84NU
             try:
-                A84NU.wait_for_answer(sh, seq, sink, wait, idle, bufs)
+                A84NU.wait_for_answer(sh, seq, sink, wait, idle, bufs, ask)
             finally:
                 A84NU.show(sh)
             return
@@ -223,8 +224,28 @@ def receive(sh, seq, sink, banner, wait=40.0, idle=20.0, bufs=None):
         raise                       # the bridge sees it and stops typing
 
 
+def free(sh, what="net"):
+    # wait until no other job uses it
+    if what in BUSY:
+        from time import sleep
+        key = None if hasattr(sh.term, "job") else sh.term.ti.get_key
+        while what in BUSY:
+            sleep(0.01)
+            if key and key(0) == CANCEL:            # (looking also takes the messages for the other one)
+                raise NetError("cancelled")
+
+
 def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
     # sends one request and streams the answer through sink(bytes)
+    free(sh)
+    BUSY.append("net")
+    try:
+        ask(sh, op, args, sink, wait, idle, label)
+    finally:
+        BUSY.remove("net")
+
+
+def ask(sh, op, args, sink, wait, idle, label):
     if len(args) + 1 > MAXPAYLOAD:
         raise NetError("request too long")
     bufs = buffers()            # before the bridge is asked: without them its answer would be typed into the prompt
@@ -236,7 +257,7 @@ def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
         A84NU.show(sh, T_FAST, seq, bytes((op,)) + args)
     else:
         show(sh, T_REQ, seq, bytes((op,)) + args, banner)
-    receive(sh, seq, sink, banner, wait, idle, bufs)
+    receive(sh, seq, sink, banner, wait, idle, bufs, bytes((op,)) + args)
 
 
 def call(sh, op, args=b"", wait=40.0):

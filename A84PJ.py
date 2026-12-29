@@ -11,7 +11,7 @@ except ImportError:
 
 KEPT = 3000             # characters of a job's output that are kept, the last ones
 PID = 100               # job 1 is process 101 ($!); the shell is 84 ($$)
-REGS = [[None, None, 0, None] for i in range(5)]        # what the kernel object holds for each (see switch)
+REGS = [[None, None, 0, None, None] for i in range(5)]        # what the kernel object holds for each (see switch)
 ON = [0, None, None]    # whose values it has now; the kernel object; the terminal of the prompt
 NEW = []                # the variables of a job that starts
 _on = 0                 # 1: jobs run, A84CD.evict must leave this module alone
@@ -19,7 +19,7 @@ _on = 0                 # 1: jobs run, A84CD.evict must leave this module alone
 
 class NoKeys:
     def get_key(self, wait=1):
-        raise VFSError("no keys and no network in the background yet")
+        raise VFSError("no keys in the background")
 
 
 class Quiet:
@@ -93,17 +93,19 @@ def switch(i):
     r[1] = k.who
     r[2] = k.vfs.uid
     r[3] = k.log
+    r[4] = k.spin_msg
     r = REGS[i]
     ON[0] = i
     if NEW:
         r[0] = NEW.pop()        # its first turn: user as whoever started it, no progress on the screen
         r[1] = k.who
         r[2] = k.vfs.uid
-        r[3] = None
+        r[3] = r[4] = None
     k.env = r[0]
     k.who = r[1]
     k.vfs.uid = r[2]
     k.log = r[3]
+    k.spin_msg = r[4]
 
 
 def live(own=False):

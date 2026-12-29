@@ -1697,3 +1697,4 @@ printf sleep yes time xargs watch sudo`.
 - Services that stay (`Type=simple`) and the first one, `autosave`: it says nothing about saves that worked, because the journal is a file as well.
 - `battery`, `atd` (`at`), `notify-send`, `acpi`. The services share one job. Two traps of the emulator: the date stands still in it, and the battery's level
   changes only with the cable. Both looked like bugs of ours; the second one is the same at TI's home screen, which is how it was told apart.
+- The network and pacman work in the background; `timesyncd` and `pacman-update`. Nothing of it reads keys: a job that did would eat what the user types.

@@ -71,8 +71,19 @@ void arch84_gfx_init(void *a) {
  * while it charges. The system measures it now and then and keeps these two (OS 7.1.0.4421, read only): what USB's "battery" is made of. */
 static mp_obj_t t_bar(size_t n, const mp_obj_t *a) {
     if (!n) return MP_OBJ_NEW_SMALL_INT((*(volatile uint8_t *)0x20013600 & 7) | (*(volatile uint8_t *)0x20014858 & 1) << 3);
-    if (*(volatile uint16_t *)API(0) == GREY) {
-        size_t l;
+    volatile uint16_t *p = API(0);
+    size_t l;
+    /* bar(bytes): the network's strip, the last 12 lines, for a job (A84NU.show). Only where nothing else is: -> was it free? */
+    if (mp_obj_is_type(a[0], &mp_type_bytes)) {
+        const char *s = mp_obj_str_get_data(a[0], &l);
+        p += (H - 12) * W;
+        for (size_t i = 0; i < 12 * W; i++) if (p[i] && p[i] != RGB(16, 20, 16)) return mp_const_false;
+        for (size_t i = 0; i < 12 * W; i++) p[i] = i / 8 < l && s[i / 8] << i % 8 & 128 ? RGB(16, 20, 16) : 0;
+        d0 = d0 < H - 12 ? d0 : H - 12; d1 = H;
+        flush();
+        return mp_const_true;
+    }
+    if (*p == GREY) {
         const char *s = mp_obj_str_get_data(a[0], &l);
         bar(s, l);
     }
@@ -132,6 +143,7 @@ static unsigned power, next;            /* how many since then; a key that was r
 void arch84_way_out(void);
 bool arch84_job(void);                  /* arch84_job.c: there is a job, so whoever waits lets it run */
 void arch84_wait(bool);
+bool arch84_usb_new(void);              /* arch84_usb.c */
 void arch84_rest(void) { ((void (*)(uint32_t))API(60))(4); }
 static unsigned raw_key(int w) {
     unsigned k = next, n = 0;
@@ -158,6 +170,10 @@ static mp_obj_t t_key(mp_obj_t wait) {
     for (;;) {
         unsigned k = raw_key(w);
         k = k < sizeof(gk) ? gk[k] : 0;
+        if (k == 32 && arch84_job() && arch84_usb_new()) {      /* the key of a message from the bridge: no key, and the job that waits for it is next */
+            k = 0;
+            arch84_wait(true);
+        }
         arch84_check_keys(NULL);
         if (k || !w) return MP_OBJ_NEW_SMALL_INT(k);
         if (arch84_job()) arch84_wait(false);

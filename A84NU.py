@@ -4,7 +4,7 @@
 # What the calculator says is drawn as dots, hardly brighter than black, in the 12 lines of pixels below the last row of text:
 # 40 bytes to a line, highest bit first (tools/a84screen.py, read_strip). So the text stays on the screen meanwhile.
 from A84FS import TI, ms_since, now_ms
-from A84NS import CANCEL, T_DATA, T_FIN, T_STATUS, NetError, NoNet, build
+from A84NS import CANCEL, T_DATA, T_FAST, T_FIN, T_STATUS, NetError, NoNet, build
 
 HISTORY = 1000          # (as in A84NT)
 MAXFAST = 1200          # bytes of the answer in one frame
@@ -15,6 +15,11 @@ TOP = 198               # of the strip, as td counts
 
 def show(sh, ftype=None, seq=0, payload=b""):
     # without a type: nothing any more
+    if hasattr(sh.term, "job"):
+        # in the background: only if nothing else is drawn there
+        if not TI.bar(b"" if ftype is None else build(ftype, seq, payload)) and ftype is not None:
+            raise NetError("the program on the screen covers the network's place")
+        return
     td = getattr(sh.term, "td", None)
     if td is None:
         raise NoNet("the network needs the color terminal")
@@ -43,10 +48,22 @@ def buffers():
     return bytearray(16 + MAXFAST), bytearray(HISTORY + MAXFAST)
 
 
-def wait_for_answer(sh, seq, sink, wait, idle, bufs):
+def nap(wait):
+    from time import sleep
+    sleep(0.004)
+    return 0
+
+
+def wait_for_answer(sh, seq, sink, wait, idle, bufs, ask=b""):
     # calls sink(bytes) for each chunk in order; returns when every one is in. The request is on the screen.
     buf, past = bufs
-    getkey = sh.term.ti.get_key
+    said = None
+    if hasattr(sh.term, "job"):
+        getkey = nap                    # (the prompt, or what runs there, takes the messages)
+        said = [T_FAST, seq, ask]
+        t1 = now_ms()
+    else:
+        getkey = sh.term.ti.get_key
     usb = TI.usb_frame
     expect = 0
     heard = False
@@ -57,6 +74,9 @@ def wait_for_answer(sh, seq, sink, wait, idle, bufs):
         n = usb(buf)
         if not n:
             sh.k.tick()
+            if said and ms_since(t1) > 1000:
+                t1 = now_ms()           # (a clear or a program's picture may have taken it away)
+                show(sh, *said)
             if ms_since(t0) > (idle if heard else wait) * 1000:
                 raise NetError("the answer stalled" if heard else
                                "no answer from the bridge: is arch84-bridge running on the computer?")
@@ -90,7 +110,10 @@ def wait_for_answer(sh, seq, sink, wait, idle, bufs):
             t0 = now_ms()                   # (writing it can take a while)
         elif buf[1] == T_FIN and n >= 14:
             done = expect >= idx
-            show(sh, T_STATUS, seq, bytes((expect >> 8, expect & 255, 1 if done else 0, buf[9])))
+            p = bytes((expect >> 8, expect & 255, 1 if done else 0, buf[9]))
+            show(sh, T_STATUS, seq, p)
+            if said:
+                said = [T_STATUS, seq, p]
             if done:
                 show(sh)
                 return

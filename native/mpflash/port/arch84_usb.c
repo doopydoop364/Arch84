@@ -18,6 +18,14 @@
 
 static const volatile uint8_t *const pk = (const volatile uint8_t *)USB_PACKET;
 
+/* did a message come since the last time somebody asked this? */
+bool arch84_usb_new(void) {
+    static uint8_t seen;
+    if (pk[0] != 'A' || pk[3] != '>' || pk[4] == seen) return false;
+    seen = pk[4];
+    return true;
+}
+
 /* usb_frame(BUFFER) -> length of a new frame that is now in it, 0: none (or not all here yet) */
 mp_obj_t arch84_usb_frame(mp_obj_t buf) {
     static uint8_t last;

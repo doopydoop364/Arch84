@@ -9,7 +9,8 @@ DIRS = ("/etc/systemd/system/", "/usr/lib/systemd/system/")
 WANTS = "/etc/systemd/system/multi-user.target.wants/"
 # services that come with Arch84; a file of the same name in DIRS[0] replaces one
 BUILT = {"autosave": "Save changed files after two minutes", "battery": "Warn when the battery is low, save before it is empty",
-         "atd": "Run what at has in its list"}
+         "atd": "Run what at has in its list", "timesyncd": "Set the clock from the computer",
+         "pacman-update": "Install updates; a new Arch84 starts with your next reboot"}
 VERBS = ("status start stop restart enable disable is-active is-enabled is-failed cat list-units list-unit-files "
          "daemon-reload reset-failed reboot poweroff help")
 

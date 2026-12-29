@@ -11,7 +11,7 @@ import gc
 import sys
 import A84FS
 from A84FS import StorageError, VFSError
-from A84CD import COMMANDS
+from A84CD import BUSY, COMMANDS
 from A84KN import together
 together("A84B7", 21000, "A84PM", "A84PD")
 from A84PM import HOMEDIR, INDEXOF, LOCK, REMOTEDB, PkgError, slot, split_dep
@@ -223,6 +223,8 @@ def transaction(sh, op, mods, rest):
     st = locked(sh, op, mods, rest)
     if op == "S" and "u" in mods and not rest and not st:
         # the system after the packages (they may need this version of it, never a newer one)
+        if hasattr(sh.term, "job"):
+            return mod("A84PU").update(sh, SURE[0], st is None)
         if sh._starting or sh._depth:
             sh.err("error: the system can only be updated from the prompt")
             return 1
@@ -321,9 +323,10 @@ def unload_pacman():
 
 
 def cmd_pacman(sh, args):
-    if hasattr(sh.term, "job"):             # (what it notes while it works is there once: two at a time would mix it up)
-        sh.err("error: pacman does not work in the background yet")
+    if "pacman" in BUSY:                    # (what it notes while it works is there once)
+        sh.err("error: unable to lock database: pacman runs in the background")
         return 1
+    BUSY.append("pacman")
     sh.k.release_spare()                    # the reserved block is the one contiguous piece of heap left
     try:
         return run_pacman(sh, args)
@@ -333,6 +336,7 @@ def cmd_pacman(sh, args):
         sh.err("error: out of memory")
         return 1
     finally:
+        BUSY.remove("pacman")
         unload_pacman()
         sh.k.hold_spare()
 
