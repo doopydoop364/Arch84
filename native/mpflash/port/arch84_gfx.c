@@ -114,7 +114,9 @@ static unsigned raw_key(int w) {
     next = 0;
     if (k) return k;
     if (!power) {
-        k = ((uint16_t (*)(void))API(w && !arch84_job() ? 24 : 28))();
+        /* (2ND or CLEAR held: the OS does not report a second key meanwhile, so only looking finds 2ND + CLEAR) */
+        int (*down)(uint16_t) = (int (*)(uint16_t))API(128);
+        k = ((uint16_t (*)(void))API(w && !arch84_job() && !down(54) && !down(RAW_CLEAR) ? 24 : 28))();
         if (k != RAW_CLEAR) return k;
         while (n < 12 && (next = ((uint16_t (*)(void))API(28))()) == RAW_CLEAR) n++;
         if (n < 12) return k;
