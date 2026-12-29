@@ -87,8 +87,12 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       beside the prompt. A counter ran on while commands were typed; the memory was collected 45 times by each side with no value damaged; endless recursion and an
       error in the job end only the job; 2ND + CLEAR gets out. No third code part was needed: not MicroPython's thread module but 5 words of state and one
       swap of stacks, and the zeros of .bss left the file (1 KB). The job's stack is 16 KB of Python's memory, of which a simple loop used 416 bytes.
-      Not on the real calculator yet. Next: more than one job; no switch in the middle of a save or of drawing (**before** `&` exists: two saves at once could
-      damage files); a shell object for each job; then `&`
+      Not on the real calculator yet.
+      **`&`, `jobs`, `fg`, `bg`, `wait` and `kill` work** (2026-12-29, emulated calculators with either EVOKER; `A84PJ.py`, `test_jobs.py`). Up to 4 jobs, each with
+      20 KB of stack and a shell of its own (folder, variables, output, which waits for `fg`). No locks: a program in RAM can lose its turn at any time, Arch84's
+      own modules (they run from the Archive) only where they wait, so no save or drawing is cut in two. 60 of 60 rounds of the storage checks were right
+      beside two endless programs. The price: while Arch84 itself saves or copies, the others stand still. With EVOKER 1 memory is tight: `&` can say
+      "out of memory" after heavy use. Not yet: Ctrl-Z, the network in a job, pipes whose sides run at the same time, the number of jobs in the top bar
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
       The first services (the owner, 2026-12-29), each switched on and off with `systemctl enable` and `disable`, their messages in `journalctl`:
       `pacman-update` (looks for updates, downloads and checks them; the restart that starts the new version stays the user's choice; never while the
