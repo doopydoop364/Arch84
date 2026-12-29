@@ -53,6 +53,8 @@ def cmd_trap(sh, args):
             sh.traps.pop(n, None)
         else:
             sh.traps[n] = code
+            if n == "ERR":
+                sh.traps["@"] = sh._apart    # (for failed())
     return st
 
 

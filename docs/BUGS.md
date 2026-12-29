@@ -14,7 +14,7 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 
 ## Open: loses text or gives wrong answers
 
-- **B34** `set -e` (also `trap ... ERR`) with more than plain commands. `set -e; (exit 3); echo b` and `set -e; true | (exit 3); echo b` go on and print b; `set -e; { false; } || echo n` and `f() { false; echo f; }; f || echo n` end the script. Linux: the other way round in all four, because what stands before `||` or `&&` doesn't count, however deep. `A84SR.py`
+Nothing on this list right now.
 
 ## Open: small
 
@@ -46,6 +46,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#60](https://github.com/doopydoop364/Arch84/pull/60) `set -e` (also `trap ... ERR`) with more than plain commands: a script went on after `(exit 3)`, `true | (exit 3)` or `((0))`, and stopped at `{ false; } || echo n`. Now what stands before `||` or `&&`, after `!` or in the test of an `if` or `while` may fail, however deep. Also: `! exit 3` didn't leave, and `set -e` in a part of a pipe stayed on.
 - [#58](https://github.com/doopydoop364/Arch84/pull/58) `(exit 3)`, `echo $(exit 3)` or `exit | cat` at the prompt closed Arch84. In a script, `exit`, `return` or `break` in a pipe ended all of it (`seq 3 | while read x; do exit 4; done; echo $?`). Now only the subshell ends, as in bash.
 - [#57](https://github.com/doopydoop364/Arch84/pull/57) `sed -in 's/a/b/' f` was read as `-i -n` and left f empty. On Linux what follows the `-i` is a suffix: f is changed and the old text stays in `fn`. So `sed -i.bak` works now too. **Lost text.**
 - [#56](https://github.com/doopydoop364/Arch84/pull/56) `false; echo $(true) $?` printed 1: the command in `$( )` sets `$?` at once. And `$?` was 0 at the start of a `for`, a function and an `else`, where bash still has the status from before (`if (exit 3); then :; else echo $?; fi`).

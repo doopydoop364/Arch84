@@ -119,18 +119,25 @@ class Runner:
                 return
             if (conn == "&&" and self.status) or (conn == "||" and not self.status):
                 continue
-            if alias:
-                self.simple(text)
-            else:
-                self.execute_one(text)
-            if self.status and not self._jump and ("e" in self.opts or "ERR" in self.traps):
-                # set -e: a failure ends the script, unless && or || looks at it
-                if k == len(segs) or segs[k][1] == ";":
-                    self.failed()
+            calm = self._calm
+            last = k == len(segs) or segs[k][1] == ";"
+            if not last:
+                self._calm = True       # && or || looks at it
+            try:
+                if alias:
+                    self.simple(text)
+                else:
+                    self.execute_one(text)
+            finally:
+                self._calm = calm
+            if last and self.status and not self._jump:
+                self.failed()
 
     def failed(self):
-        # a command failed and nothing looked at its status
-        if "ERR" in self.traps:
+        # a command failed: the ERR trap (only where it was set: ( ), $( ) and pipes don't get it), then set -e
+        if self._calm:
+            return                      # something looks at the status, here or further out
+        if "ERR" in self.traps and self.traps["@"] == self._apart:
             self.helper("A84SE").fire(self, "ERR")
         if "e" in self.opts:
             self._jump = self._jump or "exit"
@@ -275,6 +282,9 @@ class Runner:
         sink = self._sink
         n = len(stages) - 1
         st = []
+        traps = self.traps
+        opts = self.opts
+        self.traps = dict(traps)
         self._apart += 1
         try:
             for i in range(n + 1):
@@ -295,6 +305,10 @@ class Runner:
                     stdin = box             # [data]: `read` takes lines off it
         finally:
             self._apart -= 1
+            if "EXIT" in self.traps:
+                traps["EXIT"] = self.traps["EXIT"]
+            self.traps = traps
+            self.opts = opts
             self.stdin = first
             self._sink = sink
         self.pipes = st
@@ -383,13 +397,14 @@ class Runner:
             return 126
         env = self.k.env
         keep = (self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals, self.traps, self.lineno,
-                self.stdin, self._sink, self._esink)
+                self.stdin, self._sink, self._esink, self._calm)
         old = dict(env)
         for n in self.hidden:
             env.pop(n, None)
         self.args = argv
         self.opts = opts
         self.traps = {}
+        self._calm = False
         self.lineno = 0
         self.locals = None
         self.hidden = set()
@@ -407,7 +422,7 @@ class Runner:
             self._depth -= 1
             self._jump = ""
             (self.args, self.cwd, self.opts, self._loop, self.hidden, self.funcs, self.locals, self.traps, self.lineno,
-             self.stdin, self._sink, self._esink) = keep
+             self.stdin, self._sink, self._esink, self._calm) = keep
             env.clear()
             env.update(old)
 
