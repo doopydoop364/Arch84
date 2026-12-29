@@ -282,6 +282,21 @@ map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
 - [ ] Runs outside Arch84 for the memory. Needs the calculator tests of held keys and drawing calls
 - [ ] GitHub gets only our code and the converter, never Doom's data: each person uses their own copy
 
+## B10. New ideas for the native build (2026-12-29; the owner wants all of them)
+Nothing here is built or measured yet. Order: F11 (jobs) first, then from the top.
+- [ ] **Time travel for files**: `undo`, `snapshot create | list | diff | restore`, like Btrfs snapshots with Snapper on CachyOS, or Windows' Previous Versions on NTFS.
+  Old saves stay in the Archive until it is cleaned, so look first at how much of an earlier state can still be read, and how a cleaning can keep the chosen ones.
+  Makes a snapshot before each pacman change (CATALOGUE, "Snapshots")
+- [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
+- [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
+  and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen
+- [ ] **Native CAS**: CAS84 is Python. Compare: its slow parts in C, or a small CAS that exists in C (Eigenmath runs on other calculators; check licence and size).
+  The same questions to each, with time, memory and wrong answers. Then `cas` inside Arch84
+- [ ] **Smart notes**: `x = 5`, `area = x^2` in a note, answers appear while typing. Uses the CAS
+- [ ] **Emulators**: a speed test of a Game Boy core with free homebrew games, never with copyrighted ones. CHIP-8 as the easy start
+- [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
+- [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it
+
 ---
 
 # Part C: rules for an unattended night
