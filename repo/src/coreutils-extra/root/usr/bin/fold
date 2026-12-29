@@ -1,9 +1,27 @@
 #!/usr/bin/python
 # fold [-s] [-w N] [FILE...]: long lines in pieces (-s: at spaces)
+from A84FS import VFSError, dlen
 o, r = options("sw:")
 n = int(o.get("w", 80))
-for f in r or ["-"]:
+
+
+def ends(f):
+    # the lines of a file, each with its newline; the last one may have none
+    left = 1 << 30
+    try:
+        if f != "-":
+            left = sh.vfs.size(sh.resolve(f))
+        elif sh.stdin:
+            left = dlen(sh.stdin[0])
+    except VFSError:            # (lines() says what is wrong)
+        pass
     for ln in lines(f):
+        left -= len(ln) + 1
+        yield ln, "\n" if left >= 0 else ""
+
+
+for f in r or ["-"]:
+    for ln, nl in ends(f):
         while True:
             k = n
             if "\t" in ln[:n + 1]:           # a tab goes to the next column of 8
@@ -19,4 +37,4 @@ for f in r or ["-"]:
                 k = ln.rfind(" ", 0, k) + 1 or k
             print(ln[:k])
             ln = ln[k:]
-        print(ln)
+        print(ln, end=nl)

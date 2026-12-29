@@ -68,6 +68,10 @@ truncate -s 60 f; cksum f
 truncate -s 0 f new; cksum f new
 split -l 4 g; cat xaa; echo; cat xab; echo; cat xac
 split -l 5 g part.; cat part.ab
+printf 'a\nb\nc' > w; split -l 1 w p; cat pa? > all; cmp w all; echo $? $(wc -c < pac); split -l 2 - q < w; cat qab; cat w | split -l 3; cat xaa; split -l 2 g r; cat raa rab | wc -c
+printf 'a\nb' > w; tac w; echo; tac w g w; tac < w | tac; echo; cat w | tac | wc -c; printf '\n\nb' | tac; printf 'b' | tac
+printf 'ab\tc\n\td e' > w; expand w; echo; expand -t4 w w; echo; expand < w | wc -c; expand g w | tail -c 3
+printf 'abcd\nefg' > w; fold -w 2 w; echo; fold -w3 w w; echo; fold -w 2 < w | wc -c; printf 'ab cd ef' | fold -s -w 4; printf 'abcd' | fold -w 4; fold g | wc -c
 base64 f
 base64 n
 base64 u

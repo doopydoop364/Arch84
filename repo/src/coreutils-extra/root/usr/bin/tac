@@ -1,6 +1,23 @@
 #!/usr/bin/python
 # tac [FILE...]: lines from last to first
+from A84FS import VFSError, dlen
+
+def ends(f):
+    # the lines of a file, each with its newline; the last one may have none
+    left = 1 << 30
+    try:
+        if f != "-":
+            left = sh.vfs.size(sh.resolve(f))
+        elif sh.stdin:
+            left = dlen(sh.stdin[0])
+    except VFSError:            # (lines() says what is wrong)
+        pass
+    for ln in lines(f):
+        left -= len(ln) + 1
+        yield ln, "\n" if left >= 0 else ""
+
+
 for f in options("")[1] or ["-"]:
-    a = list(lines(f))
+    a = [ln + nl for ln, nl in ends(f)]
     while a:
-        print(a.pop())
+        print(a.pop(), end="")
