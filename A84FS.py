@@ -457,6 +457,8 @@ class VFS:
                 if d is not None:
                     node.data = d
                     return self.stamp(node)
+                if dlen(node.data) + len(data) > 16000:         # the Archive is full, and in memory it would take all of it
+                    raise VFSError("No space left on device")
             node.data = dappend(node.data, data)
             self.stamp(node)
 

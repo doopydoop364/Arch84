@@ -12,7 +12,7 @@ MAGIC = 8487
 INDEX = "VIX"
 MOST = 32
 AUTO = 5                # so many of those that pacman makes stay
-SPARE = 24000           # bytes of the Archive that must stay free, for the next saves
+SPARE = 40000           # bytes of the Archive that must stay free, for the next saves (as A84BM.LEAVE)
 
 
 def two(n):

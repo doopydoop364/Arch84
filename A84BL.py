@@ -81,6 +81,20 @@ class Ids:
     def __contains__(self, i):
         return self.b[i >> 3] >> (i & 7) & 1 == 1
 
+    def after(self, i):
+        # the first number from i on that is not in it: eight at a time, else 260 files took minutes to save
+        b = self.b
+        n = len(b) * 8
+        while i < n:
+            c = b[i >> 3]
+            if c == 255:
+                i = (i | 7) + 1
+            elif c >> (i & 7) & 1:
+                i += 1
+            else:
+                break
+        return i
+
     def __iter__(self):
         for k in range(len(self.b)):
             c = self.b[k]

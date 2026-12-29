@@ -3,6 +3,8 @@ in-memory list store. Run: python3 test_blobs.py"""
 import sys
 import random
 import unittest
+import A84FS
+from unittest import mock
 
 sys.path.insert(0, ".")
 import test_arch84 as T
@@ -310,6 +312,44 @@ class SaveTests(unittest.TestCase):
         self.assertEqual(warns, [])                                  # same_tree ran over Ext data too
         self.assertTrue(self.k.vfs.ext)
 
+    def test_the_text_of_files_leaves_room_for_a_save(self):
+        TEXT = "some text of a file\n" * 60
+        import A84BM
+        ti = type("Ti", (), {"archive_free": staticmethod(lambda: 39000)})
+        self.k.vfs.write("/home/evo/f", TEXT)
+        self.k.vfs.store.kind = "ti-lists"
+        with mock.patch.object(A84BM, "TI", ti):
+            self.assertFalse(self.k.vfs.externalize("/home/evo/f"))
+            self.assertEqual(self.k.vfs.read("/home/evo/f"), TEXT)
+            ti.archive_free = staticmethod(lambda: 41000)
+            self.assertTrue(self.k.vfs.externalize("/home/evo/f"))
+
+    def test_a_full_archive_refuses_and_can_still_be_saved(self):
+        import A84BM
+        free = [70000]
+        ti = type("Ti", (), {"archive_free": staticmethod(lambda: free[0])})
+        v = self.k.vfs
+        v.store.kind = "ti-lists"
+        put = v.store.put
+
+        def count(name, e):
+            free[0] -= 550
+            put(name, e)
+        v.store.put = count
+        line = "a line of a file that grows\n"
+        with mock.patch.object(A84BM, "TI", ti), mock.patch.object(A84FS, "HOLD", 4096):
+            n = 0
+            with self.assertRaisesRegex(A84FS.VFSError, "No space left"):
+                while n < 5000:
+                    v.append("/home/evo/grows", line)
+                    n += 1
+            self.assertGreater(free[0], 38000)
+            self.assertEqual(v.read("/home/evo/grows"), line * n)
+            self.assertTrue(v.get("/home/evo/grows").data.tail)
+            A84BM.settle(v)
+            self.assertFalse(v.get("/home/evo/grows").data.tail)        # (all in the Archive: nothing came back into memory)
+            self.assertEqual(v.read("/home/evo/grows"), line * n)
+
     def test_ids_are_a_set(self):
         rng = random.Random(3)
         a, b = A84BL.Ids(), set()
@@ -324,6 +364,9 @@ class SaveTests(unittest.TestCase):
         self.assertEqual(list(a), sorted(b))
         self.assertEqual([i for i in range(10010) if i in a], sorted(b))
         self.assertEqual(set(A84BL.Ids(a, None, [7])), b | {7})
+        for i in range(0, 10010, 7):
+            self.assertEqual(a.after(i), next(k for k in range(i, 10050) if k not in b))
+        self.assertGreater(A84BL.Ids(range(10048)).after(3), A84BL.MAXID)
 
     def test_a_file_in_lists_replaced_by_text_and_saved_roundtrips(self):
         self.k.sync()
