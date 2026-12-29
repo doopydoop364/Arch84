@@ -1701,3 +1701,6 @@ printf sleep yes time xargs watch sudo`.
 - Snapshots (`snapshot`, one before each pacman). No virtual disk was needed for them: the text of files is copy on write already. A review of the plan found what the first
   tests did not: one damaged snapshot would have stopped every save. And nine emulators of earlier tests still ran, which made everything look slow: `evoemu.sh start` ends
   the one before now.
+- A third part for C code (`mk_split.py`, `mk_mpimage2.py`, `port/pack.c`). It travels in a pack, because a calculator keeps its loader when it updates, and that one
+  stops at an address it does not know. So Arch84 fixes the addresses in RAM that point into it itself, first thing. Its CRC32 is in the RAM image: packs are only
+  compared by the names in them. Costs 192 bytes of memory. New native code goes there, unless it runs before `arch84_set_packs`.

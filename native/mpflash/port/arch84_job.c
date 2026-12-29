@@ -1,6 +1,6 @@
 /* arch84_job.c - Python functions that run beside the first one: jobs in the background (A84PJ.py; docs/BIG_PLAN.md, F11).
  *
- * MicroPython's own threads (py/modthread.c) are not in here: they cost more room than the two code parts have left. One processor needs less.
+ * MicroPython's own threads (py/modthread.c) are not in here: they cost more room than there was. One processor needs less.
  * What Python keeps for each thread is mp_state_ctx.thread, a few words. Everything else of a function that waits is on its stack. So
  * turn() keeps those words on the stack, and swap() puts the processor on the stack of the next one, which once called turn() too.
  *
