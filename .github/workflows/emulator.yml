@@ -1,0 +1,77 @@
+# The native build on an emulated calculator, installed as on an empty one, with the whole self-test. No secrets, read only.
+# Step 2 of "Releases that make themselves" (docs/BIG_PLAN.md).
+# TI's OS comes from TI in each run. Neither it nor a flash or state file (they have it in them) may get into a cache or an artifact: those of a
+# public repository can be downloaded by others.
+name: Emulator
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "A84*.py"
+      - "ARCH84.py"
+      - "native/**"
+      - "tools/evoemu.sh"
+      - "tools/release_check.py"
+      - ".github/workflows/emulator.yml"
+permissions:
+  contents: read
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fresh:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      KEY_INPUT: "1"
+      BUNDLE: TI84Evo_Bundle_7.1.0.4421.84b2
+      BUNDLE_SHA: 86fe1b026bbea4538511f6b3241b19c77361dfb95259d0105c941a2459953a96
+      EVOKER: 619d23cb2b5e78c6e3883fd440ba4558f5116035             # v1.2.1, the one for the real calculator
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq python3-pil >/dev/null
+          curl -fsSo evo_usb.py https://raw.githubusercontent.com/Evo-Programming/evo_usb_py/537b8d9343bc5f61385b3e1d21a53749afb7722b/evo_usb.py
+          echo "d2778e2684bda2471252694a7b25b21cb05e79bc0bb73320494418ebc3d0c832  evo_usb.py" | sha256sum -c
+          mkdir -p ~/Downloads && git init -q ~/Downloads/rEVOluTIon && cd ~/Downloads/rEVOluTIon
+          git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER && git checkout -q FETCH_HEAD
+      - name: The build
+        run: |
+          git config core.abbrev 7
+          bash native/mpflash/tools/setup_build.sh
+          bash native/mpflash/tools/build_flash.sh --no-emu
+      - name: The emulator
+        run: |
+          rev=$(sed -n 's/^evo-core.*rev = "\([0-9a-f]*\)".*/\1/p' native/evoemu/Cargo.toml)
+          git init -q ~/emu && cd ~/emu && git fetch -q --depth 1 https://github.com/connerglover/ti84evo-emu $rev && git checkout -q FETCH_HEAD
+          cargo build -q --release --locked -p evo-cli
+          cp rust-toolchain.toml "$GITHUB_WORKSPACE/native/evoemu/"
+          cd "$GITHUB_WORKSPACE/native/evoemu" && cargo test -q --release --locked && cargo build -q --release --locked
+      - name: An empty calculator with TI's OS
+        run: |
+          mkdir -p ~/ti84evo-emu-src/stable && cd ~/ti84evo-emu-src
+          curl -fsS --retry 3 -o "$BUNDLE" "https://connectevo.ti.com/ticevo/en/assets/os/$BUNDLE"
+          echo "$BUNDLE_SHA  $BUNDLE" | sha256sum -c
+          ~/emu/target/release/evo-cli provision "$BUNDLE" --flash-file fresh.flash
+      - name: EVOKER and the loader on it
+        run: LIMIT=400 timeout 1200 tools/evoemu.sh ~/ti84evo-emu-src/stable install ~/ti84evo-emu-src/fresh.flash && tools/evoemu.sh ~/ti84evo-emu-src/stable ctl quit
+      - name: A fresh install, checked as for a release
+        run: |
+          python3 -u - <<'P'
+          import os, sys
+          sys.path.insert(0, "tools")
+          import release_check
+          release_check.fresh(open(os.path.expanduser("~/arch84-mpflash/image/build")).read().strip())
+          P
+      - name: What the calculator showed last
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: ~/ti84evo-emu-src/stable/**/*.png
+          if-no-files-found: ignore
