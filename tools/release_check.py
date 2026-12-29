@@ -95,6 +95,14 @@ class Calc:
             time.sleep(2)
         return None
 
+    def asks_to_clean(self):
+        # the loader's question (native/mploader/clean.h): a blue bar, a light page and red lines on it
+        from PIL import Image
+        i = Image.open(self.dir + "/out.png").convert("RGB")
+        red = sum(1 for x in range(16, 200) for y in range(88, 130) if i.getpixel((x, y))[0] > 180 and i.getpixel((x, y))[1] < 60)
+        bar = i.getpixel((300, 10))
+        return bar[2] > 200 and bar[0] < 60 and min(i.getpixel((300, 200))) > 220 and red > 100
+
     def settle(self, limit):
         # until nothing on the screen has moved for 15 s (work that is under way turns a star)
         end = time.time() + limit
@@ -154,6 +162,10 @@ def update(build, keep):
         c.settle(300)                   # (Arch84 itself comes after pacman has ended, so pacman's status says nothing about it)
         c.type("reboot", 10)
         c.settle(90)
+        if c.asks_to_clean():           # (the Archive of this one fills up with every check, as a real one does)
+            print("  %-7s the loader cleans the Archive" % c.name, flush=True)
+            c.tool("run", "tools/evo", "--key", "9")
+            c.settle(240)
         c.ask("the new version runs", '[ "$(uname -v)" = %s ]' % build, 40)
         c.ask("files are still there", '[ "$(cat kept)" = before ]', 20)
         c.ask("self-test", "selftest > /dev/null", 240)
