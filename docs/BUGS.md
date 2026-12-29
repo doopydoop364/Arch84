@@ -10,11 +10,10 @@ Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from 
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B1 and B16 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8269312) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8269312) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
-- **B1** 2ND, then ON at the prompt. Arch84 freezes, and what isn't saved is lost; it should save and end. Seen in the emulator only. `native/mpflash/port`. **Taken:** Claude Code, pull request 38.
 - **B2** `{ cat; cat; } < f`, `{ sed 1q; cat; } < f`, `while read x; do cat; done < f`. Each command that reads a whole input starts again where the first one did, so lines come twice. Linux: what was read is gone. The same in a pipe and in `( )`. `sh.stdin`, `A84EX.py`
 - **B3** `ls nosuch 2>&1 > c`, also with `>> c`. The error text goes into c. Linux: to the screen (or on into the pipe), because the order counts. `A84SL.py`, `A84EX.py`
 - **B4** `while read x; do echo "$x"; done < u`. Prints a and b. Linux prints only a: `read` ends with 1 on a last line without a newline (it still fills x). Nothing here relies on the old way (`A84T4.py` and `A84TY.py` pipe in a whole line). `A84SB.py`
@@ -46,6 +45,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#38](https://github.com/doopydoop364/Arch84/pull/38) 2ND + ON froze Arch84 for good. Now it saves and ends.
 - [#42](https://github.com/doopydoop364/Arch84/pull/42) `tail`, `tr` and `rev` added a newline to a last line without one, so `tail u > c` gave a different file.
 - [#36](https://github.com/doopydoop364/Arch84/pull/36) With a name of your own from `archinstall`, `passwd` and `useradd` locked you out of `sudo` (never in a release).
 - [#35](https://github.com/doopydoop364/Arch84/pull/35) `head -n -0` and `head -c -0` printed nothing instead of the whole file.
