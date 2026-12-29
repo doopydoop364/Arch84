@@ -61,6 +61,7 @@ def check_blobs(sh, out):
 
 
 def check_archives(sh, out, repair):
+    from A84BL import kept
     bad = 0
     st = store_for(sh)
     ents = read_index(sh.vfs)
@@ -79,7 +80,7 @@ def check_archives(sh, out, repair):
             except (StorageError, ValueError) as x:
                 bad += 1
                 out.append("archive " + e["name"] + ": DAMAGED: " + str(x))
-        elif first is not None and len(first) > 1:
+        elif first is not None and len(first) > 1 and 10000 + aid not in kept(sh.vfs.store):
             bad += 1
             out.append("lists Q" + str(aid) + "xxx: leftover data of no archive")
             if repair:
@@ -91,13 +92,25 @@ def check_archives(sh, out, repair):
     return bad
 
 
+def check_snapshots(sh, out, repair):
+    st = sh.vfs.store
+    if st is None or sh.vfs._tx is not None or not sh.k.sync_ok:
+        return 0
+    from A84D2 import tidy
+    n = tidy(st, repair)
+    if n:
+        out.append("leftovers of snapshots: " + str(len(n)) + (" removed" if repair else ""))
+    return 0 if repair else len(n)
+
+
 def check_leftovers(sh, out, repair):
     # file lists neither the tree nor the last save uses (a session that ended without saving leaves them full)
     st = sh.vfs.store
     if st is None or sh.vfs._tx is not None or not sh.k.sync_ok:
         return 0                    # (a save that did not load may need any of them)
-    from A84BL import MAGIC, lname, shrink, used_ids
+    from A84BL import MAGIC, kept, lname, shrink, used_ids
     keep = used_ids(sh.vfs)
+    keep = keep | kept(st)
     for i in getattr(st, "blob_saved", None) or ():
         keep.add(i)
     n = miss = i = 0
@@ -202,6 +215,7 @@ def run(sh, args):
             bad += check_blobs(sh, out)
         except MemoryError:
             out.append("files in lists: not enough memory to check them")
+        bad += check_snapshots(sh, out, repair)     # (first: it may give lists free)
         bad += check_leftovers(sh, out, repair)
         bad += check_archives(sh, out, repair)
         bad += check_packages(sh, out, repair)

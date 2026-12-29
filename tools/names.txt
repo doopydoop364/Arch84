@@ -56,6 +56,7 @@ PlainTerm DK
 REMOTEDB DL
 ROOTS DM
 Rest LY
+SPARE MS
 SPLIT DN
 STORE_MAGIC DO
 STORE_VER DP
@@ -90,6 +91,7 @@ _sub EP
 _trap KQ
 _was MA
 _wfail EQ
+able MT
 add_blob ER
 add_history ES
 ansi DR
@@ -215,6 +217,7 @@ refs JU
 release_spare JV
 removal_set JX
 remove_order JY
+repair MU
 requirers DH
 retire KC
 rollback KD

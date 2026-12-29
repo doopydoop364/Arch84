@@ -91,9 +91,25 @@ def mark_saved(vfs):
     vfs.blob_busy = None            # recomputed by the next make(): numbers freed since are usable again
 
 
+def kept(st):
+    # the numbers of the lists that snapshots need (A84D2)
+    k = getattr(st, "kept", None)
+    if k is None:
+        k = set()
+        if st is None:
+            return k
+        if st._recall("VIX") is not None:
+            from A84D2 import ids
+            k = ids(st)
+        st.kept = k
+    return k
+
+
 def shrink(st, i):
     # empties list i when it is ours. A full one takes 1.2 KB of the RAM the next start sizes the Python heap from.
     try:
+        if i in kept(st):
+            return False
         e = st._recall(lname(i))
         if e is None or len(e) < 4 or int(e[0]) != MAGIC or int(e[1]) != i:
             return False

@@ -43,6 +43,7 @@ CASES = [
     'yes\x1fy\ny\n\x1fyes | head -n 2',
     'jobs wait\x1f~127\x1fjobs -x; wait 999; echo $?',
     'autosave\x1f~usage: autosave\x1fautosave x; echo $?',
+    'snapshot\x1f~usage: snapshot\x1fsnapshot diff x; echo $?',
     'at atq atrm\x1f~jobid 7\x1fat 1; atq; atrm 7',
     'notify-send acpi\x1f~1\n\x1fnotify-send; acpi x 2>&1 | wc -l',
     'fg bg kill\x1f~HUP INT KILL TERM\x1ffg %zz; bg %zz; kill %zz; kill -l',

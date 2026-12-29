@@ -58,7 +58,7 @@ def commit(sh, post):
         return 0
     if post[0] == "shrink":
         try:
-            shrink(store_for(sh), post[1])
+            shrink(store_for(sh), post[1], sh.vfs)
         except (StorageError, MemoryError):
             sh.err("archive: warning: could not clear the old lists (fsck -r does it)")
     return 0

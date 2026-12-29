@@ -105,6 +105,12 @@ def find(evo, say=lambda s: None):
         for slot in range(10):
             series(("%s%d%03d" % (p, slot, i) for i in range(1000)), 10)
     series(("X%04d" % i for i in range(10000)), 40)
+    if any([look("VIX" + s) for s in SIDES] + [look("V010000" + s) for s in SIDES]):      # snapshots (A84D2)
+        for n in range(1, 100):
+            for name in ("VM%02d" % n, "VD%02d" % n):
+                series([name], 1)
+            series(("VU%02d%02d" % (n, i) for i in range(100)), 1)
+            series(("V%02d0%03d" % (n, i) for i in range(1000) if (n, i) != (1, 0)), 1 if n > 1 else 2)
     say("parts of the system")
     parts = {n: read(evo, n) for n in PARTS}
     known = {n for n, raw in parts.items() if raw is not None and (raw[:4] == b"APK1" or n[3] == "x" and raw[:3] == b"MPX")}
