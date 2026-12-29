@@ -445,6 +445,52 @@ Arch84 knows 119 of 735 program names: 66 of 102 in coreutils, all of findutils 
   /proc; /sbin, /lib, /mnt, /opt, /srv, /sys, /usr/local/bin, /usr/share/doc and licenses, /var/tmp, /var/spool. (The bare tree of the PC tests; `archinstall` makes some of them.)
   Generated when read, as /proc is, so they take no memory. `value 3 | M | built in` Needs: nothing.
 
+## Which Linux packages could Arch84 have? (2026-12-29)
+
+Asked for by the owner. Looked at: the 1,500 packages that most Arch systems have (pkgstats.archlinux.de), what is usual on a CachyOS desktop, and well-known terminal
+programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops: nothing for a calculator. Below: programs worth having that no list here had yet.
+"Small version" means written anew in Python or C with the commands one really uses; the originals are 1 to 100 times larger than the whole calculator. Not tried, judged only.
+
+**First, because they are useful every day or without a computer** (from the lists above, `qrencode` as "QR code maker" and `units` belong here too):
+
+- [ ] **git (small)** - init, add, commit, log, diff, checkout, branch, for a folder of notes or programs; the time travel of BIG_PLAN B10 gives the store. `value 4 | L | package` Needs: B10's snapshots.
+- [ ] **sqlite (small SQL)** - Tables with select, where, order by, insert, for marks, words, collections. `value 4 | L | package` Needs: nothing.
+- [ ] **lua** - The real thing: Lua 5.4 in C is about 200 KB, the only full language of Linux that fits beside Python. `value 4 | L | package` Needs: C packages that load from the Archive.
+- [ ] **gnuplot (small)** - `plot sin(x), "data"` from the shell, points from a file or a pipe. `value 4 | M | package` Needs: nothing.
+- [ ] **numbat** - Numbers that carry their unit through a sum: `60 km / 45 min`. Beside the planned `units`. `value 4 | M | package` Needs: nothing.
+- [ ] **calcurse, taskwarrior, remind** - A diary and tasks with dates, reminders through `at`. `value 4 | M | package` Needs: atd (done).
+- [ ] **pass** - Passwords in encrypted files, one master password. `value 3 | M | package` Needs: F13 (encryption).
+- [ ] **frotz** - Plays the text adventures of the 80s and the free ones of today (Z-machine, story files of 50 to 300 KB); a real interpreter is small. `value 4 | L | package` Needs: story files with a free licence.
+- [ ] **nethack-like: rogue** - NetHack is 3 MB; the original Rogue is about 100 KB of C. `value 4 | L | package` Needs: C packages.
+
+**Good and small:**
+
+- [ ] **hyperfine** - Runs commands many times and compares them; useful for Arch84 itself. `value 3 | S | package` Needs: nothing.
+- [ ] **hexyl, sd, tokei, delta** - Hex in colour, simple replacing, counted lines, coloured diffs. `value 3 | S | package` Needs: nothing.
+- [ ] **fish-style typing** - Grey suggestions from the history, colours while typing: what people like about fish and zsh, without a second shell. `value 4 | M | built in` Needs: nothing.
+- [ ] **micro** - An editor with menus and usual keys (cut, copy, paste, undo) beside edit and a small vim. `value 3 | M | package` Needs: nothing.
+- [ ] **ranger, lf, nnn** - `files` with a preview beside it and keys to copy, move, rename. `value 3 | M | package` Needs: nothing.
+- [ ] **duf, plocate, screenfetch, cbonsai, asciiquarium** - df in colour, find from an index, and things to show off. `value 2 | S | package` Needs: nothing.
+- [ ] **logrotate, snapper, btrfs-assistant** - The journal has its limit already; snapshots before each pacman are B10. `value 3 | M | built in` Needs: B10.
+- [ ] **aspell, hunspell** - English words are 500 KB packed small: 50,000 words fit the Archive, not more languages. `value 3 | M | package` Needs: a free word list.
+- [ ] **hledger** - Money in text files. `value 2 | M | package` Needs: nothing.
+- [ ] **chafa, imagemagick** - Pictures: the PC makes them small, the calculator shows 320x240. Part of it is `convert`. `value 3 | M | package` Needs: nothing.
+- [ ] **gnuchess** - Beside the chess for two in the catalogue: one that plays itself, in C. `value 3 | L | package` Needs: C packages.
+- [ ] **groff, texinfo, pandoc** - Only the part people see: Markdown as a page with headings, lists and colours (`glow`). `value 3 | S | package` Needs: nothing.
+- [ ] **yq, xmllint** - After jq. `value 1 | S | package` Needs: jq.
+
+**Only with the computer on the cable** (the bridge does the work, the calculator shows it):
+
+- [ ] **lynx, w3m** - Web pages as text with links to follow. `value 4 | M | package` Needs: the bridge has to allow more hosts, which is the owner's decision.
+- [ ] **github-cli** - Issues and pull requests of a repository to read. `value 2 | M | package` Needs: more hosts.
+- [ ] **newsboat, weechat, irssi, mutt** - News, chat, mail to read. `value 2 | L | package` Needs: more hosts and a safe place for passwords (F13).
+- [ ] **openssh (client), mosh** - A shell on the PC from the calculator, through the bridge. Useful and dangerous: only with the owner's yes for each. `value 3 | L | package` Needs: own network (BIG_PLAN).
+- [ ] **speedtest, aria2** - The speed of the cable; downloads that go on where they stopped. `value 2 | S | package` Needs: nothing.
+
+**Not possible, or without a point here:** browsers, desktops (KDE, GNOME, Hyprland) and their programs, Wayland, X and drivers; Steam, Wine, emulators of PCs (qemu), docker, flatpak;
+music, films and recording (no sound, a slow screen); Bluetooth, WiFi, VPN, firewalls and network tools (there is no network hardware); boot loaders, disks and their file systems;
+node, java, rust, go, perl, ruby, gcc, cmake (too large: the C compiler of B10 is a small one of our own); clamav (its list alone is 200 MB).
+
 # Impossible, and why
 
 **Written for the older build. In flash (native) these are possible or done:** things in the background, Ctrl-Z and pipes that run at the same time (BIG_PLAN F11),
