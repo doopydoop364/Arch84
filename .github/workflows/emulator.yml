@@ -114,7 +114,19 @@ jobs:
               c.learn()
               c.type("clear; mkdir -p a/b; echo before > a/b/kept; seq 300 > long; sync", 5)
               c.ask("a file before", '[ "$(cat a/b/kept)" = before ]', 20)
-              print(c.tool("install2"), flush=True)
+              # an app in the old format (only its name counts): its new version must come in its place
+              os.makedirs(c.dir + "/old")
+              with open(c.dir + "/old/evpa.bin", "wb") as f:
+                  f.write(b"EVAP" + bytes(8) + b"BLOCKS".ljust(80, b"\0"))
+              c.tool("run", "bash", "-c", ". native/mpflash/tools/device.sh; fresh_calc_screen")
+              c.tool("run", "python3", "native/mpflash/tools/slots.py", c.dir + "/old", "--put", "evpa")
+              c.env["APPS"] = ""
+              out = c.tool("install2")
+              print(out, flush=True)
+              assert "comes: BLOCKS, MPLOADER" in out and "evpa BLOCKS" in out
+              with open(c.dir + "/old/evpa.bin", "rb") as f, open(c.dir + "/before/evpa.bin", "rb") as g:
+                  assert f.read() == g.read(), "not saved as it was"
+              assert os.path.isfile(c.dir + "/before/evpp.bin")
               c.learn()
               c.ask("the files are still there", '[ "$(cat a/b/kept)" = before ] && [ "$(wc -l < long)" -eq 300 ]', 20)
               c.ask("more than 300000 bytes free", "[ \"$(free | tail -n 1 | tr -s ' ' | cut -d ' ' -f 4)\" -gt 300000 ]", 20)
