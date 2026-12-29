@@ -24,8 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        evoker: [1, 2]
-    name: fresh${{ matrix.evoker == 2 && ', EVOKER 2' || '' }}
+        evoker: [1, 2, "1 to 2"]
+    name: fresh${{ matrix.evoker != 1 && format(', EVOKER {0}', matrix.evoker) || '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -48,7 +48,7 @@ jobs:
           mkdir -p ~/Downloads && git init -q ~/Downloads/rEVOluTIon && cd ~/Downloads/rEVOluTIon
           git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER && git checkout -q FETCH_HEAD
       - name: EVOKER 2
-        if: matrix.evoker == 2
+        if: matrix.evoker != 1
         run: |
           sudo apt-get install -qq gcc-arm-none-eabi >/dev/null
           git init -q ~/ti84evo-emu-src/evoker2 && cd ~/ti84evo-emu-src/evoker2
@@ -90,7 +90,7 @@ jobs:
               c.close()
           P
       - name: EVOKER and the loader on it
-        if: matrix.evoker == 1
+        if: matrix.evoker != 2
         run: LIMIT=400 timeout 1200 tools/evoemu.sh ~/ti84evo-emu-src/stable install ~/ti84evo-emu-src/fresh.flash && tools/evoemu.sh ~/ti84evo-emu-src/stable ctl quit
       - name: A fresh install, checked as for a release
         if: matrix.evoker == 1
@@ -101,7 +101,8 @@ jobs:
           import release_check
           release_check.fresh(open(os.path.expanduser("~/arch84-mpflash/image/build")).read().strip())
           P
-      - name: The parts that passed
+      - name: The parts that passed       # (published only when the other jobs passed too)
+        if: matrix.evoker == 1
         uses: actions/upload-artifact@v4
         with:
           name: image
@@ -111,10 +112,32 @@ jobs:
             ~/arch84-mpflash/image/mpix.bin
             ~/arch84-mpflash/image/pack?.bin
           if-no-files-found: error
+      - name: From EVOKER 1 to 2 on a calculator in use
+        if: matrix.evoker == '1 to 2'
+        run: |
+          LIMIT=400 python3 -u - <<'P'
+          import os, sys
+          sys.path.insert(0, "tools")
+          import release_check
+          c = release_check.Calc("upgrade", start=False)
+          c.env["SPEED"] = "8"
+          try:
+              c.tool("start", release_check.BASE + "/new.flash", release_check.BASE + "/new.state")
+              c.learn()
+              c.type("clear; mkdir -p a/b; echo before > a/b/kept; seq 300 > long; sync", 5)
+              c.ask("a file before", '[ "$(cat a/b/kept)" = before ]', 20)
+              print(c.tool("install2"), flush=True)
+              c.learn()
+              c.ask("the files are still there", '[ "$(cat a/b/kept)" = before ] && [ "$(wc -l < long)" -eq 300 ]', 20)
+              c.ask("more than 300000 bytes free", "[ \"$(free | tail -n 1 | tr -s ' ' | cut -d ' ' -f 4)\" -gt 300000 ]", 20)
+              c.ask("self-test", "selftest > /dev/null", 240)
+          finally:
+              c.close()
+          P
       - name: What the calculator showed last
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: screens-${{ matrix.evoker }}
+          name: screens ${{ matrix.evoker }}
           path: ~/ti84evo-emu-src/stable/**/*.png
           if-no-files-found: ignore
