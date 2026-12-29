@@ -111,6 +111,9 @@ def main():
             save(there, a.backup)
             print("saved:", a.backup, flush=True)
         I._archive_files = lambda: {n: len(b) for n, b in contents(pk).items()}
+        # We have just restarted it and seen its calculator screen. The installer would do it again and send at the first answer, which comes while
+        # it still starts: "busy" (BZ) on the real one, 2026-12-29
+        I.restart_old_evoker = lambda ui: None
         I.install(pk, apps, UI())
         f = Path(tempfile.gettempdir(), "mploader-%d.evapp" % os.getpid())
         f.write_bytes(loader)
