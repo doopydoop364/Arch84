@@ -321,6 +321,9 @@ def unload_pacman():
 
 
 def cmd_pacman(sh, args):
+    if hasattr(sh.term, "job"):             # (what it notes while it works is there once: two at a time would mix it up)
+        sh.err("error: pacman does not work in the background yet")
+        return 1
     sh.k.release_spare()                    # the reserved block is the one contiguous piece of heap left
     try:
         return run_pacman(sh, args)

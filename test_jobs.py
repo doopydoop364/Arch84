@@ -4,6 +4,8 @@ import threading
 import time
 import unittest
 
+import A84EN
+import A84FS
 import A84PJ
 from A84CD import JOBS
 from test_arch84 import mk, run
@@ -170,6 +172,63 @@ class JobTests(unittest.TestCase):
         self.r("exit")
         self.assertFalse(self.sh.running)
         self.assertEqual(self.r("jobs"), "[1] Terminated  sleep 100\n")
+
+    def test_the_warning_is_not_taken_for_a_failed_save(self):
+        # both used sh.warned: after the warning about jobs, the first save that failed ended Arch84, with the files unsaved
+        self.r("sleep 100 &", "exit", "echo x > f")
+        def full(*a):
+            raise A84EN.StorageError("archive full")
+        self.sh.k.sync = full
+        self.assertIn("Not saved", self.r("exit"))
+        self.assertTrue(self.sh.running)
+
+    def test_reboot_needs_all_jobs_to_end(self):
+        def stubborn(c):
+            while self.go:
+                try:
+                    time.sleep(0.01)
+                except KeyboardInterrupt:
+                    pass
+        self.go = True
+        A84PJ.start(self.sh, stubborn, "stubborn")
+        self.assertIn("a job does not end", self.r("reboot"))
+        self.assertTrue(self.sh.running)
+        self.go = False
+        self.r("wait", "reboot")
+        self.assertTrue(self.sh.reboot)
+
+    def test_two_that_print(self):
+        self.r("for i in 1 2 3; do echo job$i; sleep 0.01; done &")
+        self.assertEqual(self.r("for i in 1 2 3; do echo me$i; sleep 0.01; done"), "me1\nme2\nme3\n")
+        self.r("wait")
+        self.assertIn("\njob1\njob2\njob3\n", self.r("fg"))
+
+    def test_clear_in_fg_ends_the_job_and_in_wait_only_the_waiting(self):
+        self.r("sleep 100 &")
+        self.t.cancelled = lambda: True
+        try:
+            self.r("wait")
+        except KeyboardInterrupt:
+            pass
+        self.t.cancelled = lambda: False
+        self.assertEqual(self.r("jobs"), "[1] Running  sleep 100\n")
+        self.t.cancelled = lambda: True
+        self.r("fg")
+        self.t.cancelled = lambda: False
+        self.assertEqual(self.r("jobs"), "")
+
+    def test_pacman_and_the_network_say_no(self):
+        self.r("pacman -Q > /tmp/o 2>&1 &", "wait")
+        self.assertIn("background", self.r("cat /tmp/o"))
+        self.assertRaises(A84FS.VFSError, A84PJ.Quiet().ti.get_key)
+
+    def test_the_same_tree_and_awk_from_both_sides(self):
+        self.r("mkdir -p d/a/b; echo x > d/a/b/f; cp -r d d0")
+        loop = "do cp -r d e%s; find d e* -name f | wc -l; rm -r e%s; printf '1 2\\n3 4\\n' | awk '{s+=$%s; t[NR]=$1} END{print s, length(t)}'; done"
+        self.r("for i in 1 2 3 4 5; " + loop % (1, 1, 1) + " > /tmp/j &")
+        self.r("for i in 1 2 3 4 5; " + loop % (2, 2, 2) + " > /tmp/m", "wait")
+        self.assertEqual(self.r("grep -c '^4 2$' /tmp/j; grep -c '^6 2$' /tmp/m"), "5\n5\n")
+        self.assertEqual(self.r("cat d/a/b/f; ls"), "x\nd/  d0/\n")
 
     def test_exit_of_another_system_leaves_them_alone(self):
         # selftest tries `exit` and `reboot` in a shell with a kernel object of its own

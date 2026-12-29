@@ -90,7 +90,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       Not on the real calculator yet.
       **`&`, `jobs`, `fg`, `bg`, `wait` and `kill` work** (2026-12-29, emulated calculators with either EVOKER; `A84PJ.py`, `test_jobs.py`). Up to 4 jobs, each with
       20 KB of stack and a shell of its own (folder, variables, output, which waits for `fg`). No locks: a program in RAM can lose its turn at any time, Arch84's
-      own modules (they run from the Archive) only where they wait, so no save or drawing is cut in two. 60 of 60 rounds of the storage checks were right
+      own modules (they run from the Archive) only where they wait and between commands, rounds of a loop, lines of awk and files of find, so no save or drawing is cut in two. 60 of 60 rounds of the storage checks were right
       beside two endless programs. The price: while Arch84 itself saves or copies, the others stand still. With EVOKER 1 memory is tight: `&` can say
       "out of memory" after heavy use. Not yet: Ctrl-Z, the network in a job, pipes whose sides run at the same time, the number of jobs in the top bar
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left

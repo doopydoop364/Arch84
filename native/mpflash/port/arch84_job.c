@@ -6,7 +6,7 @@
  *
  * When it switches is what makes this safe. Arch84's own modules run in place from the Archive, programs from RAM: arch84_check_keys looks
  * where the code that runs now is. A program can lose its turn at any time, so not even an endless loop stops the prompt. Arch84's own code
- * only where it waits (for a key, time.sleep): so no save, no change of the file tree and no drawing is ever cut in two, without any locks.
+ * only where it asks for that (a key, time.sleep, Runner.poll between commands): so no save, no change of the file tree and no drawing is ever cut in two, without any locks.
  *
  * A job's stack is a block of Python's own memory, held by a root pointer: the garbage collection looks through all of it by itself. The
  * main stack is not in there: gc_collect (embed.c) scans it while a job runs. */

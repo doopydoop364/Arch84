@@ -57,7 +57,7 @@ class Shell(Runner):
         self.last = ""          # $_
         self.lineno = 0
         self.bg = ""            # $!
-        self.warned = None      # the jobs that `exit` has told about
+        self.seen = None        # the jobs that `exit` has told about
 
     # -- helpers used by commands
     def typed(self):

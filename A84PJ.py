@@ -1,7 +1,7 @@
 # A84PJ: jobs in the background (Arch84 module, lazily loaded): COMMAND &, jobs, fg, bg, wait, kill. Only with the flash
 # build: its time.job runs a function beside the prompt (native/mpflash/port/arch84_job.c). Arch84's own modules lose their
 # turn only where they wait, so nothing here or in the file system needs a lock. Each job has a shell of its own.
-from A84FS import ERR
+from A84FS import ERR, VFSError
 from A84CD import COMMANDS, JOBS
 
 try:
@@ -17,8 +17,16 @@ NEW = []                # the variables of a job that starts
 _on = 0                 # 1: jobs run, A84CD.evict must leave this module alone
 
 
+class NoKeys:
+    def get_key(self, wait=1):
+        raise VFSError("no keys and no network in the background yet")
+
+
 class Quiet:
     # the terminal of a job: keeps what it writes until `fg`
+    job = True
+    ti = NoKeys()
+
     def __init__(self):
         self.text = []
         self.n = 0
