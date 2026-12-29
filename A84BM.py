@@ -6,6 +6,7 @@ from A84CZ import utf8_cut
 from A84BL import MAGIC, PER, MAXID, Ext, Ids, kept, lname, used_ids
 
 LEAVE = 40000            # bytes of the Archive that the text of files leaves free: a save, and deleting, need room too
+GROW = 8                 # so many growing files have one
 TAIL = 1940              # so many characters at the end of a growing file wait in memory: four lists
 
 
@@ -123,24 +124,49 @@ def grow(vfs, d, text):
 def settle(vfs):
     # before a save: it writes down list numbers, so nothing may be left in memory
     at = 0
+    vfs.growing = []
     stack = [vfs.root]
     while stack:
         node = stack.pop()
         if node.is_dir:
             stack.extend(node.children.values())
         elif getattr(node.data, "tail", ""):
-            d = node.data
             try:
-                w = BlobWriter(vfs)
-                w.nxt = at
-                w.leave = 8000                  # (it is little, and this is what the room is kept for)
-                w.ids = ids = list(d.ids)
-                w.feed(d.tail)
-                w.finish()
-                at = w.nxt
-                node.data = Ext(d.store, ids, d.n)
+                at = finish(vfs, node, at)
             except (StorageError, VFSError):
-                node.data = dchunks(d.pieces())     # (the Archive is full: the save may still fit)
+                if node.data.n > 16000:         # (in memory it would take all of it, and the save would not fit anyway)
+                    raise StorageError("archive full: delete something, or exit and start Arch84 again to free old saves")
+                node.data = dchunks(node.data.pieces())     # (the save may still fit)
+
+
+def finish(vfs, node, at=0):
+    # the end of a growing file goes to the Archive too -> where to look for the next free number
+    d = node.data
+    if getattr(d, "tail", ""):
+        w = BlobWriter(vfs)
+        w.nxt = at
+        w.leave = 8000              # (it is little, and this is what the room is kept for)
+        w.ids = ids = list(d.ids)
+        w.feed(d.tail)
+        w.finish()
+        node.data = Ext(d.store, ids, d.n)
+        at = w.nxt
+    return at
+
+
+def turn(vfs, node):
+    # node grows now. Only the last few keep their end in memory: 25 files took 50 KB
+    g = getattr(vfs, "growing", None)
+    if g is None:
+        g = vfs.growing = []
+    if node in g:
+        return
+    g.append(node)
+    if len(g) > GROW:
+        try:
+            finish(vfs, g.pop(0))
+        except (StorageError, VFSError):
+            pass                        # (the next save tries again)
 
 
 def make(vfs, pieces):

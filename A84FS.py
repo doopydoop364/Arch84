@@ -452,10 +452,11 @@ class VFS:
             self._record(parent, name)
             d = node.data
             if HOLD and self._tx is None and self.store is not None and dlen(d) + len(data) > HOLD:
-                from A84BM import grow
+                from A84BM import grow, turn
                 d = grow(self, d, data)
                 if d is not None:
                     node.data = d
+                    turn(self, node)
                     return self.stamp(node)
                 if dlen(node.data) + len(data) > 16000:         # the Archive is full, and in memory it would take all of it
                     raise VFSError("No space left on device")

@@ -526,6 +526,7 @@ class PersistTests(unittest.TestCase):
         sh.running = True
         sh.run()
         self.assertIn("Reached target Shell", sh.term.text)
+        self.assertNotEqual(sh.k.spin_msg, "Starting shell")       # (else the first long write says "Starting shell" again)
         sh.running = True
         sh.cwd = "/gone"
         sh.term = Rec()

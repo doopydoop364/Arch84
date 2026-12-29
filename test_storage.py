@@ -1011,6 +1011,28 @@ class HoldTests(unittest.TestCase):
         self.k.sync()
         self.assertEqual(Kernel(self.ms).vfs.read("/home/evo/f"), text + "more\n")
 
+    def test_many_growing_files_do_not_all_wait_in_memory(self):
+        # (25 of them took all the memory that EVOKER 1 leaves)
+        text = "".join("%d\n" % i for i in range(2000))
+        for f in range(30):
+            for i in range(0, len(text), 500):
+                self.v.append("/home/evo/f%d" % f, text[i:i + 500])
+        tails = [len(self.data("/home/evo/f%d" % f).tail) for f in range(30)]
+        self.assertLess(sum(tails), 8 * 1940 + 1)
+        self.assertGreater(tails[-1], 0)
+        for f in range(30):
+            self.v.append("/home/evo/f%d" % f, "more\n")
+            self.assertEqual(self.v.read("/home/evo/f%d" % f), text + "more\n")
+        self.k.sync()
+        v = Kernel(self.ms).vfs
+        self.assertEqual({v.read("/home/evo/f%d" % f) for f in range(30)}, {text + "more\n"})
+
+    def test_two_in_turn_make_no_small_lists(self):
+        for i in range(600):
+            self.v.append("/home/evo/a", "line %d of a\n" % i)
+            self.v.append("/home/evo/b", "line %d of b\n" % i)
+        self.assertLess(len(self.data("/home/evo/a").ids), 25)
+
     def test_copies_do_not_change_with_it(self):
         self.v.write("/home/evo/f", "x" * 5000)
         self.v.append("/home/evo/f", "y")
