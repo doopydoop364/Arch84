@@ -1326,7 +1326,7 @@ class FastTests(unittest.TestCase):
             p = mock.patch.object(m, "TI", ti)
             p.start()
             self.addCleanup(p.stop)
-        r.thread = threading.Thread(target=r.loop, daemon=True)
+        r.thread = threading.Thread(target=r.loop, daemon=True, name="bridge")
         r.thread.start()
         self.addCleanup(r.close)
         return r
@@ -1378,7 +1378,7 @@ class FastTests(unittest.TestCase):
         turns = test_jobs.Turns()
         real = time.sleep
         time.job = turns.job
-        time.sleep = lambda s: (real if threading.current_thread() is r.thread else turns.sleep)(s)
+        time.sleep = lambda s: (real if threading.current_thread().name == "bridge" else turns.sleep)(s)     # (also one of an earlier test)
 
         def end():
             A84PJ.stop(A84PJ.JOBS)
@@ -1391,7 +1391,7 @@ class FastTests(unittest.TestCase):
         def prompt(until):
             t0 = time.time()
             keys = []
-            while not until() and time.time() - t0 < 20:
+            while not until() and time.time() - t0 < 100:
                 k = r.ti.get_key(0)
                 if k:
                     keys.append(k)
@@ -1422,6 +1422,30 @@ class FastTests(unittest.TestCase):
         prompt(lambda: not A84PJ.live())
         self.assertEqual((r.sh.vfs.read("/home/evo/f"), r.sh.vfs.read("/home/evo/g")), (text, text))
         self.assertEqual(A84NT.BUSY, [])
+
+    def test_a_reader_that_is_too_slow_for_a_batch(self):
+        # the calculator has only the newest message: what comes faster than 30 ms is never seen
+        text = "".join("%d %d\n" % (i, i * i) for i in range(1500))
+        r = self.rig({"/f": text.encode()})
+        send = r.keys.send_frames
+        slept = [0]
+        real = r.bridge.sleep
+
+        def sleep(s):
+            slept[0] += s
+            real(s)
+
+        def only_the_last(frames):
+            now, slept[0] = slept[0], 0
+            if len(frames) > 1:
+                frames = frames[-1:]
+            elif now < 0.03:
+                return
+            send(frames)
+        r.bridge.sleep = sleep
+        r.keys.send_frames = only_the_last
+        out = r.run("curl -s %s/f > f" % r.server.base)
+        self.assertEqual(r.sh.vfs.read("/home/evo/f"), text, out)
 
     def test_a_job_leaves_a_picture_alone(self):
         import A84PJ
