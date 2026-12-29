@@ -187,6 +187,8 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
     mp_stack_ctrl_init();
     uint32_t end, left;
     __asm__ volatile ("mrs %0, psplim" : "=r"(end));
+    left = (uint32_t)stack_top - (uint32_t)heap_hi;
+    if (left < 0x10000) end = (uint32_t)heap_hi;    /* EVOKER 2: the app's own stack, right above the heap */
     left = (uint32_t)stack_top - end;
     mp_stack_set_limit(end >= 0x20000000u && left > APP_STACK_LIMIT + STACK_SPARE && left < 0x10000 ? left - STACK_SPARE : APP_STACK_LIMIT);
     mp_init();
