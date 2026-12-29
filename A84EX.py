@@ -275,6 +275,7 @@ class Runner:
         sink = self._sink
         n = len(stages) - 1
         st = []
+        self._apart += 1
         try:
             for i in range(n + 1):
                 self.stdin = stdin
@@ -284,6 +285,7 @@ class Runner:
                     cwd = self.cwd
                 stages[i][0](stages[i][1])
                 st.append(self.status)
+                self._jump = ""             # exit, return and break end only their part of the pipe
                 if i < n:
                     self.flush_out()
                     self.cwd = cwd
@@ -292,6 +294,7 @@ class Runner:
                         self.k.env.update(old)
                     stdin = box             # [data]: `read` takes lines off it
         finally:
+            self._apart -= 1
             self.stdin = first
             self._sink = sink
         self.pipes = st

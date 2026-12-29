@@ -22,12 +22,14 @@ def apart(sh, fn, arg):
     sh.traps = {}
     sh.hidden = set(sh.hidden)
     sh._loop += 1
+    sh._apart += 1
     try:
         fn(arg)
         if sh.traps:
             sh.helper("A84SE").fire(sh, "EXIT")
         sh.flush_out()
     finally:
+        sh._apart -= 1
         sh.cwd, sh.opts, sh.args, sh._loop, sh.hidden, sh.traps, sh.stdin, sh._sink, sh._esink = keep
         sh._jump = ""
         env.clear()

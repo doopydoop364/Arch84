@@ -147,8 +147,8 @@ def cmd_exit(sh, args):
             sh.err("exit: bad argument: " + args[-1])
             return 1
         st = int(args[0]) & 255
-    if sh._depth:
-        sh._jump = "exit"       # in a script: ends that script
+    if sh._depth or sh._apart:
+        sh._jump = "exit"       # in a script: ends that script; in a subshell: that
         return st
     if getattr(sh, "su", None):
         from A84US import leave

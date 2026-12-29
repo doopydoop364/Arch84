@@ -43,6 +43,7 @@ class Shell(Runner):
         self._jump = ""         # "exit", "return", "break", "continue": skip commands until it is dealt with
         self._nothing = False   # a usage error, or nothing to read: see run_stage
         self._env = None        # the variables of the line being read (self.vars())
+        self._apart = 0         # inside ( ), $( ) or a pipe: `exit` ends only that
         self._sub = None        # status of the last $(...) of the command being read
         self.args = ["ash"]     # $0 $1 ...
         self.locals = None      # in a function: the old values of its local variables
@@ -186,7 +187,7 @@ class Shell(Runner):
     def stopped(self):
         # CLEAR was held: back to the prompt
         self._out = []
-        self._outn = self._loop = self._depth = 0
+        self._outn = self._loop = self._depth = self._apart = 0
         self.locals = None
         self.args = ["ash"]
         self.warn("^C\n")
