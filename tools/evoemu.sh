@@ -5,6 +5,7 @@
 #   install [FLASH]         FLASH as evo-cli wrote it: EVOKER, our loader and the current build on it, up to the prompt (2 minutes);
 #                           snapshot DIR/new.flash DIR/new.state for `start`. EVOKER_ONLY=DIR2: DIR2's evoker.flash is used, 45 s
 #                           It waits for each screen until it is there, LIMIT seconds at most (180)
+#   install2 FLASH          the same with EVOKER 2 (native/evoemu/evoker2.py), which the real calculator does not have yet
 # New flash: evo-cli provision TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file FLASH (https://github.com/connerglover/ti84evo-emu)
 WT=$(cd "$(dirname "$0")/.." && pwd); D=$(realpath -m "$1"); C=$2; shift 2; mkdir -p "$D"
 case $C in
@@ -25,5 +26,9 @@ P
     else "$0" "$D" start "$E/evoker.flash" "$E/evoker.state" || exit 1; fi
     $R bash -c ". $M/device.sh; wait_for any" && $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 3; wait_for prompt" &&
     "$0" "$D" ctl save "$D/new.flash" "$D/new.state";;
-  *) sed -n 2,8p "$0"; exit 2;;
+  install2) export SHOTDIR=$D; M=$WT/native/mpflash/tools; R="$0 $D run"; cd "$WT"; export SPEED=${SPEED:-8} LIMIT=${LIMIT:-180}
+    sh native/build2.sh "$D/mploader.evapp" && "$0" "$D" start "$1" && $R bash -c ". $M/device.sh; wait_for any && fresh_calc_screen" &&
+    $R python3 native/evoemu/evoker2.py "$D/mploader.evapp" && $R python3 native/evoemu/evoker2.py "$D/mploader.evapp" &&      # (twice: also over itself)
+    $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 3; wait_for prompt" && "$0" "$D" ctl save "$D/new.flash" "$D/new.state";;
+  *) sed -n 2,9p "$0"; exit 2;;
 esac
