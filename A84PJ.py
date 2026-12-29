@@ -2,7 +2,7 @@
 # build: its time.job runs a function beside the prompt (native/mpflash/port/arch84_job.c). Arch84's own modules lose their
 # turn only where they wait, so nothing here or in the file system needs a lock. Each job has a shell of its own.
 from A84FS import ERR, VFSError
-from A84CD import COMMANDS, JOBS
+from A84CD import COMMANDS, DAEMONS, JOBS
 
 try:
     import time
@@ -203,6 +203,8 @@ def report(sh):
 
 def stop(jobs):
     # end them, and wait until they have (3 s at most: one may be in the middle of a long step)
+    if jobs is JOBS:
+        DAEMONS.clear()
     for j in jobs:
         if j.status is None:
             time.job(j.slot)

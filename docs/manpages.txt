@@ -109,7 +109,7 @@ stat	stat FILE...	size, mode, owner and date of files
 su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then
 sudo	sudo [-u USER] COMMAND | -i | -k	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
-systemctl	systemctl [--now] VERB [UNIT...]	services. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target; Type=simple stays in the background. Verbs: enable disable start stop restart status cat is-active list-units --failed. autosave is built in
+systemctl	systemctl [--now] VERB [UNIT...]	services. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target; Type=simple stays in the background. Verbs: enable disable start stop restart status cat is-active list-units --failed. Built in: autosave battery atd
 tail	tail [-qv] [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 theme	theme [NAME]	the colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme
@@ -151,3 +151,8 @@ bg	bg [%JOB]	a job started with & is in the background already
 wait	wait [%JOB|PID...]	wait until jobs have ended; the status is that of the last one. Hold CLEAR to stop waiting
 kill	kill [-SIGNAL] %JOB|PID...	end a job. HUP INT KILL and TERM all do that; -0 only asks whether it is there, -l lists them
 autosave	autosave [SECONDS]	save changed files by itself, SECONDS (120) after a change and in a pause between keys. As a service: sudo systemctl enable --now autosave
+notify-send	notify-send TITLE [TEXT]	a message in the bar at the top, and again before the next prompt. For background work: sleep 600 && notify-send Tea &
+acpi	acpi	the battery: charging or not, and about how full (the calculator tells eight steps apart). Service that warns: systemctl enable --now battery
+at	at TIME [COMMAND], at -l, at -r NUMBER	run COMMAND later: at 15:30 notify-send Bus, at now + 5 minutes, at tomorrow. Without COMMAND it reads lines. If Arch84 is closed then, at the next start
+atq	atq	list what at will run, the next one first
+atrm	atrm NUMBER...	take something from the list of at

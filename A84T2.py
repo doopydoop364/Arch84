@@ -66,4 +66,5 @@ CASES = [
     'pipe grep\x1fb\n\x1fecho a > f\x1fecho b >> f\x1fcat f | grep b',
     'pipe chain\x1fa\n\x1fecho b > f\x1fecho a >> f\x1fcat f | sort | head -n 1',
     'pipe wc\x1f2\n\x1fecho a > f\x1fecho b >> f\x1fcat f | wc -l',
+    'stdin <\x1fxyz\n\x1fecho xyz > f\x1fgrep y < f',
 ]

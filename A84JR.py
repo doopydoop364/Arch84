@@ -6,12 +6,12 @@ JOURNAL = "/var/log/journal"
 KEEP = 4000             # characters of the journal that stay
 
 
-def stamp(sh):
-    # "Dec 23 06:12" (A84MD has this too, but is large)
+def stamp(sh, t=None):
+    # "Dec 23 06:12", of t (seconds since 2020) or now (A84MD has this too, but is large)
     v = sh.vfs
     if v.clk is None:
         return "-"
-    t = (v.clk + mono_s()) // 60
+    t = (v.clk + mono_s() if t is None else t) // 60
     d = t // 1440 % 1461                # four years from 2020, a leap year
     leap = d < 366
     if not leap:

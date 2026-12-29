@@ -4,11 +4,13 @@ import threading
 import time
 import unittest
 
+import A84C5
 import A84D1
 import A84EN
 import A84FS
+import A84JR
 import A84PJ
-from A84CD import JOBS
+from A84CD import JOBS, NOTES
 from test_arch84 import mk, run
 
 sleep = time.sleep
@@ -272,8 +274,18 @@ class ServiceTests(JobTests):
         A84D1.ms_since = lambda t: self.turns.clock * 1000 - t
         A84D1.now_ms = lambda: self.turns.clock * 1000
         self.sh.vfs.dirty = False
+        self.level = 0
+        self.bars = []
+        self.bar = A84D1.bar
+        A84D1.bar = lambda text=None: self.level if text is None else self.bars.append(text)
+        self.mono = A84D1.mono_s, A84JR.mono_s
+        A84D1.mono_s = A84JR.mono_s = lambda: int(self.turns.clock)
+        self.sh.vfs.clk = 0                     # 2020-01-01 00:00
 
     def tearDown(self):
+        A84D1.bar = self.bar
+        A84D1.mono_s, A84JR.mono_s = self.mono
+        NOTES.clear()
         A84D1.ms_since, A84D1.now_ms = self.real
         JobTests.tearDown(self)
 
@@ -315,6 +327,74 @@ class ServiceTests(JobTests):
         self.r("systemctl start autosave", "echo x > f")
         time.sleep(200)
         self.assertEqual(self.r("systemctl is-active autosave"), "failed\n")
+
+    def test_battery_warns_once_and_saves_before_the_end(self):
+        self.r("systemctl start battery")
+        time.sleep(100)
+        self.assertEqual(NOTES, [])
+        self.level = 4
+        time.sleep(100)
+        self.assertEqual(NOTES, ["Battery low: about 20%"])
+        self.assertEqual(self.bars, ["Battery low: about 20%"])
+        self.sh.vfs.dirty = True
+        self.level = 6
+        time.sleep(100)
+        self.assertEqual((NOTES[1:], self.saves), (["Battery nearly empty, files saved"], 1))
+        self.level = 8 + 6                      # the cable
+        time.sleep(100)
+        self.level = 5
+        time.sleep(100)
+        self.assertEqual(NOTES[2:], ["Battery low: about 10%"])
+        self.t.text = ""
+        A84D1.show_notes(self.sh)
+        self.assertEqual((self.t.text.count("* Battery"), self.bars[-1], NOTES), (3, "ARCH84", []))
+
+    def test_acpi(self):
+        self.level = 1
+        self.assertEqual(self.r("acpi"), "Battery 0: Discharging, about 80%\n")
+        self.level = 9
+        self.assertEqual(self.r("acpi"), "Battery 0: Charging\n")
+
+    def at(self, cmd):
+        real = A84C5.clock_now
+        t = self.sh.vfs.clk + self.turns.clock
+        A84C5.clock_now = lambda sh: (18262 + int(t) // 86400, int(t) % 86400, None)
+        try:
+            return self.r(cmd)
+        finally:
+            A84C5.clock_now = real
+
+    def test_at_runs_it_then(self):
+        self.assertIn("job 1 at Jan 01 00:05", self.at("at now + 5 minutes notify-send Tea ready"))
+        self.assertIn("job 2 at Jan 01 00:01", self.at("echo 'echo hi > f; echo out' | at 00:01"))
+        self.assertEqual(self.r("atq"), "2\tJan 01 00:01  echo hi > f; echo out\n1\tJan 01 00:05  notify-send Tea ready\n")
+        time.sleep(30)
+        self.assertEqual(NOTES, [])
+        time.sleep(60)
+        self.assertEqual(self.r("cat f"), "hi\n")
+        self.assertEqual(NOTES, ["out"])
+        time.sleep(300)
+        self.assertIn("Tea: ready", NOTES)
+        self.assertEqual(self.r("atq; jobs"), "")
+
+    def test_at_a_time_that_is_over_today_is_tomorrow(self):
+        time.sleep(3600)
+        self.assertIn("job 1 at Jan 02 00:30", self.at("at 00:30 ls"))
+        self.assertIn("past", self.at("at 2020-01-01 ls"))
+        self.assertIn("usage", self.at("at someday ls"))
+        self.assertEqual(self.r("atrm 1; atq; atrm 1"), "Cannot find jobid 1\n")
+        self.sh.vfs.clk = None
+        self.assertIn("clock is not set", self.r("at 15:30 ls"))
+
+    def test_the_services_share_one_job(self):
+        self.r("systemctl start autosave battery atd")
+        self.assertEqual(A84PJ.live(), 1)
+        self.level = None
+        time.sleep(100)
+        self.assertEqual(self.r("systemctl is-active battery autosave"), "failed\nactive\n")
+        self.r("systemctl stop autosave atd")
+        time.sleep(5)
+        self.assertEqual(A84PJ.live(), 0)
 
     def test_a_service_is_no_job_of_the_prompt(self):
         self.r("systemctl start autosave")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # evoemu.sh DIR COMMAND...: the calculator of DIR, emulated on the PC (native/evoemu). Several can run at once, each in its own DIR.
-#   start [FLASH [STATE]]   start it in the background (FLASH: DIR/flash)      ctl LINE   save F S | load F S | key NAME 1 | info | quit
+#   start [FLASH [STATE]]   start it in the background (FLASH: DIR/flash)      ctl LINE   save F S | load F S | key NAME 1 | info | battery 0..8 | charger 1 | quit
 #   run COMMAND...          run a tool against it (every tool that takes the calculator on the USB: tools/evo, send_build.sh, type.sh)
 #   install [FLASH]         FLASH as evo-cli wrote it: EVOKER, our loader and the current build on it, up to the prompt (2 minutes);
 #                           snapshot DIR/new.flash DIR/new.state for `start`. EVOKER_ONLY=DIR2: DIR2's evoker.flash is used, 45 s
