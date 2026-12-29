@@ -241,6 +241,11 @@ printf 'a\nb' > u; for n in 1 2 3 9 +1 +2 +3; do tail -n $n u; echo .; tail -n $
 printf 'a\nb' > u; tail u > c; tail -n 1 v u >> c; wc -c c; tail < u | wc -c; cat u | tail -n 1 | wc -c; printf z | tail -n +1 | wc -c; printf '' | tail | wc -c; tail -q - g < u | wc -c; printf 'a\n\n' | tail -n 1 | wc -c; tail u f | tail -n 2
 printf 'a\nb' > u; for s in 'a x' '-d b' '-d \n' '\n x' 'b \n' '-s b' '-s \n' '-cd a' '-c a x' '-cs a \n' '-ds a b' '[:lower:] [:upper:]'; do tr $s < u; echo .; cat u u | tr $s; echo .; tr $s < u | wc -c; done; printf '' | tr a b | wc -c
 printf 'ab\ncd' > u; rev u; echo; rev u u g; rev u > c; rev g u >> c; wc -c c; rev < u | rev; echo; printf z | rev | wc -c; printf '' | rev | wc -c; printf 'a\n\n' | rev | wc -c
+printf 'a\nb' > u; for s in 1p '$p' '$!p' 2p = '$=' '2,$p' '/two/,/a/p' 'H;$!d;x;p' '1h;$G;p' '$!n;p' '2q;p' '0,/o/p'; do sed -n -s "$s" u g d/k; echo .; done; sed -s 1d u g; sed -s '$d' u g; { sed -s 1d - u; cat; } < g; sed -ns '$p' nosuch u g; echo $?
+for s in '0,/two/d' '0,/one/d' '0,/ONE/Id' '0,/zz/d' '0,/t/!d' '0,/t/c T' '0,/o/s/o/0/;0,/t/!s/$/!/' 'n;0,/e/d'; do sed "$s" g; echo .; sed "$s" d/k g | wc; done; cp g c; cp f k; sed -i '0,/e/d' c k; cat c k
+for s in 0p 0d '0,3p' '0,$p' '0,+2p' '0!d' '0~0p' '2,3q'; do sed "$s" g 2> /dev/null; echo $?; done; sed -n '0~3p;2~0p' g
+for s in '2,19c T' '9,19c T' '9,10c T' '$c T' '8,$c T' '2,/zz/c T' '$,/x/c T' '$,1c T' '9,+5c T' '2,1c T' '3!c T' '2,9!c T' '/t/c T' '/e/,+1c T'; do sed "$s" g; echo .; done; printf 'a\nb' | sed '2,3c T' | wc -c; cp g c; cp g k; sed -i '9,19c T' c k; cat c k
+for s in '2d;2,4p' '1!n;3,5d' '2d;2,1p' 'n;n;1,2d' '/w/d;2,/r/d' 'n;2,+1d' '2,+1d;3,4d' '/t/,2~3d' '3,0~4d' '4,0~4d' '1~4,+1d' 'n;/o/,+1d' '$!n;/e/,/e/d'; do sed "$s" g; echo .; done
 '''.strip("\n").split("\n")
 
 
