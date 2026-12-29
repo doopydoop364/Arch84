@@ -136,7 +136,10 @@ def login(sh):
     if forgotten(sh, name):
         return bool(shadow(sh))
     sh.term.post(sh.k.hostname() + " login: " + name + "\n")
+    off = getattr(sh.term, "power", None)
     while not check(sh, name, "Password: ", 1, ""):
+        if off is not None and off():
+            return True                 # (2nd + ON: the prompt runs poweroff, and nothing else)
         sh.term.post("Login incorrect\n")
     sh.k.sudo_ok = name, now_ms()       # (just asked; and what archinstall left to do runs with sudo)
     return True
