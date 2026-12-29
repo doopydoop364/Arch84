@@ -151,6 +151,12 @@ int arch84_readline(vstr_t *line, const char *prompt) {
 unsigned arch84_loops;
 static nlr_buf_t *way_out;
 int arch84_again;
+void arch84_way_out(void) {
+    if (!way_out) return;
+    MP_STATE_THREAD(nlr_top) = way_out;
+    way_out = NULL;
+    nlr_jump(MP_OBJ_TO_PTR(mp_const_none));
+}
 void arch84_check_keys(void) {
     #define SLOT(off) (*(void **)((char *)g_api + (off)))
     int (*down)(uint16_t) = (int (*)(uint16_t))SLOT(128);
@@ -159,9 +165,7 @@ void arch84_check_keys(void) {
     do {
         if (!down(15) || !down(54)) return;
     } while (ms() - t0 < 1000);
-    MP_STATE_THREAD(nlr_top) = way_out;
-    way_out = NULL;
-    nlr_jump(MP_OBJ_TO_PTR(mp_const_none));
+    arch84_way_out();
 }
 
 /* entry called by the EVOKER loader: (api, heap_lo, heap_hi, pack_base).

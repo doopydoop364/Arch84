@@ -137,6 +137,12 @@ class Passwords(unittest.TestCase):
         self.assertNotIn("started", o)
         self.assertEqual(self.sh.vfs.uid, 1000)
 
+    def test_2nd_on_at_the_login_does_not_ask_for_ever(self):
+        self.r("passwd", "pw", "pw")
+        self.t.power = lambda: True             # (the prompt then runs poweroff: test_power_off.py)
+        self.boot("^C")
+        self.assertEqual(self.sh.vfs.uid, 1000)
+
     def test_login_with_another_name(self):
         self.r("echo USER=eve > /etc/environment; echo HOME=/home/evo >> /etc/environment")
         self.sh.k.env["USER"] = self.sh.k.who = "eve"
