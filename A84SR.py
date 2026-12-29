@@ -69,9 +69,10 @@ def do_if(sh, node):
         if sh.status == 0:
             each(sh, body)
             return
-    sh.status = 0
     if node[2] is not None:
         each(sh, node[2])
+    else:
+        sh.status = 0
 
 
 def again(sh):
@@ -113,7 +114,8 @@ def do_while(sh, node):
 
 def do_for(sh, node):
     words = parse("_ " + node[2], sh.vars(), sh.k.env.get("HOME", HOME))[0][0]
-    sh.status = 0
+    if not words[1:]:
+        sh.status = 0
     sh._loop += 1
     try:
         for w in words[1:]:
@@ -130,16 +132,19 @@ def do_count(sh, node):
     m = sh.helper("A84SM").arith
     a, b, c = node[1]
     m(sh, a)
-    sh.status = 0
+    st = 0
     sh._loop += 1
     try:
         while b.strip() == "" or m(sh, b):
             each(sh, node[2])
+            st = sh.status
             if not again(sh):
                 break
             m(sh, c)
     finally:
         sh._loop -= 1
+    if sh._jump == "":
+        sh.status = st
 
 
 def do_case(sh, node):
@@ -279,7 +284,6 @@ def caller(sh, name):
         sh.args = [sh.args[0]] + args
         sh.locals = {}
         sh._loop += 1
-        sh.status = 0
         try:
             if body[0] == "{":
                 each(sh, body[1])

@@ -145,17 +145,23 @@ class Script:
         elif c in "aic":
             while s[self.i:self.i + 1] in (" ", "\t") and self.i < len(s):
                 self.i += 1
-            if s[self.i:self.i + 1] == "\\":
-                self.i += 1
-                while s[self.i:self.i + 1] in ("\n", " ", "\t") and self.i < len(s):
-                    self.i += 1
-            e = s.find("\n", self.i)
-            if e < 0:
-                e = len(s)
-            arg = s[self.i:e]
-            self.i = e
-            if arg == "":
+            j = self.i
+            if s[j:j + 1] == "\\":          # a\TEXT, or TEXT on the next line: its spaces stay
+                j += 1
+            if j == len(s) == self.i:
                 raise SedError("expected \\ after `a', `c' or `i'")
+            arg = "" if j < len(s) else None    # (a\ and nothing: no line at all)
+            if j > self.i and s[j:j + 1] == "\n":
+                j += 1
+            self.i = j
+            while self.i < len(s) and s[self.i] != "\n":
+                t = s[self.i]
+                self.i += 1
+                if t == "\\":             # \t, \n, else the next character as it is: a newline too, and the text goes on
+                    t = s[self.i:self.i + 1]
+                    self.i += 1
+                    t = "\t" if t == "t" else "\n" if t == "n" else t
+                arg += t
         elif c not in "dpqn=hHgGxD":
             raise SedError("unknown command: `" + c + "'")
         r = s[self.i:].lstrip(" ")[:1]

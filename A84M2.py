@@ -67,7 +67,7 @@ PAGES.append(
     'rev\trev [FILE...]\treverse each line\n'
     'rm\trm [-rfiIvd] PATH...\tremove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too\n'
     'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
-    "sed\tsed [-nEis] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file, -s starts at line 1 in every file\n"
+    "sed\tsed [-nEis] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file (-i.bak keeps the old one as FILE.bak), -s starts at line 1 in every file\n"
 )
 PAGES.append(
     'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'

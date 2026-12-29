@@ -93,7 +93,7 @@ return	return [N]	leave a function with status N
 rev	rev [FILE...]	reverse each line
 rm	rm [-rfiIvd] PATH...	remove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too
 rmdir	rmdir [-pv] DIR...	remove empty directories; -p their parents too
-sed	sed [-nEis] SCRIPT [FILE...]	edit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \1 in new. -n prints only with p, -E as in grep, -i changes the file, -s starts at line 1 in every file
+sed	sed [-nEis] SCRIPT [FILE...]	edit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \1 in new. -n prints only with p, -E as in grep, -i changes the file (-i.bak keeps the old one as FILE.bak), -s starts at line 1 in every file
 selftest	selftest	run the built-in tests in a sandbox (needs free memory; reboot first)
 seq	seq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST	print numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them
 set	set [-eux] [-o NAME] [--] [ARG...]	-o pipefail: a pipeline fails when any part of it does (set -o: the list); -e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...

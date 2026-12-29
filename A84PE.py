@@ -135,7 +135,7 @@ def expand(line, i, env):
         f = env.get("$()")
         if f is None:
             raise ParseError("unsupported syntax: " + line[i:j + 1])
-        return f(line[i:k]), k
+        return f(line[i:k], env), k
     if c == "?" or c == "#":
         return env.get(c, "0"), j + 1
     if c == "-" or c == "!":
