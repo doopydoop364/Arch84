@@ -271,7 +271,7 @@ def cmd_sed(sh, args):
         except VFSError as e:
             sh.err("sed: can't read " + f + ": " + str(e))
             st = 2
-        if sed.quit and not inplace:
+        if sed.quit:                            # as GNU sed: q ends the run, so with -i the later files stay as they are
             return st
     if held is not None:
         sed.feed(held[0], held[1], True)
