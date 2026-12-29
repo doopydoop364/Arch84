@@ -113,6 +113,14 @@ class TypingTests(unittest.TestCase):
         sh.execute("cat > f")
         self.assertEqual(sh.vfs.read("/home/evo/f"), "one\n\ntwo\n")
 
+    def test_each_command_asks_for_its_own_input(self):
+        for line, out in (("cat; cat", "a\nb\nc\n"), ("{ sort -; echo =; cat - -; }", "a\nb\n=\nc\n"), ("cat > /tmp/f; read x; echo =$x", "=c\n"),
+                          ("xargs echo; cat", "a b\nc\n"), ("sed 1q; cat; cat", "a\nb\nc\n")):
+            sh, t = session(["a", "b", None, "c", None, None])
+            sh.execute(line)
+            self.assertEqual(t.text, out, line)
+            self.assertIsNone(sh.stdin, line)
+
     def test_read_asks_and_clear_is_the_end(self):
         sh, t = session(["ann b", None])
         sh.execute('read -p "Name? " a b; echo "$b $a"; read c; echo $?')

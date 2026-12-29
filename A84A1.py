@@ -38,7 +38,9 @@ def names(sh, argv):
                 return "".join(dpieces(sh.vfs._file(sh.resolve(name)).data))
             if sh.stdin is None:
                 return "".join([ln + "\n" for ln in sh.lines("-")])
-            return "".join(dpieces(sh.stdin[0]))
+            d = sh.stdin[0]
+            sh.stdin[0] = ""
+            return "".join(dpieces(d))
         except VFSError as e:
             trouble(name, e)
 

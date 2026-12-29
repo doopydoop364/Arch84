@@ -257,12 +257,16 @@ def cmd_sed(sh, args):
                 def put(t):
                     data[0] = dappend(data[0], t)
                 sed = Sed(Script(sh, script, ere).cmds, quiet, put)
+            n = 0                               # the characters before the line in held
             for line in ends(sh, f):
                 if held is not None:
                     sed.feed(held[0], held[1], False)
                 held = line
                 if sed.quit:
+                    if f == "-":
+                        sh.unread(n)
                     break
+                n += len(line[0]) + 1
             if inplace:
                 if held is not None and not sed.quit:
                     sed.feed(held[0], held[1], True)

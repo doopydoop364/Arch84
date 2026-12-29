@@ -64,6 +64,8 @@ class Less:
         self.sh = sh
         self.term = sh.term
         self.names = names
+        self.box = sh.given() if "-" in names else None
+        self.data = self.box and self.box[0]
         self.k = 0
         self.h = self.term.rows - 1
         self.pat = None
@@ -71,9 +73,16 @@ class Less:
         self.msg = ""
         self.cmd = None         # the search being typed
 
+    def lines(self, name):
+        # from the start, each time
+        if name == "-":
+            self.box[0] = self.data
+            self.sh.stdin = self.box
+        return self.sh.lines(name)
+
     def open(self, k):
         name = self.names[k]
-        self.text = Text(lambda: iter(self.sh.lines(name)), self.term.cols)
+        self.text = Text(lambda: self.lines(name), self.term.cols)
         self.text.row(0)        # a missing file raises here
         self.k = k
         self.top = 0
@@ -234,6 +243,8 @@ def cmd_less(sh, args):
         sh.err("less: " + names[0] + ": " + str(e))
         return 1
     if less.text.row(less.h) is None and len(names) == 1 and names[0] == "-":
+        less.box[0] = less.data
+        sh.stdin = less.box
         return sh.find_command("cat")(sh, names)            # it fits the screen: like less -F
     term.reset()
     st = 0

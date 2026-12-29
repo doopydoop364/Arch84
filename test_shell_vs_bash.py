@@ -81,6 +81,11 @@ printf 'a\nb' > u; while read x; do echo "$x"; done < u; echo "[$x]"; while read
 printf 'a b' > u; read x y < u; echo $? $x $y; read -a z < u; echo $? ${z[1]}; read < u; echo $? $REPLY; if read x < u; then echo yes; fi; echo "[$x]"
 printf 'a\n\nb' | while read x; do echo "($x)"; done; printf a | while read x; do echo no; done; printf ' ' | { read x; echo "$? [$x]"; }
 printf 'a' | { read x y; echo "$? $x [$y]"; read x; echo "$? [$x]"; }; read x <<< a; echo $? $x; set -e; read x < u; echo no
+printf '1\n2\n3\n4\n5\n' > f; { cat; echo =; cat; } < f; { (cat); cat | wc -l; } < f; cat f | { sort -r; cat; }; ( x=$(cat); cat; echo $x ) < f; while read x; do echo "$x:"; cat; done < f
+printf '1\n2\n3\n4\n5\n' > f; { head -n 1; sort -r; } < f; { sed 2q; echo =; cat; } < f; { grep -m1 2; read x; echo "=$x"; head -c 3; cat; } < f; cat f | { head -n 1; cat; }; { head -n -2; echo =; cat; } < f
+printf '1\n2\n3\n4\n5\n' > f; for i in 1 2 3 4 5 6 7; do x=$(head -n 1); echo "<$x>"; done < f; { head -n 0; tail -n 0; tail -c 0; awk 'BEGIN{exit}'; cat; } < f; cat f | { head -c 3; echo =; cat; }; cat - - < f; { cat < f; cat; } <<< x
+f() { head -n 1; }; printf '1\n2\n3\n' > f; { f; f | cat; f; f; } < f; { cat f; true; cat; } < f; printf '1 2\n3\n' > f; { xargs echo; cat; } < f; xargs -n 1 cat < f 2> /dev/null; { cat; cat; } < f >> f 2> /dev/null; echo $?; cat f
+printf 'a\nb' > u; { head -n 1; wc -c; } < u; { sed 1q; cat; } < u; echo; { grep -m9 a; cat; } < u; { head -n 1; cat - u; } < u; echo; sh -c 'read x; cat; cat' < u; echo; awk '{print; system("cat")}' < u
 echo hi > f; cat f; echo more >> f; cat f
 echo hi>f; cat<f
 cat nosuch 2>/dev/null; echo $?

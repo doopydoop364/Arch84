@@ -1,6 +1,6 @@
 # A84CD: commands (Arch84 module 7/10)
 
-from A84FS import VFSError, dlen
+from A84FS import VFSError, dlen, dpieces
 
 
 def fail(sh, cmd, arg, e):
@@ -154,21 +154,46 @@ def cmd_cat(sh, args):
     return st
 
 
+class Rest:
+    # file data (like A84BL.Ext, see dpieces): the text D without its first K characters, not copied
+    def __init__(self, d, k):
+        if isinstance(d, Rest):         # (one after the other must not end up inside each other)
+            k += d.k
+            d = d.d
+        self.d = d
+        self.k = k
+
+    def __getattr__(self, a):
+        if a == "n":                    # asked for each time: the file may have grown
+            return dlen(self.d) - self.k
+        raise AttributeError(a)
+
+    def pieces(self):
+        k = self.k
+        for p in dpieces(self.d):
+            if k < len(p):
+                yield p[k:] if k else p
+            k = max(0, k - len(p))
+
+
 def ends(sh, f, cat=False):
     # the lines of FILE ("-": standard input), each with its newline: "" for a last line
     # that has none, so a copy is exact. Streamed: only the size is known ahead
-    it = sh.lines(f)
     left = sh.fsize(f)                  # (before any of it is copied: tee -a f < f)
+    box = sh.stdin
+    it = sh.lines(f)
     out = sh._sink
     if cat and out and isinstance(out, str):
         # cat refuses a file that is its own output, unless that is still empty (cat f > f)
         if f != "-":
             node = sh.vfs.get(sh.resolve(f))
         else:
-            node = sh.stdin[1] if left and len(sh.stdin) > 1 else None      # cat < f >> f
+            node = box[1] if left and len(box) > 1 else None      # cat < f >> f
         if node is not None and node is sh.vfs.get(out):
             sh.flush_out()
             if dlen(node.data):
+                if f == "-":
+                    sh.unread(0)
                 raise VFSError("input file is output file")
     for line in it:
         left -= len(line) + 1
