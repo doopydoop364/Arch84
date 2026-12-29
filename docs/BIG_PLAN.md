@@ -306,6 +306,9 @@ map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
 - [ ] GitHub gets only our code and the converter, never Doom's data: each person uses their own copy
 
 ## B10. New ideas for the native build (2026-12-29; the owner wants all of them)
+- [ ] **Which Linux packages could Arch84 have?** (the owner, 2026-12-29) An audit of the popular Arch packages, and of what the owner uses on their PC (that list
+      stays private, only the result comes here): works / a small version / not possible. After the first services; it decides which packages come next.
+
 Nothing here is built or measured yet. Order: F11 (jobs) first, then from the top.
 - [ ] **Time travel for files**: `undo`, `snapshot create | list | diff | restore`, like Btrfs snapshots with Snapper on CachyOS, or Windows' Previous Versions on NTFS.
   Old saves stay in the Archive until it is cleaned, so look first at how much of an earlier state can still be read, and how a cleaning can keep the chosen ones.

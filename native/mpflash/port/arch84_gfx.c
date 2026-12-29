@@ -52,15 +52,17 @@ static void text(const char *s, size_t n, int x, int y) {
 #define GREY RGB(80, 84, 80)
 static void bar(const char *s, size_t n) {
     uint16_t c = color;         /* (a service writes there while a program draws) */
-    color = GREY; fill(0, 0, W, 30);
-    color = 0xFFFF; text(s, n, 5, 9);
+    color = GREY; fill(0, 0, 300, 30);      /* (the system's battery icon is right of it) */
+    color = 0xFFFF; text(s, n < 29 ? n : 29, 5, 9);
     color = c;
 }
 
 void arch84_gfx_init(void *a) {
     api = a;
     d0 = H; d1 = 0;
-    fill(0, 0, W, H);           /* (color is 0) */
+    color = 0; fill(0, 0, W, H);
+    color = GREY; fill(0, 0, W, 30);
+    color = 0;
     bar("ARCH84", 6);
     flush();
 }

@@ -339,7 +339,7 @@ class ServiceTests(JobTests):
         self.sh.vfs.dirty = True
         self.level = 6
         time.sleep(100)
-        self.assertEqual((NOTES[1:], self.saves), (["Battery nearly empty, files saved"], 1))
+        self.assertEqual((NOTES[1:], self.saves), (["Battery empty, files saved"], 1))
         self.level = 8 + 6                      # the cable
         time.sleep(100)
         self.level = 5
@@ -374,8 +374,15 @@ class ServiceTests(JobTests):
         self.assertEqual(self.r("cat f"), "hi\n")
         self.assertEqual(NOTES, ["out"])
         time.sleep(300)
-        self.assertIn("Tea: ready", NOTES)
+        self.assertEqual(NOTES, ["out", "Tea: ready"])
         self.assertEqual(self.r("atq; jobs"), "")
+
+    def test_sleep_shows_what_was_printed_before_it(self):
+        seen = []
+        self.t.busy = lambda: seen.append(self.t.text)
+        self.r("echo first; sleep 1; echo second")
+        self.assertEqual(len(seen), 1)
+        self.assertIn("first", seen[0])
 
     def test_at_a_time_that_is_over_today_is_tomorrow(self):
         time.sleep(3600)

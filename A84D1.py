@@ -23,7 +23,7 @@ def notify(sh, text):
     if len(NOTES) > 9:
         NOTES.pop(0)
     NOTES.append(text)
-    bar(text[:31])
+    bar(text)
 
 
 def show_notes(sh):
@@ -79,9 +79,9 @@ def battery(sh):
             if b > 5 and sh.vfs.dirty and sh.k.sync_ok:
                 try:
                     sh.k.sync()
-                    t = "Battery nearly empty, files saved"
+                    t = "Battery empty, files saved"
                 except StorageError:
-                    t = "Battery nearly empty, NOT saved"
+                    t = "Battery empty, NOT saved"
             notify(sh, t)
         for i in range(20):
             yield
@@ -93,7 +93,9 @@ def queue(sh):
     out = []
     if v.isdir(SPOOL[:-1]):
         for n in v.listdir(SPOOL[:-1]):
-            t = next(iter(v.lines(SPOOL + n)), "")
+            t = ""
+            for t in v.lines(SPOOL + n):
+                break                   # (its first line)
             if n.isdigit() and t[:2] == "# " and t[2:].isdigit():
                 out.append((int(t[2:]), int(n)))
     out.sort()
@@ -131,7 +133,8 @@ def at_run(c, n, lines):
     if t:
         c.helper("A84JR").note(c, "at", t)
         t = t.strip().split("\n")[0]
-    notify(c, t or "at: job " + str(n) + (" done" if not st else " failed"))
+    if t or st:                 # (nothing to say: it may have sent its own message, and this would be over it)
+        notify(c, t or "at: job " + str(n) + " failed")
 
 
 SERVICES = {"autosave": autosave, "battery": battery, "atd": atd}
@@ -229,7 +232,7 @@ def cmd_at(sh, args):
     for x in queue(sh):
         n = max(n, x[1] + 1)
     v.write(SPOOL + str(n), "# " + str(t) + "\n" + "\n".join(cmd) + "\n")
-    sh.err("job " + str(n) + " at " + shown(sh, t))
+    sh.out("job " + str(n) + " at " + shown(sh, t) + "\n")
     if "atd" not in DAEMONS:
         return sh.call(["systemctl", "enable", "--now", "atd"])
 
