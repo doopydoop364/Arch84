@@ -1,12 +1,13 @@
 # A84BM: the writing half of A84BL (Arch84 module, loaded only while files are moved into lists, then
 # dropped again): allocation of list numbers and writing the lists. See A84BL for the layout and rules.
-from A84FS import TI, StorageError, VFSError, dchunks, dpieces
+from A84FS import TI, StorageError, VFSError, dchunks, dlen, dpieces
 from A84ST import pack5
 from A84CZ import utf8_cut
 from A84BL import MAGIC, PER, MAXID, Ext, Ids, kept, lname, used_ids
 
 LEAVE = 40000            # bytes of the Archive that the text of files leaves free: a save, and deleting, need room too
-GROW = 8                 # so many growing files have one
+HELD = 16000             # when it is full: so much text of all files together stays in memory, which such a save has room for
+GROW = 13000             # so many characters of all growing files together wait there
 TAIL = 1940              # so many characters at the end of a growing file wait in memory: four lists
 
 
@@ -121,6 +122,20 @@ def grow(vfs, d, text):
     return out
 
 
+def held(vfs):
+    # so many characters of files are in memory, and would have to go into a save
+    n = 0
+    stack = [vfs.root]
+    while stack:
+        node = stack.pop()
+        if node.is_dir:
+            stack.extend(node.children.values())
+        else:
+            d = node.data
+            n += dlen(d) if getattr(d, "ids", None) is None else len(getattr(d, "tail", ""))
+    return n
+
+
 def settle(vfs):
     # before a save: it writes down list numbers, so nothing may be left in memory
     at = 0
@@ -132,20 +147,20 @@ def settle(vfs):
             stack.extend(node.children.values())
         elif getattr(node.data, "tail", ""):
             try:
-                at = finish(vfs, node, at)
+                at = finish(vfs, node, at, 8000)    # (it is little, and this is what the room is kept for)
             except (StorageError, VFSError):
-                if node.data.n > 16000:         # (in memory it would take all of it, and the save would not fit anyway)
+                if held(vfs) + node.data.n > HELD:
                     raise StorageError("archive full: delete something, or exit and start Arch84 again to free old saves")
                 node.data = dchunks(node.data.pieces())     # (the save may still fit)
 
 
-def finish(vfs, node, at=0):
+def finish(vfs, node, at=0, leave=LEAVE):
     # the end of a growing file goes to the Archive too -> where to look for the next free number
     d = node.data
     if getattr(d, "tail", ""):
         w = BlobWriter(vfs)
         w.nxt = at
-        w.leave = 8000              # (it is little, and this is what the room is kept for)
+        w.leave = leave
         w.ids = ids = list(d.ids)
         w.feed(d.tail)
         w.finish()
@@ -155,18 +170,22 @@ def finish(vfs, node, at=0):
 
 
 def turn(vfs, node):
-    # node grows now. Only the last few keep their end in memory: 25 files took 50 KB
-    g = getattr(vfs, "growing", None)
-    if g is None:
-        g = vfs.growing = []
-    if node in g:
-        return
+    # node grows now. All ends together may take GROW characters (those of 25 files took 50 KB); the longest goes first:
+    # one that has just begun would make a list with a few bytes in it
+    g = [x for x in getattr(vfs, "growing", ()) if x is not node and getattr(x.data, "tail", "")]
+    n = sum([len(x.data.tail) for x in g])
+    try:
+        while n > GROW:
+            x = max(g, key=lambda x: len(x.data.tail))
+            size = len(x.data.tail)
+            finish(vfs, x)
+            g.remove(x)
+            n -= size
+    except (StorageError, VFSError):
+        if held(vfs) > HELD:
+            raise VFSError("No space left on device")
     g.append(node)
-    if len(g) > GROW:
-        try:
-            finish(vfs, g.pop(0))
-        except (StorageError, VFSError):
-            pass                        # (the next save tries again)
+    vfs.growing = g
 
 
 def make(vfs, pieces):

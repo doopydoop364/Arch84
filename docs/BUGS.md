@@ -47,7 +47,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
-- [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now only the last eight do.
+- [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
 - [#62](https://github.com/doopydoop364/Arch84/pull/62) `false; true | echo $?` printed 0. `$?` in a later part of a pipe is the one from before the pipe: 1.
 - [#60](https://github.com/doopydoop364/Arch84/pull/60) `set -e` (also `trap ... ERR`) with more than plain commands: a script went on after `(exit 3)`, `true | (exit 3)` or `((0))`, and stopped at `{ false; } || echo n`. Now what stands before `||` or `&&`, after `!` or in the test of an `if` or `while` may fail, however deep. Also: `! exit 3` didn't leave, and `set -e` in a part of a pipe stayed on.
 - [#58](https://github.com/doopydoop364/Arch84/pull/58) `(exit 3)`, `echo $(exit 3)` or `exit | cat` at the prompt closed Arch84. In a script, `exit`, `return` or `break` in a pipe ended all of it (`seq 3 | while read x; do exit 4; done; echo $?`). Now only the subshell ends, as in bash.

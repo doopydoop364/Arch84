@@ -350,6 +350,42 @@ class SaveTests(unittest.TestCase):
             self.assertFalse(v.get("/home/evo/grows").data.tail)        # (all in the Archive: nothing came back into memory)
             self.assertEqual(v.read("/home/evo/grows"), line * n)
 
+    def test_many_middle_sized_files_on_a_full_archive(self):
+        # each may be small enough for the memory, all of them together are not
+        import A84BM
+        for how in ("append", "write"):
+            k = Kernel(MemStorage())
+            v = k.vfs
+            free = [A84BM.LEAVE + 9000]
+            ti = type("Ti", (), {"archive_free": staticmethod(lambda: free[0]), "del_list": staticmethod(lambda n: None)})
+            put = v.store.put
+
+            def count(name, e):
+                if free[0] < 4000 + 5 * len(e):
+                    raise StorageError("archive full")
+                free[0] -= 5 * len(e) + 60
+                put(name, e)
+            v.store.put = count
+            v.store.kind = "ti-lists"
+            want = {}
+            rnd = random.Random(5)
+            with mock.patch.object(A84BM, "TI", ti), mock.patch.object(A84FS, "HOLD", 4096):
+                with self.assertRaisesRegex(VFSError, "No space left"):
+                    for f in range(20):
+                        p = "/home/evo/m%d" % f
+                        part = "".join(chr(rnd.randrange(33, 126)) for _ in range(600))
+                        if how == "write":
+                            v.write(p, part * 20)
+                            want[p] = part * 20
+                        for i in range(20 if how == "append" else 0):
+                            v.append(p, part)
+                            want[p] = want.get(p, "") + part
+                self.assertLess(A84BM.held(v), 16001, how)
+                self.assertEqual({p: v.read(p) for p in want}, want, how)
+                k.sync()
+            v.store.kind = "memory"
+            self.assertEqual({p: Kernel(k.storage).vfs.read(p) for p in want}, want, how)
+
     def test_lists_nobody_needs_go_when_nothing_can_be_written(self):
         v = self.k.vfs
         v.write("/home/evo/gone", "some text\n" * 300)
