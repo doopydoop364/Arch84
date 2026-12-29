@@ -165,6 +165,7 @@ def fresh(build):
         c.ask("number formats of its Python", '[ "$(echo {08..10} {-01..1})" = "08 09 10 -01 000 001" ]', 20)
         c.ask("password hash by the chip", '[ "$(python -c "import time; print(\'%02x\' * 6 % tuple(time.kdf(b\'password\', b\'salt\', 1000)[:6]))")" = 632c2812e46d ]', 30)
         c.ask("random numbers from the chip", '[ "$(cat /dev/urandom | wc -m)" = 512 ] && [ "$(head -c 9 /dev/urandom)" != "$(head -c 9 /dev/urandom)" ]', 20)
+        c.ask("jobs beside an endless program", 'python -c "while 1: pass" & (sleep 1; echo 7 > /tmp/j) & wait $! && kill %1 && wait && jobs > /dev/null && [ "$(cat /tmp/j)" = 7 ]', 40)
         c.ask("self-test", "selftest > /dev/null", 240)
     finally:
         c.close()

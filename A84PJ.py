@@ -233,8 +233,10 @@ def cmd_jobs(sh, args):
         elif "-r" not in args or j.status is None:
             s = j.show()
             sh.out((s if "-l" not in args else s.replace("] ", "] " + str(PID + j.n) + " ", 1)) + "\n")
-            if j.status is not None and not j.term.text:
-                JOBS.remove(j)
+            if j.status is not None:
+                j.told = True
+                if not j.term.text:
+                    JOBS.remove(j)
 
 
 def cmd_fg(sh, args):

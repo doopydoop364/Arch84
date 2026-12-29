@@ -171,12 +171,24 @@ class JobTests(unittest.TestCase):
         self.assertFalse(self.sh.running)
         self.assertEqual(self.r("jobs"), "[1] Terminated  sleep 100\n")
 
+    def test_exit_of_another_system_leaves_them_alone(self):
+        # selftest tries `exit` and `reboot` in a shell with a kernel object of its own
+        self.r("sleep 100 &")
+        sh, t = mk()
+        run(sh, t, "exit")
+        self.assertFalse(sh.running)
+        self.assertEqual(self.r("jobs"), "[1] Running  sleep 100\n")
+
     def test_the_report_before_a_prompt(self):
         self.r("false &", "wait")
         self.t.text = ""
         A84PJ.report(self.sh)
         self.assertEqual(self.t.text, "[1] Exit 1  false\n")
         self.assertEqual(JOBS, [])
+        self.r("echo x &", "wait")
+        self.assertEqual(self.r("jobs"), "[1] Done  echo x\n")
+        A84PJ.report(self.sh)
+        self.assertEqual(self.t.text, "[1] Done  echo x\n")       # (not told twice)
 
 
 class WithoutTests(unittest.TestCase):

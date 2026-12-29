@@ -54,12 +54,15 @@ def shutdown(self, kind):
     ok = "[  OK  ] "
     errs = 0
     if JOBS:
-        from A84PJ import live, stop
-        if live() and kind == "exit" and JOBS != self.warned:
+        from A84PJ import ON, live, stop
+        if ON[1] is not self.k:
+            pass                        # (the self-test's own shell ends, these are not its jobs)
+        elif live() and kind == "exit" and JOBS != self.warned:
             self.warned = list(JOBS)
             self.err("There are running jobs: `exit` again ends them")
             return False
-        stop(JOBS)
+        else:
+            stop(JOBS)
     self.k.spin("Saving command history")
     try:
         self.k.save_history()

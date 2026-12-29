@@ -1887,6 +1887,22 @@ class SelfTestTests(unittest.TestCase):
         self.assertIn("selftest: %d/%d passed, 1 lowmem, 0 untested" % (n, n + 1), out)
         self.assertEqual(sh.status, 0)
 
+    def test_too_little_memory_to_load_is_no_damage(self):
+        # (the kernel then turns saving off, as for damaged files; the self-test said FAILED beside a job on a full calculator)
+        import A84TX
+        from A84MS import MemStorage
+        real = MemStorage._mget
+        def full(self, name):
+            raise MemoryError()
+        MemStorage._mget = full
+        try:
+            self.assertRaises(MemoryError, A84TX.c_store)
+            self.assertRaises(MemoryError, A84TX.c_migrate)
+        finally:
+            MemStorage._mget = real
+        self.assertTrue(A84TX.c_store())
+        self.assertTrue(A84TX.c_migrate())
+
     def test_transient_memory_error_is_retried(self):
         calls = [0]
         def flaky():
