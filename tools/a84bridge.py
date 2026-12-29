@@ -444,14 +444,20 @@ class Bridge:
         for rounds in range(1, 100000):
             if stuck > 12:
                 return False
-            end = min(total, start + BATCH)
+            slow = stuck > 1                # the same batch at the same speed would be lost the same way
+            end = min(total, start + (3 if slow else BATCH))
             batch = [A84NT.build(T_DATA, seq, c[:2] + bytes((c[2] | (LAST if quick and i == total - 1 else 0),)) + c[3:])
                      for i, c in enumerate(chunks[start:end], start)]
             rnd = 1 + rounds % 255
             fin = A84NT.build(T_FIN, seq, bytes((total >> 8, total & 255, rnd)))
             if not (quick and end == total):
                 batch.append(fin)
-            self.keys.send_frames(batch)
+            if slow:
+                for f in batch:
+                    self.keys.send_frames([f])
+                    self.sleep(min(0.4, 0.05 * stuck))      # (the calculator only has the newest message)
+            else:
+                self.keys.send_frames(batch)
             st = None
             for i in range(8):
                 self.sleep(0.1 + 0.1 * i)   # (it may still be writing)
