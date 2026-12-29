@@ -13,7 +13,7 @@ import sys
 from PIL import Image
 i = Image.open(sys.argv[1]).convert("RGB")
 p = i.getpixel
-bar = max(p((300, 27))) < 110
+bar = 20 < max(p((300, 27))) < 110      # (grey; all black is the charging screen of a calculator that is off)
 green = sum(1 for x in range(100, 220) for y in range(150, 170) if p((x, y))[1] > 120 and p((x, y))[0] < 60)
 kind = "arch84" if bar and max(p((318, 236))) < 20 and max(p((2, 33))) < 250 else \
        "grid" if p((30, 40))[2] > 200 and p((30, 40))[0] < 60 and not bar else \

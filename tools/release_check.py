@@ -163,6 +163,17 @@ def update(build, keep):
         c.close()
 
 
+def online(build, channel):
+    """waits until the web site offers BUILD in CHANNEL: a minute or so after a push, 10 at most (it lets others keep a copy that long).
+    The address is the one the bridge asks for: with ?something at its end the answer can be newer than what calculators get"""
+    for _ in range(130):
+        rows = [r.split("\t") for r in urllib.request.urlopen(INDEX, timeout=20).read().decode().split("\n")]
+        if any(build in r and channel in r for r in rows):
+            return
+        time.sleep(5)
+    raise SystemExit("STOPPED: the web site does not show %s as %s" % (build, channel))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--stable", action="store_true", help="for everyone, when all is well")
@@ -174,13 +185,7 @@ def main():
     sh("bash", "native/mpflash/tools/build_flash.sh", "--no-emu", env=dict(os.environ, KEY_INPUT="1"))
     build = open(os.path.expanduser("~/arch84-mpflash/image/build")).read().strip()
     sh(sys.executable, "tools/a84nrelease.py", "--publish", "--channel", "testing")
-    for _ in range(40):
-        req = urllib.request.Request(INDEX + "?" + str(time.time()), headers={"Cache-Control": "no-cache"})
-        if any(build in r and "native-testing" in r for r in urllib.request.urlopen(req, timeout=20).read().decode().split("\n")):
-            break
-        time.sleep(5)
-    else:
-        raise SystemExit("STOPPED: the web site does not show " + build)
+    online(build, "native-testing")
     print("  online  testing: " + build, flush=True)
     with ThreadPoolExecutor(2) as p:
         jobs = [p.submit(fresh, build), p.submit(update, build, a.stable)]
@@ -188,6 +193,7 @@ def main():
         j.result()
     if a.stable:
         sh(sys.executable, "tools/a84nrelease.py", "--publish")
+        online(build, "native")         # (an update some seconds earlier brought the version before: 2026-12-28)
         for x in ("flash", "state"):
             os.replace(BASE + "/next." + x, BASE + "/new." + x)
     print("ALL OK in %d s: %s is %s" % (time.time() - t, build, "stable" if a.stable else "in testing"))
