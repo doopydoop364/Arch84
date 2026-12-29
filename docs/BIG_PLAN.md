@@ -121,6 +121,11 @@ a package. And Python on the calculator cannot write programs; only a USB transf
   - First find out whether the build and the emulator work on GitHub's machines. TI's OS file comes from TI each time, never into the repo.
   - Done (2026-12-27): `native/mpflash/tools/setup_build.sh` sets up all that the build needs on a clean machine; commit fe22e47 built that way is the
     released 0.0.9, byte for byte.
+  - Step 1 (2026-12-29): `.github/workflows/build.yml` builds on GitHub, and makes the published stable version again to compare it.
+  - Step 2: the emulator there. TI's OS is fetched from TI in each run and never put in a cache or an artifact: those of a public repository can be
+    downloaded by others. The calculators `release_check.py` starts from (`~/ti84evo-emu-src/stable`) have the OS in them, so they are made anew too.
+  - Step 3: signing, in a job of its own that gets only the finished parts and runs no code of the build: it checks that the tests passed for just these
+    SHA-256 sums, signs, and pushes to the web site's repository. It needs two secrets that only the owner can put in: the key, and access to that repository.
   - The signing key is a secret of a protected environment: no agent sees it. Changes to `.github/`, `tools/`, `native/`, saving, starting and
     updating are never merged by an agent alone: who can change the checks can get around them.
   - An off switch for the owner. Duet may merge small fixes itself after about 10 good pull requests; until then we merge them.
