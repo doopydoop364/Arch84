@@ -86,11 +86,11 @@ class App:
                         i = (i + k) % n
                         break
 
-    def ask(self, prompt, text=""):
-        # a line typed below what is on the screen; None: CLEAR
+    def ask(self, prompt, text="", ed=None):
+        # a line typed below what is on the screen; None: CLEAR. ed: another line editor (A84LO.Hidden)
         t = self.t
         t.lines = [self.title, ""]
-        ed = LineEditor([], None)
+        ed = ed or LineEditor([], None)
         ed.more = True
         ed.buf = text
         ed.pos = len(text)

@@ -133,9 +133,48 @@ def login(sh):
     if not able():
         sh.term.post("[ WARN ] No passwords without the flash build\n")
         return False
+    if forgotten(sh, name):
+        return bool(shadow(sh))
     sh.term.post(sh.k.hostname() + " login: " + name + "\n")
     while not check(sh, name, "Password: ", 1, ""):
         sh.term.post("Login incorrect\n")
+    sh.k.sudo_ok = name, now_ms()       # (just asked; and what archinstall left to do runs with sudo)
+    return True
+
+
+def keep(sh, have):
+    # {name: entry} -> /etc/shadow, and /etc/passwd beside it
+    v = sh.vfs
+    uid = v.uid
+    v.uid = 0
+    try:
+        if have:
+            v.write(SHADOW, "".join([n + ":" + have[n] + ":\n" for n in sorted(have)]))
+            v.get(SHADOW).m = 0o600
+        elif v.isfile(SHADOW):
+            v.remove(SHADOW)
+        write(sh, table(sh), wheel(sh))
+    finally:
+        v.uid = uid
+    apply(sh)
+
+
+def forgotten(sh, name):
+    # the PC left a mark (native/mpflash/tools/forgot_password.py): whoever holds the calculator and the cable may take the password
+    # away, as on a PC whose disk is not encrypted
+    try:
+        from ti_system import del_list, recall_list
+        if int(recall_list("PWRST")[0]) != 84:
+            return False
+    except (ImportError, ValueError, RuntimeError, KeyError):
+        return False
+    have = shadow(sh)
+    have.pop(name, None)
+    keep(sh, have)
+    sh.vfs.uid = 0
+    if not sh.call(["sync"]):
+        del_list("PWRST")
+    sh.term.post("The password of " + name + " is gone, as the PC asked\n")
     return True
 
 
@@ -177,21 +216,11 @@ def cmd_passwd(sh, args):
             return 10
         have[name] = new(word)
     first = not v.isfile(PASSWD)
-    uid = v.uid
-    v.uid = 0
     try:
-        if have:
-            v.write(SHADOW, "".join([n + ":" + have[n] + ":\n" for n in sorted(have)]))
-            v.get(SHADOW).m = 0o600
-        elif v.isfile(SHADOW):
-            v.remove(SHADOW)
-        write(sh, table(sh), wheel(sh))
+        keep(sh, have)
     except VFSError as e:
         sh.err("passwd: " + str(e))
         return 1
-    finally:
-        v.uid = uid
-    apply(sh)
     sh.out("passwd: password updated successfully\n")
     if first and have:
         sh.out("Modes and owners count from now on: use sudo to change system files.\n")

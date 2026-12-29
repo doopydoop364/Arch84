@@ -287,7 +287,7 @@ def login(self):
     self.k.spin("Startup (hold CLEAR to skip)")
     skipped = t.safe_key(self.k.tick)
     asked = False
-    if self.vfs.isfile("/etc/shadow") and not starter():        # (the starter asks nobody: `rm /etc/shadow` there when one is forgotten)
+    if self.vfs.isfile("/etc/shadow") and not starter():        # (the starter asks nobody)
         load_environment(self)
         self.k.who = self.k.env["USER"]
         from A84LO import login as pam

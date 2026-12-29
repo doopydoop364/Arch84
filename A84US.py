@@ -8,16 +8,28 @@ PASSWD = "/etc/passwd"
 GROUP = "/etc/group"
 
 
+def first(sh):
+    # the name and home of the one user there is at first: archinstall can call them something else than evo
+    name, home = "evo", "/home/evo"
+    if sh.vfs.isfile("/etc/environment"):
+        for ln in sh.vfs.lines("/etc/environment"):
+            ln = ln.strip()
+            if ln[:5] == "USER=" and ln[5:] != "root":
+                name = ln[5:]
+            elif ln[:5] == "HOME=":
+                home = ln[5:]
+    return name, home
+
+
 def table(sh):
     # {name: (number, home)}
-    e = sh.k.env
-    who = e.get("USER", "evo")          # (archinstall can give the one user another name)
-    out = {"root": (0, "/root")}
-    if who == "root" or sh.vfs.isfile(PASSWD):
-        out["evo"] = 1000, "/home/evo"
+    name, home = first(sh)
+    out = {"root": (0, "/root"), name: (1000, home)}
+    if not sh.vfs.isfile(PASSWD):
+        who = sh.k.env.get("USER", name)
+        if who not in out:              # (somebody set $USER by hand)
+            out[who] = 1000, sh.k.env.get("HOME", home)
     else:
-        out[who] = 1000, e.get("HOME", "/home/evo")
-    if sh.vfs.isfile(PASSWD):
         for ln in sh.vfs.lines(PASSWD):
             f = ln.split(":")
             if len(f) > 5 and f[2].isdigit():
@@ -40,7 +52,7 @@ def wheel(sh):
         for ln in sh.vfs.lines(GROUP):
             if ln[:6] == "wheel:":
                 return ln.split(":")[-1].split(",")
-    return ["evo"]
+    return [first(sh)[0]]
 
 
 def become(sh, name):
@@ -250,7 +262,7 @@ def cmd_userdel(sh, args):
     if name not in users:
         sh.err("userdel: user '" + name + "' does not exist")
         return 6
-    if name in ("root", "evo") or name == me(sh):
+    if name in ("root", first(sh)[0]) or name == me(sh):
         sh.err("userdel: user " + name + " is needed")
         return 8
     home = users.pop(name)[1]
