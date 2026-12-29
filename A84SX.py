@@ -40,11 +40,14 @@ def capture(sh, code):
     if code.strip()[:1] == "<":
         code = "cat " + code
     sink = sh._sink
+    opts = sh.opts
+    sh.opts = opts.replace("e", "")         # (as in bash: set -e goes into ( ), not into $( ))
     sh._sink = box = [""]
     try:
         apart(sh, sh.execute, code)
     finally:
         sh._sink = sink
+        sh.opts = opts
     sh._sub = sh.status
     return dtext(box[0]).rstrip("\n")
 

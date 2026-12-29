@@ -16,30 +16,24 @@ def run(sh, line, more):
 
 
 def each(sh, tree, cond=False):
-    # cond: this is the condition of an if or while, where set -e does not count
-    ran = False
+    # cond: this is the condition of an if or while. What it runs may fail, however deep; so may what && or || looks at
     k = 0
+    calm = sh._calm
     for node, conn in tree:
         k += 1
         if sh._jump:
             return
-        ran = not ((conn == "&&" and sh.status) or (conn == "||" and not sh.status))
-        if ran:
-            if cond:
-                opts = sh.opts
-                sh.opts = opts.replace("e", "")
-                trap = sh.traps.pop("ERR", None)
-                try:
-                    step(sh, node)
-                finally:
-                    sh.opts = opts
-                    if trap is not None:
-                        sh.traps["ERR"] = trap
-            else:
-                step(sh, node)
-                if sh.status and conn != "&&" and conn != "||" and isinstance(node, str) and ("e" in sh.opts or "ERR" in sh.traps):
-                    if k == len(tree) or tree[k][1] == ";":
-                        sh.failed()
+        if (conn == "&&" and sh.status) or (conn == "||" and not sh.status):
+            continue
+        last = k == len(tree) or tree[k][1] == ";"
+        if cond or not last:
+            sh._calm = True
+        try:
+            step(sh, node)
+        finally:
+            sh._calm = calm
+        if last and not cond and sh.status and not sh._jump and (isinstance(node, str) or (node[0] in "((|[[" and node[1] is not True)):
+            sh.failed()             # (not for if, while, case, { }: what failed in them has been here; nor after a !)
 
 
 def step(sh, node):
@@ -56,8 +50,18 @@ def step(sh, node):
 
 def do_pipe(sh, node):
     fn = lambda x: step(sh, x)
-    sh.pipeline([(fn, x) for x in node[2]])
-    if node[1]:
+    calm = sh._calm
+    if node[1] and "e" in sh.opts:
+        sh._calm = True
+    try:
+        if len(node[2]) > 1:
+            sh.pipeline([(fn, x) for x in node[2]])
+        else:
+            fn(node[2][0])              # only a !, no pipe: `exit` and variables are this shell's
+            sh.pipes = [sh.status]
+    finally:
+        sh._calm = calm
+    if node[1] and not sh._jump:
         sh.status = 0 if sh.status else 1
 
 
@@ -260,7 +264,10 @@ def do_redir(sh, node):
     w, out, infile, err, asg = parse("_ " + node[2], sh.vars(), sh.k.env.get("HOME", HOME))[0]
     if len(w) > 1:
         raise ParseError("syntax error near " + w[1])
-    sh.redirected(out, infile, err, lambda x: step(sh, x), node[1])
+    went = []
+    sh.redirected(out, infile, err, lambda x: went.append(step(sh, x)), node[1])
+    if sh.status and (not went or (node[1][0] in "(([[")):
+        sh.failed()
 
 
 FORMS = {"|": do_pipe, "if": do_if, "while": do_while, "until": do_while, "for": do_for, "for((": do_count,
@@ -277,6 +284,7 @@ def caller(sh, name):
             sh.err("ash: " + name + ": functions nested too deeply")
             return 1
         keep = (sh.args, sh.locals)
+        trap = sh.traps.pop("ERR", None)        # (a function has none, but may set one that stays)
         sh.args = [sh.args[0]] + args
         sh.locals = {}
         sh._loop += 1
@@ -290,6 +298,8 @@ def caller(sh, name):
             return sh.status
         finally:
             sh._loop -= 1
+            if trap is not None:
+                sh.traps.setdefault("ERR", trap)
             for n in sh.locals:
                 if sh.locals[n] is None:
                     sh.k.env.pop(n, None)
