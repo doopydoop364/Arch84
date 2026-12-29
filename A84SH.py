@@ -44,6 +44,7 @@ class Shell(Runner):
         self._nothing = False   # a usage error, or nothing to read: see run_stage
         self._env = None        # the variables of the line being read (self.vars())
         self._apart = 0         # inside ( ), $( ) or a pipe: `exit` ends only that
+        self._calm = False      # an if, a while, && or || looks at the status: no set -e, no ERR trap
         self._sub = None        # status of the last $(...) of the command being read
         self.args = ["ash"]     # $0 $1 ...
         self.locals = None      # in a function: the old values of its local variables
