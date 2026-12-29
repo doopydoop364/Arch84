@@ -79,11 +79,9 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
-- [ ] **F11b. Good random numbers** (before F12 and F13): collect the exact timing of keys and USB in C; then /dev/urandom, `uuidgen`, `pwgen`. Now only the clock's ms
-      Found (2026-12-29, in ti84evo-emu's `docs/hardware/crypto.md`, not tried): the chip has a real random number generator (0x5010A000) and a SHA-256
-      engine (0x50002000). Both belong to the secure side: an app that touches them stops the calculator. TI's OS gets them by a call (`psa_call`, service
-      0x40000100). Next: find that call in the OS and use it, so no key timing is needed. The emulator's generator gives the same numbers after each start:
-      only the real calculator can show that they are random. `mpim` has about 800 bytes left; the hash can stay in Python (`hashsums` has it).
+- [ ] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
+      It is on the secure side of the chip, where an app must not reach. `time.urandom(n)` calls the OS's own function for it (0x162884 in OS 7.1.0.4421,
+      psa_generate_random). The emulator's generator gives the same numbers after each start, so what is left: look at real ones on the calculator.
 - [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask; salted hash in /etc/shadow; none set = in at once, as now;
       `archinstall` asks; forgotten = reset from the live system. Users, owners and modes are there already (A84US, A84UA)
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.

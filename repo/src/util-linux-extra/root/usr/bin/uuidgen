@@ -1,0 +1,11 @@
+#!/usr/bin/python
+# uuidgen: a new random UUID (version 4)
+from A84PF import rand
+b = list(rand(16))
+if not b:
+    sh.err("uuidgen: no random numbers here (Arch84 runs in the Python app)")
+    exit(1)
+b[6] = b[6] & 15 | 64
+b[8] = b[8] & 63 | 128
+h = "".join(["%02x" % c for c in b])
+print("-".join([h[:8], h[8:12], h[12:16], h[16:20], h[20:]]))

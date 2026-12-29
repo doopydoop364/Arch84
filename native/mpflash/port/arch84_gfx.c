@@ -166,7 +166,18 @@ static mp_obj_t c_sleep(mp_obj_t s) {
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(c_sleep_o, c_sleep);
+/* time.urandom(n): n bytes (1 to 256) of the chip's random number generator. It is on the secure side, where an app must not reach; this is
+ * the OS's own function for it (psa_generate_random, service 0x40000100, OS 7.1.0.4421), which it uses itself. The emulator's gives the
+ * same numbers after each start. */
+static mp_obj_t c_urandom(mp_obj_t n) {
+    vstr_t v;
+    vstr_init_len(&v, ((mp_obj_get_int(n) - 1) & 255) + 1);
+    if (((int (*)(void *, uint32_t))0x162885u)(v.buf, v.len)) mp_raise_ValueError(NULL);
+    return mp_obj_new_str_from_vstr(&mp_type_bytes, &v);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(c_urandom_o, c_urandom);
 static const mp_rom_map_elem_t c_tab[] = {
+    { MP_ROM_QSTR(MP_QSTR_urandom), MP_ROM_PTR(&c_urandom_o) },
     { MP_ROM_QSTR(MP_QSTR_ticks_ms), MP_ROM_PTR(&c_ms_o) },
     { MP_ROM_QSTR(MP_QSTR_ticks_diff), MP_ROM_PTR(&c_diff_o) },
     { MP_ROM_QSTR(MP_QSTR_monotonic), MP_ROM_PTR(&c_mono_o) },

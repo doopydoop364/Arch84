@@ -48,7 +48,7 @@ class ProcTests(unittest.TestCase):
         self.assertIn("Arch84 0.0.9", self.r("cat /proc/version"))
         self.assertIn("rootfs / vfs rw", self.r("cat /proc/mounts"))
         self.assertIn("A84KN", self.r("cat /proc/modules"))
-        self.assertEqual(self.r("ls -A /dev"), "null\n")
+        self.assertEqual(self.r("ls -A /dev"), "null  random  urandom\n")
         self.assertEqual(self.r("ls /"), "bin/  boot/  dev/  etc/  home/  proc/  root/  run/  tmp/  usr/  var/\n")
 
     def test_commands_work_on_generated_files(self):

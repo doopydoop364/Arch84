@@ -1,0 +1,34 @@
+#!/usr/bin/python
+# pwgen [-s] [-y] [-0] [-A] [LENGTH [HOW_MANY]]: passwords, each letter by chance (as -s of the real one, which else makes them speakable)
+# -y: with a sign in it; -0: no digits; -A: no capitals
+from A84PF import rand
+o, r = options("sy0A")
+try:
+    n = int(r[0]) if r else 8
+    k = int(r[1]) if len(r) > 1 else 10 if sh._sink is None else 1
+except ValueError:
+    n = 0
+if not 1 <= n <= 200 or len(r) > 2:
+    sh.err("usage: pwgen [-sy0A] [LENGTH [HOW_MANY]]")
+    exit(1)
+sets = ["abcdefghijklmnopqrstuvwxyz"]
+if "A" not in o:
+    sets.append("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+if "0" not in o:
+    sets.append("0123456789")
+if "y" in o:
+    sets.append("!\"#$%&'()*+,-./:;<=>?@[]^_{|}~")
+all = "".join(sets)
+top = 256 // len(all) * len(all)
+while k > 0:
+    p = ""
+    while len(p) < n:
+        b = rand(64)
+        if not b:
+            sh.err("pwgen: no random numbers here (Arch84 runs in the Python app)")
+            exit(1)
+        p += "".join([all[c % len(all)] for c in b if c < top])     # (from top on: again, or the first letters come more often)
+    p = p[:n]
+    if n < len(sets) or not [s for s in sets if not [c for c in p if c in s]]:      # one of each kind at least
+        print(p)
+        k -= 1
