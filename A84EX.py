@@ -282,12 +282,14 @@ class Runner:
         sink = self._sink
         n = len(stages) - 1
         st = []
+        before = self.status
         traps = self.traps
         opts = self.opts
         self.traps = dict(traps)
         self._apart += 1
         try:
             for i in range(n + 1):
+                self.status = before        # ($? in a part is the one from before the pipe)
                 self.stdin = stdin
                 self._sink = box = sink if i == n else [""]
                 if i < n:                   # only the last one can change this shell's variables
