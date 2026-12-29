@@ -282,8 +282,8 @@ def cmd_rev(sh, args):
     st = 0
     for f in args or ["-"]:
         try:
-            for line in sh.lines(f):
-                sh.out("".join([line[k] for k in range(len(line) - 1, -1, -1)]) + "\n")
+            for line, nl in ends(sh, f):
+                sh.out("".join([line[k] for k in range(len(line) - 1, -1, -1)]) + nl)
         except VFSError as e:
             sh.err("rev: " + f + ": " + str(e))
             st = 1

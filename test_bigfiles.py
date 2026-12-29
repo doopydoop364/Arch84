@@ -441,6 +441,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(len(self.r("head big").split("\n")) - 1, 10)
         self.assertIn("==> big <==", self.r("head -n 1 big big"))
 
+    def test_last_line_without_newline_in_big_file(self):
+        text = self.make_big(lines=900)[:-1]
+        self.sh.vfs.write("/home/evo/big", text)
+        self.assertIsInstance(self.sh.vfs.get("/home/evo/big").data, list)       # in pieces
+        lines = text.split("\n")
+        for line, want in (("tail -n 3 big", "\n".join(lines[-3:])), ("tail -n +898 big", "\n".join(lines[-3:])),
+                           ("tr q Q < big", text.replace("q", "Q")), ("rev big", "\n".join([x[::-1] for x in lines]))):
+            self.r(line + " > c")
+            self.assertEqual(self.sh.vfs.read("/home/evo/c"), want, line)
+
     def test_grep_wc_sort_du_on_big_file(self):
         text = self.make_big(lines=700)
         self.assertEqual(self.r("grep 0699 big"), "row 0699 the quick brown fox\n")
