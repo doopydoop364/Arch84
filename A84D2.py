@@ -184,18 +184,19 @@ def delete(sh, n):
     wipe(st, n)
     now = used(sh.k.vfs)
     keep = kept(st)
+    written = getattr(sh.k.vfs, "blob_busy", None)
     saved = getattr(st, "blob_saved", None) or ()
     for i in was:
         if i in now or i in saved or i in keep:
             continue
         if i < 10000:
-            shrink(st, i)
+            if shrink(st, i) and written:
+                written.discard(i)
         else:
             q = ListStore(st.put, st.get, st.kind, "A84Q", "Q")
             j = 0
             while away(st, q.bname(i - 10000, j)):
                 j += 1
-    sh.k.vfs.blob_busy = None
 
 
 def away(st, name):
@@ -302,6 +303,14 @@ def compare(sh, old, new, path=""):
         sh.poll()
 
 
+def mine(v, old):
+    # the lists of `old` are in use from now on (blob_busy also knows those that the next save empties: it must stay)
+    b = getattr(v, "blob_busy", None)
+    if b is not None:
+        for i in used_ids(old):
+            b.add(i)
+
+
 def restore(sh, n, names):
     v = sh.k.vfs
     busy(sh)
@@ -318,7 +327,7 @@ def restore(sh, n, names):
                 d.children.clear()
         v.root = old.root
         v.ext = v.ext or old.ext
-        v.blob_busy = None
+        mine(v, old)
         v.dirty = True
         sh.k.sync()
         if not v.isdir(sh.cwd):
@@ -334,7 +343,7 @@ def restore(sh, n, names):
         v._record(parent, last)
         parent.children[last] = node
         v.ext = v.ext or old.ext
-        v.blob_busy = None
+        mine(v, old)
         v.dirty = True
         sh.out("restored " + p + "\n")
 

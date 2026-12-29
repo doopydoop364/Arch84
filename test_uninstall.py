@@ -166,6 +166,14 @@ class NativeTests(unittest.TestCase):
         self.run_it("--delete")
         self.assertEqual(self.calc.programs, self.theirs)
 
+    def test_snapshots_go_too(self):
+        lists = self.system("echo hello > a", "snapshot create one", "echo 2 > a", "snapshot create two", "sync")
+        lists["V070000"] = lists["VM07"] = [1.5]                    # (what a cut left behind)
+        self.assertTrue({"VIX", "V010000", "VM02", "VD02", "VU0200"} <= set(lists))
+        self.calc.programs = {**{n + "B": stored(N.record(v, 3)) for n, v in lists.items()}, **self.theirs}
+        self.run_it("--delete", "--no-backup")
+        self.assertEqual(self.calc.programs, self.theirs)
+
     def test_a_code_part_alone_is_not_known(self):
         self.calc.programs = {"MPIM": stored(b"?")}
         self.run_it("--delete")

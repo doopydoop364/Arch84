@@ -91,6 +91,17 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual({n for n in self.st.d if n[0] == "V"}, {"VIX"})
         self.assertIn("no snapshots", self.r("snapshot"))
 
+    def test_nothing_is_forgotten(self):
+        # lists written since the last save and not used any more: the next save empties them, whatever snapshots do
+        self.big("b")
+        self.r("snapshot create", "snapshot create")
+        for line in ("snapshot delete 1", "snapshot restore 2 b", "snapshot restore 2"):
+            self.big("x")
+            self.big("x", BIG.upper())
+            self.r(line, "sync")
+            self.assertNotIn("leftover", self.r("fsck"), line)
+        self.assertEqual(self.r("cat b"), BIG)
+
     def test_fsck_leaves_them_alone(self):
         self.big("b")
         self.r("snapshot create", "rm b", "sync", "sync -f")
