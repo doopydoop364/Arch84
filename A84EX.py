@@ -448,17 +448,17 @@ class Runner:
                     else:
                         node = self.vfs._file(self.resolve(infile))
                         self.stdin = [node.data, node]      # shared, not copied; the file itself: for cat
-                if err is not None and err[0] != ">&":
+                if err is not None and err is not redir:
                     name = err[1]
-                    self._esink = self.opened(err)[0]
+                    self._esink = keep[1] if err[0] == ">&" else self.opened(err)[0]
                 if redir is not None:
                     name = redir[1]
                     if redir[0] == ">&":
-                        self._sink = self._esink
+                        self._sink = keep[int(name)]
                     else:
                         self._sink, old = self.opened(redir)
-                if err is not None and err[0] == ">&" and err[1] == "1":
-                    self._esink = self._sink
+                    if err is redir:
+                        self._esink = self._sink
             except VFSError as e:
                 self._esink = keep[2]
                 self.err("ash: " + name + ": " + str(e))

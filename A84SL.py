@@ -98,7 +98,8 @@ class Reader:
             self.i += 1
             if self.s[self.i:self.i + 1] == "&":       # |& : errors too
                 self.i += 1
-                stages[-1] = ("redir", stages[-1], "2>&1")
+                x = stages[-1]                          # (behind its own redirections, as in > c |& cat)
+                stages[-1] = x + " 2>&1" if isinstance(x, str) else ("redir", x[1], x[2] + " 2>&1") if x[0] == "redir" else ("redir", x, "2>&1")
             self.blank(True)
         if not neg:
             if len(stages) == 1:

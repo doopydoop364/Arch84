@@ -18,8 +18,9 @@ def bracket(line, i):
 
 def parse(line, env, home):
     # one pipeline -> [(words, out, infile, err, assigns), ...], one entry per stage.
-    # out / err: None, (">" | ">>", target), or (">&", "1" | "2"); infile: a path, or "\x1e" + the
-    # text of a <<<; assigns: the NAME=value before the words.
+    # out / err: None, (">" | ">>", target), or (">&", "1" | "2"): where that went before this command.
+    # The same tuple in both: both go there. infile: a path, or "\x1e" + the text of a <<<;
+    # assigns: the NAME=value before the words.
     # env: the variables, plus "@" (the arguments) and functions for the hard cases: "$()" and "*"
     # (A84SX), "|" (aliases after a pipe)
     stages = []
@@ -57,7 +58,7 @@ def parse(line, env, home):
                     raise ParseError("only one redirection allowed")
                 out = (op, w)
                 if which == "&":
-                    err = (">&", "1")
+                    err = out
             pend = None
         elif isasg:
             (words if words else asg).append(unmark(w))
@@ -90,7 +91,7 @@ def parse(line, env, home):
             i += 1
             if line[i:i + 1] == "&":        # |& : errors too
                 i += 1
-                stages[-1] = stages[-1][:3] + ((">&", "1"), stages[-1][4])
+                stages[-1] = stages[-1][:3] + (stages[-1][1] or (">&", "1"), stages[-1][4])
             if "|" in env:
                 line = env["|"](line[i:])
                 i = 0
@@ -211,10 +212,11 @@ def parse(line, env, home):
             if op not in (">", ">>", "<", "<<<"):
                 raise ParseError("syntax error near " + op)
             if op == ">" and line[i:i + 1] == "&" and line[i + 1:i + 2] in ("1", "2"):
-                if which == "2":
-                    err = (">&", line[i + 1])
-                elif line[i + 1] == "2":
-                    out = (">&", "2")
+                if which == "1":
+                    if line[i + 1] == "2":
+                        out = err or (">&", "2")
+                elif line[i + 1] == "1":        # (the order counts: 2>&1 > c leaves the errors where they went)
+                    err = out or (">&", "1")
                 i += 2
             else:
                 if op == ">" and line[i:i + 1] == "|":
