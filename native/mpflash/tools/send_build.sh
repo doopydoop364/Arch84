@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# send_build.sh [VAR...]: reboot, send these (default: the whole build), open EVOKER on MPLOADER. Takes 2 minutes and 400 KB of the Archive.
+# send_build.sh [VAR...]: reboot, send these (default: the whole build), open EVOKER on ARCH84. Takes 2 minutes and 400 KB of the Archive.
 # Parts of different builds do not run together. Error DR = the OS began to clean the Archive: this waits until its page is gone (never
 # reboot meanwhile, files would be lost), then sends that part again.
 set -e -o pipefail

@@ -94,7 +94,7 @@ def cmd_read(sh, args):
         if not named(n) and not (n[-1:] == "]" and named(n[:n.find("[")])):
             sh.err("read: '" + n + "': not a valid identifier")
             return 1
-    line = None
+    line = rest = None
     if sh.stdin is None:
         line = sh.ask(prompt)
     else:
@@ -112,7 +112,7 @@ def cmd_read(sh, args):
                     line += p[:k]
                     rest.append(p[k + 1:])
             sh.stdin[0] = rest if len(rest) > 1 else "".join(rest)
-    st = 1 if line is None else 0
+    st = 1 if line is None or rest == [] else 0     # also for a last line without a newline: it fills the names
     ifs = sh.k.env.get("IFS", " \t\n")
     line = line or ""
     if array:

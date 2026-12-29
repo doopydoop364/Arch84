@@ -115,9 +115,9 @@ def find(evo, say=lambda s: None):
     raw = read(evo, FILLER)
     if raw is not None:
         out.append((FILLER, raw, raw[:13] == b"ARCH84 filler"))
-    for n in SLOTS:
+    for n in SLOTS + ["mploader"]:          # (EVOKER 1 names its apps by slots; ours for EVOKER 2 is the file MPLOADER, its title ARCH84)
         raw = read(evo, n)
-        if raw is not None and title(raw) == b"MPLOADER":
+        if raw is not None and title(raw) in (b"MPLOADER", b"ARCH84"):
             out.append((n, raw, True))
     return out
 

@@ -103,7 +103,7 @@ def main():
         apps, old = choose(pk, there, a.apps)
         print("OS %s; there: %s" % (version, ", ".join("%s (%d)" % (n, len(b)) for n, b in there.items()) or "no EVOKER"))
         print("goes: ", ", ".join("%s %s" % x for x in old.items()) or "nothing")
-        print("comes:", ", ".join(x["title"] for x in apps) + (", " if apps else "") + "MPLOADER, EVOKER 2", flush=True)
+        print("comes:", ", ".join(x["title"] for x in apps) + (", " if apps else "") + "ARCH84, EVOKER 2", flush=True)
         if not a.install:
             print("(nothing sent; --install does it)")
             return
@@ -118,6 +118,7 @@ def main():
         f = Path(tempfile.gettempdir(), "mploader-%d.evapp" % os.getpid())
         f.write_bytes(loader)
         try:
+            # (the file keeps this name: a program ARCH84 can be there from the version for TI's Python)
             I.install_app(str(f), None, None, None, "MPLOADER", UI())
         finally:
             f.unlink()

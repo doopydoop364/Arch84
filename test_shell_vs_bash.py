@@ -77,6 +77,10 @@ echo x | while read a; do echo "[$a]"; done
 printf 'a b c\nd e\n' | while read x y; do echo "$x-$y"; done
 printf '1\n2\n3\n' > f; while read n; do echo "n$n"; done < f
 printf 'a:b\n' | while IFS=: read x y; do echo $x $y; done
+printf 'a\nb' > u; while read x; do echo "$x"; done < u; echo "[$x]"; while read x || [ -n "$x" ]; do echo "$x"; done < u
+printf 'a b' > u; read x y < u; echo $? $x $y; read -a z < u; echo $? ${z[1]}; read < u; echo $? $REPLY; if read x < u; then echo yes; fi; echo "[$x]"
+printf 'a\n\nb' | while read x; do echo "($x)"; done; printf a | while read x; do echo no; done; printf ' ' | { read x; echo "$? [$x]"; }
+printf 'a' | { read x y; echo "$? $x [$y]"; read x; echo "$? [$x]"; }; read x <<< a; echo $? $x; set -e; read x < u; echo no
 echo hi > f; cat f; echo more >> f; cat f
 echo hi>f; cat<f
 cat nosuch 2>/dev/null; echo $?

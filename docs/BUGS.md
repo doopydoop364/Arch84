@@ -4,19 +4,19 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B25**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B27**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8269312) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B1, B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
+- **B1** 2ND, then ON at the prompt. Arch84 freezes, and what isn't saved is lost; it should save and end. Seen in the emulator only. `native/mpflash/port`. **Taken:** Claude Code, pull request 38.
 - **B2** `{ cat; cat; } < f`, `{ sed 1q; cat; } < f`, `while read x; do cat; done < f`. Each command that reads a whole input starts again where the first one did, so lines come twice. Linux: what was read is gone. The same in a pipe and in `( )`. `sh.stdin`, `A84EX.py`
 - **B3** `ls nosuch 2>&1 > c`, also with `>> c`. The error text goes into c. Linux: to the screen (or on into the pipe), because the order counts. `A84SL.py`, `A84EX.py`
-- **B4** `while read x; do echo "$x"; done < u`. Prints a and b. Linux prints only a: `read` ends with 1 on a last line without a newline (it still fills x). Nothing here relies on the old way (`A84T4.py` and `A84TY.py` pipe in a whole line). `A84SB.py`
 - **B6** `sed -s '$d' f g`. `-s` is ignored without a word: only the last line of g goes. Linux: the last line of each file. The same with line numbers. `A84CA.py`, also in the sed line of `CATALOGUE.md`
 - **B7** `sed '0,/two/d' f`. Deletes nothing, without an error. Linux prints three. `A84CA.py`, also in the sed line of `CATALOGUE.md`
 - **B8** `sed '1i\  x' f`, also `a\` and `c\`. The spaces before x are lost. Linux keeps them. `A84CA.py`
@@ -39,6 +39,8 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (from B19 on: 
 - **B22** `comm f g`, `join` with files that are not sorted. End with 0 and say nothing. Linux says `file 1 is not in sorted order` and ends with 1. `repo/src/coreutils-extra`
 - **B23** `: > e; paste -s e`. Prints nothing. Linux prints an empty line. `repo/src/coreutils-extra`
 - **B24** `selftest 2`, then `selftest` without a restart. `FAIL v1 -> v2 migration: EXC StorageE`, every time, in the released 0.0.9 too. `selftest` alone or twice passes. Seen in the emulator; the cause is not known. `A84TX.py`
+- **B25** `read x <<< 'a\b'` without `-r`. Keeps the `\`. Linux takes it out (`ab`), and one before a space or at the end of a line joins what follows. `A84SB.py`
+- **B26** `mapfile a < u`. The last element gets a newline that u doesn't have. Linux: none. `A84SD.py`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -46,7 +48,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
-- [#38](https://github.com/doopydoop364/Arch84/pull/38) 2ND + ON froze Arch84 for good. Now it saves and ends.
+- [#46](https://github.com/doopydoop364/Arch84/pull/46) `while read x` ran once more for a last line without a newline. `read` now ends with 1 there, and still fills x.
 - [#42](https://github.com/doopydoop364/Arch84/pull/42) `tail`, `tr` and `rev` added a newline to a last line without one, so `tail u > c` gave a different file.
 - [#36](https://github.com/doopydoop364/Arch84/pull/36) With a name of your own from `archinstall`, `passwd` and `useradd` locked you out of `sudo` (never in a release).
 - [#35](https://github.com/doopydoop364/Arch84/pull/35) `head -n -0` and `head -c -0` printed nothing instead of the whole file.
