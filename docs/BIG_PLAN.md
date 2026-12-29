@@ -319,14 +319,12 @@ map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
       stays private, only the result comes here): works / a small version / not possible. After the first services; it decides which packages come next.
 
 Nothing here is built or measured yet. Order: F11 (jobs) first, then from the top.
-- [ ] **Time travel for files**: `undo`, `snapshot create | list | diff | restore`, like Btrfs snapshots with Snapper on CachyOS, or Windows' Previous Versions on NTFS.
-  Old saves stay in the Archive until it is cleaned, so look first at how much of an earlier state can still be read, and how a cleaning can keep the chosen ones.
-  Makes a snapshot before each pacman change (CATALOGUE, "Snapshots")
-- [ ] **A filesystem and partitions of our own** (the owner's idea, 2026-12-29). Not on the bare flash chip: TI's OS owns it and moves its files there when it cleans,
-  so a region taken from it could be overwritten, or damage the OS. Instead a virtual disk, as a virtual machine has: some large Archive records (up to 65,000 bytes
-  each) are the blocks of `/dev/sda`, with a partition table. Then `fdisk`, `lsblk`, `mkfs`, `mount`, `df` and `fsck` have something real to act on, and `archinstall` gets its
-  partition page. Copy on write (a change goes to a new place, the old one stays) suits flash and gives snapshots nearly for free, so **decide this before time travel**;
-  one encrypted partition would be F13. Measure first: what a small change costs, how fast it fills the Archive, and what a cleaning does
+- [x] **Time travel for files** (2026-12-29): `snapshot create | list | diff | show | restore | delete` (`A84D2`), like Btrfs snapshots with Snapper on CachyOS. pacman makes
+  one before each change and keeps the last five of those. RELIABILITY.md, "Snapshots". No `undo` of its own: `snapshot restore N FILE` does it
+- [x] **A filesystem and partitions of our own** (the owner's idea, 2026-12-29). **Decided: no virtual disk.** The reason for one was copy on write, and Arch84 has it: the text
+  of a larger file lies in Archive records that never change (a change writes new ones), and the tree is written anew by each save. So a snapshot is a copy of the tree
+  (some KB) and a promise not to use its records again. A virtual disk in large records would be a second layer on top: each small change would write a whole block, and
+  a cleaning would have to move up to 65 KB at once. What stays from the idea: `lsblk` and the partition page of `archinstall` for the look, and one encrypted folder (F13)
 - [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen

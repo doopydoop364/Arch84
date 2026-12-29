@@ -41,7 +41,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Unsaved and low-memory warning** - A note at the prompt when work has been unsaved for a while or a save might not fit. `value 5 | S | built in` Needs: nothing. **Tried (Dec 24), taken out:** the reminder in the prompt loop took 144 bytes, and installs near the memory limit failed more often (4211227).
 - [x] **Autosave** - **Done 2026-12-29 (flash build): `systemctl enable --now autosave`.** Save by itself after some changes or idle time, with a setting. `value 4 | S | built in` Needs: the save bug fix (A1 in the plan); time one save on the calculator.
 - [x] **Safer rm** - Ask before deleting whole folders and protect /etc and /home. rm -rf /etc runs silently today. `value 4 | S | built in` **Done (Dec 24):** the folders the system needs stay (--no-preserve-root removes them), -I asks once.
-- [ ] **Snapshots** - Named restore points of your files, and one automatically before each pacman change. `value 4 | M | built in` Needs: enough RAM for a second copy.
+- [x] **Snapshots** (2026-12-29) - Named restore points of your files, and one automatically before each pacman change. `value 4 | M | built in` Needs: enough RAM for a second copy.
 - [ ] **Read a backup on the PC** - List, open or edit files inside a backup, so nothing is locked in the calculator. `value 4 | S | PC side` Needs: backup.
 - [ ] **Automatic dated backups** - The PC offers a backup when you plug in and keeps the last few. `value 4 | S | PC side` Needs: backup; only from the home screen. **Partly (Dec 24):** the bridge makes one before each update (`~/Arch84Backups/auto-<date>`, the last 10).
 - [ ] **Rescue mode** - A small shell that opens when something fails to load, with repair hints. `value 4 | S | built in` Needs: nothing.
@@ -471,7 +471,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 - [ ] **micro** - An editor with menus and usual keys (cut, copy, paste, undo) beside edit and a small vim. `value 3 | M | package` Needs: nothing.
 - [ ] **ranger, lf, nnn** - `files` with a preview beside it and keys to copy, move, rename. `value 3 | M | package` Needs: nothing.
 - [ ] **duf, plocate, screenfetch, cbonsai, asciiquarium** - df in colour, find from an index, and things to show off. `value 2 | S | package` Needs: nothing.
-- [ ] **logrotate, snapper, btrfs-assistant** - The journal has its limit already; snapshots before each pacman are B10. `value 3 | M | built in` Needs: B10.
+- [x] **logrotate, snapper, btrfs-assistant** - The journal has its limit already; `snapshot` (2026-12-29) makes one before each pacman. `value 3 | M | built in` Needs: B10.
 - [ ] **aspell, hunspell** - English words are 500 KB packed small: 50,000 words fit the Archive, not more languages. `value 3 | M | package` Needs: a free word list.
 - [ ] **hledger** - Money in text files. `value 2 | M | package` Needs: nothing.
 - [ ] **chafa, imagemagick** - Pictures: the PC makes them small, the calculator shows 320x240. Part of it is `convert`. `value 3 | M | package` Needs: nothing.

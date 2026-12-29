@@ -2,6 +2,7 @@
 # larger files lies in lists that never change (A84BL). So a snapshot is a copy of the saved tree, and its lists are not used again (A84BL.kept).
 #   VIX        [8487, number, minutes since 2020, automatic?, ...] of all, written last: what is not in it is not there
 #   VMnn, Vnn0iii   the tree, as A84 and S0iii (A84ST)      VDnn  [8487, characters, text]      VUnnkk  [8487, numbers of the lists it needs]
+# (swap, A84VM, has V and four digits: other names)
 from A84FS import HOME, StorageError, TI, VFSError, dpieces, mono_s
 from A84CD import BUSY, COMMANDS
 from A84ST import ListStore, pack5, unpack5
