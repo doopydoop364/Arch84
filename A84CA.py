@@ -271,7 +271,7 @@ def cmd_sed(sh, args):
         except VFSError as e:
             sh.err("sed: can't read " + f + ": " + str(e))
             st = 2
-        if sed.quit and not inplace:
+        if sed.quit:                            # as GNU sed: q ends the run, so with -i the later files stay as they are
             return st
     if held is not None:
         sed.feed(held[0], held[1], True)
@@ -282,8 +282,8 @@ def cmd_rev(sh, args):
     st = 0
     for f in args or ["-"]:
         try:
-            for line in sh.lines(f):
-                sh.out("".join([line[k] for k in range(len(line) - 1, -1, -1)]) + "\n")
+            for line, nl in ends(sh, f):
+                sh.out("".join([line[k] for k in range(len(line) - 1, -1, -1)]) + nl)
         except VFSError as e:
             sh.err("rev: " + f + ": " + str(e))
             st = 1

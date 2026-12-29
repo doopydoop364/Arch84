@@ -129,6 +129,8 @@ def head_tail(sh, name, args):
     if not need(sh, name, files):
         return 1
     head = name == "head"
+    if head and w[0] == "-" and n == 0:
+        n = 1 << 29                         # -n -0, -c -0: all but the last none, so everything
     # skip: tail +N; keep: how many of the last ones are held back (printed by tail, left out by head)
     skip = max(0, n - 1) if not head and w[0] == "+" else -1
     keep = abs(n) if not head or n < 0 else 0
@@ -155,22 +157,25 @@ def head_tail(sh, name, args):
             for line in it:
                 i += 1
                 left -= len(line) + 1
+                nl = "\n" if left >= 0 else ""
                 if head:
-                    held.append(line + ("\n" if left >= 0 else ""))
+                    held.append(line + nl)
                     if i > keep:
                         sh.out(held.pop(0))
                     if i == n:
                         break
                 elif skip >= 0:
                     if i > skip:
-                        sh.out(line + "\n")
+                        sh.out(line + nl)
                 else:
                     held.append(line)
                     if len(held) > 2 * keep + 32:
                         held = held[-keep:]      # a rolling window: tail never holds the file
         if not head and keep and skip < 0:
-            for line in held[-keep:]:
-                sh.out(line + "\n")
+            held = held[-keep:]
+            while held:
+                line = held.pop(0)
+                sh.out(line + ("\n" if held or left >= 0 else ""))
     return st
 
 

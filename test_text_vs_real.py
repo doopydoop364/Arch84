@@ -227,9 +227,20 @@ printf 'a\nb' > u; cat -n u u; echo; cat -E u; echo; cat -b u f; cat -A u; echo;
 printf 'a\nb' > u; tee t < u | wc -c; wc -c t; printf z | tee -a t; echo; wc -c t; printf '' | tee t; wc -c t; cat u - u < g | wc -c
 printf 'a\nb' > u; for s in p 2d 1d '$!d' '$a X' '$i X' '$c X' = G 'H;x' '1h;$g' x 2q 'n;d' 's/b/X/'; do sed "$s" u; echo .; sed "$s" u g | wc -c; sed -n "$s;p" u; echo .; done
 printf 'a\nb' > u; sed -i 's/b/c/' u; wc -c u; sed -i '$a X' u; wc -c u; printf z > z; sed -i 1p u z; wc -c u z; sed -i d z; wc -c z; sed -i p z; wc -c z
+printf 'a\nb\nc\n' > u; printf 'v1\nv2\nv3' > v; sed -i 2q u g v; cat u g v; echo .; sed -i -e 's/^/X/' -e '$q' u g; cat u g; echo .; sed -i 3q v u; cat v u
+printf 'a\nb\n' > u; sed -n -i -e 's/^/Y/p' -e '/two/q' f g h; cat f g h; echo .; sed -i -e '1a NEW' -e 1q u g; cat u g; sed -i 2q nosuch u g; echo $?; cat u g
+printf 'a\nb' > u; cat u >> u; echo $?; cat ./u g u >> u 2> e; echo $?; cat e u; echo; cat g u > u 2>&1; echo $?; cat u; cat u > u; echo $?; wc -c u
+printf 'a\nb\n' > u; cat < u >> u; echo $?; cat g - < u 2> e >> u; echo $?; cat e u; { read x; cat; } < u 2>> e >> u; cat e; { echo z; cat -n d/../u; } 2> e >> u; cat e u
+printf 'a\nb\n' > u; ln -s u l; cat l >> u; echo $?; cat u >> l; echo $?; cat u; rm l; : > v; cat v g >> v; echo $?; cat v; { cat u; cat u nosuch; } 2> e >> u; echo $?; cat e; cat u | cat - g >> u; echo $?; cat u
 printf 'a\nb' > u; sed s/x/y/ u > c; wc -c c; sed p < u | wc -c; printf q | sed s/q/r/ | wc -c; cat u | sed s/a/b/ - u g | wc -c; printf '' | sed p | wc -c
 printf 'a\nb' > u; for n in 1 2 3 0 -1 -2 -9; do head -n $n u; echo .; head -n $n u g | wc -c; head -n $n g u u; echo .; done; head -2 u; echo; head u; echo; head -q u u; echo
 printf 'a\nb' > u; head u > c; head -n 2 u >> c; wc -c c; head < u | wc -c; cat u | head -n 2 | wc -c; printf z | head -n 1 | wc -c; printf '' | head | wc -c; head -q - g < u | wc -c
+printf 'a\nb' > u; for n in '-n -0' '-n-0' '-n -00' '-c -0' '-c-0' '-c -00'; do head $n u; echo .; head $n g u; echo .; head -q $n u u | wc -c; head $n < u | wc -c; cat u | head $n | cat - g; head $n u > c; wc -c c; done
+printf 'a\nb' > u; head -n -0 nosuch u; echo $?; printf '' | head -n -0 | wc -c; seq 300 | head -n -0 | wc -l; head -v -c -0 u; echo; for n in '-n 0' '-c 0' -0 '-n 00'; do head $n u g | wc -c; done
+printf 'a\nb' > u; for n in 1 2 3 9 +1 +2 +3; do tail -n $n u; echo .; tail -n $n u g | wc -c; tail -n $n g u u; echo .; tail -v -n $n e u; echo; done; tail -2 u; echo; tail u; echo; tail -q u u; echo
+printf 'a\nb' > u; tail u > c; tail -n 1 v u >> c; wc -c c; tail < u | wc -c; cat u | tail -n 1 | wc -c; printf z | tail -n +1 | wc -c; printf '' | tail | wc -c; tail -q - g < u | wc -c; printf 'a\n\n' | tail -n 1 | wc -c; tail u f | tail -n 2
+printf 'a\nb' > u; for s in 'a x' '-d b' '-d \n' '\n x' 'b \n' '-s b' '-s \n' '-cd a' '-c a x' '-cs a \n' '-ds a b' '[:lower:] [:upper:]'; do tr $s < u; echo .; cat u u | tr $s; echo .; tr $s < u | wc -c; done; printf '' | tr a b | wc -c
+printf 'ab\ncd' > u; rev u; echo; rev u u g; rev u > c; rev g u >> c; wc -c c; rev < u | rev; echo; printf z | rev | wc -c; printf '' | rev | wc -c; printf 'a\n\n' | rev | wc -c
 '''.strip("\n").split("\n")
 
 

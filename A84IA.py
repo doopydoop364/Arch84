@@ -61,7 +61,7 @@ def release(sh):
 
 def first_start(sh, extra):
     # what A84BT.login runs when the whole system starts for the first time
-    sh.vfs.write("/etc/archinstall", "rm -f /etc/archinstall /mnt\n" + ("pacman -S --noconfirm " + " ".join(extra) + "\n" if extra else ""))
+    sh.vfs.write("/etc/archinstall", "sudo rm -f /etc/archinstall /mnt\n" + ("sudo pacman -S --noconfirm " + " ".join(extra) + "\n" if extra else ""))
 
 
 def pacstrap(sh, args):
@@ -150,6 +150,19 @@ def chroot(sh, args):
     return 0
 
 
+def new_password(ui, old):
+    # -> the password typed twice; "": none; old: CLEAR
+    from A84LO import Hidden
+    a = Hidden([], None)
+    b = Hidden([], None)
+    if ui.ask("Password (nothing: none): ", "", a) is None or a.word and ui.ask("Again: ", "", b) is None:
+        return old
+    if a.word != b.word or len(a.word.encode()) > 64:
+        ui.msg = "Not the same twice" if a.word != b.word else "At most 64 characters"
+        return old
+    return a.word
+
+
 def archinstall(sh):
     from A84TK import App
     import A84SI
@@ -173,10 +186,11 @@ def archinstall(sh):
     can = sorted([x.split(":")[0] for x in EXTRA.split() if x.split(":")[0] not in there])
     extra = []
     i = 0
+    pw = None               # (not changed)
     while True:
-        key, i = ui.choose(["Host name: " + host, "User name: " + user, "Time zone: " + (zone or "the computer's"), "Theme: " + theme, "Start with: " + ("the desktop" if desk else "the shell"),
+        key, i = ui.choose(["Host name: " + host, "User name: " + user, "Password: " + ("as it is" if pw is None and v.isfile("/etc/shadow") else "set" if pw else "none"), "Time zone: " + (zone or "the computer's"), "Theme: " + theme, "Start with: " + ("the desktop" if desk else "the shell"),
                             "Extras: " + (" ".join(extra) or "none"), "Install", "Abort"], i, "ENTER change  CLEAR quit")
-        if key != "enter" or i == 7:
+        if key != "enter" or i == 8:
             ui.close()
             return 1
         if i == 0:
@@ -194,27 +208,33 @@ def archinstall(sh):
             elif a is not None:
                 ui.msg = "Small letters and digits only"
         elif i == 2:
+            import time
+            if v.uid or not hasattr(time, "kdf"):
+                ui.msg = "Use passwd" if v.uid else "Not without the flash build"
+            else:
+                pw = new_password(ui, pw)
+        elif i == 3:
             a = ui.ask("Like UTC-5, UTC+5:30, or nothing\nfor the computer's: ", zone)
             if a is not None and (not a.strip() or A84SI.minutes(a.strip()) is not None):
                 zone = a.strip()
             elif a is not None:
                 ui.msg = "Like UTC-5 or UTC+5:30"
-        elif i == 3:
+        elif i == 4:
             names = A84TH.names()
             key, j = ui.choose(names, names.index(theme), "CLEAR back")
             if key == "enter":
                 theme = names[j]
                 A84TH.use(theme)
-        elif i == 4:
-            desk = not desk
         elif i == 5:
+            desk = not desk
+        elif i == 6:
             a = pick(ui, extra, can)
             if a is not None:
                 extra = a
         else:
             break
     ui.close()
-    sh.out("Host name: " + host + "\nUser name: " + user + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
+    sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
            + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + ", " + str(o[2] // 1024) + " KB\n" if live else "\n"))
     a = sh.ask("Install? [y/N] ")
     if a is None or a.strip().lower() not in ("y", "yes"):
@@ -235,6 +255,14 @@ def archinstall(sh):
         if theme != was[2]:
             A84TH.choose(sh, theme)
         set_desktop(sh, desk, "/home/" + user if live else k.env.get("HOME", "/home/evo"))
+        if pw is not None:
+            from A84LO import keep, new, shadow
+            have = shadow(sh)
+            have.pop(user, None)
+            if pw:
+                have[user] = new(pw)
+            keep(sh, have)
+            v.uid = 0           # (from the next start on: the rest of this is still for root)
         if live:
             first_start(sh, extra)
     except VFSError as e:

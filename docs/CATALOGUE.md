@@ -120,7 +120,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **edit: select and paste between files** - Mark several lines; the copy survives closing. `value 4 | S | built in` Needs: shared clipboard helps.
 - [ ] **rm, mkdir, rmdir options** - rm -i -I -v -d, mkdir -v -m, rmdir -p. `value 3 | S | built in` Needs: yes/no question.
 - [ ] **cat options** - -n -b -s -A -E -T. `value 3 | S | built in` Needs: option reader.
-- [x] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns.
+- [ ] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns. **Partly (Dec 29):** all but N. Missing too: P, w (also s///w), Q, q with an exit status, { }, : b t T, r R, l, z, F, -z, -u, -i.bak, long options such as --quiet, # comments, \,a, as an address, // for the last pattern, N,~M. Wrong without an error: -s is ignored (line numbers and $ run on across files), and 0,/a/ matches nothing.
 - [x] **sort options** - -k -t -o -c -f -h -V -R -b -s and decimals. `value 3 | S | built in` Needs: option reader.
 - [x] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader.
 - [x] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
@@ -211,7 +211,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Set the clock at boot by itself** - Runs ntpdate when the PC is there (timesyncd). `value 3 | S | built in` Needs: a quick "is the bridge there?" check.
 - [ ] **Empty /tmp and /run at start** - They keep their files now. `value 3 | S | built in` Needs: nothing.
 - [ ] **Commands visible in /usr/bin** - The folder is empty now, though which and Tab know the commands. `value 3 | S | built in` Needs: nothing.
-- [ ] **More /proc and /dev** - cpuinfo, loadavg, stat, swaps; zero, full, random, urandom, tty, stdin, stdout, stderr. `value 3 | S | built in` Needs: endless files need head -c.
+- [ ] **More /proc and /dev** - cpuinfo, loadavg, stat, swaps; zero, full, (random and urandom: done, 512 characters at a time), tty, stdin, stdout, stderr. `value 3 | S | built in` Needs: endless files need head -c.
 - [ ] **/etc/os-release, motd, issue** _(plan, motd)_ - The files Arch uses for its name and greeting. `value 3 | S | built in` Needs: nothing.
 - [ ] **Settings files the Arch way** - /etc/profile.d, conf.d drop-ins, ~/.config. `value 3 | S | built in` Needs: parser.
 - [ ] **mount, umount, fstab** - Attach an archive, a temporary folder or a big read-only file pack. `value 3 | M | built in` Needs: a small mount table.
@@ -339,6 +339,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 # Broken things to fix
 
+Newer bugs, open and fixed, are in `docs/BUGS.md` (since December 27, 2026).
+
 **Checked again for this list** (run on the PC version, or read directly in the code where it says so). Worst first.
 
 - [x] **`cat > file` wipes the file.** It empties the file and then says "missing operand". This loses data.
@@ -397,7 +399,7 @@ Found by comparing a list of Linux commands with the commands, packages and plan
 - [ ] **pidof, pstree, pmap, slabtop, fuser, setsid, chrt, taskset, prlimit** - Tools for real processes. `value 2 | S | package` Needs: F11.
 - [ ] **mkfifo, mknod, flock** - Named pipes and locks: useful once two jobs run. `value 2 | M | package` Needs: F11.
 - [ ] **sftp, telnet, netstat, arp, resolvectl** - Beside nc and ssh. `value 2 | S | package` Needs: a network of its own.
-- [ ] **gpg, openssl, age, pwgen, uuidgen, sha512sum** - `enc` for one file, keys, good passwords. `value 3 | M | package` Needs: F13 shares the C code.
+- [ ] **gpg, openssl, age, sha512sum** (pwgen, uuidgen: done) - `enc` for one file, keys, good passwords. `value 3 | M | package` Needs: F13 shares the C code.
 - [ ] **getfacl, setfacl, getcap** - Rights finer than rwx. `value 1 | M | package` Needs: nothing.
 - [ ] **dir, vdir, dircolors, hostid, pinky, ptx, stdbuf, basenc** - The last of coreutils. `value 1 | S | package` Needs: nothing.
 - [ ] **col, colrm, ul, namei, lslogins, lsns, lsmem, blkid, fallocate, getopt, scriptreplay** - The last of util-linux. `value 1 | S | package` Needs: nothing.

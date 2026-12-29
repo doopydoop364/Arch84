@@ -446,7 +446,8 @@ class Runner:
                     if infile[0:1] == "\x1e":       # <<< TEXT, or a here-document (marked \x1f)
                         self.stdin = [infile[2:] if infile[1:2] == "\x1f" else infile[1:] + "\n"]
                     else:
-                        self.stdin = [self.vfs._file(self.resolve(infile)).data]    # shared, not copied
+                        node = self.vfs._file(self.resolve(infile))
+                        self.stdin = [node.data, node]      # shared, not copied; the file itself: for cat
                 if err is not None and err[0] != ">&":
                     name = err[1]
                     self._esink = self.opened(err)[0]

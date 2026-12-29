@@ -30,7 +30,7 @@ class Shell(Runner):
         self.status = 0
         self._out = []
         self._outn = 0
-        self.stdin = None       # [canonical file data] of the pipe/`<` feeding this command
+        self.stdin = None       # [canonical file data] of the pipe/`<` feeding this command (`<`: then the file's node)
         # where output (and errors) go: None = the terminal, a list = kept in memory as
         # [canonical data] (a pipe, $(...)), a str = that file ("" = nowhere)
         self._sink = None

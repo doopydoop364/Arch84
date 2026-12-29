@@ -163,9 +163,9 @@ def cmd_tr(sh, args):
         for k in range(len(a)):
             m[a[k]] = b[k] if k < len(b) else b[-1]
     last = ""
-    for line in sh.lines("-"):
+    for line, nl in ends(sh, "-"):
         out = ""
-        for c in line + "\n":
+        for c in line + nl:
             hit = (c in a) != inv
             if hit and dele:
                 continue
@@ -200,7 +200,7 @@ def number(sh, cmd, files, how, end=""):
     start = True
     for f in files or ["-"]:
         try:
-            for line, nl in (ends(sh, f) if cmd == "cat" else lined(sh, f)):
+            for line, nl in (ends(sh, f, True) if cmd == "cat" else lined(sh, f)):
                 if start:
                     if "s" in how and line == last == "":
                         continue

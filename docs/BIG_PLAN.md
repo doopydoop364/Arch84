@@ -79,11 +79,18 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
-- [ ] **F11b. Good random numbers** (before F12 and F13): collect the exact timing of keys and USB in C; then /dev/urandom, `uuidgen`, `pwgen`. Now only the clock's ms
-- [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask; salted hash in /etc/shadow; none set = in at once, as now;
-      `archinstall` asks; forgotten = reset from the live system. Users, owners and modes are there already (A84US, A84UA)
+- [ ] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
+      It is on the secure side of the chip, where an app must not reach. `time.urandom(n)` calls the OS's own function for it (0x162884 in OS 7.1.0.4421,
+      psa_generate_random). The emulator's generator gives the same numbers after each start, so what is left: look at real ones on the calculator.
+- [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask (`A84LO.py`, 2026-12-29); none set = in at once, as before.
+      /etc/shadow has PBKDF2-HMAC-SHA256 with a random salt. `time.kdf` does it in C with the chip's SHA-256 (psa_hash_compute, function 0x300 of the OS's
+      service 0x40000100); `passwd` measures how many rounds take a third of a second. Once somebody has a password, accounts without one are locked for `su`.
+      `archinstall` asks for one. Forgotten: `native/mpflash/tools/forgot_password.py --store` on the PC leaves a mark in the Archive, and at the next start
+      the password is gone. (Not by the starter: next to a newer version the loader does not start it.) Left: the speed on the real calculator.
+      It protects Arch84, not the calculator: the files are readable from outside until F13.
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
-      Off unless chosen in `archinstall`: a forgotten password means the files are gone. Needs the third code part (see F11)
+      Off unless chosen in `archinstall`: a forgotten password means the files are gone. Needs the third code part (see F11), or perhaps not:
+      the chip's service may do AES too (its other functions were not tried)
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 - [x] **F9.** **Wrong date after a reboot**: a mark in the clock chip's alarm registers is gone after a reboot (Dec 26, NATIVE_PLAN update 13).
 - [ ] **F10.** A full send takes 400 KB of the Archive, as every build changes all packs. Packs that did not change could stay.

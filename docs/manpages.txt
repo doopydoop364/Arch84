@@ -74,6 +74,7 @@ nl	nl [-b a|t|n] [FILE...]	number lines; empty ones only with -b a
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[scdd] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Rc also what needs it, -Rdd anyway, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. --noconfirm. Quote 'a>=1'
 pacstrap	pacstrap [/mnt] base [PART...]	Arch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer
+passwd	passwd [-d] [USER]	set your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves are not encrypted
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
 pkginst	pkginst [=|+]FILE...	the second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory
 popd	popd	back to the directory pushd remembered
@@ -105,8 +106,8 @@ sort	sort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]	sort lin
 source	source FILE [ARG...]	run FILE's lines in this shell, e.g. source ~/.ashrc
 startx	startx	the desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)
 stat	stat FILE...	size, mode, owner and date of files
-su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. No passwords here
-sudo	sudo [-u USER] COMMAND | -i	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd)
+su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then
+sudo	sudo [-u USER] COMMAND | -i | -k	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 systemctl	systemctl [--now] VERB [UNIT...]	services: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active
 tail	tail [-qv] [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on

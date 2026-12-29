@@ -410,8 +410,13 @@ class CommandTests(unittest.TestCase):
 
     def test_cat_file_onto_itself_terminates(self):
         text = self.make_big("s", 200)
-        self.r("cat s >> s")
+        self.r("tee -a s < s")                   # reads and writes one file: only what was there at the start
         self.assertEqual(self.sh.vfs.read("/home/evo/s"), text * 2)
+        for c in ("cat s >> s", "cat < s >> s", "cat -n s >> s"):     # the real cat refuses these
+            self.r(c + " 2> e")
+            self.assertEqual(self.sh.status, 1)
+            self.assertIn(": input file is output file\n", self.sh.vfs.read("/home/evo/e"))
+            self.assertEqual(self.sh.vfs.read("/home/evo/s"), text * 2)
         self.r("cat s > s")                      # a real shell truncates first, too
         self.assertEqual(self.sh.vfs.read("/home/evo/s"), "")
 
@@ -435,6 +440,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(out, "".join(l + "\n" for l in lines[-500:]))
         self.assertEqual(len(self.r("head big").split("\n")) - 1, 10)
         self.assertIn("==> big <==", self.r("head -n 1 big big"))
+
+    def test_last_line_without_newline_in_big_file(self):
+        text = self.make_big(lines=900)[:-1]
+        self.sh.vfs.write("/home/evo/big", text)
+        self.assertIsInstance(self.sh.vfs.get("/home/evo/big").data, list)       # in pieces
+        lines = text.split("\n")
+        for line, want in (("tail -n 3 big", "\n".join(lines[-3:])), ("tail -n +898 big", "\n".join(lines[-3:])),
+                           ("tr q Q < big", text.replace("q", "Q")), ("rev big", "\n".join([x[::-1] for x in lines]))):
+            self.r(line + " > c")
+            self.assertEqual(self.sh.vfs.read("/home/evo/c"), want, line)
 
     def test_grep_wc_sort_du_on_big_file(self):
         text = self.make_big(lines=700)
