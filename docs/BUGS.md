@@ -45,6 +45,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#57](https://github.com/doopydoop364/Arch84/pull/57) `sed -in 's/a/b/' f` was read as `-i -n` and left f empty. On Linux what follows the `-i` is a suffix: f is changed and the old text stays in `fn`. So `sed -i.bak` works now too. **Lost text.**
 - [#56](https://github.com/doopydoop364/Arch84/pull/56) `false; echo $(true) $?` printed 1: the command in `$( )` sets `$?` at once. And `$?` was 0 at the start of a `for`, a function and an `else`, where bash still has the status from before (`if (exit 3); then :; else echo $?; fi`).
 - [#54](https://github.com/doopydoop364/Arch84/pull/54) `sed '1i\  x'` lost the spaces before x. Also in the text of `a`, `i` and `c`: `\t` and `\n` stayed as typed, a line that ends with `\` didn't go on, and `sed '$a\'` (adds a missing last newline) was an error.
 - [#53](https://github.com/doopydoop364/Arch84/pull/53) `sed -s` took all files as one, `sed '0,/two/d'` deleted nothing, and `sed '2,9c T'` printed T though the file ends before line 9. Also `2d;2,4p`: a range whose first line was passed over never began.

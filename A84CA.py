@@ -1,5 +1,5 @@
 # A84CA: sed rev (Arch84 module, lazily loaded). Registers itself into COMMANDS.
-# sed [-n] [-E] [-i] [-s] [-e SCRIPT] [-f FILE] SCRIPT [FILE...]
+# sed [-n] [-E] [-i[SUFFIX]] [-s] [-e SCRIPT] [-f FILE] SCRIPT [FILE...]
 #   address: N  $  /pattern/  N,M  N,$  N,+K  N~STEP  /a/,/b/  0,/b/   with ! for "all others"
 #   commands: s/old/new/[N][g][p][i]  d  p  =  q  y/abc/xyz/  a\\TEXT  i\\TEXT  c\\TEXT  n  h H g G x
 from A84FS import VFSError, dappend, dchunks
@@ -214,6 +214,7 @@ class Sed:
 def cmd_sed(sh, args):
     quiet = ere = inplace = apart = False
     script = None
+    bak = ""
     rest = []
     i = 0
     try:
@@ -226,13 +227,16 @@ def cmd_sed(sh, args):
                 rest += args[i:]
                 break
             else:
-                for c in a[1:]:
+                for k in range(1, len(a)):
+                    c = a[k]
                     if c == "n":
                         quiet = True
                     elif c == "E" or c == "r":
                         ere = True
                     elif c == "i":
                         inplace = apart = True
+                        bak = a[k + 1:]             # -i.bak: the old file stays as FILE.bak. (-in is that too, not -i -n)
+                        break
                     elif c == "s":
                         apart = True
                     elif (c == "e" or c == "f") and i < len(args):
@@ -283,7 +287,11 @@ def cmd_sed(sh, args):
                     sed.feed(held[0], held[1], True)
                 held = None
             if inplace:
-                sh.vfs.put(sh.resolve(f), dchunks(data[0]))
+                f = sh.resolve(f)
+                if bak:
+                    k = f.rfind("/") + 1
+                    sh.vfs.copyfile(f, f[:k] + (bak.replace("*", f[k:]) if "*" in bak else f[k:] + bak))
+                sh.vfs.put(f, dchunks(data[0]))
         except VFSError as e:
             sh.err("sed: can't read " + f + ": " + str(e))
             st = 2
