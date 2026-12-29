@@ -136,7 +136,8 @@ class Sed:
 
     def say(self, t, nl="\n"):
         # as GNU sed: a line that came without its newline goes out without it, unless more follows
-        self.put(self.gap + t + nl)
+        # (t None: only the missing newline, so $a\ ends a file properly)
+        self.put(self.gap + (t + nl if t is not None else ""))
         self.gap = "" if nl else "\n"
 
     def feed(self, line, nl, last):
