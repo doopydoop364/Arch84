@@ -417,6 +417,34 @@ Found by comparing a list of Linux commands with the commands, packages and plan
 - [ ] **/dev/urandom, /dev/random, /dev/tcp/HOST/PORT** - The last one needs a network of its own. `value 3 | S | built in` Needs: nothing for the first two. First a good source of random numbers (key timing): today they start from the clock, so passwords made from them could be guessed. pwgen and uuidgen wait for it too. **Done (2026-12-29), native:** random and urandom, from the chip's own generator, so pwgen and uuidgen are there too. Left: /dev/tcp.
 - [ ] **/lib, /sbin** - Links to /usr, as on Arch. `value 1 | S | built in` Needs: nothing.
 
+## Compared with a real Arch system (2026-12-29)
+
+Asked for by the owner. The programs of 60 packages on the owner's PC (`pacman -Ql`) against Arch84 with all its packages; 60 lines of shell against bash; 100 usual paths.
+Arch84 knows 119 of 735 program names: 66 of 102 in coreutils, all of findutils and grep. Most of the rest has nothing to act on here (disks, kernel, compiler tools,
+`gprofng`, `mkfs`). Below is only what is worth having and was not in this list, or was easy to miss. Tried on the PC, not on a calculator.
+
+- [ ] **Long options** (`ls --all`, `sort --reverse`, `grep --count`, `uname --all`) - The largest gap: of 42 common ones 29 are refused. One table for each command,
+  from the long name to the letter, read by one shared reader (section 1, "One shared option reader"). `value 5 | M | built in` Needs: nothing.
+- [ ] **trap** - `trap 'rm $tmp' EXIT` is taken without a word and never runs. INT (CLEAR) and ERR too. `value 4 | S | built in` Needs: nothing.
+- [ ] **`<(command)`** - `diff <(ls a) <(ls b)`, `mapfile -t l < <(cmd)`: an error today. A hidden file in /tmp is enough. `value 4 | S | built in` Needs: nothing.
+- [ ] **exec 3> FILE, >&3** - Files that stay open under a number. `value 3 | M | built in` Needs: nothing.
+- [ ] **select, printf -v, printf %q and %(...)T, ${x@Q}, declare -n, $((16#ff)), [ -v X ], type -t, ~user, ${!PRE*}, $OSTYPE, caller** - Errors or empty today. `value 3 | M | built in` Needs: nothing.
+- [ ] **shopt: nullglob, extglob, dotglob; umask, ulimit, hash, times, enable** - Scripts call them at their start; they should at least not fail. `value 3 | S | built in` Needs: nothing.
+- [ ] **type and command -v for `[[`** - "not found" today, though it works. `value 1 | S | built in` Needs: nothing.
+- [ ] **Permissions, the rest**: the group's bits never count (only owner and others), no `chgrp`, no `umask`, `ls -l` shows no owner and group, `./script` runs without x.
+  `value 4 | M | built in` Needs: a place for the group in the save format (today the mode and the owner are one number).
+- [ ] **A Python program can step around permissions** - `python -c "sh.vfs.uid = 0; ..."` writes into /etc without sudo (tried). Packages use `sh` that way on purpose.
+  Closing it needs a guarded `sh` for programs of normal users; complete only with a second MicroPython or checks in C. `value 3 | L | built in` Needs: F11 decided.
+- [ ] **pacman helpers: pacman-conf, paclist, pacsearch, pacsort, repo-add, repo-remove** - Beside the planned pactree, paccache, checkupdates. `value 2 | S | package` Needs: nothing.
+- [ ] **run0, systemd-inhibit, systemd-escape, systemd-id128, systemd-detect-virt, systemd-cgls, systemd-ac-power, busctl** - Small ones that fit. `value 2 | S | package` Needs: F11 for some.
+- [ ] **Accounts: chpasswd, newusers, pwck, grpck, lastlog2, getent** - Beside groupadd and friends. `value 1 | S | package` Needs: nothing.
+- [ ] **zless, zgrep, zdiff, gunzip, bzcat, xzcat, zipinfo** - Once gzip is there. `value 1 | S | package` Needs: gzip.
+- [ ] **vimtutor, pydoc, python3 as a name, manpath, mandb, tset, infocmp, renice, ionice, tload, pwdx, pidwait, prtstat, hardlink, mcookie, lsfd, lslocks, rev-parse of git** - The last small ones. `value 1 | S | package` Needs: nothing.
+- [ ] **Usual files that a new system does not have** - os-release, arch-release, hosts, group, shells, issue, motd, machine-id, locale.conf, localtime, login.defs, makepkg.conf, pacman.conf,
+  profile.d, skel, sudoers, services, resolv.conf in /etc; zero, full, tty, stdin, stdout, stderr, fd, shm in /dev; cpuinfo, loadavg, stat, cmdline, self, swaps, filesystems, sys/kernel/hostname in
+  /proc; /sbin, /lib, /mnt, /opt, /srv, /sys, /usr/local/bin, /usr/share/doc and licenses, /var/tmp, /var/spool. (The bare tree of the PC tests; `archinstall` makes some of them.)
+  Generated when read, as /proc is, so they take no memory. `value 3 | M | built in` Needs: nothing.
+
 # Impossible, and why
 
 **Written for the older build. In flash (native) these are possible or done:** things in the background, Ctrl-Z and pipes that run at the same time (BIG_PLAN F11),

@@ -293,6 +293,11 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [ ] **Time travel for files**: `undo`, `snapshot create | list | diff | restore`, like Btrfs snapshots with Snapper on CachyOS, or Windows' Previous Versions on NTFS.
   Old saves stay in the Archive until it is cleaned, so look first at how much of an earlier state can still be read, and how a cleaning can keep the chosen ones.
   Makes a snapshot before each pacman change (CATALOGUE, "Snapshots")
+- [ ] **A filesystem and partitions of our own** (the owner's idea, 2026-12-29). Not on the bare flash chip: TI's OS owns it and moves its files there when it cleans,
+  so a region taken from it could be overwritten, or damage the OS. Instead a virtual disk, as a virtual machine has: some large Archive records (up to 65,000 bytes
+  each) are the blocks of `/dev/sda`, with a partition table. Then `fdisk`, `lsblk`, `mkfs`, `mount`, `df` and `fsck` have something real to act on, and `archinstall` gets its
+  partition page. Copy on write (a change goes to a new place, the old one stays) suits flash and gives snapshots nearly for free, so **decide this before time travel**;
+  one encrypted partition would be F13. Measure first: what a small change costs, how fast it fills the Archive, and what a cleaning does
 - [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen
