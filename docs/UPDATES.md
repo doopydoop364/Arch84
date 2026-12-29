@@ -46,13 +46,13 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 - A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code
   gives new numbers to the others, and then most parts change (38 s).
 - The loader starts the newest whole set, the other one if that is damaged. The old set is given up after the first good session of the new one.
-- Space: about 510 KB must be free. The Archive gives space back only when it is cleaned: the loader asks at the start when little is left (ENTER, about 50 s).
+- Space: about 510 KB must be free. The Archive gives space back only when it is cleaned: the loader asks at the start when little is left (ENTER; keep the cable in). EVOKER 2 does the cleaning after our app has ended and then shows its list.
 - `<site>/arch84/sys/BUILD/parts` lists the parts with their sums, signed; the bridge checks the signature and SHA-256, the calculator its own sum.
 - To release: commit, `KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu`, `python3 tools/a84nrelease.py --publish`.
-- The loader itself (MPLOADER) is not updated this way: `native/mpflash/tools/install_loader.py --install`.
+- The loader itself (the app ARCH84 in EVOKER 2, `MPLOADER` in EVOKER 1) is not updated this way: `native/mpflash/tools/install_evoker2.py --install`, or `install_loader.py --install` with EVOKER 1.2.1.
 
 ## An empty calculator, Arch84 in flash: the live system
-1. `python3 native/mpflash/tools/install_loader.py --install` (MPLOADER, once), then
+1. `python3 native/mpflash/tools/install_evoker2.py --install` (EVOKER 2 and our app, once; with EVOKER 1.2.1: `install_loader.py --install`), then
    `IMAGE_DIR=~/arch84-mpflash/image/starter bash native/mpflash/tools/send_build.sh` (`build_flash.sh` makes it beside the whole system).
 2. At `root@archiso ~ #`: `archinstall`, or by hand `pacstrap /mnt base [PACKAGE...]`, `genfstab -U /mnt >> /mnt/etc/fstab`, `arch-chroot /mnt`
    (host name, `theme`, `timedatectl set-timezone UTC-5`), `exit`, `reboot`.

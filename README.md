@@ -1,18 +1,52 @@
 # Arch84
 
-An Arch Linux-inspired CLI operating environment for the TI-84 Evo, written in
-Python (MicroPython on the calculator). Not Linux; it reproduces the Arch-style
-filesystem layout, shell workflow, fish-like completion and (planned) package
-management on top of a small persistent VFS.
+A small system for the TI-84 Evo that looks and works like Arch Linux: a shell, a filesystem, `pacman`, users and passwords, and a
+desktop. Not Linux; it is written in Python and C, and copies how Arch works.
 
-* `ARCH84.py` launcher; `A84*.py` the system, split into small modules so each one
-  compiles within the calculator's tiny Python heap (see `ARCH84_DEVLOG.md`).
-* `test_*.py` desktop tests (`python3 test_arch84.py`, `test_storage.py`,
-  `test_bigfiles.py`, `test_deploy.py`, `test_net.py`, `test_blobs.py`); the `selftest` command runs checks on the device.
-* `deploy.py` sends the modules to the calculator (and a copy of the launcher, `ARC84BAK`, for after a RAM clear).
+There are two builds of the same code:
 
-Deploying needs `evo_usb.py` from https://github.com/Evo-Programming/evo_usb_py placed in this
-folder (it is not part of this repository).
+| | Native (use this one) | Older build |
+|---|---|---|
+| Runs on | its own MicroPython in the Archive, started by [EVOKER](https://github.com/Adamkadaban/rEVOluTIon) | TI's Python App |
+| Memory free at the prompt | about 280 KB with EVOKER 2, 75 KB with EVOKER 1.2.1 | about 20-40 KB |
+| From ENTER to the prompt | about 2 seconds | 44 s or more |
+| Files | in the Archive: a RAM clear does not lose what was saved | in RAM |
+| Updates | `sudo pacman -Syu` while it runs, then `reboot` | Arch84 closes and the PC sends the programs |
+
+The native build is made for OS 7.1.0.4421 only: it calls that version's own functions.
+
+## Installing it (native)
+
+You need the cable and a PC with Linux. Make a backup first: installing restarts the calculator, which clears RAM. EVOKER 2 also deletes apps in
+the format of EVOKER 1; `install_evoker2.py` saves those on the PC first.
+
+Put `evo_usb.py` from https://github.com/Evo-Programming/evo_usb_py into this folder (it is not part of this repository). Then:
+
+1. `python3 tools/install_bridge.py` sets up the PC side (`docs/NETWORK.md`).
+2. EVOKER 2 and our app: `native/mpflash/tools/install_evoker2.py`. It needs a checkout of EVOKER 2 and only looks until you add `--install`.
+3. The live system, then `archinstall` on the calculator: `docs/UPDATES.md`, "An empty calculator, Arch84 in flash".
+
+After each restart of the calculator: run `EVOSETUP` in the Python App, leave that app, open EVOKER and choose **ARCH84** (`MPLOADER` with EVOKER 1).
+If it says that the Archive is nearly full, plug the calculator in and press ENTER; CLEAR goes on without cleaning. With EVOKER 2 you are back in
+its list afterwards and start ARCH84 again.
+
+Leaving: `exit` or `poweroff`. If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
+
+## What is where
+
+* `ARCH84.py` the launcher, `A84*.py` the system in small modules, `repo/src` the extra packages (snake, notes, files ...), `cas84/` an algebra program.
+* `native/` the C side: `mpflash/` MicroPython, `mploader/` the app that starts it, `evoemu/` the emulator.
+* `test_*.py` tests on the PC (`bash tools/run_tests.sh` runs all), `emu/` the older build with little memory, `tools/evoemu.sh` a whole calculator on the
+  PC. `selftest` checks Arch84 on the calculator.
+* `deploy.py` sends the older build.
+
+| To read | |
+|---|---|
+| `docs/BIG_PLAN.md`, `docs/CATALOGUE.md`, `docs/BUGS.md` | what is planned, all ideas, known bugs |
+| `docs/UPDATES.md`, `docs/NETWORK.md`, `docs/RAM_CLEAR.md` | installing, updates and releases; the PC bridge; after a RAM clear |
+| `docs/APPS.md` | writing a program for a package |
+| `native/mpflash/README.md`, `emu/README.md`, `AGENTS.md` | building, the emulators, rules for contributors |
+| `docs/NATIVE_PLAN.md`, `ARCH84_DEVLOG.md`, `docs/evo-*.md` | research and history: true on their date, often outdated |
 
 ## Using it
 
@@ -34,11 +68,14 @@ folder (it is not part of this repository).
   list explicit / dependency / unrequired / orphan packages. Dependencies may carry versions (`makepkg -d 'lib>=1.2'`;
   quote them, `>` is a redirect). Changing operations hold `/var/lib/pacman/pacman.lock` (stale after a power cut: `fsck -r` or `rm`).
   Format and rules: header of `A84PM.py`.
-  Flash repositories: `python3 tools/ar84pack.py --repo NAME folder-or-files [--send]` turns `.ar84` packages into
+  Flash repositories (older build): `python3 tools/ar84pack.py --repo NAME folder-or-files [--send]` turns `.ar84` packages into
   calculator modules (`K<hex><n>` package parts, `QR<NAME>` index, `R84REG` repository list, rebuilt from the calculator's
   program list with `--send`). `pacman -Syy` finds them, later `-Sy` reads them again (nothing is copied into the VFS), `-S`/`-Su`/`-Ss`/`-Si`/`-Sl` use them
   alongside the local repository; an install imports one package part at a time and frees it.
-* Files in lists: `vfs.externalize` (used by `pacman` and `wget`) keeps a file's text in calculator lists instead of
+* Users: `passwd` sets a password (none is set at first), then the login, `su` and `sudo` ask for it. It protects Arch84, not the calculator: the saved
+  files are not encrypted. Forgotten: `native/mpflash/tools/forgot_password.py` on the PC. `/dev/urandom`, `pwgen` and `uuidgen` use the chip's own
+  random numbers (native build).
+* Files in lists (older build): `vfs.externalize` (used by `pacman` and `wget`) keeps a file's text in calculator lists instead of
   the heap, so many installed packages cost little RAM; see `docs/FILES_IN_LISTS.md`.
 * Networking (needs the PC bridge running, see `docs/NETWORK.md`): `wget`, `curl`, `ping`, `net`, `ntpdate`, and
   `pacman -Sy` / `pacman -S NAME` against the mirror `https://doopydoop364.github.io/arch84/pkgs`. The calculator draws
@@ -46,7 +83,7 @@ folder (it is not part of this repository).
   Python app). `tools/install-bridge.sh` installs the bridge as a systemd user service; `tools/mkrepo.py` builds the
   packages in `repo/src`.
 * `archive create NAME PATH...` packs files/dirs into compressed calculator lists and removes them from RAM
-  (frees the Python heap, which is what limits the filesystem; Python cannot reach the flash Archive itself);
+  (frees the Python heap, which is what limits the filesystem);
   `archive extract [-k] NAME`, `archive list`, `archive check`, `archive delete NAME`. Needs ~25 KB of free
   heap to run. `fsck [-r]` checks the saved copy, archives, packages and system files and clears leftover lists.
 * `man COMMAND` (or `help COMMAND`) shows a page for every command; `man -k WORD` searches.

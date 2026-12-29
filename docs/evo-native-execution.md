@@ -1,5 +1,7 @@
 # TI-84 Evo native execution evidence
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 ## Established facts and observations
 
 - **Verified:** [TI's US product page](https://education.ti.com/en/products/calculators/graphing-calculators/ti-84-evo)

@@ -1,5 +1,11 @@
 # After "RAM Cleared"
 
+## Native build
+Nothing that was saved is lost: programs and files are in the Archive. Run `EVOSETUP` in the Python App, leave that app, open EVOKER and choose ARCH84. If
+`EVOSETUP` is missing: `python3 native/mpflash/tools/restore_evosetup.py --store` on the PC.
+
+## Older build (in TI's Python App)
+
 The programs are in the Archive and survive. Your files, and the small launcher `ARCH84`, are in RAM and do not.
 
 With the PC, on the calculator's home screen:

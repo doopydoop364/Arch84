@@ -1,5 +1,7 @@
 # Files kept in calculator lists
 
+**Older build.** The memory numbers are from TI's Python App.
+
 The whole filesystem tree lives in the Python heap (about 160 KB, tens of KB free at the prompt). Every
 file and directory costs a tree node (about 150 bytes for a file, 250 for a directory) plus its text.
 Installing many packages would not fit. Calculator **lists** live in user RAM (hundreds of KB free), a

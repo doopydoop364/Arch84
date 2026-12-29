@@ -1,5 +1,7 @@
 # Evo USB backup reliability
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 ## Verified workflow
 
 `python3 tools/evo_backup.py DEST` exports every entry in one read-only Evo

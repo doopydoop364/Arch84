@@ -1,5 +1,8 @@
 # Arch84 networking: the PC bridge
 
+This is for both builds. The native one also gets its updates as files while it runs (`docs/UPDATES.md`): the reason below, that a transfer closes the app, is
+about TI's Python App.
+
 The calculator has no network. Arch84 gets internet access through a program on the computer it is
 plugged into (`tools/a84bridge.py`, run as a systemd user service). With it:
 

@@ -1,5 +1,7 @@
 # Arch84 optimisation / bug-fix campaign log
 
+> **Outdated, kept as history. How things are now: `README.md` and `docs/BIG_PLAN.md`.**
+
 Resume point for any session. Keep concise. Branch: `claude/compassionate-planck-0bthwm`.
 
 ## Target hardware (from ARCH84_DEVLOG.md, measured on the device by the author)

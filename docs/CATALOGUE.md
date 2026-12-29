@@ -9,6 +9,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - **Value** 1 = nice, 5 = you would miss it every day. **Size** S = under 3 KB of code, M = 3-10 KB, L = more, or several files. Both are estimates.
 - **Built in** = part of Arch84. That does not mean always in memory: only key, prompt and parser parts need to stay loaded, the rest loads when used. **Package** = installed with pacman. **PC side** = work on the computer.
 - _(plan)_ = already in `docs/BIG_PLAN.md`. (new) = none of the three reviews had it.
+- **The two rules below are for the older build.** Native (2026-12-29): about 280 KB free with EVOKER 2, 75 KB with EVOKER 1.2.1, and a module loads at once.
 - **The memory rule:** about 61 KB is free at the prompt and loading code needs about four times its size for a moment. So one file should stay under roughly 10-12 KB, and every L item must be split into parts.
 - **The time rule:** each file that has to be loaded costs about 4-5 s, so small commands should share files.
 - **Three surprises first:**
@@ -45,7 +46,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Automatic dated backups** - The PC offers a backup when you plug in and keeps the last few. `value 4 | S | PC side` Needs: backup; only from the home screen. **Partly (Dec 24):** the bridge makes one before each update (`~/Arch84Backups/auto-<date>`, the last 10).
 - [ ] **Rescue mode** - A small shell that opens when something fails to load, with repair hints. `value 4 | S | built in` Needs: nothing.
 - [ ] **Crash notes** - Records the command and free memory when something fails, to read later. `value 4 | S | built in` Needs: must work when memory is almost gone.
-- [ ] **OS update check (new)** - TI's OS 7.1 reportedly uses a different kind of Python module file. Check that Arch84 still installs and runs before you update the calculator. `value 4 | S | PC side` Needs: nothing; stay on 7.0 until checked.
+- [ ] **OS update check (new)** - TI's OS 7.1 reportedly uses a different kind of Python module file. Check that Arch84 still installs and runs before you update the calculator. `value 4 | S | PC side` Needs: nothing; stay on 7.0 until checked. **Outdated:** the calculator is on 7.1.0.4421 since Dec 24. The native build works on that version only, so do not update the OS before Arch84 is ready for it.
 - [ ] **Exam mode check (new)** - Find out what TI's exam mode does to programs and saves, so a test day never wipes your work. Always follow the school's rules. `value 4 | S | PC side` Needs: a backup, then a try on the calculator together.
 - [ ] **Trash** - Deleted files go to a trash folder with undo (trash-put, trash-restore). `value 3 | S | package` Needs: nothing.
 - [ ] **fsck extras** - Find leftover file lists and check quickly after a bad exit. `value 3 | S | built in` Needs: nothing.
@@ -238,7 +239,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
 - [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
 - [x] **CAS84, algebra without Arch84** (asked for Dec 24) - A program of its own in the Python App: equations, systems, inequalities, factoring, derivatives, integrals, limits, sums, matrices, graphs, with the steps and formulas as in a book. `value 5 | L | own program` **Done (Dec 24):** `cas84/`.
-- [ ] **`cas`: CAS84 from Arch84** (asked for Dec 24) - The same algebra beside the shell does not fit: loaded it takes 55 KB (the base and equations alone 36), Arch84 leaves 41. Instead a command that saves, closes Arch84, runs CAS84 and starts Arch84 again (not tried yet; CAS84 alone takes 80 s to start). `value 4 | S | package` Needs: CAS84.
+- [ ] **`cas`: CAS84 from Arch84** (asked for Dec 24) - The same algebra beside the shell does not fit: loaded it takes 55 KB (the base and equations alone 36), Arch84 leaves 41. Instead a command that saves, closes Arch84, runs CAS84 and starts Arch84 again (not tried yet; CAS84 alone takes 80 s to start). `value 4 | S | package` Needs: CAS84. **2026-12-29:** native with EVOKER 2 has about 280 KB free, so it should fit beside the shell; not measured.
 - [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `stats`: all but the histogram.
 - [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.
@@ -413,7 +414,7 @@ Found by comparing a list of Linux commands with the commands, packages and plan
 
 ### Files and folders
 - [ ] **/etc/shells, hosts, services, environment, bash.bashrc, skel** - And group, sudoers, fstab from the start, not only when a tool writes them. `value 2 | S | built in` Needs: nothing.
-- [ ] **/dev/urandom, /dev/random, /dev/tcp/HOST/PORT** - The last one needs a network of its own. `value 3 | S | built in` Needs: nothing for the first two. First a good source of random numbers (key timing): today they start from the clock, so passwords made from them could be guessed. pwgen and uuidgen wait for it too.
+- [ ] **/dev/urandom, /dev/random, /dev/tcp/HOST/PORT** - The last one needs a network of its own. `value 3 | S | built in` Needs: nothing for the first two. First a good source of random numbers (key timing): today they start from the clock, so passwords made from them could be guessed. pwgen and uuidgen wait for it too. **Done (2026-12-29), native:** random and urandom, from the chip's own generator, so pwgen and uuidgen are there too. Left: /dev/tcp.
 - [ ] **/lib, /sbin** - Links to /usr, as on Arch. `value 1 | S | built in` Needs: nothing.
 
 # Impossible, and why
@@ -427,7 +428,7 @@ reading the Archive in place, updating while Arch84 stays open (done), encrypted
 - **Timers or cron while Arch84 is closed**, or the calculator is off.
 - **Reading saves straight from the Archive:** tried on the calculator, Python stops with an error that cannot be caught. Program files can be loaded from there, which is why the restore idea uses those.
 - **Installing new programs without the PC, or updating while Arch84 stays open:** Python cannot create programs, and any USB transfer closes Arch84. Text packages already in the Archive do work at school.
-- **Real security** from passwords, sudo, chmod or a lock screen: anyone can leave Python and read or clear the memory. They are for the feel.
+- **Real security** from passwords, sudo, chmod or a lock screen: anyone can leave Python and read or clear the memory. They are for the feel. (Native: passwords are real inside Arch84 since 2026-12-29, but the saved files can be read from outside until F13.)
 - **Direct internet, Wi-Fi, servers, real ssh, streaming or a real browser:** everything goes through the PC at about 25-45 bytes a second.
 - **Movable windows, real X11 or Wayland desktops, video:** each draw takes about 5-15 ms and no usable hidden drawing buffer is known. One app at a time or two still tiles is realistic.
 - **A smaller terminal font:** Python gives us one size. Letters drawn as pictures would take about 0.3 s a line.
@@ -437,7 +438,7 @@ reading the Archive in place, updating while Arch84 stays open (done), encrypted
 - **nice, ulimit, drivers, kernel modules, disk partitions, btrfs:** nothing on the calculator for them to act on.
 - **Copying all of the AUR:** too big, too slow, wrong format.
 
-Unknown rather than impossible: battery level, screen brightness, and calculator-to-calculator play. No call for them has been found.
+Native: the screen's brightness is a register (0x40104000) that an app can set; not used yet. Unknown rather than impossible: battery level, and calculator-to-calculator play. No call for them has been found.
 
 # One calculator session that answers most questions
 
@@ -514,7 +515,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **declare, readonly, export -p and -n** - Mark and list variables. `value 2 | S | built in` Needs: variables. **Partly (Dec 27):** all but export -p and -n.
 - [ ] **Several redirects, noclobber, <( )** - More than one redirect per command. `value 2 | S | built in` Needs: nothing.
 - [x] **pipefail, PIPESTATUS, no leaks from pipes** - cd or export inside a pipe stays there. `value 2 | S | built in` Needs: parser. **Done (Dec 27).**
-- [ ] **Queued jobs: &, jobs, wait, fg, kill %1** _(plan)_ - Runs things one after another between prompts, not at the same time. `value 2 | M | built in` Needs: parser.
+- [ ] **Queued jobs: &, jobs, wait, fg, kill %1** _(plan)_ - Runs things one after another between prompts, not at the same time. `value 2 | M | built in` Needs: parser. **2026-12-29:** native: real jobs instead, BIG_PLAN F11.
 - [ ] **$'a\tb', ~user, ~+, X=~/f** - Rare quoting and home-folder forms. `value 1 | S | built in` Needs: parser. **Partly (Dec 27):** `$'...'`.
 - [ ] **umask, ulimit, hash, times, bind, shopt, enable** - Small built-ins people rarely type. `value 1 | S | built in` Needs: file rights for umask.
 
@@ -554,7 +555,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 ### From 8. A real system: services, users, logs, clock
 
 - [ ] **hostname NAME, hostnamectl, timedatectl, localectl, hwclock** - Change name, time zone and keys by command. `value 2 | S | built in` Needs: nothing. **Partly (Dec 23):** hostname NAME.
-- [ ] **useradd, userdel, usermod, passwd, groupadd, chsh, visudo** - Manage accounts. `value 2 | M | package` Needs: accounts. **Partly (Dec 23):** useradd userdel.
+- [ ] **useradd, userdel, usermod, passwd, groupadd, chsh, visudo** - Manage accounts. `value 2 | M | package` Needs: accounts. **Partly (Dec 23):** useradd userdel. **2026-12-29:** passwd too.
 - [ ] **last, lastlog** - Login and crash history. `value 2 | S | package` Needs: journal.
 - [ ] **User services, tmpfiles.d, logout hooks** - Smaller systemd features. `value 2 | S | package` Needs: systemctl.
 - [ ] **Quiet boot, splash, logo** - Prettier start; each step adds a little to 54 s. `value 2 | S | built in` Needs: nothing.

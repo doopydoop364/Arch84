@@ -10,11 +10,10 @@ Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from 
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B1, B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
-- **B1** 2ND, then ON at the prompt. Arch84 freezes, and what isn't saved is lost; it should save and end. Seen in the emulator only. `native/mpflash/port`. **Taken:** Claude Code, pull request 38.
 - **B3** `ls nosuch 2>&1 > c`, also with `>> c`. The error text goes into c. Linux: to the screen (or on into the pipe), because the order counts. `A84SL.py`, `A84EX.py`
 - **B6** `sed -s '$d' f g`. `-s` is ignored without a word: only the last line of g goes. Linux: the last line of each file. The same with line numbers. `A84CA.py`, also in the sed line of `CATALOGUE.md`
 - **B7** `sed '0,/two/d' f`. Deletes nothing, without an error. Linux prints three. `A84CA.py`, also in the sed line of `CATALOGUE.md`
@@ -51,6 +50,7 @@ Newest first. "Before" is what Arch84 did.
 
 - [#47](https://github.com/doopydoop364/Arch84/pull/47) `{ cat; cat; } < f` and `while read x; do cat; done < f` gave the same lines again to each command. Now what was read is gone; `head`, `sed q`, `grep -m` and `mapfile -n` leave the rest, as on Linux. The same for what is typed: `cat > a; cat > b` on one line wrote the first text into both.
 - [#46](https://github.com/doopydoop364/Arch84/pull/46) `while read x` ran once more for a last line without a newline. `read` now ends with 1 there, and still fills x.
+- [#38](https://github.com/doopydoop364/Arch84/pull/38) 2ND, then ON at the prompt froze Arch84, and what wasn't saved was lost. Now it saves and ends. Tried in the emulator only.
 - [#42](https://github.com/doopydoop364/Arch84/pull/42) `tail`, `tr` and `rev` added a newline to a last line without one, so `tail u > c` gave a different file.
 - [#36](https://github.com/doopydoop364/Arch84/pull/36) With a name of your own from `archinstall`, `passwd` and `useradd` locked you out of `sudo` (never in a release).
 - [#35](https://github.com/doopydoop364/Arch84/pull/35) `head -n -0` and `head -c -0` printed nothing instead of the whole file.

@@ -1,5 +1,7 @@
 # Phase 6 evidence gates
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 1. **Recovery and variable staging (highest priority, moderate risk).**
    Finish mock failure injection around every USB send/delete boundary.
    Use only newly created variables to test RAM-to-Archive-to-RAM round trips,

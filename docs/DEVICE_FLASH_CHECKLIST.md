@@ -1,5 +1,7 @@
 # Arch84 flash build — on-device test checklist
 
+> **Outdated, kept as history. How things are now: `README.md` and `docs/BIG_PLAN.md`.**
+
 Prepared 2026-12-25 (autonomous). The emulator proves the build; this is the
 procedure for the **first on-device test of the flash .mpy shell**, to run with
 the user present (RAM-clear risk, USB lock, recovery). Nothing here has been run.

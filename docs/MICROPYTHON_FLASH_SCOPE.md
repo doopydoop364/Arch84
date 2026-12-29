@@ -1,5 +1,7 @@
 # Arch84 — MicroPython-in-flash build scope
 
+> **Outdated, kept as history. How things are now: `README.md` and `docs/BIG_PLAN.md`.**
+
 Goal: run the **actual Arch84 Python**, nearly unchanged, with a **~100 KB+ Python heap**
 (vs ~21 KB on tipython / OS 7.1) by putting the MicroPython interpreter in **flash (XIP)** and
 keeping only its heap + working data in RAM.
