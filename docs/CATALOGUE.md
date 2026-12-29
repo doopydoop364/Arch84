@@ -264,7 +264,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **File manager and editor in the desktop** _(plan)_ - The same files and edit, with menus and "Open with". `value 4 | S | package` Needs: files, startx. **Partly (Dec 23):** files and edit start from the desktop.
 - [x] **Software centre** _(done 2026-12-27: `software`, the Store, is part of the desktop)_ - pacman with menus. `value 3 | M | package` Needs: memory: pacman is already large.
 - [ ] **Two tiles side by side (i3 style)** - Only the focused one runs; the other is a still picture. `value 3 | M | package` Needs: memory test.
-- [ ] **Pop-up menus and message banners** - Right-click style menu and notify-send. `value 3 | S | package` Needs: app toolkit.
+- [ ] **Pop-up menus and message banners** - (`notify-send` done 2026-12-29: the bar at the top.) Right-click style menu and notify-send. `value 3 | S | package` Needs: app toolkit.
 - [ ] **Clock, calendar, system monitor** _(plan)_ - Small desktop apps. `value 3 | S | package` Needs: startx, set clock.
 - [ ] **Pictures and wallpaper** - Show pictures sent from the PC, one or behind the launcher. `value 3 | S | package` Needs: picture sender.
 - [ ] **Icon set** - Original icons, about 0.1-0.2 s for a page of twelve (estimate). `value 3 | S | PC side` Needs: picture sender.
@@ -408,7 +408,7 @@ Found by comparing a list of Linux commands with the commands, packages and plan
 - [ ] **sdiff, iconv, dos2unix, envsubst, pv, parallel, entr, inotifywait, rlwrap, tig** - Small text and work tools. `value 2 | M | package` Needs: F11 for parallel, entr, inotifywait.
 - [ ] **rg, btop, zoxide, stow, mc, starship, banner** - Well-known extras; some have a planned cousin (grep -r, htop, z). `value 2 | M | package` Needs: nothing.
 - [ ] **strace, ltrace, gdb** - For Python programs: show each file and command a program uses. `value 2 | M | package` Needs: nothing.
-- [ ] **sensors, acpi, lspci** - Battery and temperature, if the calculator tells. `value 2 | M | package` Needs: a test on the calculator.
+- [ ] **sensors, acpi, lspci** - (`acpi` done 2026-12-29.) Battery and temperature, if the calculator tells. `value 2 | M | package` Needs: a test on the calculator.
 - [ ] **pacdiff, paclog, updpkgsums** - The last of pacman-contrib and makepkg. `value 2 | S | package` Needs: nothing.
 - [ ] **setfont, setterm, loadkeys, showkey, agetty** - Another font is possible now that C draws the letters. `value 2 | M | package` Needs: a test on the calculator.
 
@@ -466,7 +466,7 @@ reading the Archive in place, updating while Arch84 stays open (done), encrypted
 - **nice, ulimit, drivers, kernel modules, disk partitions, btrfs:** nothing on the calculator for them to act on.
 - **Copying all of the AUR:** too big, too slow, wrong format.
 
-Native: the screen's brightness is a register (0x40104000) that an app can set; not used yet. Unknown rather than impossible: battery level, and calculator-to-calculator play. No call for them has been found.
+Native: the screen's brightness is a register (0x40104000) that an app can set; not used yet. The battery level is found (2026-12-29: `acpi`). Unknown rather than impossible: calculator-to-calculator play. No call for it has been found.
 
 # One calculator session that answers most questions
 
