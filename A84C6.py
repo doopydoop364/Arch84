@@ -129,6 +129,8 @@ def head_tail(sh, name, args):
     if not need(sh, name, files):
         return 1
     head = name == "head"
+    if head and w[0] == "-" and n == 0:
+        n = 1 << 29                         # -n -0, -c -0: all but the last none, so everything
     # skip: tail +N; keep: how many of the last ones are held back (printed by tail, left out by head)
     skip = max(0, n - 1) if not head and w[0] == "+" else -1
     keep = abs(n) if not head or n < 0 else 0
