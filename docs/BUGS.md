@@ -14,7 +14,6 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 
 ## Open: loses text or gives wrong answers
 
-- **B8** `sed '1i\  x' f`, also `a\` and `c\`. The spaces before x are lost. Linux keeps them. `A84CA.py`
 - **B10** `false; echo $(true) $?` and `false; case $(true) in *) echo $?;; esac`. Print 1. Linux prints 0: the command in `$( )` sets `$?` at once. `A84SR.py` for `case`
 
 ## Open: small
@@ -46,6 +45,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#54](https://github.com/doopydoop364/Arch84/pull/54) `sed '1i\  x'` lost the spaces before x. Also in the text of `a`, `i` and `c`: `\t` and `\n` stayed as typed, a line that ends with `\` didn't go on, and `sed '$a\'` (adds a missing last newline) was an error.
 - [#53](https://github.com/doopydoop364/Arch84/pull/53) `sed -s` took all files as one, `sed '0,/two/d'` deleted nothing, and `sed '2,9c T'` printed T though the file ends before line 9. Also `2d;2,4p`: a range whose first line was passed over never began.
 - [#51](https://github.com/doopydoop364/Arch84/pull/51) `split`, `fold` and `expand` added a newline to a last line without one, so the pieces of `split -l` didn't make the file again. `tac` did too; now `tac u` prints `ba`, as on Linux.
 - [#50](https://github.com/doopydoop364/Arch84/pull/50) `diff` called two files the same when they differ only in the newline at the end. Now it shows `\ No newline at end of file`, so `patch` can use it.

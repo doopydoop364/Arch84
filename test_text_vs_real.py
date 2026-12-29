@@ -246,6 +246,10 @@ for s in '0,/two/d' '0,/one/d' '0,/ONE/Id' '0,/zz/d' '0,/t/!d' '0,/t/c T' '0,/o/
 for s in 0p 0d '0,3p' '0,$p' '0,+2p' '0!d' '0~0p' '2,3q'; do sed "$s" g 2> /dev/null; echo $?; done; sed -n '0~3p;2~0p' g
 for s in '2,19c T' '9,19c T' '9,10c T' '$c T' '8,$c T' '2,/zz/c T' '$,/x/c T' '$,1c T' '9,+5c T' '2,1c T' '3!c T' '2,9!c T' '/t/c T' '/e/,+1c T'; do sed "$s" g; echo .; done; printf 'a\nb' | sed '2,3c T' | wc -c; cp g c; cp g k; sed -i '9,19c T' c k; cat c k
 for s in '2d;2,4p' '1!n;3,5d' '2d;2,1p' 'n;n;1,2d' '/w/d;2,/r/d' 'n;2,+1d' '2,+1d;3,4d' '/t/,2~3d' '3,0~4d' '4,0~4d' '1~4,+1d' 'n;/o/,+1d' '$!n;/e/,/e/d'; do sed "$s" g; echo .; done
+for s in '1a\  x' '1i\  x' '2c\  x' '$a \  x  ' '1a  x  ' '1a\x' '1a \\  x' '1a\\\x' '1i\ '; do sed "$s" g | sed -n '1,3p;$p'; echo .; done; sed -e '1a\  x' -e p g; sed '1i\   x;p' g; sed $'1a\\\tx\n2a\tx\n3i  \\\n\tx' g
+for s in '1a x\ty' '1a x\ny' '1a\tx' '1a\\tx' '1a x\\y' '1a x\y\z' '1a x\\ny' '1c \t\t'; do sed "$s" g | head -n 3; echo .; done; echo '2i\  a\tb' > c; echo '$c c\nd' >> c; sed -f c g; sed -i -f c g; cat g
+for s in $'1a\\\n  x\\\n    y\\\\z\\\n\\tq\n2d' $'1i x\\\n  y\n$d' $'2c\\\n\n3d' $'1a\n2d' $'1c\\\n\\\nx' $'1a\\\n#x' $'1a\\  \n2d' $'1a x\n p'; do sed "$s" g; echo .; done; sed -e '1a\' -e '  x' g
+printf 'a\nb' > u; for s in '$a\' 'a\' '1i\' '$c\' '$!a\' '$i\ '; do sed "$s" u | wc -lc; sed "$s" u g | wc -lc; done; sed -i '$a\' u g; wc -c u g; for s in 1a '1a  ' 1i 1c; do sed "$s" g 2> /dev/null; echo $?; done
 '''.strip("\n").split("\n")
 
 
