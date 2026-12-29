@@ -126,4 +126,5 @@ extern unsigned arch84_loops;
 #define MP_STATE_PORT MP_STATE_VM
 
 #define MICROPY_PORT_ROOT_POINTERS \
-    const char *readline_hist[8];
+    const char *readline_hist[8]; \
+    void *arch84_job_stack;

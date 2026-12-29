@@ -33,11 +33,12 @@ LOG=$TMPD/build_flash.log
 # The modules of a start and an exit: together in the first packs.
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
 LIBM="floor fmod pow scalbn sqrt nearbyint rint acos asin atan atan2 ceil copysign cos __cos exp expm1 frexp ldexp log log1p modf __rem_pio2 __rem_pio2_large sin __sin tan __tan trunc __fpclassify __signbit"
-APP_OBJS="embed arch84_gfx arch84_store arch84_lz arch84_usb pack strtoll $(printf 'libm_%s ' $LIBM)"
+APP_OBJS="embed arch84_job arch84_gfx arch84_store arch84_lz arch84_usb pack strtoll $(printf 'libm_%s ' $LIBM)"
 # Opt-in interactive key input (KEY_INPUT=1): compiles arch84_keymap + defines the
 # flag so embed.c uses wait_key instead of scripted stdin. Default build unchanged.
 KIDEF=""
 if [ -n "${KEY_INPUT:-}" ]; then KIDEF="-DARCH84_KEY_INPUT"; APP_OBJS="$APP_OBJS arch84_keymap"; fi
+if [ -n "${JOB_PROBE:-}" ]; then KIDEF="$KIDEF -DARCH84_JOB_PROBE"; fi     # time.count(): the stack registers (arch84_job.c)
 # Opt-in scancode harvest (KEY_HARVEST=1): embed prints each raw wait_key code
 # instead of booting Arch84, for recording the real EVOKER scancodes on device.
 if [ -n "${KEY_HARVEST:-}" ]; then KIDEF="$KIDEF -DARCH84_KEY_HARVEST"; fi
@@ -71,7 +72,7 @@ python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$IMG" $files -
 
 echo ">> compile app C + link"
 python3 "$HERE/tools/mk_split.py" "${DK}ld" "$TMPD/split.ld"
-for f in embed pack strtoll arch84_gfx arch84_store arch84_lz arch84_usb ${KEY_INPUT:+arch84_keymap}; do
+for f in embed arch84_job pack strtoll arch84_gfx arch84_store arch84_lz arch84_usb ${KEY_INPUT:+arch84_keymap}; do
   ${DK}gcc -c $COPT $CM -Os -std=c99 $KIDEF -Imicropython/ports/minimal -Imicropython -I"$B" \
     micropython/ports/minimal/$f.c -o "$IMG/$f.o"
 done

@@ -83,8 +83,14 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       Memory was the worry (a guess of 8 KB for a stack, of 75 KB free); with EVOKER 2 about 280 KB are free. EVOKER 1.2.1: few jobs or none.
       If it gets tight: packages compiled on the PC and run in place from the Archive (first: every app gains), and one shared stack of which only the used part
       is copied away at a switch (as greenlet does). Always there, so `archinstall` does not ask about it
+      **The experiment works** (2026-12-29, emulated calculators with either EVOKER; `native/mpflash/port/arch84_job.c`): `time.job(f)` runs a Python function
+      beside the prompt. A counter ran on while commands were typed; the memory was collected 45 times by each side with no value damaged; endless recursion and an
+      error in the job end only the job; 2ND + CLEAR gets out. No third code part was needed: not MicroPython's thread module but 5 words of state and one
+      swap of stacks, and the zeros of .bss left the file (1 KB). The job's stack is 16 KB of Python's memory, of which a simple loop used 416 bytes.
+      Not on the real calculator yet. Next: more than one job; no switch in the middle of a save or of drawing (**before** `&` exists: two saves at once could
+      damage files); a shell object for each job; then `&`
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
-- [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
+- [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
       It is on the secure side of the chip, where an app must not reach. `time.urandom(n)` calls the OS's own function for it (0x162884 in OS 7.1.0.4421,
