@@ -27,6 +27,7 @@ def parse(line, env, home):
     words = []
     out = err = infile = None
     asg = []
+    st = env.get("?")
     pend = None         # the redirection waiting for its target: (which, operator)
     cur = []            # the pieces of the word being read
     started = False
@@ -66,6 +67,8 @@ def parse(line, env, home):
             words.extend(env["*"](w))
         else:
             words.append(unmark(w))
+        if asg and len(words) == 1 and "?" in env:
+            env["?"] = st               # X=$(...) COMMAND: the words count as read before it
         if len(words) > MAX_WORDS:
             raise ParseError("too many arguments")
         cur = []
@@ -92,6 +95,8 @@ def parse(line, env, home):
             if line[i:i + 1] == "&":        # |& : errors too
                 i += 1
                 stages[-1] = stages[-1][:3] + (stages[-1][1] or (">&", "1"), stages[-1][4])
+            if "?" in env:
+                env["?"] = st
             if "|" in env:
                 line = env["|"](line[i:])
                 i = 0

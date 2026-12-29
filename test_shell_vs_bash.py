@@ -242,6 +242,14 @@ case a in a) false;;& b) ;; esac; echo $?; case a in a) false;& b) ;; esac; echo
 set -e; case a in a) false;& b) echo no;; esac; echo no
 case a in a) echo err >&2;& b) echo out 2>&1;;& *) x=1;& z) echo $x && echo y;; esac 2> /dev/null
 case a in a) echo 1;&; b) echo 2;; esac 2> /dev/null
+false; echo $(true) $?; false; echo $? "$(true)$?" `false` ${?}; echo $(exit 5) $?; (exit 7); echo ${n:-$(true)$?} $?; false; echo $(( $? + $(echo 1) )) $?
+false; case $(true) in *) echo $?;; esac; case $(false) in *) echo $?;; esac; false; case $? in $(true)1) echo $?;; esac; case a in $(false)b) ;; a) echo $?;; esac
+false; x=$(true) y=$?; echo $y $?; true; x=$(false) echo $?; false; x=$(true) echo $? $(true) $?; x=$(false) y=1; echo $?; false; echo $(true) | echo $?; echo $(false) $? | cat
+true; f() { return $(false); }; f; echo $?; f() { echo $?; return; }; f $(false); echo $?; (exit $(false)); echo $?; cat <<< "$(false) $?"; a=($(false) $?); echo ${a[@]} $?; echo $(echo $(false) $?) $?
+false; for i in 1 2; do echo $?; (exit 4); done; echo $?; for i in $(false) $?; do echo $i; done; for i in $(false); do :; done; echo $?; for i in 1; do break; done; echo $?
+if (exit 3); then :; else echo $?; fi; if false; then :; elif (exit 4); then :; else echo $?; fi; if x=$(false); then :; fi; echo $?; if true; then echo $?; fi
+(exit 7); for ((i=0; i<2; i++)); do echo $?; false; done; echo $?; for ((i=0; i<$(echo 1); i++)); do true; done; echo $?; false; for ((;0;)); do :; done; echo $?; f() { for ((;;)); do return 3; done; }; f; echo $?
+f() { echo $?; }; false; f; echo $?; f() { if false; then :; fi; }; false; f; echo $?; [[ -z $(false) && $? == 1 ]]; echo $?; set -- $(false) $?; echo $1 $?; $(false); echo $?
 '''
 
 

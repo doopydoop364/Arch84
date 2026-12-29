@@ -4,17 +4,16 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B33**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B34**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33: 3110edc) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
-- **B10** `false; echo $(true) $?` and `false; case $(true) in *) echo $?;; esac`. Print 1. Linux prints 0: the command in `$( )` sets `$?` at once. `A84SR.py` for `case`
 
 ## Open: small
 
@@ -38,6 +37,7 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B30** `ls 2> c > nodir/x`, `cat 2> c < nosuch`. The shell's own message about the file goes to the screen. Linux writes it into c. `A84EX.py`
 - **B31** `cmp -s f nosuch`. Says that nosuch is not there. Linux says nothing with `-s`; both end with 2. `repo/src/diffutils`
 - **B32** `printf 'a\tbc' | fold -s -w 9`. Breaks inside the word. Linux breaks after the tab; Arch84 looks for spaces only. `repo/src/coreutils-extra`
+- **B33** `for ((i=0; i<$(false; echo 1); i++)); do echo $i; done`. `syntax error near ;`. Linux prints 0: a `;` inside `$( )` doesn't end a part of the `for`. `A84SL.py`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -45,6 +45,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#56](https://github.com/doopydoop364/Arch84/pull/56) `false; echo $(true) $?` printed 1: the command in `$( )` sets `$?` at once. And `$?` was 0 at the start of a `for`, a function and an `else`, where bash still has the status from before (`if (exit 3); then :; else echo $?; fi`).
 - [#54](https://github.com/doopydoop364/Arch84/pull/54) `sed '1i\  x'` lost the spaces before x. Also in the text of `a`, `i` and `c`: `\t` and `\n` stayed as typed, a line that ends with `\` didn't go on, and `sed '$a\'` (adds a missing last newline) was an error.
 - [#53](https://github.com/doopydoop364/Arch84/pull/53) `sed -s` took all files as one, `sed '0,/two/d'` deleted nothing, and `sed '2,9c T'` printed T though the file ends before line 9. Also `2d;2,4p`: a range whose first line was passed over never began.
 - [#51](https://github.com/doopydoop364/Arch84/pull/51) `split`, `fold` and `expand` added a newline to a last line without one, so the pieces of `split -l` didn't make the file again. `tac` did too; now `tac u` prints `ba`, as on Linux.
