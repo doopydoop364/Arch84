@@ -179,7 +179,7 @@ def update(build, keep):
         time.sleep(2)
         c.type("clear; echo before > kept; echo 'channel = testing' | sudo tee -a /etc/pacman.conf", 2)
         # (this one still runs the stable version, and those before 2026-12-29 look for testing in the folder of stable)
-        c.type("clear; echo %s | sudo tee /etc/pacman.d/mirror" % (INDEX % "-testing")[:-7], 2)
+        c.type("clear; sudo mkdir -p /etc/pacman.d; echo %s | sudo tee /etc/pacman.d/mirror" % (INDEX % "-testing")[:-7], 2)
         c.type("clear; pacman -Syu --noconfirm", 5)
         c.settle(300)                   # (Arch84 itself comes after pacman has ended, so pacman's status says nothing about it)
         c.type("reboot", 10)
@@ -193,7 +193,7 @@ def update(build, keep):
         c.ask("self-test", "selftest > /dev/null", 240)
         if keep:
             # the base of the next check: as it was, but updated
-            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; sudo rm /etc/pacman.d/mirror; rm kept; sync; clear", 5)
+            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; sudo rm /etc/pacman.d/mirror; sudo rmdir /etc/pacman.d; rm kept; sync; clear", 5)
             c.tool("ctl", "save %s/next.flash %s/next.state" % (BASE, BASE))
     finally:
         c.close()
