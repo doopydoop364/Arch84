@@ -410,8 +410,13 @@ class CommandTests(unittest.TestCase):
 
     def test_cat_file_onto_itself_terminates(self):
         text = self.make_big("s", 200)
-        self.r("cat s >> s")
+        self.r("tee -a s < s")                   # reads and writes one file: only what was there at the start
         self.assertEqual(self.sh.vfs.read("/home/evo/s"), text * 2)
+        for c in ("cat s >> s", "cat < s >> s", "cat -n s >> s"):     # the real cat refuses these
+            self.r(c + " 2> e")
+            self.assertEqual(self.sh.status, 1)
+            self.assertIn(": input file is output file\n", self.sh.vfs.read("/home/evo/e"))
+            self.assertEqual(self.sh.vfs.read("/home/evo/s"), text * 2)
         self.r("cat s > s")                      # a real shell truncates first, too
         self.assertEqual(self.sh.vfs.read("/home/evo/s"), "")
 
