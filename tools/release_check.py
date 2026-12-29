@@ -79,7 +79,17 @@ class Calc:
             raise SystemExit("STOPPED: %s: %s (%s/out.png)" % (self.name, what, self.dir))
 
     def answer(self, test, limit):
-        # True, False, or None: no answer in time. WAIT must be on the screen first, or an older answer could be read
+        # True, False, or None: no answer in time. About one key in 800 that comes over USB gets lost (ARCH84_DEVLOG.md), and then the line can
+        # be nonsense: the prompt comes back with neither PASS nor FAIL. That line is typed once more, and it says so. A FAIL is never asked again
+        got = self.once(test, limit)
+        if got == "nonsense":
+            shutil.copy(self.dir + "/out.png", self.dir + "/nonsense.png")
+            print("  %-7s no PASS and no FAIL, typed once more (%s/nonsense.png): %s" % (self.name, self.dir, test), flush=True)
+            got = self.once(test, limit)
+        return got if got in (True, False) else None
+
+    def once(self, test, limit):
+        # WAIT must be on the screen first, or an older answer could be read
         for _ in range(5):
             self.type("clear; echo WAIT")
             if self.word() == self.wait:
@@ -88,12 +98,21 @@ class Calc:
             return None
         self.type("clear; if %s; then clear; echo PASS; else clear; echo FAIL; fi" % test)
         end = time.time() + limit
+        idle = 0
         while time.time() < end:
             w = self.word()
             if w in (self.good, self.bad):
                 return w == self.good
+            idle = idle + 1 if self.at_prompt() else 0
+            if idle == 3:
+                return "nonsense"
             time.sleep(2)
         return None
+
+    def at_prompt(self):
+        # is there a cursor in the last picture? None while a command runs
+        return subprocess.run(["bash", "-c", '. native/mpflash/tools/device.sh; is out prompt'], cwd=ROOT, env=dict(self.env, SHOTDIR=self.dir),
+                              capture_output=True).returncode == 0
 
     def asks_to_clean(self):
         # the loader's question (native/mploader/clean.h): a blue bar, a light page and red lines on it
