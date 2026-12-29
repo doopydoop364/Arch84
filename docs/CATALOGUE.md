@@ -339,6 +339,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 # Broken things to fix
 
+Newer bugs, open and fixed, are in `docs/BUGS.md` (since December 27, 2026).
+
 **Checked again for this list** (run on the PC version, or read directly in the code where it says so). Worst first.
 
 - [x] **`cat > file` wipes the file.** It empties the file and then says "missing operand". This loses data.
