@@ -29,11 +29,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# Built loader lives in the arch84-fast-boot worktree's mploader dir.
-DEFAULT_EV2I = Path(os.environ.get(
-    "MPLOADER_EV2I",
-    os.path.expanduser(
-        "~/evo_usb_py/.claude/worktrees/arch84-fast-boot/native/mploader/mploader.ev2i")))
+# The built loader is beside this directory's parent: native/mploader
+DEFAULT_EV2I = Path(os.environ.get("MPLOADER_EV2I", HERE.parents[1] / "mploader" / "mploader.ev2i"))
 REVO = Path(os.environ.get("REVOLUTION_ROOT",
                            os.path.expanduser("~/Downloads/rEVOluTIon")))
 DEFAULT_SLOT = "evpp"
