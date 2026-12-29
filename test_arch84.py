@@ -1792,7 +1792,7 @@ class Phase5Tests(unittest.TestCase):
         self.assertIn("only listing", self.r("mount x"))
 
     def test_commands_have_no_pipe_surprise(self):
-        self.assertIn("unsupported syntax", self.r("grep a f & sort"))
+        self.assertIn("needs the flash build", self.r("grep a f & sort < f"))
 
     def test_new_commands_all_registered(self):
         for c in ("grep find sort wc basename dirname true false du df free "
@@ -1828,7 +1828,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 254)
+        self.assertEqual(total, 256)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

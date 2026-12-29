@@ -18,8 +18,10 @@ FACTORY1_FILES BE
 FS_VERSION BF
 HELPERS BG
 HOMEDIR BI
+Hidden FY
 INDEX IL
 INDEXOF BH
+JOBS HC
 KEPT DJ
 KINDS BK
 LAZY BL
@@ -50,6 +52,7 @@ Pattern DI
 PlainTerm DK
 REMOTEDB DL
 ROOTS DM
+Rest LY
 SPLIT DN
 STORE_MAGIC DO
 STORE_VER DP
@@ -61,6 +64,7 @@ StorageError DV
 Transaction DW
 USAGE DX
 VERSION_FILE DY
+_channel LZ
 _depth CT
 _env EA
 _esink EB
@@ -79,6 +83,7 @@ _starting EN
 _stream EO
 _sub EP
 _trap KQ
+_was MA
 _wfail EQ
 add_blob ER
 add_history ES
@@ -221,6 +226,7 @@ saveas KL
 scaled KM
 script_path KN
 segs KO
+set_buf MC
 set_zone JW
 setting LW
 setvar KP
@@ -242,6 +248,7 @@ unary LF
 unesc LG
 unescape LH
 unmark LI
+unread ME
 upgrades LK
 user_name LM
 utf8_cut LP

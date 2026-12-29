@@ -2,7 +2,7 @@
 # else can be loaded any more. Registers `sync` and `exit` into A84CD.COMMANDS.
 
 from A84FS import StorageError, VFSError
-from A84CD import COMMANDS, evict
+from A84CD import COMMANDS, JOBS, evict
 
 
 KEEP = ("out", "flush_out", "put", "err", "warn", "trouble", "stopped")      # what may still be called on the way out
@@ -53,6 +53,13 @@ def shutdown(self, kind):
         return False
     ok = "[  OK  ] "
     errs = 0
+    if JOBS:
+        from A84PJ import live, stop
+        if live() and kind == "exit" and JOBS != self.warned:
+            self.warned = list(JOBS)
+            self.err("There are running jobs: `exit` again ends them")
+            return False
+        stop(JOBS)
     self.k.spin("Saving command history")
     try:
         self.k.save_history()

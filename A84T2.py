@@ -65,4 +65,5 @@ CASES = [
     'exit\x1f#exit\x1fexit',
     'pipe cat\x1fhi\n\x1fecho hi | cat',
     'pipe grep\x1fb\n\x1fecho a > f\x1fecho b >> f\x1fcat f | grep b',
+    'pipe chain\x1fa\n\x1fecho b > f\x1fecho a >> f\x1fcat f | sort | head -n 1',
 ]

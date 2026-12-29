@@ -138,7 +138,7 @@ def expand(line, i, env):
         return f(line[i:k]), k
     if c == "?" or c == "#":
         return env.get(c, "0"), j + 1
-    if c == "-":
+    if c == "-" or c == "!":
         return env.get(c, ""), j + 1
     if c == "@" or c == "*":
         return " ".join(env.get("@", ())), j + 1
@@ -173,8 +173,9 @@ def split_commands(line):
     if len(line) > MAX_LINE:
         raise ParseError("command line too long")
     out = []
-    seg = 0
-    conn = None
+    seg = lst = 0           # where this command starts, and the list it is in (what a `&` puts in the background)
+    nout = 0
+    lconn = conn = None
     q = ""
     start = True            # at the start of a word (a "#" there begins a comment)
     first = True            # ... of a command
@@ -221,7 +222,7 @@ def split_commands(line):
             raise Compound()
         elif c == "<" and line[i:i + 3] == "<<<":
             i += 2
-        elif c == ";" or c == "\n" or (c == "#" and start) or (c == "&" and line[i + 1:i + 2] == "&") \
+        elif c == ";" or c == "\n" or (c == "#" and start) or (c == "&" and line[i + 1:i + 2] != ">" and line[i - 1:i] not in (">", "<", "|")) \
                 or (c == "|" and line[i + 1:i + 2] == "|"):
             op = c
             end = i
@@ -234,7 +235,7 @@ def split_commands(line):
                 first = start = True            # `a |` at the end of a line: the pipeline goes on
                 i += 1
                 continue
-            if c == "&" or c == "|":
+            if c == "|" or c == "&" and line[i + 1:i + 2] == "&":
                 op = c + c
                 i += 1
             part = line[seg:end]
@@ -248,6 +249,14 @@ def split_commands(line):
                     raise ParseError("too many commands")
                 out.append((part, conn))
                 conn = ";" if c == "\n" else op
+                if op == "&":
+                    del out[nout:]              # a && b &: both of them
+                    out.append(("\x06" + line[lst:end], lconn))
+                    conn = ";"
+                if conn == ";":
+                    lst = seg
+                    nout = len(out)
+                    lconn = conn
         else:
             if c == "|":
                 first = pipe = True

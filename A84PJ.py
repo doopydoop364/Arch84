@@ -1,0 +1,311 @@
+# A84PJ: jobs in the background (Arch84 module, lazily loaded): COMMAND &, jobs, fg, bg, wait, kill. Only with the flash
+# build: its time.job runs a function beside the prompt (native/mpflash/port/arch84_job.c). Arch84's own modules lose their
+# turn only where they wait, so nothing here or in the file system needs a lock. Each job has a shell of its own.
+from A84FS import ERR
+from A84CD import COMMANDS, JOBS
+
+try:
+    import time
+except ImportError:
+    time = None
+
+KEPT = 3000             # characters of a job's output that are kept, the last ones
+PID = 100               # job 1 is process 101 ($!); the shell is 84 ($$)
+REGS = [[None, None, 0, None] for i in range(5)]        # what the kernel object holds for each (see switch)
+ON = [0, None]          # whose values it has now; the kernel object
+NEW = []                # the variables of a job that starts
+_on = 0                 # 1: jobs run, A84CD.evict must leave this module alone
+
+
+class Quiet:
+    # the terminal of a job: keeps what it writes until `fg`
+    def __init__(self):
+        self.text = []
+        self.n = 0
+        self.lines = []
+
+    def write(self, t):
+        self.text.append(t)
+        self.n += len(t)
+        while self.n > KEPT and len(self.text) > 1:
+            self.n -= len(self.text.pop(0))
+
+    def post(self, t, pending=False):
+        if not pending:
+            self.write(t)
+
+    def echo(self, t):
+        pass
+
+    def busy(self):
+        pass
+
+    def clear(self):
+        pass
+
+    def close(self):
+        pass
+
+    def readline(self, prompt, ed):
+        raise EOFError()        # (nobody types for it)
+
+
+class Job:
+    status = None               # until it has ended
+    told = False
+    slot = 0
+
+    def __init__(self, n, text, term):
+        self.n = n
+        self.text = text
+        self.term = term
+
+    def rest(self):
+        time.sleep(0)           # (a method: A84EX.poll needs no import)
+
+    def show(self):
+        s = self.status
+        return "[" + str(self.n) + "] " + ("Running" if s is None else "Done" if s == 0 else "Terminated" if s == 143
+                                           else "Exit " + str(s)) + "  " + self.text
+
+    def output(self, sh):
+        t = "".join(self.term.text)
+        self.term.text = []
+        self.term.n = 0
+        if t:
+            sh.term.write(t)
+
+
+def switch(i):
+    # C calls this after each switch. Variables, user and log are one for all in the kernel object: change them too
+    k = ON[1]
+    r = REGS[ON[0]]
+    r[0] = k.env
+    r[1] = k.who
+    r[2] = k.vfs.uid
+    r[3] = k.log
+    r = REGS[i]
+    ON[0] = i
+    if NEW:
+        r[0] = NEW.pop()        # its first turn: user as whoever started it, no progress on the screen
+        r[1] = k.who
+        r[2] = k.vfs.uid
+        r[3] = None
+    k.env = r[0]
+    k.who = r[1]
+    k.vfs.uid = r[2]
+    k.log = r[3]
+
+
+def live():
+    global _on
+    n = 0
+    for j in JOBS:
+        n += j.status is None
+    _on = 1 if n else 0
+    return n
+
+
+def start(sh, fn, text):
+    # fn(shell) in the background
+    global _on
+    sh.status = 1
+    if not hasattr(time, "job"):
+        sh.err("ash: & needs the flash build of Arch84")
+        return
+    n = 1
+    for j in JOBS:
+        n = max(n, j.n + 1)
+    term = Quiet()
+    c = type(sh)(sh.k, term)
+    c.cwd = sh.cwd
+    c.args = sh.args
+    c.funcs = dict(sh.funcs)
+    c.hidden = set(sh.hidden)
+    c.opts = sh.opts
+    c._depth = 1                # (`exit` ends the job, not Arch84)
+    if isinstance(sh._sink, str):
+        c._sink = sh._sink
+    j = Job(n, text, term)
+
+    def run():
+        try:
+            fn(c)
+            if "EXIT" in c.traps:
+                c.helper("A84SE").fire(c, "EXIT")
+            c.flush_out()
+            j.status = c.status
+        except KeyboardInterrupt:
+            j.status = 143
+        except MemoryError:
+            j.status = 1
+            term.write(ERR + "ash: out of memory\n")
+        except Exception as e:
+            j.status = 1
+            term.write(ERR + "ash: " + repr(e) + "\n")
+
+    if not live():
+        ON[1] = sh.k
+        time.job(switch, None)
+    NEW.append(dict(sh.k.env))
+    JOBS.append(j)
+    try:
+        _on = 1
+        j.slot = time.job(run)
+    except MemoryError:
+        pass
+    if not j.slot:
+        NEW.clear()
+        JOBS.remove(j)
+        live()
+        sh.err("ash: " + ("out of memory" if len(JOBS) < 4 else "too many jobs"))
+        return
+    sh.bg = str(PID + n)
+    sh.status = 0
+    if not sh._depth:
+        sh.term.write("[" + str(n) + "] " + sh.bg + "\n")
+
+
+def report(sh):
+    # before a prompt: what has ended meanwhile
+    for j in list(JOBS):
+        if j.status is not None and not j.told:
+            j.told = True
+            sh.term.write(j.show() + (" (output: fg " + str(j.n) + ")" if j.term.text else "") + "\n")
+        if j.told and (not j.term.text or len(JOBS) > 6):
+            JOBS.remove(j)
+    live()
+
+
+def stop(jobs):
+    # end them, and wait until they have (3 s at most: one may be in the middle of a long step)
+    for j in jobs:
+        if j.status is None:
+            time.job(j.slot)
+    for i in range(60):
+        if not [j for j in jobs if j.status is None]:
+            break
+        time.sleep(0.05)
+    return live()
+
+
+def pick(sh, cmd, a):
+    # the job that %2, 2, 102, %%, %name or nothing means
+    s = a[1:] if a[:1] == "%" else a
+    got = None
+    if s in ("", "%", "+"):
+        for j in JOBS:
+            if got is None or j.status is None or got.status is not None:
+                got = j
+    else:
+        for j in JOBS:
+            if s == str(j.n) and (cmd != "kill" and cmd != "wait" or a[:1] == "%") or a == str(PID + j.n) \
+                    or a[:1] == "%" and not s.isdigit() and j.text.startswith(s):
+                got = j
+    if got is None:
+        sh.err(cmd + ": " + (a or "current") + ": no such job")
+    return got
+
+
+def ended(sh, j):
+    # wait for it, showing what it prints (fg); holding CLEAR ends it
+    try:
+        while j.status is None:
+            j.output(sh)
+            sh.poll(True)
+            time.sleep(0.05)
+    except KeyboardInterrupt:
+        stop([j])
+    j.output(sh)
+    if j in JOBS:
+        JOBS.remove(j)
+    live()
+    return j.status
+
+
+def cmd_jobs(sh, args):
+    if args and args[0] not in ("-l", "-p", "-r"):
+        sh.err("usage: jobs [-lpr]")
+        return 2
+    for j in list(JOBS):
+        if "-p" in args:
+            sh.out(str(PID + j.n) + "\n")
+        elif "-r" not in args or j.status is None:
+            s = j.show()
+            sh.out((s if "-l" not in args else s.replace("] ", "] " + str(PID + j.n) + " ", 1)) + "\n")
+            if j.status is not None and not j.term.text:
+                JOBS.remove(j)
+
+
+def cmd_fg(sh, args):
+    j = pick(sh, "fg", args[0] if args else "")
+    if j is None:
+        return 1
+    sh.flush_out()
+    sh.term.write(j.text + "\n")
+    return ended(sh, j)
+
+
+def cmd_bg(sh, args):
+    j = pick(sh, "bg", args[0] if args else "")
+    if j is None:
+        return 1
+    sh.err("bg: job " + str(j.n) + (" already in background" if j.status is None else " has ended"))
+
+
+def cmd_wait(sh, args):
+    # like ended(), but what they print stays there for `fg`, and CLEAR ends only the waiting
+    st = 0
+    want = []
+    for a in args:
+        j = pick(sh, "wait", a)
+        if j is None:
+            st = 127
+        else:
+            want.append(j)
+    for j in want if args else list(JOBS):
+        while j.status is None:
+            sh.poll(True)
+            time.sleep(0.05)
+        if args:
+            st = j.status
+    return st
+
+
+def cmd_kill(sh, args):
+    sig = "TERM"
+    if args and args[0] == "-l":
+        sh.out("HUP INT KILL TERM\n")
+        return
+    if args and args[0] == "-s":
+        args = ["-" + "".join(args[1:2])] + args[2:]
+    if args and args[0][:1] == "-":
+        sig = args[0][1:].upper()
+        sig = sig[3:] if sig[:3] == "SIG" else sig
+        args = args[1:]
+        if sig not in ("0", "1", "2", "9", "15", "HUP", "INT", "KILL", "TERM"):
+            sh.err("kill: " + sig + ": not possible here (HUP INT KILL TERM)")
+            return 1
+    if not args:
+        sh.err("usage: kill [-SIGNAL] %JOB|PID...")
+        return 2
+    st = 0
+    for a in args:
+        if a == "84" and sig == "0":
+            continue
+        if a == "84":
+            sh.err("kill: 84 is this shell: use exit")
+            st = 1
+            continue
+        j = pick(sh, "kill", a)
+        if j is None or j.status is not None:
+            if j is not None:
+                sh.err("kill: " + a + ": no such process")
+            st = 1
+        elif sig != "0":
+            time.job(j.slot)
+            time.sleep(0)       # (it ends now, if it can)
+    return st
+
+
+COMMANDS.update({"jobs": cmd_jobs, "fg": cmd_fg, "bg": cmd_bg, "wait": cmd_wait, "kill": cmd_kill})

@@ -158,13 +158,13 @@ void arch84_way_out(void) {
     way_out = NULL;
     nlr_jump(MP_OBJ_TO_PTR(mp_const_none));
 }
-void arch84_turn(void);          /* arch84_job.c */
+void arch84_turn(const void *);  /* arch84_job.c */
 void *arch84_main_sp(void);
-void arch84_check_keys(void) {
+void arch84_check_keys(const void *ip) {
     #define SLOT(off) (*(void **)((char *)g_api + (off)))
     int (*down)(uint16_t) = (int (*)(uint16_t))SLOT(128);
     uint32_t (*ms)(void) = (uint32_t (*)(void))SLOT(56), t0 = ms();
-    arch84_turn();
+    arch84_turn(ip);
     if (!way_out) return;
     do {
         if (!down(15) || !down(54)) return;

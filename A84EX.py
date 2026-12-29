@@ -3,7 +3,7 @@
 from A84FS import ERR, HOME, VFSError, dappend
 from A84PE import Compound, More, ParseError, split_commands
 from A84PW import parse
-from A84CD import COMMANDS, LAZY, evict, load_command, room, unknown
+from A84CD import COMMANDS, JOBS, LAZY, evict, load_command, room, unknown
 
 
 class Runner:
@@ -137,6 +137,10 @@ class Runner:
 
     def simple(self, text):
         # one pipeline as typed: an alias in front may turn it into more than one command
+        if text[:1] == "\x06":           # ... &
+            text = text[1:].strip()
+            self.helper("A84PJ").start(self, lambda c: c.execute(text), text)
+            return
         t = self.expand_alias(text) if self.k.aliases else text
         if t is not text and (";" in t or "&" in t or "||" in t):
             self.execute(t, None, False)
@@ -203,6 +207,7 @@ class Runner:
         env["_"] = self.last
         env["-"] = self.opts.replace("p", "")
         env["PPID"] = "1"
+        env["!"] = self.bg
         env["LINENO"] = str(self.lineno or 1)
         env["*"] = self.globs
         if self.k.aliases:
@@ -223,7 +228,9 @@ class Runner:
         return self.helper("A84SG").globs(self, word)
 
     def poll(self, now=False):
-        # inside loops and scripts: holding CLEAR stops everything, like Ctrl-C
+        # inside loops and scripts: holding CLEAR stops everything, like Ctrl-C. And the others' turn, if there are any
+        if JOBS:
+            JOBS[0].rest()
         if now or self._loop or self._depth or self._starting:
             f = getattr(self.term, "cancelled", None)
             if f is not None and f():

@@ -104,9 +104,10 @@ extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system, arch8
     { MP_ROM_QSTR(MP_QSTR_time), MP_ROM_PTR(&arch84_time) },
 
 /* 2ND and CLEAR held for a second leave Arch84, whatever Python is doing (embed.c) */
-void arch84_check_keys(void);
+#define ARCH84_JOBS 4                   /* in the background at the same time (arch84_job.c) */
+void arch84_check_keys(const void *ip);
 extern unsigned arch84_loops;
-#define MICROPY_VM_HOOK_LOOP    if ((++arch84_loops & 255) == 0) arch84_check_keys();
+#define MICROPY_VM_HOOK_LOOP    if ((++arch84_loops & 511) == 0) arch84_check_keys(ip);
 
 // We need to provide a declaration/definition of alloca()
 #include <alloca.h>
@@ -127,4 +128,4 @@ extern unsigned arch84_loops;
 
 #define MICROPY_PORT_ROOT_POINTERS \
     const char *readline_hist[8]; \
-    void *arch84_job_stack;
+    void *arch84_job_stack[ARCH84_JOBS + 1];

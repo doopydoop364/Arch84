@@ -246,6 +246,10 @@ def do_cond(sh, node):
     sh.status = 0 if v else 1
 
 
+def do_job(sh, node):
+    sh.helper("A84PJ").start(sh, lambda c: each(c, node[1]), node[2])
+
+
 def do_def(sh, node):
     sh.funcs[node[1]] = node[2]
     sh.status = 0
@@ -260,7 +264,7 @@ def do_redir(sh, node):
 
 FORMS = {"|": do_pipe, "if": do_if, "while": do_while, "until": do_while, "for": do_for, "for((": do_count,
          "case": do_case, "((": do_maths, "[[": do_cond, "(": do_sub, "{": lambda sh, n: each(sh, n[1]), "def": do_def,
-         "redir": do_redir}
+         "redir": do_redir, "&": do_job}
 
 
 def caller(sh, name):

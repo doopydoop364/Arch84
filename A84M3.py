@@ -47,11 +47,12 @@ PAGES.append(
     'uptime\tuptime [-p]\ttime since Arch84 started and the calculator tick counter\n'
     'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
     'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
+    'wait\twait [%JOB|PID...]\twait until jobs have ended; the status is that of the last one. Hold CLEAR to stop waiting\n'
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, bytes; -m characters, -L the longest line\n'
-    'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
 )
 PAGES.append(
+    'wget\twget [-q] [-O FILE] URL\tdownload a web page or file through the PC bridge (see net); -O names the file, -q is quiet\n'
     'whatis\twhatis COMMAND...\twhat a command does, in one line\n'
     'whereis\twhereis NAME...\tevery place a command is found\n'
     'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'

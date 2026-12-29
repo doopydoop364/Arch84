@@ -1,0 +1,189 @@
+# COMMAND &, jobs, fg, wait, kill. time.job is the flash build's (native/mpflash/port/arch84_job.c); here threads stand in for its stacks, only
+# one of them runs at a time, and the turn changes only where somebody sleeps: as for Arch84's own code on the calculator.
+import threading
+import time
+import unittest
+
+import A84PJ
+from A84CD import JOBS
+from test_arch84 import mk, run
+
+sleep = time.sleep
+
+
+class Turns:
+    def __init__(self):
+        self.on = {0: threading.Event()}
+        self.now = 0
+        self.kills = set()
+        self.hook = None
+
+    def turn(self, end=False):
+        me = self.now
+        ids = sorted(self.on)
+        to = ids[(ids.index(me) + 1) % len(ids)]
+        if end:
+            del self.on[me]
+        if to == me:
+            return
+        mine = None if end else self.on[me]
+        self.now = to
+        self.on[to].set()
+        if end:
+            return
+        mine.wait()
+        mine.clear()
+        self.arrived(me)
+
+    def arrived(self, me):
+        self.hook(me)
+        if me in self.kills:
+            self.kills.discard(me)
+            raise KeyboardInterrupt()
+
+    def sleep(self, s):
+        t = time.monotonic() + s
+        while True:
+            self.turn()
+            if time.monotonic() >= t:
+                return
+            sleep(0.0005)
+
+    def job(self, *a):
+        if len(a) == 2:
+            self.hook = a[0]
+            return 0
+        if isinstance(a[0], int):
+            self.kills.add(a[0])
+            return 0
+        free = [i for i in range(1, 5) if i not in self.on]
+        if not free:
+            return 0
+        n, me = free[0], self.now
+        self.on[n] = threading.Event()
+
+        def body():
+            try:
+                self.arrived(n)
+                a[0]()
+            finally:
+                self.turn(True)
+        self.now = n
+        threading.Thread(target=body, daemon=True).start()
+        self.on[me].wait()
+        self.on[me].clear()
+        self.arrived(me)
+        return n
+
+
+class JobTests(unittest.TestCase):
+    def setUp(self):
+        self.turns = Turns()
+        time.job, time.sleep = self.turns.job, self.turns.sleep
+        self.sh, self.t = mk()
+
+    def tearDown(self):
+        A84PJ.stop(JOBS)
+        JOBS.clear()
+        A84PJ.live()
+        del time.job
+        time.sleep = sleep
+
+    def r(self, *lines):
+        for l in lines:
+            out = run(self.sh, self.t, l)
+        return out
+
+    def test_starts_and_goes_on(self):
+        self.assertEqual(self.r("sleep 0.2 &"), "[1] 101\n")
+        self.assertEqual(self.r("jobs"), "[1] Running  sleep 0.2\n")
+        self.assertEqual(self.r("echo here"), "here\n")
+        self.assertEqual(self.r("wait; jobs"), "[1] Done  sleep 0.2\n")
+        self.assertEqual(self.r("jobs"), "")
+
+    def test_output_waits_for_fg(self):
+        self.assertEqual(self.r("{ sleep 0.05; echo late; } &"), "[1] 101\n")
+        self.assertEqual(self.r("echo now"), "now\n")
+        self.assertEqual(self.r("fg"), "{ sleep 0.05; echo late; }\nlate\n")
+        self.assertEqual(self.r("fg"), "fg: current: no such job\n")
+
+    def test_output_to_a_file(self):
+        self.r("(sleep 0.02; echo x) > f &", "wait")
+        self.assertEqual(self.r("cat f"), "x\n")
+
+    def test_the_job_has_its_own_variables_and_folder(self):
+        self.r("a=1", "{ a=2; cd /etc; sleep 0.05; pwd > /tmp/p; echo $a > /tmp/a; } &")
+        self.assertEqual(self.r("sleep 0.02; echo $a; pwd"), "1\n/home/evo\n")
+        self.r("b=3", "wait")
+        self.assertEqual(self.r("echo $a $b; pwd; cat /tmp/p /tmp/a"), "1 3\n/home/evo\n/etc\n2\n")
+
+    def test_variables_of_a_pipeline_that_waits(self):
+        # each one's variables come back after the turn of the other, and do not undo what the other set
+        self.r("{ x=5; sleep 0.05 | cat; echo $x > /tmp/x; } &", "y=7", "wait")
+        self.assertEqual(self.r("echo $y [$x]; cat /tmp/x"), "7 []\n5\n")
+
+    def test_status_and_number(self):
+        self.r("(exit 3) &")
+        self.assertEqual(self.r("echo $!; wait $!; echo $?"), "101\n3\n")
+        self.assertEqual(self.r("wait 555; echo $?"), "wait: 555: no such job\n127\n")
+
+    def test_kill(self):
+        self.r("sleep 100 &")
+        self.assertEqual(self.r("kill -0 $! && echo there"), "there\n")
+        self.assertEqual(self.r("kill %1; wait; jobs"), "[1] Terminated  sleep 100\n")
+        self.assertEqual(self.r("kill %1"), "kill: %1: no such job\n")
+        self.assertIn("exit", self.r("kill 84"))
+
+    def test_an_endless_loop_does_not_stop_the_prompt(self):
+        self.r("i=0; while true; do i=$((i+1)); echo $i > /tmp/i; done &")
+        self.r("sleep 0.05")
+        self.assertEqual(self.r("echo ok; kill %1; wait; echo end"), "ok\nend\n")
+        self.assertGreater(int(self.r("cat /tmp/i")), 1)
+        self.assertEqual(self.r("echo [$i]"), "[0]\n")        # (only what stands before the `&` list was ours)
+
+    def test_what_an_ampersand_takes_along(self):
+        self.r("echo a > /tmp/1; sleep 0.02 && echo b > /tmp/2 & echo c > /tmp/3")
+        self.assertEqual(self.r("cat /tmp/1 /tmp/3; ls /tmp"), "a\nc\n1  3\n")
+        self.r("wait")
+        self.assertEqual(self.r("cat /tmp/2"), "b\n")
+        self.assertEqual(self.r("echo x 2>&1; echo 'a & b' a\\&b \"&\""), "x\na & b a&b &\n")
+        self.assertIn("syntax error near &", self.r("& echo a"))
+
+    def test_five_are_too_many(self):
+        for i in range(4):
+            self.r("sleep 100 &")
+        self.assertIn("too many jobs", self.r("sleep 100 &"))
+        self.assertEqual(self.r("jobs").count("Running"), 4)
+
+    def test_a_script_waits_for_its_jobs(self):
+        self.r("printf 'sleep 0.03 &\\nsleep 0.01 &\\nwait\\necho all\\n' > s; chmod +x s")
+        self.assertEqual(self.r("sh s"), "all\n")
+
+    def test_nobody_types_for_a_job(self):
+        self.r("cat > /tmp/c &", "read x &", "wait")
+        self.assertEqual(self.r("echo ok"), "ok\n")
+
+    def test_exit_tells_first(self):
+        self.r("sleep 100 &")
+        self.assertIn("running jobs", self.r("exit"))
+        self.assertTrue(self.sh.running)
+        self.r("exit")
+        self.assertFalse(self.sh.running)
+        self.assertEqual(self.r("jobs"), "[1] Terminated  sleep 100\n")
+
+    def test_the_report_before_a_prompt(self):
+        self.r("false &", "wait")
+        self.t.text = ""
+        A84PJ.report(self.sh)
+        self.assertEqual(self.t.text, "[1] Exit 1  false\n")
+        self.assertEqual(JOBS, [])
+
+
+class WithoutTests(unittest.TestCase):
+    def test_other_builds_say_so(self):
+        sh, t = mk()
+        self.assertEqual(run(sh, t, "sleep 1 &"), "ash: & needs the flash build of Arch84\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

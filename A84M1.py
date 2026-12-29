@@ -16,9 +16,10 @@ PAGES.append(
     "awk\tawk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]\tfor each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.\n"
     'basename\tbasename PATH [SUFFIX] | basename -a [-s SUFFIX] PATH...\tlast part of a path, minus SUFFIX; -a and -s take several paths\n'
     'bc\tbc [-l] [FILE...]\ta calculator with any number of digits: scale=20; 1/3. + - * / % ^ sqrt(), names, a[i], if while for, define f(x) {return x^2}, ibase obase, last or . is the result before. -l: s c a l e (sine, cosine, atan, ln, e^x). quit or CLEAR leaves\n'
-    'break\tbreak [N]\tleave the loop (N: that many loops)\n'
+    'bg\tbg [%JOB]\ta job started with & is in the background already\n'
 )
 PAGES.append(
+    'break\tbreak [N]\tleave the loop (N: that many loops)\n'
     'builtin\tbuiltin NAME [ARG...]\trun the command NAME of the shell, not a function of that name\n'
     'cat\tcat [-nbsE] [FILE...]\tprint files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
     'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
@@ -54,14 +55,14 @@ PAGES.append(
     "export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them). PS1 is your prompt, also in ~/.ashrc: PS1='\\u@\\h:\\w\\$ ' with \\W folder, \\t time, \\e[32m green (31 red, 33 yellow, 34 blue, 35 pink, 36 cyan, 0 white)\n"
     'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'
     'false\tfalse\tdo nothing, unsuccessfully\n'
+    'fg\tfg [%JOB]\tshow what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended\n'
     'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
-    'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
-    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
 )
 PAGES.append(
+    'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
+    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
     'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
     'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
     'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
     'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
-    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red\n'
 )
