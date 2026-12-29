@@ -132,6 +132,9 @@ a package. And Python on the calculator cannot write programs; only a USB transf
   - Step 1 (2026-12-29): `.github/workflows/build.yml` builds on GitHub, and makes the published stable version again to compare it.
   - Step 2: the emulator there. TI's OS is fetched from TI in each run and never put in a cache or an artifact: those of a public repository can be
     downloaded by others. The calculators `release_check.py` starts from (`~/ti84evo-emu-src/stable`) have the OS in them, so they are made anew too.
+    Works (2026-12-29): `.github/workflows/emulator.yml`, 8 minutes: fresh install and the whole self-test. The update from the stable version is not there yet:
+    it needs the new version in `testing` first, as in `release_check.py`.
+  - Step 3 is written as a draft and off (`.github/workflows/release.yml`, `tools/release_gate.py`): it waits for the owner. Signing there was never tried.
   - Step 3: signing, in a job of its own that gets only the finished parts and runs no code of the build: it checks that the tests passed for just these
     SHA-256 sums, signs, and pushes to the web site's repository. It needs two secrets that only the owner can put in: the key, and access to that repository.
   - The signing key is a secret of a protected environment: no agent sees it. Changes to `.github/`, `tools/`, `native/`, saving, starting and
