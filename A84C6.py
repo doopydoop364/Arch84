@@ -138,8 +138,8 @@ def head_tail(sh, name, args):
     more = ""
     for a in files:
         try:
-            it = sh.lines(a)
-            left = sh.fsize(a)              # below 0 after a last line without its newline (as in ends())
+            size = left = sh.fsize(a)
+            it = sh.lines(a)                # left: below 0 after a last line without its newline (as in ends())
             if unit == "c":
                 t = "".join([ln + "\n" for ln in it])[:left]
         except VFSError as e:
@@ -149,6 +149,8 @@ def head_tail(sh, name, args):
             sh.out(more + "==> " + ("standard input" if a == "-" else a) + " <==\n")
             more = "\n"
         if unit == "c":
+            if a == "-" and (head or n == 0 and w[0] != "+"):
+                sh.unread(len(t[:n]), n >= 0)
             sh.out(t[:n] if head else t[skip if skip > 0 else 0:] if skip >= -1 and w[0] == "+" else t[-keep:] if keep else "")
             continue
         held = []
@@ -171,6 +173,8 @@ def head_tail(sh, name, args):
                     held.append(line)
                     if len(held) > 2 * keep + 32:
                         held = held[-keep:]      # a rolling window: tail never holds the file
+        if a == "-" and (head or not i):
+            sh.unread(size - max(0, left) - sum([len(x) for x in held]))
         if not head and keep and skip < 0:
             held = held[-keep:]
             while held:

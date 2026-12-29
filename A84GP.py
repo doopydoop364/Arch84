@@ -160,6 +160,7 @@ def scan(sh, f, name, find, on, val):
     only = "o" in on
     before = [] if val["B"] and not only else None
     after = shown = 0
+    pos = end = 0                       # characters read, and those up to the last selected line
 
     def show(k, line, sep):
         sh.out((name + sep if name else "") + (str(k) + sep if num else "") + line + "\n")
@@ -167,9 +168,11 @@ def scan(sh, f, name, find, on, val):
         i += 1
         if val["m"] is not None and n >= val["m"] and not after:
             break
+        pos += len(line) + 1
         hit = find(line, 0)
         if (hit is None) == inv and (val["m"] is None or n < val["m"]):
             n += 1
+            end = pos
             if quiet:
                 if "c" not in on:
                     return n
@@ -207,6 +210,8 @@ def scan(sh, f, name, find, on, val):
             before.append(line)
             if len(before) > val["B"]:
                 before.pop(0)
+    if f == "-" and val["m"] is not None and n >= val["m"]:
+        sh.unread(end)
     return n
 
 

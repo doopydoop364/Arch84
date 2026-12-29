@@ -2,7 +2,7 @@
 
 from A84FS import ERR, HOME, VFSError, dappend, dlen, iter_lines, normalize
 from A84LE import LineEditor
-from A84CD import evict, unload
+from A84CD import Rest, evict, unload
 from A84EN import shutdown
 from A84EX import Runner
 import A84CE    # registers its commands into COMMANDS
@@ -31,6 +31,7 @@ class Shell(Runner):
         self._out = []
         self._outn = 0
         self.stdin = None       # [canonical file data] of the pipe/`<` feeding this command (`<`: then the file's node)
+        self._was = None        # what lines("-") took last, for unread()
         # where output (and errors) go: None = the terminal, a list = kept in memory as
         # [canonical data] (a pipe, $(...)), a str = that file ("" = nowhere)
         self._sink = None
@@ -59,33 +60,51 @@ class Shell(Runner):
     # -- helpers used by commands
     def typed(self):
         # a command that reads what is typed: lines until CLEAR on an empty one
-        out = [""]
+        out = ["", None]
         while True:
             line = self.ask("")
             if line is None:
                 return out
             out[0] = dappend(out[0], line + "\n")
 
-    def lines(self, arg):
-        # lines of FILE, or of standard input for "-"
-        if arg == "-":
-            if self.stdin is None and hasattr(self.term, "cancelled"):
+    def given(self):
+        # standard input, or None; at the prompt that is what is typed now
+        if self.stdin is None:
+            if hasattr(self.term, "cancelled"):
                 self.stdin = self.typed()
-            if self.stdin is None:
+            else:
                 self._nothing = True
+        return self.stdin
+
+    def lines(self, arg):
+        # lines of FILE, or of standard input for "-": those are gone then, for the next command too (unread: not all)
+        if arg == "-":
+            box = self.given()
+            if box is None:
                 return iter_lines("")
-            return iter_lines(self.stdin[0])
+            d = box[0]
+            box[0] = ""
+            self._was = box, d
+            if box[1:] == [None]:
+                self.stdin = None       # typed: the next one asks again
+            return iter_lines(d)
         if arg[-1:] == "/" and self.vfs.isfile(self.resolve(arg)):
             raise VFSError("Not a directory")
         return self.vfs.lines(self.resolve(arg))
 
     def fsize(self, arg):
         if arg == "-":
-            if self.stdin is None:
-                self._nothing = True
-                return 0
-            return dlen(self.stdin[0])
+            box = self.given()          # (ask before lines() takes it)
+            return 0 if box is None else dlen(box[0])
         return self.vfs.size(self.resolve(arg))
+
+    def unread(self, n, exact=False):
+        # a command that needed only N characters of its input leaves the rest to the next one (head, sed q, grep -m),
+        # as the real ones do for a file. From a pipe they have read more, and that is gone (exact: they have not)
+        box, d = self._was or ((), "")
+        if n < dlen(d) and (len(box) > 1 or exact or n == 0):
+            box[0] = d if n == 0 else Rest(d, n)
+            self.stdin = box
 
     def resolve(self, path):
         return normalize(path, self.cwd, self.k.env.get("HOME", HOME))

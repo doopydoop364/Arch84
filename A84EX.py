@@ -516,6 +516,7 @@ class Runner:
                 self.err(words[0] + ": " + str(e))
                 self.status = 1
         finally:
+            self._was = None
             if old is not None:
                 for n in asg:
                     if n in old:

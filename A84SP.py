@@ -237,19 +237,23 @@ def cmd_xargs(sh, args):
         elif ln.strip():
             items.append(ln.strip())
     st = 0
+    keep = sh.stdin
     sh.stdin = [""]
-    if mark is not None:
-        for x in items:
+    try:
+        if mark is not None:
+            for x in items:
+                sh.poll(True)
+                if sh.call([a.replace(mark, x) for a in args]):
+                    st = 123
+            return st
+        size = size or max(1, len(items))
+        for i in range(0, max(1, len(items)), size):
             sh.poll(True)
-            if sh.call([a.replace(mark, x) for a in args]):
+            if sh.call(args + items[i:i + size]):
                 st = 123
         return st
-    size = size or max(1, len(items))
-    for i in range(0, max(1, len(items)), size):
-        sh.poll(True)
-        if sh.call(args + items[i:i + size]):
-            st = 123
-    return st
+    finally:
+        sh.stdin = keep
 
 
 def cmd_watch(sh, args):

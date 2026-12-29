@@ -335,15 +335,14 @@ def cmd_mapfile(sh, args):
             return 2
         args = args[1:]
     t = []
-    rest = []
+    n = 0
     end = num["-s"] + num["-n"]
     for ln in sh.lines("-"):
         if num["-n"] and len(t) == end:
-            rest.append(ln + "\n")              # (stays for the next command)
-        else:
-            t.append(["", ln if cut else ln + "\n"])
-    if sh.stdin is not None:
-        sh.stdin[0] = "".join(rest)
+            sh.unread(n, True)                  # (stays for the next command)
+            break
+        n += len(ln) + 1
+        t.append(["", ln if cut else ln + "\n"])
     t = t[num["-s"]:]
     sh.setvar(args[0] if args else "MAPFILE", pack(t))
 
