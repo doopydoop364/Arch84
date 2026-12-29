@@ -140,6 +140,12 @@ class NativeTests(unittest.TestCase):
     def run_it(self, *argv):
         return U.main(list(argv), self.calc, self.said.append)
 
+    def test_the_loader_for_evoker_2_goes_too(self):
+        for t in b"ARCH84", b"MPLOADER":            # (its title until 2026-12-29)
+            self.calc.programs = {**self.ours, **self.theirs, "MPLOADER": stored(bytes(12) + t + bytes(20))}
+            self.run_it("--delete", "--no-backup")
+            self.assertEqual(self.calc.programs, self.theirs)
+
     def test_everything_of_arch84_goes_and_nothing_else(self):
         self.run_it("--delete")
         self.assertEqual(self.calc.programs, self.theirs)
