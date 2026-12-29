@@ -100,7 +100,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       `alarms` (timers and reminders). **Done (2026-12-29, emulated calculators):** `Type=simple` (a service that stays, as a job) and `autosave`
       (`sudo systemctl enable --now autosave`): two minutes after a change, in a pause of 5 s between keys. Off unless switched on: each save takes room in the
       Archive until the next cleaning, and with a job the processor wakes every 4 ms while it waits (what that costs the battery has to be measured on the real
-      one). With EVOKER 1 it leaves only some 20 KB of memory free. Not yet: `Restart=on-failure`. The services wait nearly all the time, so all of them could share one job and its 16 KB
+      one). Not for EVOKER 1: it leaves only some 20 KB of memory free, too little for the self-test. Not yet: `Restart=on-failure`. The services wait nearly all the time, so all of them could share one job and its 16 KB
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
