@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B24**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B25**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B1 and B16 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8269312) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B1, B16 and B24 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8269312) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -39,6 +39,7 @@ All but B1 and B16 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8
 - **B21** `echo abc | tr a-c '[x*]'`. Prints `[x*`. Linux prints xxx: `[x*]` means as many x as needed. `A84C8.py`
 - **B22** `comm f g`, `join` with files that are not sorted. End with 0 and say nothing. Linux says `file 1 is not in sorted order` and ends with 1. `repo/src/coreutils-extra`
 - **B23** `: > e; paste -s e`. Prints nothing. Linux prints an empty line. `repo/src/coreutils-extra`
+- **B24** `selftest 2`, then `selftest` without a restart. `FAIL v1 -> v2 migration: EXC StorageE`, every time, in the released 0.0.9 too. `selftest` alone or twice passes. Seen in the emulator; the cause is not known. `A84TX.py`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
