@@ -46,13 +46,13 @@ jobs:
           curl -fsSo evo_usb.py https://raw.githubusercontent.com/Evo-Programming/evo_usb_py/537b8d9343bc5f61385b3e1d21a53749afb7722b/evo_usb.py
           echo "d2778e2684bda2471252694a7b25b21cb05e79bc0bb73320494418ebc3d0c832  evo_usb.py" | sha256sum -c
           mkdir -p ~/Downloads && git init -q ~/Downloads/rEVOluTIon && cd ~/Downloads/rEVOluTIon
-          git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER && git checkout -q FETCH_HEAD
+          { timeout 120 git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER || timeout 120 git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER; } && git checkout -q FETCH_HEAD
       - name: EVOKER 2
         if: matrix.evoker != 1
         run: |
-          sudo apt-get install -qq gcc-arm-none-eabi >/dev/null
+          timeout 300 sudo apt-get install -qq gcc-arm-none-eabi >/dev/null || timeout 300 sudo apt-get install -qq gcc-arm-none-eabi >/dev/null
           git init -q ~/ti84evo-emu-src/evoker2 && cd ~/ti84evo-emu-src/evoker2
-          git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER2 && git checkout -q FETCH_HEAD
+          { timeout 120 git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER2 || timeout 120 git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER2; } && git checkout -q FETCH_HEAD
       - name: The build
         run: |
           git config core.abbrev 7
@@ -61,7 +61,7 @@ jobs:
       - name: The emulator
         run: |
           rev=$(sed -n 's/^evo-core.*rev = "\([0-9a-f]*\)".*/\1/p' native/evoemu/Cargo.toml)
-          git init -q ~/emu && cd ~/emu && git fetch -q --depth 1 https://github.com/connerglover/ti84evo-emu $rev && git checkout -q FETCH_HEAD
+          git init -q ~/emu && cd ~/emu && { timeout 120 git fetch -q --depth 1 https://github.com/connerglover/ti84evo-emu $rev || timeout 120 git fetch -q --depth 1 https://github.com/connerglover/ti84evo-emu $rev; } && git checkout -q FETCH_HEAD
           cargo build -q --release --locked -p evo-cli
           cp rust-toolchain.toml "$GITHUB_WORKSPACE/native/evoemu/"
           cd "$GITHUB_WORKSPACE/native/evoemu" && cargo test -q --release --locked && cargo build -q --release --locked
@@ -135,7 +135,7 @@ jobs:
               c.env["APPS"] = ""
               out = c.tool("install2")
               print(out, flush=True)
-              assert "comes: BLOCKS, MPLOADER" in out and "evpa BLOCKS" in out
+              assert "comes: BLOCKS, ARCH84" in out and "evpa BLOCKS" in out
               with open(c.dir + "/old/evpa.bin", "rb") as f, open(c.dir + "/before/evpa.bin", "rb") as g:
                   assert f.read() == g.read(), "not saved as it was"
               assert os.path.isfile(c.dir + "/before/evpp.bin")

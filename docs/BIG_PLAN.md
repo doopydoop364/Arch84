@@ -125,7 +125,7 @@ a package. And Python on the calculator cannot write programs; only a USB transf
   installs the newest EVOKER cannot start Arch84. Until the loader is ported: v1.2.1. Look also at what v2 can do now (apps run from the Archive).
   - Read (2026-12-29, v2.2.1): the functions we call kept their places. An app runs from the Archive and gets ALL the free RAM: about
     400 KB on OS 7.1 without a back buffer (we have 104 KB now). `loader.c` is written for both versions (`native/build2.sh` for 2.x).
-  - A collection would move the running loader. EVOKER 2 collects itself after an app has ended when a file did not fit: the loader asks for that and ends.
+  - A collection would move the running loader. EVOKER 2 collects itself after an app has ended when a file did not fit: the loader asks for that and ends. Tried in the emulator on 2026-12-29: 1.7 MB freed, all 55 records in use the same as before, a file and a new save are there. EVOKER's list comes afterwards, not Arch84.
   - Tried in the emulator (2026-12-29, 2.2.1): Arch84 starts, 363,648 bytes of memory with 332,032 free (EVOKER 1.2.1: 108,224 and 76,560), self-test
     253/253, a file is there after `reboot`, cleaning the Archive gives 2.58 MB free (Arch84 has to be started again after it). The same build
     on EVOKER 1.2.1: self-test 253/253. By hand: `evoemu.sh DIR run python3 native/evoemu/evoker2.py mploader.evapp`, then `send_build.sh`. (Outdated: `evoemu.sh DIR install2` does both.)
