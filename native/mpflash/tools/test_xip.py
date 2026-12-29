@@ -9,6 +9,7 @@ SRC = T.parents[2]
 ROOT = Path.home() / "arch84-mpflash"
 IMG, MP = ROOT / "image", ROOT / "micropython"
 QDEFS = MP / "ports/minimal/build/genhdr/qstrdefs.generated.h"
+CODE = ["--code", IMG / "code3.bin"]
 tmp = Path(tempfile.mkdtemp(prefix="a84xip"))
 bad = []
 
@@ -53,7 +54,7 @@ print("<loaded", n, ">")
     for f in [d / "ARCH84.py"] + [SRC / (n + ".py") for n in names]:
         files.append(d / (f.stem + ".mpy"))
         subprocess.run([MP / "mpy-cross/mpy-cross", "-s", f.name, "-o", files[-1], f], check=True)
-    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, *files], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, *files, *CODE], check=True, stdout=subprocess.DEVNULL)
     o = run(packs(d))
     check("all %d modules load at the real heap" % len(names), "<loaded %d >" % len(names) in o, o)
 
@@ -69,6 +70,22 @@ def refused():
                     ("packs in the wrong order", [p[1], p[0]] + p[2:])):
         o = run(s)
         check("refused: " + name, "Send them all again" in o, o)
+    # the third part of the code: nothing may run into a damaged one, or one of another build with the same names
+    c, last = (IMG / "code3.bin").read_bytes(), p[-1].read_bytes()
+    at = last.index(c)
+    for i, (name, k, x) in enumerate((("the third part of the code is damaged", len(c) - 9, 4), ("its list of places too", 9, 1), ("its size", 4, 255))):
+        b = bytearray(last)
+        b[at + k] ^= x
+        (d / ("third%d.bin" % i)).write_bytes(b)
+        o = run(p[:-1] + [d / ("third%d.bin" % i)])
+        check("refused: " + name, "Send them all again" in o, o)
+    e = tmp / "without"
+    e.mkdir()
+    (e / "ARCH84.py").write_text("print(1)")
+    subprocess.run([MP / "mpy-cross/mpy-cross", "-o", e / "ARCH84.mpy", e / "ARCH84.py"], check=True)
+    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, e, e / "ARCH84.mpy"], check=True, stdout=subprocess.DEVNULL)
+    o = run(packs(e))
+    check("refused: packs without it", "Send them all again" in o, o)
     o = run(p + [p[1]], r"exit\n")                   # left over from an earlier, larger set
     check("an old pack after the last one does no harm", "VERDICT: PASS" in o, o)
 
@@ -91,11 +108,15 @@ t = time.ticks_ms()
 time.sleep(1.5)
 n = time.ticks_diff(time.ticks_ms(), t)
 print("<", 1500 <= n < 1540, time.ticks_diff(3, 0x3FFFFFFE), time.monotonic(), "%d %s" % (5, "x"), "aba".count("a"), list(reversed([1, 2])), bytes(a), ">")
+import math, urandom
+urandom.seed(3)
+print("[", "%.6f %.6f %.4f" % (math.sin(1), math.atan2(1, 2), 2.0 ** 0.5), sorted({3, 1, 2} | {5} - {1}), sorted(map(math.floor, (2.5, 1.5))), 0 <= urandom.getrandbits(8) < 256, "]")
 """)
     subprocess.run([MP / "mpy-cross/mpy-cross", "-o", d / "ARCH84.mpy", d / "ARCH84.py"], check=True)
-    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, d / "ARCH84.mpy"], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, d / "ARCH84.mpy", *CODE], check=True, stdout=subprocess.DEVNULL)
     o = run(packs(d))
     check("what the interpreter must have", "< True 5 266465 5 x 2 [2, 1] b'cd' >" in o, o)
+    check("the third part: called, through tables, and calling back", "[ 0.841471 0.463648 1.4142 [1, 2, 3, 5] [1, 2] True ]" in o, o)
 
 
 def way_out():

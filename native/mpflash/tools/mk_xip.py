@@ -17,6 +17,7 @@ import ast, importlib.util, os, re, struct, sys, zlib
 from pathlib import Path
 
 LIMIT = 64000            # a variable holds less than 64 KB
+MOST = 8                 # their last letters are P, Q, R...: a ninth would be X, which is the name of the header (native/mploader/pick.h)
 MP = Path(os.environ.get("MICROPYTHON", Path.home() / "arch84-mpflash" / "micropython"))
 sys.path[:0] = [str(MP / "py"), str(MP / "tools")]
 spec = importlib.util.spec_from_file_location("mpytool", MP / "tools" / "mpy-tool.py")
@@ -172,6 +173,15 @@ def main(argv):
         i = argv.index("--first")
         first = int(argv[i + 1])
         del argv[i:i + 2]
+    code = head = None
+    if "--code" in argv:                                        # FILE: the third part of the interpreter (mk_mpimage2.py), as "#c"
+        i = argv.index("--code")
+        code = Path(argv[i + 1]).read_bytes()
+        del argv[i:i + 2]
+    if "--head" in argv:                                        # IN OUT TIME: mpix, which says how many packs there are and when it was built
+        i = argv.index("--head")
+        head = argv[i + 1:i + 4]
+        del argv[i:i + 4]
     fw, outdir = firmware_names(argv[1]), Path(argv[2])
     mods = [(os.path.basename(p), T.read_mpy(p)) for p in argv[3:]]
     num = {b: i for i, b in enumerate(fw) if i}                 # (0 is "no name", 1 the empty one)
@@ -229,20 +239,24 @@ def main(argv):
     build = zlib.crc32(qs, fsum)
 
     packs, room = [[("#qs", qs)]], LIMIT - len(qs) - 100
-    for name, b in blobs:
+    for name, b in blobs + ([("#c", code)] if code else []):
         need = len(b) + 40
         if need > room:
             packs.append([])
             room = LIMIT - 100
         packs[-1].append((name, b))
         room -= need
-    assert len(packs) <= 10, "%d packs, the loader takes 10" % len(packs)
+    assert len(packs) <= MOST, "%d packs, the loader takes %d" % (len(packs), MOST)
     for old in outdir.glob("pack*.bin"):
         old.unlink()
     for i, e in enumerate(packs):
         data = pack([("#id", struct.pack("<5I", build, i, len(packs), len(fw), fsum))] + e)
         assert len(data) < 65000
         (outdir / ("pack%d.bin" % i)).write_bytes(data)
+    if head:
+        x = bytearray(Path(head[0]).read_bytes())
+        x[64:72] = struct.pack("<II", int(head[2]), len(packs))
+        Path(head[1]).write_bytes(x)
     print("%d modules in %d packs, %d bytes; %d names (+%d of the firmware), build %08x" % (
         len(mods), len(packs), sum(p.stat().st_size for p in outdir.glob("pack*.bin")), len(table), len(fw), build))
 
