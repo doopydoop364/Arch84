@@ -69,12 +69,20 @@ def c_ratio():
     return stored < raw // 2
 
 
+def load(ms):
+    # a kernel with what is stored there. Too little memory for that is no damage: the self-test has to know which it was
+    k = Kernel(ms)
+    if not k.sync_ok and "out of memory" in "".join(k.boot_msgs):
+        raise MemoryError()
+    return k
+
+
 def c_store():
     ms = MemStorage()
     k = Kernel(ms)
     k.vfs = sample_fs()
     k.sync()
-    k2 = Kernel(ms)
+    k2 = load(ms)
     return same_tree(k2.vfs, k.vfs) and k2.sync_ok
 
 
@@ -104,10 +112,10 @@ def c_migrate():
         ms.d[block_name(0, n)] = [8484] + nums[i:i + 99]
         n += 1
     ms.d["A84"] = [8484, 1, 0, n, len(text), checksum1(text)]
-    k = Kernel(ms)
+    k = load(ms)
     ok = k.sync_ok and k.vfs.dirty and same_tree(k.vfs, v)
     k.sync()
-    k2 = Kernel(ms)
+    k2 = load(ms)
     return ok and int(ms.d["A84"][1]) == 2 and same_tree(k2.vfs, k.vfs)
 
 

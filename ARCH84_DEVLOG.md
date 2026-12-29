@@ -1692,3 +1692,5 @@ printf sleep yes time xargs watch sudo`.
 - After a restart of the calculator the old date is never taken for valid any more (`date` says so); it needs `date -s` or `ntpdate`.
 - More of the broken things: versions sort as with vercmp, pacman -Rc -Rdd --needed and no unknown options, `wc` columns, result numbers of
   cut tr man unalias, s/a/b/ in the editor changes the first match only (/g all). New: `apropos`, `whatis`.
+- Jobs in the background (flash build): `COMMAND &`, `jobs`, `fg`, `bg`, `wait`, `kill`, `$!`; `exit` warns once. How: BIG_PLAN F11. A lesson of the tests: a
+  picture that an install script had left behind looked like a crash for an hour. `shot` now deletes the old one before it takes a new one.

@@ -279,8 +279,10 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "LN ln readlink \n"
         "MO stat file chmod chown \n"
         "GO getopts pushd popd dirs \n"
+        "PJ jobs fg bg wait kill \n"
         "SP printf sleep yes time timeout xargs watch \n")
 AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)
+JOBS = []                   # jobs in the background, and ended ones whose output nobody has read (A84PJ)
 RUN = []                    # a program that is running and must not be taken apart (awk)
 
 
@@ -372,7 +374,7 @@ def evict(keep=()):
     for i in range(0, len(HELPERS), 3):     # (split() would need 256 bytes in one piece, just when there is none)
         m = "A84" + HELPERS[i:i + 2]
         if m in sys.modules and m not in keep:
-            if RUN and hasattr(sys.modules[m], "OWN"):
+            if (RUN or JOBS) and hasattr(sys.modules[m], "OWN"):
                 continue                # a part of the program that is running
             gone += 1
             empty(m)
@@ -399,7 +401,7 @@ def empty(*names):
         b = sys.modules.pop(n, None)
         for c in getattr(b, "_once", {}).pop(n, ()):        # (part of a larger program: see unload)
             delattr(b, c)
-        for c in getattr(b, "OWN", ()):
+        for c in () if JOBS else getattr(b, "OWN", ()):     # (a job may be using it)
             if isinstance(c, dict):
                 c.clear()
                 continue

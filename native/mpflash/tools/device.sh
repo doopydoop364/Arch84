@@ -6,7 +6,7 @@ WT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 SHOTDIR=${SHOTDIR:-/tmp}
 usb() { (cd "$WT" && flock "${ARCH84_USB_LOCK:-/tmp/arch84-usb.lock}" timeout "${T:-20}" python3 evo_usb.py "$@" 2>&1 | tail -1); }
 key() { usb --key "$1"; sleep "${2:-1}"; }
-shot() { SAID=$(T=30 usb --screenshot "$SHOTDIR/$1.png"); [ -s "$SHOTDIR/$1.png" ]; }
+shot() { rm -f "$SHOTDIR/$1.png"; SAID=$(T=30 usb --screenshot "$SHOTDIR/$1.png"); [ -s "$SHOTDIR/$1.png" ]; }
 is() {  # is NAME calc|cleared|grid|arch84|prompt : what does that screenshot show?
   python3 - "$SHOTDIR/$1.png" "$2" <<'P'
 import sys

@@ -69,6 +69,9 @@ class Reader:
                     if not out and ends != ("esac", ";;"):
                         self.bad()
                     return out
+            if conn != "&&" and conn != "||":
+                k = len(out)            # (the list that a `&` puts in the background)
+                at = self.i
             out.append((self.pipeline(), conn))
             c = self.blank()
             two = self.s[self.i:self.i + 2]
@@ -80,6 +83,9 @@ class Reader:
                 if ";;" not in ends:
                     self.bad()
             elif c == ";" or c == "\n":
+                self.i += 1
+            elif c == "&":
+                out[k:] = [(("&", out[k:], " ".join(self.s[at:self.i].split())), out[k][1])]
                 self.i += 1
             elif c != "" and c not in ends:
                 self.bad()

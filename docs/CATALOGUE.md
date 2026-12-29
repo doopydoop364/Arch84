@@ -543,7 +543,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **declare, readonly, export -p and -n** - Mark and list variables. `value 2 | S | built in` Needs: variables. **Partly (Dec 27):** all but export -p and -n.
 - [ ] **Several redirects, noclobber, <( )** - More than one redirect per command. `value 2 | S | built in` Needs: nothing.
 - [x] **pipefail, PIPESTATUS, no leaks from pipes** - cd or export inside a pipe stays there. `value 2 | S | built in` Needs: parser. **Done (Dec 27).**
-- [ ] **Queued jobs: &, jobs, wait, fg, kill %1** _(plan)_ - Runs things one after another between prompts, not at the same time. `value 2 | M | built in` Needs: parser. **2026-12-29:** native: real jobs instead, BIG_PLAN F11.
+- [x] **Queued jobs: &, jobs, wait, fg, kill %1** _(plan)_ - Runs things one after another between prompts, not at the same time. `value 2 | M | built in` Needs: parser. **2026-12-29:** native: real jobs instead, BIG_PLAN F11.
 - [ ] **$'a\tb', ~user, ~+, X=~/f** - Rare quoting and home-folder forms. `value 1 | S | built in` Needs: parser. **Partly (Dec 27):** `$'...'`.
 - [ ] **umask, ulimit, hash, times, bind, shopt, enable** - Small built-ins people rarely type. `value 1 | S | built in` Needs: file rights for umask.
 
@@ -593,7 +593,7 @@ Kept so nothing is forgotten. Many are small and can ride along with something e
 - [ ] **swapon, swapoff** - Show the existing paging code as swap; the gain is small. `value 2 | M | built in` Needs: an app that needs it.
 - [ ] **Missing folders /mnt /opt /srv /sys /usr/local/bin** - For looks; PATH already points to one of them. `value 2 | S | built in` Needs: comes with the new save format.
 - [ ] **Old versions of /etc (etckeeper), alternatives** - Track and choose settings. `value 2 | S | package` Needs: snapshots or git.
-- [ ] **kill, pkill, pgrep, nice, nohup** - Names only; they could unload a module or drop a queued job. `value 1 | S | package` Needs: queued jobs.
+- [ ] **kill, pkill, pgrep, nice, nohup** - **`kill` works with jobs in the flash build (2026-12-29).** Names only; they could unload a module or drop a queued job. `value 1 | S | package` Needs: queued jobs.
 - [ ] **Language and number style (locale)** - Translated messages. `value 1 | M | package` Needs: messages are fixed in the code.
 
 - [ ] **findmnt, mountpoint, killall, loginctl** (found missing 2026-12-27) - Small ones beside mount, kill and systemctl. `value 1 | S | built in` Needs: nothing.

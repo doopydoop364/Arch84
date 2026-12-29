@@ -2,7 +2,7 @@
 
 from A84FS import ERR, HOME, VFSError, dappend, dlen, iter_lines, normalize
 from A84LE import LineEditor
-from A84CD import Rest, evict, unload
+from A84CD import JOBS, Rest, evict, unload
 from A84EN import shutdown
 from A84EX import Runner
 import A84CE    # registers its commands into COMMANDS
@@ -57,6 +57,8 @@ class Shell(Runner):
         self.pipes = None       # PIPESTATUS of the last pipeline
         self.last = ""          # $_
         self.lineno = 0
+        self.bg = ""            # $!
+        self.seen = None        # the jobs that `exit` has told about
 
     # -- helpers used by commands
     def typed(self):
@@ -218,6 +220,8 @@ class Shell(Runner):
                     names = grow(self.k, redo)
                     grow = None
                     unload("", "A84NM")
+                if JOBS:
+                    self.helper("A84PJ").report(self)
                 prompt = self.prompt() if memerr < 3 else "$ "
                 line = redo or self.then
                 quiet = line and not redo

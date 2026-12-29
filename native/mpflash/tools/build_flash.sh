@@ -38,7 +38,6 @@ APP_OBJS="embed arch84_job arch84_gfx arch84_store arch84_lz arch84_usb pack str
 # flag so embed.c uses wait_key instead of scripted stdin. Default build unchanged.
 KIDEF=""
 if [ -n "${KEY_INPUT:-}" ]; then KIDEF="-DARCH84_KEY_INPUT"; APP_OBJS="$APP_OBJS arch84_keymap"; fi
-if [ -n "${JOB_PROBE:-}" ]; then KIDEF="$KIDEF -DARCH84_JOB_PROBE"; fi     # time.count(): the stack registers (arch84_job.c)
 # Opt-in scancode harvest (KEY_HARVEST=1): embed prints each raw wait_key code
 # instead of booting Arch84, for recording the real EVOKER scancodes on device.
 if [ -n "${KEY_HARVEST:-}" ]; then KIDEF="$KIDEF -DARCH84_KEY_HARVEST"; fi

@@ -1804,7 +1804,7 @@ class Phase5Tests(unittest.TestCase):
         self.assertIn("only listing", self.r("mount x"))
 
     def test_commands_have_no_pipe_surprise(self):
-        self.assertIn("unsupported syntax", self.r("grep a f & sort"))
+        self.assertIn("needs the flash build", self.r("grep a f & sort < f"))
 
     def test_new_commands_all_registered(self):
         for c in ("grep find sort wc basename dirname true false du df free "
@@ -1840,7 +1840,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 254)
+        self.assertEqual(total, 256)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)
@@ -1898,6 +1898,22 @@ class SelfTestTests(unittest.TestCase):
         self.assertNotIn("FAIL", out)
         self.assertIn("selftest: %d/%d passed, 1 lowmem, 0 untested" % (n, n + 1), out)
         self.assertEqual(sh.status, 0)
+
+    def test_too_little_memory_to_load_is_no_damage(self):
+        # (the kernel then turns saving off, as for damaged files; the self-test said FAILED beside a job on a full calculator)
+        import A84TX
+        from A84MS import MemStorage
+        real = MemStorage._mget
+        def full(self, name):
+            raise MemoryError()
+        MemStorage._mget = full
+        try:
+            self.assertRaises(MemoryError, A84TX.c_store)
+            self.assertRaises(MemoryError, A84TX.c_migrate)
+        finally:
+            MemStorage._mget = real
+        self.assertTrue(A84TX.c_store())
+        self.assertTrue(A84TX.c_migrate())
 
     def test_transient_memory_error_is_retried(self):
         calls = [0]

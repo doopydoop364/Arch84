@@ -109,6 +109,8 @@ static const unsigned char gk[57] = {0,34,24,26,25,0,0,0,0,105,95,85,75,65,55,45
 static unsigned power, next;            /* how many since then; a key that was read too early */
 void arch84_way_out(void);
 bool arch84_job(void);                  /* arch84_job.c: there is a job, so whoever waits lets it run */
+void arch84_wait(bool);
+void arch84_rest(void) { ((void (*)(uint32_t))API(60))(4); }
 static unsigned raw_key(int w) {
     unsigned k = next, n = 0;
     next = 0;
@@ -134,8 +136,9 @@ static mp_obj_t t_key(mp_obj_t wait) {
     for (;;) {
         unsigned k = raw_key(w);
         k = k < sizeof(gk) ? gk[k] : 0;
-        arch84_check_keys();
+        arch84_check_keys(NULL);
         if (k || !w) return MP_OBJ_NEW_SMALL_INT(k);
+        if (arch84_job()) arch84_wait(false);
     }
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(t_key_o, t_key);
@@ -185,21 +188,21 @@ static mp_obj_t c_sleep(mp_obj_t s) {
     mp_float_t t = mp_obj_get_float(s);
     flush();
     uint32_t n = t > 0 ? (uint32_t)(t * 1000) : 0, k = ticks();
-    while (arch84_job() && ticks() - k < n) arch84_check_keys();
+    if (arch84_job()) do {          /* (sleep(0): only the others' turn) */
+        arch84_wait(!n);
+        arch84_check_keys(NULL);
+    } while (ticks() - k < n);
     k = ticks() - k;
     for (n = k < n ? n - k : 0; n; n -= k) {     /* in pieces: 2ND + CLEAR must work meanwhile */
         k = n < 100 ? n : 100;
         ((void (*)(uint32_t))API(60))(k);
-        arch84_check_keys();
+        arch84_check_keys(NULL);
     }
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(c_sleep_o, c_sleep);
-mp_obj_t arch84_job_start(size_t, const mp_obj_t *), arch84_job_probe(void);
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_job_o, 0, 1, arch84_job_start);
-#ifdef ARCH84_JOB_PROBE
-static MP_DEFINE_CONST_FUN_OBJ_0(c_probe_o, arch84_job_probe);
-#endif
+mp_obj_t arch84_job_start(size_t, const mp_obj_t *);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_job_o, 1, 2, arch84_job_start);
 /* time.urandom(n): n bytes (1 to 256) of the chip's random number generator. It is on the secure side, where an app must not reach; this is
  * the OS's own function for it (psa_generate_random, service 0x40000100, OS 7.1.0.4421), which it uses itself. The emulator's gives the
  * same numbers after each start. */
@@ -249,9 +252,6 @@ static const mp_rom_map_elem_t c_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_mark), MP_ROM_PTR(&c_mark_o) },
     { MP_ROM_QSTR(MP_QSTR_sleep), MP_ROM_PTR(&c_sleep_o) },
     { MP_ROM_QSTR(MP_QSTR_job), MP_ROM_PTR(&c_job_o) },
-#ifdef ARCH84_JOB_PROBE
-    { MP_ROM_QSTR(MP_QSTR_count), MP_ROM_PTR(&c_probe_o) },
-#endif
 };
 static MP_DEFINE_CONST_DICT(c_dict, c_tab);
 const mp_obj_module_t arch84_time = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&c_dict };
