@@ -102,11 +102,34 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(g_line_o, 4, 4, g_line);
 /* scancode -> the get_key code of ti_system (tools/csc.py) */
 static const unsigned char gk[57] = {0,34,24,26,25,0,0,0,0,105,95,85,75,65,55,45,0,104,94,84,74,64,54,44,0,103,93,83,73,63,53,43,33,102,92,82,72,62,52,42,32,0,91,81,71,61,51,41,31,15,14,13,12,11,21,22,23};
 
+/* After 2nd + ON every question for a key is answered with CLEAR (EVOKER's read_key), and once we have ended TI's OS switches off. The OS keeps
+ * ten keys at most, so more CLEARs than that at once are no keys. Then: CLEAR for who waits, CLEAR and nothing by turns for who only looks
+ * (or it would throw them away for ever); the prompt asks power() and saves. An app that does not end by that: the way out of 2nd + CLEAR. */
+#define RAW_CLEAR 15
+static unsigned power, next;            /* how many since then; a key that was read too early */
+void arch84_way_out(void);
+static unsigned raw_key(int w) {
+    unsigned k = next, n = 0;
+    next = 0;
+    if (k) return k;
+    if (!power) {
+        k = ((uint16_t (*)(void))API(w ? 24 : 28))();
+        if (k != RAW_CLEAR) return k;
+        while (n < 12 && (next = ((uint16_t (*)(void))API(28))()) == RAW_CLEAR) n++;
+        if (n < 12) return k;
+        next = 0;
+    }
+    if (++power > 2000) arch84_way_out();
+    return w || power & 1 ? RAW_CLEAR : 0;
+}
+static mp_obj_t t_power(void) { return mp_obj_new_bool(power); }
+static MP_DEFINE_CONST_FUN_OBJ_0(t_power_o, t_power);
+
 static mp_obj_t t_key(mp_obj_t wait) {
     int w = mp_obj_is_true(wait);
     flush();
     for (;;) {
-        unsigned k = ((uint16_t (*)(void))API(w ? 24 : 28))();
+        unsigned k = raw_key(w);
         k = k < sizeof(gk) ? gk[k] : 0;
         arch84_check_keys();
         if (k || !w) return MP_OBJ_NEW_SMALL_INT(k);
@@ -237,6 +260,7 @@ static MP_DEFINE_CONST_FUN_OBJ_3(t_adler_o, arch84_adler);
 static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_get_key), MP_ROM_PTR(&t_key_o) },
     { MP_ROM_QSTR(MP_QSTR_disp_clr), MP_ROM_PTR(&t_clr_o) },
+    { MP_ROM_QSTR(MP_QSTR_power), MP_ROM_PTR(&t_power_o) },
     { MP_ROM_QSTR(MP_QSTR_store_list), MP_ROM_PTR(&t_store_o) },
     { MP_ROM_QSTR(MP_QSTR_recall_list), MP_ROM_PTR(&t_recall_o) },
     { MP_ROM_QSTR(MP_QSTR_del_list), MP_ROM_PTR(&t_del_o) },

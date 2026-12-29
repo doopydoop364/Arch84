@@ -41,8 +41,8 @@ def cmd_wc(sh, args):
         sh.out((str(v[0]) if implicit and len(v) == 1 else " ".join([pad(n, w) for n in v])) + name + "\n")
     for f in files:
         try:
-            it = sh.lines(f)
             nchars = sh.fsize(f)
+            it = sh.lines(f)
         except VFSError as e:
             sh.err("wc: " + f + ": " + str(e))
             st = 1

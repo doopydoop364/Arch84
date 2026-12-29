@@ -451,6 +451,22 @@ class CommandTests(unittest.TestCase):
             self.r(line + " > c")
             self.assertEqual(self.sh.vfs.read("/home/evo/c"), want, line)
 
+    def test_the_rest_of_a_big_input(self):
+        text = self.make_big(lines=900)
+        lines = text.split("\n")[:-1]
+        for ext in (False, True):
+            if ext:
+                self.sh.vfs.externalize("/home/evo/big")            # in calculator lists
+            self.assertEqual(self.r("{ head -n 899; cat; } < big > c; cat c"), text)
+            self.assertEqual(self.r("{ head -n 1; sed 700q > /dev/null; read x; grep -m1 fox; wc -l; echo $x; } < big"),
+                             "%s\n%s\n197\n%s\n" % (lines[0], lines[702], lines[701]))
+            self.assertEqual(self.r("for i in 1 2 3 4 5 6 7 8 9; do sed 60q; done < big | tail -n 1"), lines[539] + "\n")
+            self.assertEqual(self.r("for ((i=0;i<300;i++)); do head -n 1; done < big | tail -n 1"), lines[299] + "\n")
+            self.assertEqual(self.r("{ cat; cat; } < big | wc -l; cat big | { head -n 1 > c; wc -l; }"), "900\n0\n")
+            self.assertEqual(self.sh.vfs.read("/home/evo/big"), text)
+        self.sh.vfs.write("/home/evo/big", text)
+        self.assertEqual(self.r("{ head -n 899 > c; echo new >> big; cat; } < big"), lines[-1] + "\nnew\n")       # it grew meanwhile
+
     def test_grep_wc_sort_du_on_big_file(self):
         text = self.make_big(lines=700)
         self.assertEqual(self.r("grep 0699 big"), "row 0699 the quick brown fox\n")

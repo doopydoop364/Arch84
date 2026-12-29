@@ -275,6 +275,11 @@ class TiTerm:
             out.append("")
         self.paint(out)
 
+    def power(self):
+        # was 2nd + ON pressed? From then on there are only CLEARs, until Arch84 has ended (arch84_gfx.c, raw_key)
+        f = getattr(self.ti, "power", None)
+        return f is not None and f()
+
     def readline(self, prompt, ed):
         self.reset()
         while not ed.done:
@@ -283,6 +288,9 @@ class TiTerm:
             a = self.translate(k)
             if a is not None:
                 ed.feed(a)
+                if k == 45 and not ed.more and self.power():
+                    ed.set_buf("poweroff")
+                    ed.done = True
                 if ed.scroll != 0:
                     self.scroll_by(ed)
             elif k != 21 and k != 31 and k != 32:       # (32: the network bridge's keepalive press)
