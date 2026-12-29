@@ -90,6 +90,11 @@ echo hi > f; cat f; echo more >> f; cat f
 echo hi>f; cat<f
 cat nosuch 2>/dev/null; echo $?
 cat nosuch > f 2>&1; wc -l < f
+g() { echo o; echo e >&2; echo p; }; g 2>&1 > c; echo =; cat c; g 2>&1 >> c | sort -r; echo =; cat c; x=$(g 2>&1 > /dev/null); echo "[$x]"; g > c 2>&1; cat c; g &> c; cat c; g 2>&1 > c 2>&1; cat c
+{ echo o; echo e >&2; } 2>&1 > c | cat; cat c; for i in 1 2; do echo $i; echo e$i >&2; done 2>&1 >> c; echo =; cat c; { cat f nosuch 2>&1 > c; } 2> /dev/null > d; wc -l < d; { nosuch 2>&1 > c; } | wc -l; wc -c < c
+g() { echo o; echo e >&2; }; { g >&2 2> c; } 2> d; cat c; echo =; cat d; { g 2> c >&2; } 2> d; cat c; echo =; wc -c < d; { g 1>&2 2>&1; } 2> d; cat d; { g 2>&1 1>&2; } > c 2> d; cat c; echo =; wc -c < d; g 2> c 2>&2; cat c
+g() { echo o; echo e >&2; }; g > c |& cat; echo =; cat c; { g; } 2> /dev/null |& cat; { g 2>&1 > c |& cat; } 2> d; cat c; { g >&2 |& cat; } 2> d; cat d; { { g; } >&2 |& cat; } 2>&1 > c; echo x |& cat |& cat
+printf 'exec 2>&1 > c\necho o\necho e >&2\n' > t; sh t; echo =; cat c; sh t | tr e E; { echo a; sh t; } 2>&1 > d; cat d
 { echo a; echo b; } > f; cat f
 { echo a; echo b; } | wc -l
 (echo a; echo b) | sort -r
