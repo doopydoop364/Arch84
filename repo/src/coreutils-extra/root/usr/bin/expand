@@ -1,11 +1,31 @@
 #!/usr/bin/python
 # expand [-t N] [FILE...]: tabs become spaces
+from A84FS import VFSError, dlen
 o, r = options("t:")
 n = int(o.get("t", 8))
-for f in r or ["-"]:
+
+
+def ends(f):
+    # the lines of a file, each with its newline; the last one may have none
+    left = 1 << 30
+    try:
+        if f != "-":
+            left = sh.vfs.size(sh.resolve(f))
+        elif sh.stdin:
+            left = dlen(sh.stdin[0])
+    except VFSError:            # (lines() says what is wrong)
+        pass
     for ln in lines(f):
+        left -= len(ln) + 1
+        yield ln, "\n" if left >= 0 else ""
+
+
+c = 0                           # (the next file goes on in the same line)
+for f in r or ["-"]:
+    for ln, nl in ends(f):
         w = ln.split("\t")
         t = w.pop(0)
         for p in w:
-            t += " " * (n - len(t) % n) + p
-        print(t)
+            t += " " * (n - (c + len(t)) % n) + p
+        print(t, end=nl)
+        c = 0 if nl else c + len(t)
