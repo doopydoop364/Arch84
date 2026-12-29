@@ -286,8 +286,18 @@ def login(self):
     t = self.term
     self.k.spin("Startup (hold CLEAR to skip)")
     skipped = t.safe_key(self.k.tick)
+    asked = False
+    if self.vfs.isfile("/etc/shadow") and not starter():        # (the starter asks nobody: `rm /etc/shadow` there when one is forgotten)
+        load_environment(self)
+        self.k.who = self.k.env["USER"]
+        from A84LO import login as pam
+        asked = pam(self)
+        pam = None
     if skipped:
         t.post("[ WARN ] Startup files skipped\n")
+        if asked:
+            from A84US import apply
+            apply(self)
     else:
         self.startup()
         if self.cwd == HOME:
@@ -298,8 +308,8 @@ def login(self):
     else:
         self.cwd = "/"
         t.post("[FAILED] Shell: bad cwd, using /\n")
-    t.post(self.k.hostname() + " login: " + self.k.env["USER"]
-           + " (auto)\n")
+    if not asked:
+        t.post(self.k.hostname() + " login: " + self.k.env["USER"] + " (auto)\n")
     if not skipped:
         greet(self)
         if self.vfs.isfile("/etc/archinstall"):

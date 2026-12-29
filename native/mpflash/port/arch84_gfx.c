@@ -176,8 +176,39 @@ static mp_obj_t c_urandom(mp_obj_t n) {
     return mp_obj_new_str_from_vstr(&mp_type_bytes, &v);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(c_urandom_o, c_urandom);
+/* SHA-256 of n bytes at p, by the chip: the same service (psa_hash_compute, function 0x300). Its request is 56 bytes: the algorithm in the
+ * second word, the function in the eleventh. */
+static void sha(const void *p, uint32_t n, uint8_t *to) {
+    uint32_t rq[14] = {0, 0x02000009u}, in[4] = {(uint32_t)rq, 56, (uint32_t)p, n}, out[2] = {(uint32_t)to, 32};
+    rq[10] = 0x300;
+    if (((int (*)(uint32_t, uint32_t, void *, uint32_t, void *, uint32_t))0x16283Du)(0x40000100u, 0, in, 2, out, 1)) mp_raise_ValueError(NULL);
+}
+
+/* time.kdf(password, salt, rounds): 32 bytes, PBKDF2-HMAC-SHA256 (test_passwords.py compares it with Python's). At most 64 and 28 bytes. */
+static mp_obj_t c_kdf(mp_obj_t pw, mp_obj_t salt, mp_obj_t rounds) {
+    mp_buffer_info_t k, s;
+    uint8_t a[96], b[96], h[32] = {0};          /* the inner block and what follows it; the outer one */
+    mp_get_buffer_raise(pw, &k, MP_BUFFER_READ);
+    mp_get_buffer_raise(salt, &s, MP_BUFFER_READ);
+    if (k.len > 64 || s.len > 28) mp_raise_ValueError(NULL);
+    memset(a, 0, 96);
+    memcpy(a, k.buf, k.len);
+    for (int i = 0; i < 64; i++) { b[i] = a[i] ^ 0x5C; a[i] ^= 0x36; }
+    memcpy(a + 64, s.buf, s.len);
+    a[64 + s.len + 3] = 1;
+    uint32_t n = 64 + s.len + 4;
+    for (mp_int_t r = mp_obj_get_int(rounds); r > 0; r--) {
+        sha(a, n, b + 64);
+        sha(b, 96, a + 64);
+        n = 96;
+        for (int i = 0; i < 32; i++) h[i] ^= a[64 + i];
+    }
+    return mp_obj_new_bytes(h, 32);
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(c_kdf_o, c_kdf);
 static const mp_rom_map_elem_t c_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_urandom), MP_ROM_PTR(&c_urandom_o) },
+    { MP_ROM_QSTR(MP_QSTR_kdf), MP_ROM_PTR(&c_kdf_o) },
     { MP_ROM_QSTR(MP_QSTR_ticks_ms), MP_ROM_PTR(&c_ms_o) },
     { MP_ROM_QSTR(MP_QSTR_ticks_diff), MP_ROM_PTR(&c_diff_o) },
     { MP_ROM_QSTR(MP_QSTR_monotonic), MP_ROM_PTR(&c_mono_o) },
