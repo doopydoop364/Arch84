@@ -16,7 +16,8 @@ def mirror(vfs):
             line = line.strip()
             if line[:7] == "http://" or line[:8] == "https://":
                 return line.rstrip("/")
-    return MIRROR
+    from A84PU import _channel
+    return MIRROR + ("-testing" if _channel(vfs) == "testing" else "")       # (a folder of its own, with a key of its own)
 
 
 def checksum(data):

@@ -34,6 +34,7 @@ MAXZIP = 4000000
 MAXPROG = 60000
 BUSY_LIMIT = 1800       # seconds
 NAMESPACE = "arch84"
+TESTKEY = os.path.join(os.path.dirname(HERE), "repo", "arch84-testing.pub")       # GitHub signs with this one, and it is good for testing only
 CHANNELS = ("testing", "stable")
 LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
@@ -65,16 +66,19 @@ def zip_name(build):
     return "arch84-" + build + ".zip"
 
 
-def verify(data, sig, pubkey=PUBKEY):
-    """raises unless `sig` is the release key's signature of `data`"""
-    try:
-        with open(pubkey) as f:
-            key = " ".join(f.read().split()[:2])
-    except OSError:
-        raise UpdateError("no release key on the computer")
+def verify(data, sig, pubkey=PUBKEY, testing=False):
+    """raises unless `sig` is the release key's signature of `data`; testing: or the one of the testing key, if there is one"""
+    keys = []
+    for p in (pubkey, TESTKEY) if testing else (pubkey,):
+        try:
+            with open(p) as f:
+                keys.append(" ".join(f.read().split()[:2]))
+        except OSError:
+            if p == pubkey:
+                raise UpdateError("no release key on the computer")
     with tempfile.TemporaryDirectory() as d:
         with open(d + "/signers", "w") as f:
-            f.write('arch84 namespaces="%s" %s\n' % (NAMESPACE, key))
+            f.write("".join('arch84 namespaces="%s" %s\n' % (NAMESPACE, k) for k in keys if k))
         with open(d + "/sig", "wb") as f:
             f.write(sig)
         r = subprocess.run(["ssh-keygen", "-Y", "verify", "-f", d + "/signers", "-I", "arch84", "-n", NAMESPACE,

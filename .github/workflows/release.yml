@@ -1,0 +1,112 @@
+# Once a day: main -> tested on an emulated calculator -> signed -> channel `testing`. The owner's rule (2026-12-29): that is fully automatic;
+# `stable` comes after the owner or Claude reviewed the testing build: tools/release_check.py --stable.
+#
+# It does nothing until the owner has run tools/setup_releases.sh, which makes
+#   variable RELEASES = on          anything else is off: gh variable set RELEASES --body off
+#   environment `release`           only for the branch main
+#     secret SIGNING_KEY            a key for testing only (repo/arch84-testing.pub): the bridge refuses it for whatever is in stable
+#     secret SITE_KEY               a deploy key with write access to doopydoop364.github.io, and to nothing else
+name: Release
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 9 * * *"
+  pull_request:                    # only the parts without secrets
+    paths:
+      - ".github/workflows/release.yml"
+      - "tools/release_gate.py"
+      - "tools/mkrepo.py"
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  gate:
+    if: github.event_name == 'pull_request' || vars.RELEASES == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: archlinux:latest    # Python as on the owner's PC: mkrepo.py writes programs anew, and another Python writes them another way
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python curl openssh >/dev/null
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: May this commit go to testing?
+        id: gate
+        run: |
+          git config --global --add safe.directory "$PWD"
+          curl -fsS --retry 3 -o /tmp/index2 https://doopydoop364.github.io/arch84/pkgs/index2
+          build=$(awk -F'\t' '$1 == "arch84" && $5 == "native" { print $3 }' /tmp/index2)
+          curl -fsS --retry 3 -o /tmp/index2t https://doopydoop364.github.io/arch84/pkgs-testing/index2 || : > /tmp/index2t      # (none yet)
+          testing=$(awk -F'\t' '$1 == "arch84" && $5 == "native-testing" { print $3 }' /tmp/index2t)
+          if why=$(python3 tools/release_gate.py "$build" $testing); then echo "go=yes" >> "$GITHUB_OUTPUT"; else [ -n "$why" ]; fi
+          echo "$why" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Packages with a published version are the published ones
+        run: |
+          python3 tools/mkrepo.py > /dev/null
+          python3 - <<'P'
+          def rows(path):
+              with open(path, encoding="utf-8") as f:
+                  r = [x.rstrip("\n").split("\t") for x in f if "\t" in x]
+              return {(x[0], x[1]): x[2:5] for x in r if x[0] != "arch84"}
+          new, old = rows("repo/pkgs/index2"), rows("/tmp/index2")
+          bad = [" ".join(k) for k in new if k in old and new[k] != old[k]]
+          print("%d packages, %d as published, %d new" % (len(new), len([k for k in new if new[k] == old.get(k)]), len([k for k in new if k not in old])))
+          if bad:
+              raise SystemExit("other contents under the same version: " + ", ".join(bad))
+          P
+  test:
+    needs: gate
+    if: github.event_name != 'pull_request' && needs.gate.outputs.go == 'yes'
+    uses: ./.github/workflows/emulator.yml
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.RELEASES == 'on'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container: archlinux:latest
+    environment: release
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python openssh >/dev/null
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+          path: image
+      - name: Sign and publish as testing
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SITE_KEY: ${{ secrets.SITE_KEY }}
+          IMAGE_DIR: ${{ github.workspace }}/image
+        run: |
+          umask 077
+          home=$(getent passwd "$(id -u)" | cut -d: -f6)          # (ssh takes this one; HOME is another in a container here)
+          export HOME=$home
+          mkdir -p ~/.config/arch84 ~/.ssh ~/.cache/arch84
+          trap 'rm -f ~/.config/arch84/signing_key ~/.ssh/site' EXIT
+          printf '%s\n' "$SIGNING_KEY" > ~/.config/arch84/signing_key
+          printf '%s\n' "$SITE_KEY" > ~/.ssh/site
+          unset SIGNING_KEY SITE_KEY
+          git config --global --add safe.directory "$PWD"
+          git config --global core.abbrev 7
+          git config --global user.name "Arch84 releases"
+          git config --global user.email "arch84-releases@users.noreply.github.com"
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/site -o IdentitiesOnly=yes"
+          [ "$(cat image/build)" = "$(git log -1 --format=%ct.%h)" ] || { echo "these parts are of another commit"; exit 1; }
+          python3 - <<'P'
+          import sys
+          sys.path[:0] = ["tools", "."]
+          import a84release, a84update
+          a84update.verify(b"x", a84release.sign(b"x"), a84update.TESTKEY)          # the key that bridges know, or stop here
+          P
+          python3 tools/mkrepo.py > /dev/null
+          git clone -q --depth 50 git@github.com:doopydoop364/doopydoop364.github.io ~/.cache/arch84/site
+          python3 tools/a84nrelease.py --publish --channel testing | tee -a "$GITHUB_STEP_SUMMARY"

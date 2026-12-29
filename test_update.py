@@ -874,10 +874,11 @@ class InFlashTests(N.FastTests):
         a84nrelease.write(d.name + "/b", self.parts(5, 5), key)
         base = a84bridge.SYS_URL + "b/"
         files = {base + n: Path(d.name, "b", n).read_bytes() for n in os.listdir(d.name + "/b")}
+        files.update({a84bridge.INDEX_URL: b"", a84bridge.INDEX_URL + ".sig": a84release.sign(b"", key)})
         b = a84bridge.Bridge(None, None, ("doopydoop364.github.io",))
         b.fetch_body = files.__getitem__
         real = U.verify
-        with mock.patch.object(U, "verify", lambda data, sig: real(data, sig, key + ".pub")):
+        with mock.patch.object(U, "verify", lambda data, sig, testing=False: real(data, sig, key + ".pub")):
             ask = lambda n: b.op_get((base + n + "#+").encode())
             self.assertEqual(ask("MPIM"), b"\0" + files[base + "MPIM"])
             self.assertEqual(ask("parts")[0], 0)
@@ -887,6 +888,73 @@ class InFlashTests(N.FastTests):
             b.cache.clear()
             self.assertEqual(ask("parts")[0], a84bridge.DENIED)
             self.assertEqual(ask("MPIM")[0], a84bridge.DENIED)
+
+
+class TestingKeyTests(unittest.TestCase):
+    """the key GitHub signs with is good for the channel testing, and for nothing that everyone gets"""
+    def setUp(self):
+        import a84bridge
+        import a84nrelease
+        import a84release
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        d = t.name
+        for k in "main", "test", "other":
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", d + "/" + k], check=True)
+        for p in (mock.patch.object(U, "TESTKEY", d + "/test.pub"), mock.patch.object(U.verify, "__defaults__", (d + "/main.pub", False))):
+            p.start()
+            self.addCleanup(p.stop)
+        self.B, self.files = a84bridge, {}
+        self.sign = lambda data, key: a84release.sign(data, d + "/" + key)
+        text = a84nrelease.listing({"MPIM": b"code"})
+        for key in "main", "test", "other":
+            base = a84bridge.SYS_URL + "5." + key + "/"
+            self.files.update({base + "parts": text, base + "parts.sig": self.sign(text, key), base + "MPIM": b"code"})
+        self.index(a84bridge.INDEX_URL, "5.main", "main")
+
+    def index(self, url, build, key):
+        text = ("arch84\t0.0.9\t%s\t5\tnative\t\t\t\t\tx\n" % build).encode()
+        self.files.update({url: text, url + ".sig": self.sign(text, key)})
+
+    def get(self, url):
+        b = self.B.Bridge(None, None, ("doopydoop364.github.io",))
+        b.fetch_body = self.files.__getitem__
+        return b.op_get(url.encode())[0]
+
+    def test_each_index_and_its_keys(self):
+        for url, good in ((self.B.INDEX_URL, ("main",)), (self.B.TEST_INDEX_URL, ("main", "test"))):
+            for key in "main", "test", "other":
+                self.index(url, "5.main", key)
+                self.assertEqual(self.get(url), 0 if key in good else self.B.DENIED, (url, key))
+
+    def test_parts(self):
+        for key, want in (("main", 0), ("test", 0), ("other", self.B.DENIED)):
+            for n in "parts", "MPIM":
+                self.assertEqual(self.get(self.B.SYS_URL + "5." + key + "/" + n), want, (key, n))
+
+    def test_the_testing_key_is_no_good_for_a_stable_version(self):
+        self.index(self.B.INDEX_URL, "5.test", "main")
+        for n in "parts", "MPIM":
+            self.assertEqual(self.get(self.B.SYS_URL + "5.test/" + n), self.B.DENIED)
+
+    def test_the_folder(self):
+        from A84PN import mirror
+        from A84FS import VFS
+        v = VFS()
+        v.uid = 0
+        self.assertTrue(mirror(v).endswith("/pkgs"))
+        with mock.patch.object(v, "lines", lambda p: ["channel = testing"]):
+            self.assertTrue(mirror(v).endswith("/pkgs-testing"))
+
+    def test_rows_of_testing_are_not_in_stable(self):
+        import mkrepo
+        from types import SimpleNamespace as N
+        with tempfile.TemporaryDirectory() as d:
+            row = lambda b, ch: "\t".join(["arch84", "0.0.9", b, "5", ch])
+            put = lambda b, ch: mkrepo.system_rows(d, (N(channel=ch), row(b, ch), []), ch.endswith("testing"))
+            self.assertEqual(put("1.a", "native"), [row("1.a", "native")])
+            self.assertEqual(put("2.b", "native-testing"), [row("2.b", "native-testing")])
+            self.assertEqual(put("2.b", "native"), [row("2.b", "native")])
 
 
 # (the tests of FastTests itself run in test_net.py)

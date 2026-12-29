@@ -98,6 +98,8 @@ progress.
 `testing` = a build of `main` that passed the tests. `stable` = it also passed `tools/release_check.py --stable` (fresh install and update on
 emulated calculators, self-test on both). `/etc/pacman.conf`:
 `channel = testing`; without that line it is `stable`. While a channel has no release, `-Syu` says so.
+`testing` has its own index (`pkgs-testing/`), which may also be signed with the testing key, `repo/arch84-testing.pub`: GitHub has that one. The bridge
+takes it for nothing that is in the index of `stable`.
 
 After a change to `tools/a84bridge.py` or `tools/a84update.py`, run `tools/install_bridge.py` again: the service uses its own copy
 (a calculator update was once cut short by an old one). Much writing can make the calculator defragment its Archive; it is then

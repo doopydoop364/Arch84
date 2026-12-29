@@ -15,6 +15,7 @@ downloads and `pacman -S` checks every download against.
 """
 import argparse
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -130,19 +131,22 @@ def git(site, *args):
 OUT = os.path.join(ROOT, "repo", "pkgs")
 
 
-def system_rows(sysdir, release=None):
+def system_rows(sysdir, release=None, testing=False):
     # the lines of index 2 about Arch84 itself, one for each channel: <site>/arch84/sys/rows. release:
     # (a84update.Release, its line, its files): added there, the 5 newest of each channel stay
     os.makedirs(sysdir, exist_ok=True)
-    path = os.path.join(sysdir, "rows")
-    rows = open(path, encoding="utf-8").read().splitlines() if os.path.isfile(path) else []
+    # testing: those in the index of the channel testing, which has a folder and a key of its own
+    path = os.path.join(sysdir, "rows-testing" if testing else "rows")
+    other = os.path.join(sysdir, "rows" if testing else "rows-testing")
+    rows, others = [Path(p).read_text(encoding="utf-8").splitlines() if os.path.isfile(p) else [] for p in (path, other)]
+    rows = [r for r in rows if r.split("\t")[4].endswith("testing") == testing]
     if release is not None:
         rel, line, files = release
         rows = [r for r in rows if r.split("\t")[4] != rel.channel] + [line]
         for f in files:
             if os.path.isdir(f):            # Arch84 in flash (tools/a84nrelease.py): the 3 newest stay
                 shutil.copytree(f, os.path.join(sysdir, os.path.basename(f)), dirs_exist_ok=True)
-                keep = {r.split("\t")[2] for r in rows}
+                keep = {r.split("\t")[2] for r in rows + others}
                 dirs = sorted(d for d in os.listdir(sysdir) if os.path.isfile(os.path.join(sysdir, d, "parts")))
                 for d in dirs[:-3]:
                     if d not in keep:
@@ -152,7 +156,7 @@ def system_rows(sysdir, release=None):
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write("".join(r + "\n" for r in sorted(rows)))
         import a84update
-        used = {r.split("\t")[2] for r in rows}
+        used = {r.split("\t")[2] for r in rows + others}
         have = sorted(f[7:-4] for f in os.listdir(sysdir) if f.startswith("arch84-") and f.endswith(".zip"))
         for b in have[:-2 * a84update.KEEP]:
             if b not in used:
@@ -169,6 +173,8 @@ def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository:
         os.makedirs(os.path.dirname(site), exist_ok=True)
         subprocess.run(["git", "clone", "https://github.com/doopydoop364/doopydoop364.github.io", site], check=True)
     git(site, "pull", "--rebase", "--autostash")
+    testing = release is not None and release[0].channel.endswith("testing")
+    subdir += "-testing" if testing else ""
     dest = os.path.join(site, subdir)
     os.makedirs(dest, exist_ok=True)
     for f in os.listdir(dest):                      # replace the whole folder: removed packages go too
@@ -179,7 +185,7 @@ def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository:
             b.write(a.read())
     sysdir = os.path.join(site, os.path.dirname(subdir), "sys")
     with open(os.path.join(dest, "index2"), "a", encoding="utf-8", newline="") as f:
-        f.write("".join(r + "\n" for r in system_rows(sysdir, release)))
+        f.write("".join(r + "\n" for r in system_rows(sysdir, release, testing)))
     with open(os.path.join(dest, "index2"), "rb") as f:
         sig = a84release.sign(f.read())
     with open(os.path.join(dest, "index2.sig"), "wb") as f:

@@ -57,6 +57,7 @@ MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
 DEFAULT_HOSTS = ("doopydoop364.github.io",)
 INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs/index2"      # signed
+TEST_INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs-testing/index2"      # signed, by the testing key too
 SYS_URL = "https://doopydoop364.github.io/arch84/sys/"             # .../BUILD/parts and the parts of Arch84 in flash
 OK, BAD_REQUEST, DENIED, FETCH_FAILED, HTTP_ERROR, TOO_BIG, UNKNOWN_OP = 0, 1, 2, 3, 4, 5, 6
 
@@ -260,11 +261,17 @@ class Bridge:
         # our own mirror's package index is signed with the release key
         import a84update
         try:
-            a84update.verify(data, self.body(url + ".sig"))
+            a84update.verify(data, self.body(url + ".sig"), testing=url == TEST_INDEX_URL)
         except a84update.UpdateError as e:
             self.cache.pop(url, None)
             self.cache.pop(url + ".sig", None)
             raise Denied("package index: " + str(e))
+
+    def is_stable(self, build):
+        # does the index for everyone name it? Then only the release key will do: who has the testing key could else put other parts there
+        data = self.body(INDEX_URL)
+        self.check_index(INDEX_URL, data)
+        return any(build in ln.split("\t")[:3] for ln in data.decode().split("\n") if ln[:7] == "arch84\t")
 
     def check_part(self, url, data):
         # Arch84 in flash: the list of a version's parts is signed and has the SHA-256 of each (tools/a84nrelease.py)
@@ -272,7 +279,7 @@ class Bridge:
         base, _, name = url.rpartition("/")
         try:
             text = data if name == "parts" else self.body(base + "/parts")
-            a84update.verify(text, self.body(base + "/parts.sig"))
+            a84update.verify(text, self.body(base + "/parts.sig"), testing=not self.is_stable(base.rpartition("/")[2]))
             rows = {r[0]: r for r in (ln.split() for ln in text.decode().splitlines()) if len(r) == 4}
             if name != "parts" and (name not in rows or rows[name][3] != hashlib.sha256(data).hexdigest()):
                 raise a84update.UpdateError(name + " is not the one that was signed")
@@ -315,7 +322,7 @@ class Bridge:
         have = have.rstrip("+")
         try:
             data = self.body(url)
-            if url == INDEX_URL:
+            if url in (INDEX_URL, TEST_INDEX_URL):
                 self.check_index(url, data)
             elif url.startswith(SYS_URL):
                 self.check_part(url, data)

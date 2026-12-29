@@ -5,6 +5,7 @@
 name: Emulator
 on:
   workflow_dispatch:
+  workflow_call:           # release.yml: the parts it publishes are the ones tested here
   pull_request:
     paths:
       - "A84*.py"
@@ -16,7 +17,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: emulator-${{ github.ref }}
+  group: emulator-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   fresh:
@@ -100,6 +101,17 @@ jobs:
           import release_check
           release_check.fresh(open(os.path.expanduser("~/arch84-mpflash/image/build")).read().strip())
           P
+      - name: The parts that passed       # (published only when the other jobs passed too)
+        if: matrix.evoker == 1
+        uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: |
+            ~/arch84-mpflash/image/build
+            ~/arch84-mpflash/image/mpim.bin
+            ~/arch84-mpflash/image/mpix.bin
+            ~/arch84-mpflash/image/pack?.bin
+          if-no-files-found: error
       - name: From EVOKER 1 to 2 on a calculator in use
         if: matrix.evoker == '1 to 2'
         run: |

@@ -14,12 +14,13 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.expanduser("~/ti84evo-emu-src/stable")
-INDEX = "https://doopydoop364.github.io/arch84/pkgs/index2"
+INDEX = "https://doopydoop364.github.io/arch84/pkgs%s/index2"
 ROW = (0, 31, 60, 48)           # where the first word of the first line is
 
 
@@ -79,7 +80,17 @@ class Calc:
             raise SystemExit("STOPPED: %s: %s (%s/out.png)" % (self.name, what, self.dir))
 
     def answer(self, test, limit):
-        # True, False, or None: no answer in time. WAIT must be on the screen first, or an older answer could be read
+        # True, False, or None: no answer in time. About one key in 800 that comes over USB gets lost (ARCH84_DEVLOG.md), and then the line can
+        # be nonsense: the prompt comes back with neither PASS nor FAIL. That line is typed once more, and it says so. A FAIL is never asked again
+        got = self.once(test, limit)
+        if got == "nonsense":
+            shutil.copy(self.dir + "/out.png", self.dir + "/nonsense.png")
+            print("  %-7s no PASS and no FAIL, typed once more (%s/nonsense.png): %s" % (self.name, self.dir, test), flush=True)
+            got = self.once(test, limit)
+        return got if got in (True, False) else None
+
+    def once(self, test, limit):
+        # WAIT must be on the screen first, or an older answer could be read
         for _ in range(5):
             self.type("clear; echo WAIT")
             if self.word() == self.wait:
@@ -88,12 +99,21 @@ class Calc:
             return None
         self.type("clear; if %s; then clear; echo PASS; else clear; echo FAIL; fi" % test)
         end = time.time() + limit
+        idle = 0
         while time.time() < end:
             w = self.word()
             if w in (self.good, self.bad):
                 return w == self.good
+            idle = idle + 1 if self.at_prompt() else 0
+            if idle == 3:
+                return "nonsense"
             time.sleep(2)
         return None
+
+    def at_prompt(self):
+        # is there a cursor in the last picture? None while a command runs
+        return subprocess.run(["bash", "-c", '. native/mpflash/tools/device.sh; is out prompt'], cwd=ROOT, env=dict(self.env, SHOTDIR=self.dir),
+                              capture_output=True).returncode == 0
 
     def asks_to_clean(self):
         # the loader's question (native/mploader/clean.h): a blue bar, a light page and red lines on it
@@ -158,6 +178,8 @@ def update(build, keep):
                                     stdout=open(c.dir + "/bridge.log", "w"), stderr=subprocess.STDOUT)
         time.sleep(2)
         c.type("clear; echo before > kept; echo 'channel = testing' | sudo tee -a /etc/pacman.conf", 2)
+        # (this one still runs the stable version, and those before 2026-12-29 look for testing in the folder of stable)
+        c.type("clear; sudo mkdir -p /etc/pacman.d; echo %s | sudo tee /etc/pacman.d/mirror" % (INDEX % "-testing")[:-7], 2)
         c.type("clear; pacman -Syu --noconfirm", 5)
         c.settle(300)                   # (Arch84 itself comes after pacman has ended, so pacman's status says nothing about it)
         c.type("reboot", 10)
@@ -171,7 +193,7 @@ def update(build, keep):
         c.ask("self-test", "selftest > /dev/null", 240)
         if keep:
             # the base of the next check: as it was, but updated
-            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; rm kept; sync; clear", 5)
+            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; sudo rm /etc/pacman.d/mirror; sudo rmdir /etc/pacman.d; rm kept; sync; clear", 5)
             c.tool("ctl", "save %s/next.flash %s/next.state" % (BASE, BASE))
     finally:
         c.close()
@@ -181,7 +203,13 @@ def online(build, channel):
     """waits until the web site offers BUILD in CHANNEL: a minute or so after a push, 10 at most (it lets others keep a copy that long).
     The address is the one the bridge asks for: with ?something at its end the answer can be newer than what calculators get"""
     for _ in range(130):
-        rows = [r.split("\t") for r in urllib.request.urlopen(INDEX, timeout=20).read().decode().split("\n")]
+        try:
+            with urllib.request.urlopen(INDEX % ("-testing" if channel.endswith("testing") else ""), timeout=20) as f:
+                rows = [r.split("\t") for r in f.read().decode().split("\n")]
+        except urllib.error.HTTPError as e:
+            if e.code != 404:           # (a folder is not there before its first release)
+                raise
+            rows = []
         if any(build in r and channel in r for r in rows):
             return
         time.sleep(5)

@@ -17,7 +17,7 @@ DEST = os.path.expanduser("~/.local/share/arch84/bridge")
 UNIT = os.path.expanduser("~/.config/systemd/user/arch84-bridge.service")
 FILES = ["evo_usb.py", "deploy.py", "A84NT.py", "A84NS.py", "A84ST.py", "A84FS.py", "A84CZ.py", "A84CM.py", "A84CV.py", "A84CY.py",
          "A84BL.py", "A84BT.py", "A84CD.py", "A84CG.py", "A84KN.py", "A84MS.py", "tools/a84backup.py", "tools/a84rescue.py", "tools/a84uninstall.py", "tools/a84native.py",
-         "repo/arch84.pub", "tools/a84bridge.py", "tools/a84update.py", "tools/a84screen.py", "tools/glyphs.json",
+         "repo/arch84.pub", *(["repo/arch84-testing.pub"] if os.path.isfile(os.path.join(ROOT, "repo", "arch84-testing.pub")) else []), "tools/a84bridge.py", "tools/a84update.py", "tools/a84screen.py", "tools/glyphs.json",
          "tools/csc.py", "tools/usblock.py"]
 SERVICE = """[Unit]
 Description=Arch84 network bridge for the TI-84 Evo (screen in, key presses out)
