@@ -47,5 +47,27 @@ class Answers(unittest.TestCase):
         self.assertEqual(self.ask("busy", "PASS"), (None, 1, ""))
 
 
+class Online(unittest.TestCase):
+    def wait(self, *answers):
+        """answers: what the web site says each time, a number is an HTTP error -> how often it was asked"""
+        left = list(answers)
+
+        def get(url, timeout):
+            x = left.pop(0)
+            if isinstance(x, int):
+                raise r.urllib.error.HTTPError(url, x, "", {}, io.BytesIO())
+            return io.BytesIO(x.encode())
+        with mock.patch.object(r.urllib.request, "urlopen", get), mock.patch.object(r.time, "sleep", lambda s: None):
+            r.online("1.abc", "native-testing")
+        return len(answers) - len(left)
+
+    def test_it_waits_for_a_folder_that_is_not_there_yet(self):
+        self.assertEqual(self.wait(404, "arch84\t0\t0.old\t1\tnative-testing\n", "arch84\t0\t1.abc\t1\tnative-testing\n"), 3)
+
+    def test_other_errors_stop_it(self):
+        with self.assertRaises(r.urllib.error.HTTPError):
+            self.wait(500)
+
+
 if __name__ == "__main__":
     unittest.main()

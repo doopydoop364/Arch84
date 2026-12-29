@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -202,7 +203,13 @@ def online(build, channel):
     """waits until the web site offers BUILD in CHANNEL: a minute or so after a push, 10 at most (it lets others keep a copy that long).
     The address is the one the bridge asks for: with ?something at its end the answer can be newer than what calculators get"""
     for _ in range(130):
-        rows = [r.split("\t") for r in urllib.request.urlopen(INDEX % ("-testing" if channel.endswith("testing") else ""), timeout=20).read().decode().split("\n")]
+        try:
+            with urllib.request.urlopen(INDEX % ("-testing" if channel.endswith("testing") else ""), timeout=20) as f:
+                rows = [r.split("\t") for r in f.read().decode().split("\n")]
+        except urllib.error.HTTPError as e:
+            if e.code != 404:           # (a folder is not there before its first release)
+                raise
+            rows = []
         if any(build in r and channel in r for r in rows):
             return
         time.sleep(5)
