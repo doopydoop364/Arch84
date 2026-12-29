@@ -1,5 +1,7 @@
 # Phase 5 priorities
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 | Rank | Path | Measured or plausible benefit | Cost and hardware risk | Evidence needed next |
 | --- | --- | --- | --- | --- |
 | 1 | USB backup and recovery | All 187 variables were exported and validated locally; useful before any storage experiment. | Moderate software complexity; read-only export has low device risk, restore is non-atomic. | Copy the private backup to a second durable disk, audit special variable restore formats offline, and test mock disconnections at every transfer stage. |

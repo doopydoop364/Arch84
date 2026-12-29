@@ -15,6 +15,8 @@ A program is a text file in `/usr/bin` whose first line is `#!/usr/bin/python`. 
 | `exit(n)` | ends the program |
 | `sh` | the shell: `sh.vfs` (files), `sh.resolve(path)`, `sh.err(text)`, `sh.poll()` (lets CLEAR stop a long loop), `sh.term` |
 
+The numbers here are for the older build, the tightest place a program must run in; natively there is far more room.
+
 Memory: the file is compiled in pieces of about 1000 characters. A piece can only end at an empty line followed by a
 statement at the left edge, so put empty lines between functions and between the steps of a long program, and keep one
 function below about 2000 characters.

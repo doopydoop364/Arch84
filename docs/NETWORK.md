@@ -1,5 +1,8 @@
 # Arch84 networking: the PC bridge
 
+This is for both builds. The native one also gets its updates as files while it runs (`docs/UPDATES.md`): the reason below, that a transfer closes the app, is
+about TI's Python App.
+
 The calculator has no network. Arch84 gets internet access through a program on the computer it is
 plugged into (`tools/a84bridge.py`, run as a systemd user service). With it:
 
@@ -31,7 +34,7 @@ Hosts the bridge may fetch from: `doopydoop364.github.io` by default; add more i
 service. Only `http(s)` is served, redirects are re-checked against the list, bodies are capped at
 2 MB, the bridge listens on no port, and the calculator can ask for nothing but "GET this URL",
 "time", "ping", "status" and "echo". The mirror used by pacman is `https://doopydoop364.github.io/arch84/pkgs`
-(change it with a one-line file `/etc/pacman.d/mirror` on the calculator).
+(change it with a one-line file `/etc/pacman.d/mirror` on the calculator; the folder is not there at first: `sudo mkdir -p /etc/pacman.d`).
 
 Several programs must never talk to the calculator over USB at the same time; every tool takes the
 shared lock `tools/usblock.py` (`/tmp/arch84-usb.lock`). Use `tools/evo` instead of `python3 evo_usb.py`

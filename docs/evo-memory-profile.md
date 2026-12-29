@@ -1,5 +1,7 @@
 # Evo memory profile, phase 2
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 ## Phase 5 low-memory eviction (desktop only)
 
 `A84CD.evict()` previously allocated a full lazy-command name list, a

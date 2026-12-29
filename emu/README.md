@@ -1,6 +1,8 @@
 # emu/ - MicroPython emulation harness (NOT the calculator)
 
-Runs Arch84 as it is shipped (the bundled build, see `tools/bundle.py`; `--separate` for single modules)
+**This is the older build, in TI's Python App.** For the native one use a whole emulated calculator, `tools/evoemu.sh` (`native/mpflash/README.md`).
+
+Runs that build as it is shipped (the bundled build, see `tools/bundle.py`; `--separate` for single modules)
 under a **32-bit MicroPython 1.13 unix port**, the version the calculator reports, with a
 device-sized heap (`-X heapsize=139000`, `emu.HEAP`) and shims for `ti_system` / `ti_draw`
 (scripted keys, 100-element lists, flaky big ints, draw-call counters).

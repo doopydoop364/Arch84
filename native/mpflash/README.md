@@ -5,13 +5,14 @@ Status, rules and what to read: `ARCH84_HANDOFF.md` (in the main checkout). Task
 
 ## Work from this worktree
 - `port/` our MicroPython 1.13 port; `micropython-1.13-py.patch` our changes to its core (already applied in the checkout)
-- `../mploader/` the EVOKER app that starts it (build: `sh native/build.sh native/mploader/loader.c native/mploader/mploader.ev2i`)
+- `../mploader/` the EVOKER app that starts it. For EVOKER 2 (ARCH84 in its list): `install_evoker2.py` builds it with `native/build2.sh` and sends it. For EVOKER 1.2.1
+  (`MPLOADER`): `sh native/build.sh native/mploader/loader.c native/mploader/mploader.ev2i`
 - `~/arch84-mpflash/` only the MicroPython checkout, the emulator's venv and the output (`image/`); on a new machine also the compiler
 
     bash native/mpflash/tools/setup_build.sh                        # once, on a new machine: fetches and builds what the build needs (20 s)
     KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu   # from this worktree's A84*.py
     bash native/mpflash/tools/install_device.sh                     # reboots (CLEARS RAM), stores everything
-    bash native/mpflash/tools/open_loader.sh                        # EVOSETUP, EVOKER, down to MPLOADER; then look at r5.png
+    bash native/mpflash/tools/open_loader.sh                        # EVOSETUP, EVOKER, down to ARCH84; then look at r5.png
     # ENTER: Arch84. (DEL held: the check screen; SAFE, heap lo < hi, pack 7; ENTER again starts it)
 
 Set `SHOTDIR` for the screenshots. Emulator: `tools/emu2_heap.py`, with `ARCH84_KEYS="$(tools/typekeys.py 'ls /\nexit\n')"`,
@@ -42,6 +43,7 @@ behind a serial port, so every USB tool works with it. About twice as fast as th
     (cd native/evoemu && cargo build --release)
     evo-cli provision TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file fresh.flash   # once; evo-cli: cargo build in a checkout of that project
     tools/evoemu.sh DIR install fresh.flash                                     # EVOKER, the loader, the current build
+    tools/evoemu.sh DIR install2 fresh.flash                                    # the same with EVOKER 2, installed twice
     tools/evoemu.sh DIR2 start DIR/new.flash DIR/new.state                      # a copy at the prompt, in a second
     tools/evoemu.sh DIR2 run bash native/mpflash/tools/type.sh out 'ls /\n'     # DIR2/out.png
     tools/evoemu.sh DIR2 run python3 tools/a84bridge.py                         # its own network bridge

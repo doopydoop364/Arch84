@@ -1,5 +1,7 @@
 # Versioned compressed `X` block candidate
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 ## Status and format
 
 **Prototype, desktop only.** `tools/evo_storage_codec.py` now emits either

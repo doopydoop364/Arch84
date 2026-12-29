@@ -1,5 +1,7 @@
 # Native Arch84 — plan (OS 7.1, EVOKER jailbreak)
 
+> **A research log: each part was true on its date, and later ones correct earlier ones. The "124 KB for each app" was a limit of EVOKER 1; EVOKER 2 gives an app all free RAM. How things are now: `native/mpflash/README.md`.**
+
 The owner flashed the calculator to OS 7.1.0.4421 and installed the public
 EVOKER jailbreak (github.com/Adamkadaban/rEVOluTIon) on their own device, which
 lets us run native ARM (Thumb-2) code. This is the first real lever past Arch84's

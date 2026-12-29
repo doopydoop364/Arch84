@@ -7,6 +7,9 @@ How sure we are: **device** = timed on the calculator, **emulator** = seen on th
 
 ## Where we are
 
+**December 29, 2026: Arch84 runs natively, from the Archive (Phase 6).** On the calculator with EVOKER 2: 326,528 bytes of memory, about 280 KB free at the prompt,
+254 of 254 self-tests, a save in about a second. The table is the older build in TI's Python App, and so are Phases 1 to 5: there only bugs get fixed now.
+
 | | Morning of Dec 22 | Evening of Dec 22 (4ca3af4) | Dec 23 (2dc6045) | Dec 24 (eb568f6; pacman: faf3b81) |
 |---|---|---|---|---|
 | Launch to prompt (device) | 86 s | 54 s | about 60 s, with far more in it | not timed again |
@@ -49,7 +52,7 @@ Where the 54 s went: about 24 s before any of our code runs, 21 s loading module
 - [x] **A12. Keep command history in its own list.** `exit` skips the full save when no file changed. Estimate: 7-10 s. New save format.
 
 ## Phase 6: Arch84 on real MicroPython in flash (added 2026-12-26)
-Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflash/README.md`; research log: `docs/NATIVE_PLAN.md`.
+Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER 1.2.1: 108 KB; the numbers in F1 to F7 are from then). How: `native/mpflash/README.md`; research log: `docs/NATIVE_PLAN.md`.
 - [x] **F0. Boot, colour screen and typing** (device, over USB; physical keys not tried).
 - [x] **F1.** **Saving** (calculator, 2026-12-26: a file and the command history were there after a reboot, which clears RAM).
   `port/arch84_store.c` calls the calculator's own archive routines; how and why: docs/NATIVE_PLAN.md, update 9.
@@ -71,22 +74,27 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
   unpacker and the checksum are in C now (`port/arch84_lz.c`), with the same results byte for byte (`tools/test_lz.py`).
 - [x] **F7.** **Clean the Archive** (calculator, 2026-12-26): with less than 256 KB free and enough old records the loader asks, then calls the
   OS's own collection (`native/mploader/clean.h`). It asks because a power cut meanwhile can lose nearly the whole Archive.
-- [ ] **F11. Jobs that run at the same time** (the owner's question, 2026-12-27): `&`, `jobs`, `fg`, `bg`, `wait`, Ctrl-Z. The interpreter switches between
-      stacks of its own in C every few hundred steps of Python (as Linux does on one core). First an experiment: two counters at once, and what a stack
-      takes (guess: 8 KB of the 75 free). Needs a third code part (about 1,200 bytes left in two), and a shell object for each job (folder, variables, output).
-      To fit more jobs: packages compiled on the PC and run in place from the Archive (first: every app gains), and one shared stack of which only the used
-      part is copied away at a switch (as greenlet does). Always there, so `archinstall` does not ask about it
+- [ ] **F11. Jobs that run at the same time** (the owner, 2026-12-27; "a different C process or a different MicroPython", 2026-12-29): `&`, `jobs`, `fg`, `bg`, `wait`, Ctrl-Z.
+      Chosen: threads. Each job has a stack of its own in one MicroPython, and C switches between them every few milliseconds (as Linux does on one core), so
+      even an endless loop does not stop the prompt. Not chosen: a second MicroPython. It keeps one job's lack of memory away from the others, but cuts the
+      memory in two and makes sharing files hard; perhaps later, for big programs.
+      First an experiment in the emulator: a counter runs while one types. Needs: a third code part (the first two are nearly full), locks (two jobs must not
+      save at once), and a shell object for each job (folder, variables, output). Long work in C (a password's hash) still stops everything for a moment.
+      Memory was the worry (a guess of 8 KB for a stack, of 75 KB free); with EVOKER 2 about 280 KB are free. EVOKER 1.2.1: few jobs or none.
+      If it gets tight: packages compiled on the PC and run in place from the Archive (first: every app gains), and one shared stack of which only the used part
+      is copied away at a switch (as greenlet does). Always there, so `archinstall` does not ask about it
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
-- [ ] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
+- [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
       It is on the secure side of the chip, where an app must not reach. `time.urandom(n)` calls the OS's own function for it (0x162884 in OS 7.1.0.4421,
-      psa_generate_random). The emulator's generator gives the same numbers after each start, so what is left: look at real ones on the calculator.
-- [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask (`A84LO.py`, 2026-12-29); none set = in at once, as before.
+      psa_generate_random). The emulator's generator gives the same numbers after each start, so real ones were looked at on the calculator (2026-12-29): each row is different.
+- [x] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask (`A84LO.py`, 2026-12-29); none set = in at once, as before.
       /etc/shadow has PBKDF2-HMAC-SHA256 with a random salt. `time.kdf` does it in C with the chip's SHA-256 (psa_hash_compute, function 0x300 of the OS's
       service 0x40000100); `passwd` measures how many rounds take a third of a second. Once somebody has a password, accounts without one are locked for `su`.
       `archinstall` asks for one. Forgotten: `native/mpflash/tools/forgot_password.py --store` on the PC leaves a mark in the Archive, and at the next start
-      the password is gone. (Not by the starter: next to a newer version the loader does not start it.) Left: the speed on the real calculator.
+      the password is gone. (Not by the starter: next to a newer version the loader does not start it.) On the calculator (2026-12-29) 20,000 rounds take 5.6 s, with
+      the right result. Not tried there: setting a password.
       It protects Arch84, not the calculator: the files are readable from outside until F13.
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
       Off unless chosen in `archinstall`: a forgotten password means the files are gone. Needs the third code part (see F11), or perhaps not:
@@ -121,22 +129,19 @@ a package. And Python on the calculator cannot write programs; only a USB transf
 - [x] **Way back**: the PC keeps the previous version; `pacman -U` or one PC command returns to it.
 - [ ] **Two channels**: `testing` (what `main` builds) and `stable` (tried on the calculator).
   **Partly:** both work in flash; `tools/release_check.py` tests a build on emulated calculators, puts it in `testing`, and with `--stable` in `stable`.
-- [ ] **EVOKER 2 (rEVOluTIon v2.0.0 and later, 2026-12-27)**: found by Claude Duet: it changed the app format and refuses our `mploader.ev2i`. Whoever
-  installs the newest EVOKER cannot start Arch84. Until the loader is ported: v1.2.1. Look also at what v2 can do now (apps run from the Archive).
+- [x] **EVOKER 2 (rEVOluTIon v2.0.0 and later, 2026-12-27)**: found by Claude Duet: it changed the app format, so the loader
+  had to be ported. **On the owner's calculator since 2026-12-29**, with its nine games; our app is ARCH84 there, with an icon (the file is still `MPLOADER`).
   - Read (2026-12-29, v2.2.1): the functions we call kept their places. An app runs from the Archive and gets ALL the free RAM: about
     400 KB on OS 7.1 without a back buffer (we have 104 KB now). `loader.c` is written for both versions (`native/build2.sh` for 2.x).
   - A collection would move the running loader. EVOKER 2 collects itself after an app has ended when a file did not fit: the loader asks for that and ends. Tried in the emulator on 2026-12-29: 1.7 MB freed, all 55 records in use the same as before, a file and a new save are there. EVOKER's list comes afterwards, not Arch84.
   - Tried in the emulator (2026-12-29, 2.2.1): Arch84 starts, 363,648 bytes of memory with 332,032 free (EVOKER 1.2.1: 108,224 and 76,560), self-test
     253/253, a file is there after `reboot`, cleaning the Archive gives 2.58 MB free (Arch84 has to be started again after it). The same build
-    on EVOKER 1.2.1: self-test 253/253. By hand: `evoemu.sh DIR run python3 native/evoemu/evoker2.py mploader.evapp`, then `send_build.sh`. (Outdated: `evoemu.sh DIR install2` does both.)
+    on EVOKER 1.2.1: self-test 253/253. To do it again: `evoemu.sh DIR install2 fresh.flash`.
   - Done (2026-12-29): the installer asks for files by name and never for the directory; GitHub installs it twice and runs the self-test
     (`evoemu.sh DIR install2`, `.github/workflows/emulator.yml`). A third job tries the change from EVOKER 1.2.1 on a calculator with files.
     It works, and `pacman -Syu` on EVOKER 2 went from 0e421e5 to b76a89d with the file kept (one run on the PC). `mploader.ev2i` built from the new `loader.c` is the same file.
   - `native/mpflash/tools/install_evoker2.py` is for both calculators: looks only, or `--install` (saves all EVOKER apps first, reads back what it sent).
-  - Before the real calculator: the owner's word. EVOKER 2 deletes apps in the old format.
-    Of those on the owner's calculator, Blocks, Chess, Mines and Snake come with EVOKER 2; Doom Nano does not (the full Doom is offered instead, not looked at).
-    XIP2, XIPROB and FPRB2 are old probes of ours.
-  - Not tried: a real calculator, long sessions, whether the picture flickers without a back buffer.
+  - Not tried on the real calculator: cleaning the Archive, long sessions, whether the picture flickers without a back buffer (that one takes about 150 KB).
 - [ ] **Releases that make themselves** (the owner's wish, 2026-12-27: Claude Duet does small fixes and they reach everyone without us).
   A merge to `main` -> GitHub Actions builds, runs `tools/release_check.py`, signs, publishes to `testing`; after some days there, the same build to `stable`.
   - First find out whether the build and the emulator work on GitHub's machines. TI's OS file comes from TI each time, never into the repo.
@@ -195,7 +200,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] `units`, `const`, `notes`, `todo`
 - [x] `solve`, `stats`, `chem`
 - [x] CAS84: algebra as a program of its own, without Arch84 (`cas84/`)
-- [ ] `cas`: save, close Arch84, run CAS84, come back (beside the shell it does not fit: 55 KB, 41 free)
+- [ ] `cas`: CAS84 inside Arch84. In the older build it did not fit (55 KB, 41 free); with EVOKER 2 there should be room, not measured
   **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do
@@ -266,7 +271,8 @@ system. All parts of the system come together there, so the choices Minimal, Sta
   leaving it gives the memory back
 
 ## B9. Doom port (its own project, after the shell and updates)
-The real engine cannot run: no known way to run compiled programs on the Evo. So this is a port rewritten in Python that uses Doom's real
+Written before the native build, which does run compiled programs: a port of the real engine was not looked at again, and EVOKER 2 offers a full Doom
+of its own. This is a port rewritten in Python that uses Doom's real
 map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
 - [x] Result: just possible, 2-3 frames a second, see games/doom84/README.md. **PC test first**: a converter for the shareware file plus a walkable E1M1 that counts drawing steps per frame. Under about
   2 frames a second (at 5-7 ms per draw): cut more or stop. Getting the shareware file is a download, so ask the user first
@@ -275,6 +281,21 @@ map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
 - [ ] Use Doom's own map tree to skip hidden walls; about 40 columns; redraw only what changed
 - [ ] Runs outside Arch84 for the memory. Needs the calculator tests of held keys and drawing calls
 - [ ] GitHub gets only our code and the converter, never Doom's data: each person uses their own copy
+
+## B10. New ideas for the native build (2026-12-29; the owner wants all of them)
+Nothing here is built or measured yet. Order: F11 (jobs) first, then from the top.
+- [ ] **Time travel for files**: `undo`, `snapshot create | list | diff | restore`, like Btrfs snapshots with Snapper on CachyOS, or Windows' Previous Versions on NTFS.
+  Old saves stay in the Archive until it is cleaned, so look first at how much of an earlier state can still be read, and how a cleaning can keep the chosen ones.
+  Makes a snapshot before each pacman change (CATALOGUE, "Snapshots")
+- [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
+- [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
+  and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen
+- [ ] **Native CAS**: CAS84 is Python. Compare: its slow parts in C, or a small CAS that exists in C (Eigenmath runs on other calculators; check licence and size).
+  The same questions to each, with time, memory and wrong answers. Then `cas` inside Arch84
+- [ ] **Smart notes**: `x = 5`, `area = x^2` in a note, answers appear while typing. Uses the CAS
+- [ ] **Emulators**: a speed test of a Game Boy core with free homebrew games, never with copyrighted ones. CHIP-8 as the easy start
+- [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
+- [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it
 
 ---
 

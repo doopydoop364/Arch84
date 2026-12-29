@@ -1,5 +1,7 @@
 # TI-84 Evo technical reference (2026-10-11)
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 The target here is the **US TI-84 Evo**, product ID 23. The Evo-T is a
 related model, and TI-84 Plus CE hardware findings are not transferred to
 this device. Labels below describe evidence quality, not confidence rhetoric.

@@ -1,5 +1,7 @@
 # Arch84 progress report (campaign + feature work)
 
+> **Outdated, kept as history. How things are now: `README.md` and `docs/BIG_PLAN.md`.**
+
 All numbers come from the **emulator** (32-bit MicroPython 1.20 unix port, 127 800-byte heap, shims for
 `ti_system`/`ti_draw`). Nothing here has been run on a real TI-84 Evo; host timings are relative only.
 

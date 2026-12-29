@@ -1,5 +1,7 @@
 # Arch84 0.0.7
 
+> **Outdated, kept as history. How things are now: `README.md` and `docs/BIG_PLAN.md`.**
+
 Not yet run on a real calculator: everything below was tested on the desktop and in a 32-bit
 MicroPython 1.20 emulator with a device-sized heap (see docs/OPTIMIZATION_CAMPAIGN.md for fidelity limits).
 

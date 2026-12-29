@@ -1,5 +1,7 @@
 # TI-84 Evo memory and storage research
 
+> **Research from October 2026 on OS 7.0.0.3996, kept as history. The calculator has 7.1.0.4421 now, and native code runs on it (`docs/NATIVE_PLAN.md`).**
+
 **Phase 4 continuation:** The [verified USB backup workflow](evo-usb-backup-reliability.md),
 [compressed-block candidate](evo-compressed-storage.md),
 [native-execution evidence](evo-native-execution.md), and

@@ -1,5 +1,7 @@
 # A84VM: paged swap (virtual memory)
 
+> **About the older build, measured on OS 7.0. Native, nothing needs a swap so far.**
+
 `A84VM.py` is a pager: pages of `page` bytes are resident in RAM (at most `window`) or in a backend.
 Page table dicts: `loc[pid]` (backend location, -1 never stored, -2 all-zero), `res`, and `use`
 (last-use tick plus dirty bit). `pins` contains only pinned resident pages.
