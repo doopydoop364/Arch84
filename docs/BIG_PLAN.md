@@ -90,6 +90,10 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       Not on the real calculator yet. Next: more than one job; no switch in the middle of a save or of drawing (**before** `&` exists: two saves at once could
       damage files); a shell object for each job; then `&`
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
+      The first services (the owner, 2026-12-29), each switched on and off with `systemctl enable` and `disable`, their messages in `journalctl`:
+      `pacman-update` (looks for updates, downloads and checks them; the restart that starts the new version stays the user's choice; never while the
+      Archive needs a cleaning or the battery is low), `timesyncd` (the clock, whenever the PC is there), `autosave`, `battery` (warns, saves when nearly empty),
+      `alarms` (timers and reminders). They wait nearly all the time, so all of them could share one job and its 16 KB
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
