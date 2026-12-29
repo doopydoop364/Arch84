@@ -2,7 +2,7 @@
 """mk_split.py LD OUT: the linker's own script for shared objects, with the code of these files in .text2 (tools/mk_mpimage2.py)."""
 import re, subprocess, sys
 # what Python itself rarely calls while a program runs: the compiler, big numbers, mathematics
-FILES = ("parse parsenumbase compile scope emitbc emitcommon mpz modmath modurandom arch84_job "
+FILES = ("parse parsenumbase compile scope emitbc emitcommon reader mpz modmath modurandom arch84_job "
          "libm_*").split()
 t = subprocess.run([sys.argv[1], "-shared", "--verbose"], capture_output=True, text=True, check=True).stdout
 t = t.split("=" * 50)[1]

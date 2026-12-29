@@ -1230,6 +1230,15 @@ class FastTi(SimTi):
         self.last = None
         self.coming = collections.deque()
 
+    def bar(self, f):
+        # arch84_gfx.c, t_bar
+        img = self.term.img
+        at = 228 * 320 * 2
+        if {bytes(img[i:i + 2]) for i in range(at, len(img), 2)} - {b"\0\0", b"\xa2\x10"}:
+            return False
+        img[at:] = b"".join(b"\xa2\x10" if i // 8 < len(f) and f[i // 8] << i % 8 & 128 else b"\0\0" for i in range(12 * 320))
+        return True
+
     def get_key(self, wait):
         k = SimTi.get_key(self, wait)
         self.term.seen = bytes(self.term.img)
@@ -1361,6 +1370,70 @@ class FastTests(unittest.TestCase):
             self.assertEqual({t.img[i] | t.img[i + 1] << 8 for i in range(0, len(t.img), 2)}, {0, 2 << 11 | 5 << 5 | 2})    # hardly to be seen
         A84NU.show(sh)
         self.assertFalse(any(t.img))
+
+    def jobs(self, r):
+        # the prompt goes on asking for keys, which is when the calculator takes the messages
+        import A84PJ
+        import test_jobs
+        turns = test_jobs.Turns()
+        real = time.sleep
+        time.job = turns.job
+        time.sleep = lambda s: (real if threading.current_thread() is r.thread else turns.sleep)(s)
+
+        def end():
+            A84PJ.stop(A84PJ.JOBS)
+            A84PJ.JOBS.clear()
+            A84PJ.live()
+            del time.job
+            time.sleep = real
+        self.addCleanup(end)
+
+        def prompt(until):
+            t0 = time.time()
+            keys = []
+            while not until() and time.time() - t0 < 20:
+                k = r.ti.get_key(0)
+                if k:
+                    keys.append(k)
+                time.sleep(0)
+            self.assertTrue(until())
+            return keys
+        return prompt
+
+    def test_a_download_in_the_background(self):
+        import A84PJ
+        text = "".join("%d %d\n" % (i, i * i) for i in range(3000))
+        r = self.rig({"/f": text.encode()})
+        prompt = self.jobs(r)
+        r.run("curl -s %s/f > f &" % r.server.base)
+        self.assertEqual(A84PJ.live(), 1)
+        self.assertEqual(prompt(lambda: not A84PJ.live()), [])
+        self.assertEqual(r.sh.vfs.read("/home/evo/f"), text)
+        self.assertFalse(any(r.t.img))
+
+    def test_two_at_a_time_wait_for_each_other(self):
+        import A84PJ
+        text = "".join("%d %d\n" % (i, i * i) for i in range(1500))
+        r = self.rig({"/f": text.encode()})
+        prompt = self.jobs(r)
+        r.run("curl -s %s/f > f &" % r.server.base)
+        r.run("curl -s %s/f > g &" % r.server.base)
+        self.assertIn("pong", r.run("ping"))                    # (the prompt's own waits as well)
+        prompt(lambda: not A84PJ.live())
+        self.assertEqual((r.sh.vfs.read("/home/evo/f"), r.sh.vfs.read("/home/evo/g")), (text, text))
+        self.assertEqual(A84NT.BUSY, [])
+
+    def test_a_job_leaves_a_picture_alone(self):
+        import A84PJ
+        r = self.rig()
+        prompt = self.jobs(r)
+        r.t.img[230 * 320 * 2] = 7
+        was = bytes(r.t.img)
+        r.run("ping &")
+        prompt(lambda: not A84PJ.live())
+        self.assertEqual(bytes(r.t.img), was)
+        self.assertIn("covers", r.run("fg"))
+        self.assertEqual(A84NT.BUSY, [])
 
     def test_no_bridge_leaves_a_clean_strip(self):
         r = self.rig()

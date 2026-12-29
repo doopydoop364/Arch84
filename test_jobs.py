@@ -10,7 +10,7 @@ import A84EN
 import A84FS
 import A84JR
 import A84PJ
-from A84CD import JOBS, NOTES
+from A84CD import BUSY, COMMANDS, JOBS, NOTES
 from test_arch84 import mk, run
 
 sleep = time.sleep
@@ -225,9 +225,13 @@ class JobTests(unittest.TestCase):
         self.t.cancelled = lambda: False
         self.assertEqual(self.r("jobs"), "")
 
-    def test_pacman_and_the_network_say_no(self):
+    def test_one_pacman_at_a_time(self):
         self.r("pacman -Q > /tmp/o 2>&1 &", "wait")
-        self.assertIn("background", self.r("cat /tmp/o"))
+        self.assertIn("arch84", self.r("cat /tmp/o"))
+        BUSY.append("pacman")
+        self.assertIn("unable to lock", self.r("pacman -Q"))
+        BUSY.clear()
+        self.assertIn("arch84", self.r("pacman -Q"))
         self.assertRaises(A84FS.VFSError, A84PJ.Quiet().ti.get_key)
 
     def test_the_same_tree_and_awk_from_both_sides(self):
@@ -392,6 +396,43 @@ class ServiceTests(JobTests):
         self.assertEqual(self.r("atrm 1; atq; atrm 1"), "Cannot find jobid 1\n")
         self.sh.vfs.clk = None
         self.assertIn("clock is not set", self.r("at 15:30 ls"))
+
+    def commands(self, **what):
+        # NAME_=(status, output) in place of commands; -> the list of what ran
+        ran = []
+        for n in what:
+            def cmd(sh, args, n=n):
+                ran.append(" ".join([n] + args))
+                sh.out(what[n][1])
+                return what[n][0]
+            old = COMMANDS.get(n)
+            self.addCleanup(lambda n=n, old=old: COMMANDS.pop(n) if old is None else COMMANDS.update({n: old}))
+            COMMANDS[n] = cmd
+        return ran
+
+    def test_the_clock_is_set_every_six_hours_or_tried_again(self):
+        what = {"ntpdate": (1, "no answer\n")}
+        ran = self.commands(**what)
+        self.r("systemctl start timesyncd")
+        time.sleep(30)
+        self.assertEqual(ran, ["ntpdate"])
+        time.sleep(15 * 60)
+        self.assertEqual(len(ran), 2)
+        self.assertIn("no answer", self.r("journalctl"))
+        self.assertEqual(NOTES, [])
+
+    def test_updates_come_and_are_told(self):
+        ran = self.commands(pacman=(0, "upgraded a 1 -> 2 (1 files)\nupgraded b 1 -> 2 (1 files)\nArch84 is updated: reboot starts\n"))
+        self.level = 5
+        self.r("systemctl start pacman-update")
+        time.sleep(30)
+        self.assertEqual(ran, [])                       # (the battery is low)
+        self.level = 0
+        time.sleep(15 * 60)
+        self.assertEqual(ran, ["pacman -Syu --noconfirm"])
+        self.assertEqual(NOTES, ["2 packages updated", "Arch84 updated: type reboot"])
+        time.sleep(6 * 3600)
+        self.assertEqual(len(ran), 1)
 
     def test_the_services_share_one_job(self):
         self.r("systemctl start autosave battery atd")

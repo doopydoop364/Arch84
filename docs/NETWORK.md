@@ -137,3 +137,10 @@ delete programs and each one on the calculator seems to slow every import.
 `python3 test_net.py` runs the calculator code and the real bridge against a simulated calculator (screen frame,
 key queue with optional key loss), a local web server and a repository built by `mkrepo`; `ScreenTests` read a real
 screenshot (`tools/fixtures/glyphs.rgb.gz`). No hardware needed.
+
+## In the background
+
+A job (`COMMAND &`, a service) uses the network the fast way only. It draws the strip with `ti_system.bar(bytes)`, which does nothing when something else is drawn there, and
+once a second again, because a `clear` takes it away. It never asks for keys. The prompt or the program in front does, and that is when the calculator takes a message.
+Each message presses the key 0x28; `t_key` (arch84_gfx.c) swallows it when the message is new and gives the job its turn before the next one can come.
+Only one request at a time: `A84NT.request` waits while "net" is in `A84CD.BUSY`.

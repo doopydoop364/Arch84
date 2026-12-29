@@ -285,6 +285,7 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
 AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)
 JOBS = []                   # jobs in the background, and ended ones whose output nobody has read (A84PJ)
 DAEMONS = {}                # the services that run in the job they share (A84D1): 1 until its first step
+BUSY = []                   # what only one may use at a time: "net", "pacman" (A84NT.request, A84PX)
 NOTES = []                  # messages for the next prompt (A84D1.notify)
 RUN = []                    # a program that is running and must not be taken apart (awk)
 

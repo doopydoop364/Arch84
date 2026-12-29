@@ -68,6 +68,7 @@ Transaction DW
 USAGE DX
 VERSION_FILE DY
 _apart MI
+_calm EU
 _channel LZ
 _depth CT
 _env EA
@@ -105,6 +106,7 @@ braces FI
 bracket KY
 buffers DZ
 bufs ET
+calm GL
 cancel FJ
 checksum1 FL
 child FM
@@ -239,6 +241,7 @@ slices KS
 slot KT
 spec KU
 spin KV
+spin_msg MR
 split_dep KW
 states ML
 stop_spin KX

@@ -1,5 +1,5 @@
-# A84D1: the services that come with Arch84 (Arch84 module, lazily loaded; their units: A84SY.BUILT): autosave, battery, atd. They share one
-# job, a step of each every second, so that they do not use up the jobs and 20 KB of memory each. A step must be short: what `at` runs gets a job.
+# A84D1: the services that come with Arch84 (Arch84 module, lazily loaded; their units: A84SY.BUILT): autosave, battery, atd, timesyncd, pacman-update.
+# They share one job, a step of each every second, so that they do not use up the jobs and 20 KB of memory each. A step must be short: what `at` runs gets a job.
 from A84FS import CLR, StorageError, VFSError, mono_s, ms_since, now_ms
 from A84CD import COMMANDS, DAEMONS, NOTES
 
@@ -137,7 +137,50 @@ def at_run(c, n, lines):
         notify(c, t or "at: job " + str(n) + " failed")
 
 
-SERVICES = {"autosave": autosave, "battery": battery, "atd": atd}
+def every(sh, name, work, hours):
+    # work(shell of a job) -> did it work? Again after HOURS, or after a quarter of an hour. A job of its own: the network takes its time
+    while True:
+        b = bar()
+        j = None
+        if b is None or b > 7 or b < 4:         # (not with a battery that is low)
+            j = sh.helper("A84PJ").start(sh, lambda c: work(c), name, name)
+        while j and j.status is None:
+            yield
+        t = now_ms()
+        n = (hours * 60 if j and j.status == 0 else 15) * 60000
+        while ms_since(t) < n:
+            yield
+
+
+def quiet(c, args):
+    # a command of a service -> its status; what it said goes to the journal when it failed
+    st = c.call(args)
+    c.flush_out()
+    t = "".join(c.term.text)
+    c.term.text = []
+    if st:
+        c.helper("A84JR").note(c, " ".join(args[:2]), t)
+    return st, t
+
+
+def set_clock(c):
+    c.status = quiet(c, ["ntpdate"])[0]
+
+
+def update(c):
+    # what can be updated is; a new version of Arch84 itself waits for a restart, which stays the user's choice
+    st, t = quiet(c, ["pacman", "-Syu", "--noconfirm"])
+    c.status = st
+    n = t.count("\nupgraded ") + (t[:9] == "upgraded ")
+    if n:
+        notify(c, str(n) + (" package" if n == 1 else " packages") + " updated")
+        c.helper("A84JR").note(c, "pacman-update", t)
+    if "Arch84 is updated:" in t:
+        notify(c, "Arch84 updated: type reboot")
+
+
+SERVICES = {"autosave": autosave, "battery": battery, "atd": atd, "timesyncd": lambda sh: every(sh, "timesyncd", set_clock, 6),
+            "pacman-update": lambda sh: every(sh, "pacman-update", update, 12)}
 
 
 def serve(sh):

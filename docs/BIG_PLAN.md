@@ -92,7 +92,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       20 KB of stack and a shell of its own (folder, variables, output, which waits for `fg`). No locks: a program in RAM can lose its turn at any time, Arch84's
       own modules (they run from the Archive) only where they wait and between commands, rounds of a loop, lines of awk and files of find, so no save or drawing is cut in two. 60 of 60 rounds of the storage checks were right
       beside two endless programs. The price: while Arch84 itself saves or copies, the others stand still. With EVOKER 1 memory is tight: `&` can say
-      "out of memory" after heavy use. Not yet: Ctrl-Z, the network in a job, pipes whose sides run at the same time, the number of jobs in the top bar
+      "out of memory" after heavy use. Not yet: Ctrl-Z, pipes whose sides run at the same time, the number of jobs in the top bar
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
       The first services (the owner, 2026-12-29), each switched on and off with `systemctl enable` and `disable`, their messages in `journalctl`:
       `pacman-update` (looks for updates, downloads and checks them; the restart that starts the new version stays the user's choice; never while the
@@ -105,7 +105,11 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       second). `at TIME COMMAND`, `atq`, `atrm`; `notify-send` writes in the bar at the top at once and before the next prompt; `acpi`. The battery's level is read
       from where the OS keeps it (`arch84_gfx.c` `t_bar`), so it is as new as TI's own battery icon. In the emulator that follows only when the cable goes in or out, at
       TI's home screen as well; whether it goes down by itself on a real calculator that runs on its battery is not checked yet. The emulator's date
-      stands still (its clock chip has no seconds at 0x40102000)
+      stands still (its clock chip has no seconds at 0x40102000).
+      **Done (2026-12-29, emulated calculators):** the network and pacman in a job, `timesyncd` (every 6 hours) and `pacman-update` (every 12; after a quarter of an
+      hour when it did not work or the battery is low). The time is that of the PC (`time.localtime` in the bridge), not of a server. A job draws its request with `ti_system.bar(bytes)`, only where the strip is empty (never over a game, nor the
+      desktop: it tries later), and whoever asks for keys takes the messages: the C key reader swallows their key and gives the job its turn. One request and one
+      pacman at a time (`A84CD.BUSY`). A whole Arch84 came in a minute while the prompt was used. The two code parts have 8 bytes each left: the next C needs a third part
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
