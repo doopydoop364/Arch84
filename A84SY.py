@@ -1,12 +1,14 @@
 # A84SY: systemctl (Arch84 module, lazily loaded). A unit is a file like on Arch:
-# /etc/systemd/system/NAME.service. One thing runs at a time here: a service is its commands, run once, at boot when it
-# is enabled. What it prints goes to the journal (A84JR).
+# /etc/systemd/system/NAME.service. A service is its commands, run once, at boot when it is enabled. With Type=simple in
+# it (flash build) it goes on running in the background as a job (A84PJ). What it prints goes to the journal (A84JR).
 from A84FS import LINK, VFSError
-from A84CD import COMMANDS, fail
+from A84CD import COMMANDS, JOBS, fail
 from A84JR import note, show, stamp
 
 DIRS = ("/etc/systemd/system/", "/usr/lib/systemd/system/")
 WANTS = "/etc/systemd/system/multi-user.target.wants/"
+# services that come with Arch84; a file of the same name in DIRS[0] replaces one
+BUILT = {"autosave": ("Save changed files after two minutes", "autosave 120")}
 VERBS = ("status start stop restart enable disable is-active is-enabled is-failed cat list-units list-unit-files "
          "daemon-reload reset-failed reboot poweroff help")
 
@@ -27,13 +29,23 @@ def find(sh, name):
     for d in DIRS:
         if sh.vfs.isfile(d + unit(name)):
             return d + unit(name)
+    if unit(name)[:-8] in BUILT:
+        return DIRS[1] + unit(name)
     return None
+
+
+def lines(sh, path):
+    # of the file, or of the built-in one
+    if sh.vfs.isfile(path):
+        return sh.vfs.lines(path)
+    d, c = BUILT[path[len(DIRS[1]):-8]]
+    return ("[Unit]\nDescription=" + d + "\n[Service]\nType=simple\nExecStart=" + c + "\n[Install]\nWantedBy=multi-user.target").split("\n")
 
 
 def parsed(sh, path):
     # {key: [values]}
     out = {}
-    for ln in sh.vfs.lines(path):
+    for ln in lines(sh, path):
         ln = ln.strip()
         i = ln.find("=")
         if i > 0 and ln[0] not in "#;":
@@ -49,6 +61,8 @@ def run(sh, name, key="ExecStart"):
     # -> did it work? a "-" before a command: its failure does not count
     path = find(sh, name)
     u = parsed(sh, path)
+    if key == "ExecStart" and u.get("Type") == ["simple"] and key in u:
+        return live(sh, unit(name), u)
     keep = sh._sink, sh._esink
     st = 0
     out = [""]
@@ -74,6 +88,31 @@ def run(sh, name, key="ExecStart"):
     return ok
 
 
+def live(sh, name, u):
+    # a service that stays: a job. -> did it start?
+    known = states(sh)
+
+    def body(c):
+        st = 1
+        try:
+            for x in u["ExecStart"]:
+                st = c.run_script([x.lstrip("-@+!")], [name])
+                if st:
+                    break
+        finally:
+            c.flush_out()
+            note(c, name[:-8], "".join(c.term.text))
+            if known.get(name, ("",))[0] == "active (running)":
+                known[name] = ("failed" if st else "inactive (dead)", st, stamp(c))
+    known[name] = ("active (running)", 0, stamp(sh))
+    if sh.helper("A84PJ").start(sh, body, u["ExecStart"][0], name) is None:
+        known[name] = ("failed", 1, stamp(sh))
+        note(sh, "systemd", "Failed to start " + name + ".")
+        return False
+    note(sh, "systemd", "Started " + u.get("Description", (name,))[0] + ".")
+    return known[name][0] != "failed"
+
+
 def boot(sh):
     # the enabled services, from A84BT.run_startup
     t = sh.term
@@ -90,6 +129,9 @@ def all_units(sh):
     for d in DIRS:
         if sh.vfs.isdir(d[:-1]):
             out += [n for n in sh.vfs.listdir(d[:-1]) if n[-8:] == ".service" and n not in out]
+    for n in BUILT:
+        if unit(n) not in out:
+            out.append(unit(n))
     out.sort()
     return out
 
@@ -117,7 +159,7 @@ def act(sh, verb, n, now, known):
         return status(sh, n)
     if verb == "cat":
         sh.out("# " + path + "\n")
-        for ln in sh.vfs.lines(path):
+        for ln in lines(sh, path):
             sh.out(ln + "\n")
     elif verb == "is-enabled":
         sh.out(("enabled" if enabled(sh, n) else "disabled") + "\n")
@@ -133,7 +175,16 @@ def act(sh, verb, n, now, known):
         sh.out("Removed " + link + ".\n")
     if verb in ("stop", "restart") or verb == "disable" and now:
         if state[:6] == "active":
-            run(sh, n, "ExecStop")
+            was = state == "active (running)"
+            known[unit(n)] = ("inactive (dead)", 0, stamp(sh))
+            if was:
+                jobs = [j for j in JOBS if j.unit == unit(n)]
+                if sh.helper("A84PJ").stop(jobs) and [j for j in jobs if j.status is None]:
+                    known[unit(n)] = (state, 0, stamp(sh))
+                    sh.err("Unit " + unit(n) + " does not stop")
+                    return 1
+            if not was or "ExecStop" in parsed(sh, path):
+                run(sh, n, "ExecStop")
             note(sh, "systemd", "Stopped " + unit(n) + ".")
         known[unit(n)] = ("inactive (dead)", 0, stamp(sh))
     if (verb in ("start", "restart") or verb == "enable" and now) and (state[:6] != "active" or verb == "restart"):

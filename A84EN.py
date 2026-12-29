@@ -57,7 +57,7 @@ def shutdown(self, kind):
         from A84PJ import ON, live, stop
         if ON[1] is not self.k:
             pass                        # (the self-test's own shell ends, these are not its jobs)
-        elif live() and kind == "exit" and JOBS != self.seen:
+        elif live(True) and kind == "exit" and JOBS != self.seen:
             self.seen = list(JOBS)
             self.err("There are running jobs: `exit` again ends them")
             return False

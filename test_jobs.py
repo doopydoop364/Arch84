@@ -4,6 +4,7 @@ import threading
 import time
 import unittest
 
+import A84D1
 import A84EN
 import A84FS
 import A84PJ
@@ -19,6 +20,7 @@ class Turns:
         self.now = 0
         self.kills = set()
         self.hook = None
+        self.speed = 1
 
     def turn(self, end=False):
         me = self.now
@@ -44,7 +46,7 @@ class Turns:
             raise KeyboardInterrupt()
 
     def sleep(self, s):
-        t = time.monotonic() + s
+        t = time.monotonic() + s * self.speed
         while True:
             self.turn()
             if time.monotonic() >= t:
@@ -248,6 +250,100 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.r("jobs"), "[1] Done  echo x\n")
         A84PJ.report(self.sh)
         self.assertEqual(self.t.text, "[1] Done  echo x\n")       # (not told twice)
+
+
+class ServiceTests(JobTests):
+    def setUp(self):
+        JobTests.setUp(self)
+        self.saves = 0
+        self.fail = None
+        def sync(force=False):
+            if self.fail:
+                raise A84FS.StorageError(self.fail)
+            self.saves += 1
+            self.sh.vfs.dirty = False
+        self.sh.k.sync = sync
+        # a second lasts 2 ms, for the clock of the service too
+        self.turns.speed = 0.002
+        self.real = A84D1.ms_since
+        A84D1.ms_since = lambda t: self.real(t) / self.turns.speed
+        self.sh.vfs.dirty = False
+
+    def tearDown(self):
+        A84D1.ms_since = self.real
+        JobTests.tearDown(self)
+
+    def rest(self, s=0.05):
+        time.sleep(s / self.turns.speed)
+
+    def test_autosave_saves_only_what_changed(self):
+        self.assertEqual(self.r("systemctl start autosave; systemctl is-active autosave"), "active\n")
+        self.sh.vfs.dirty = False
+        self.rest()
+        self.assertEqual(self.saves, 0)
+        self.r("echo x > f")
+        self.rest(0.5)
+        self.assertEqual(self.saves, 1)             # (and what it does itself is no change)
+
+    def test_autosave_waits_for_a_pause(self):
+        self.r("systemctl start autosave", "echo x > f")
+        for i in range(40):
+            self.t.at = A84FS.now_ms()
+            self.rest(0.008)                        # 4 s: a key again and again, more than 120 s in all
+        self.assertEqual(self.saves, 0)
+        self.rest(0.1)
+        self.assertEqual(self.saves, 1)
+
+    def test_autosave_tells_once_and_tries_again(self):
+        self.fail = "archive full"
+        self.r("systemctl start autosave", "echo x > f")
+        self.rest(1)
+        self.assertEqual(self.r("journalctl -u autosave").count("archive full"), 1)
+        self.fail = None
+        self.rest(0.5)
+        self.assertEqual(self.saves, 1)
+
+    def test_autosave_never_overwrites_what_did_not_load(self):
+        self.sh.k.sync_ok = False
+        self.fail = "sync disabled"
+        self.r("systemctl start autosave", "echo x > f")
+        self.rest(0.5)
+        self.assertEqual(self.r("systemctl is-active autosave"), "failed\n")
+
+    def test_a_service_is_no_job_of_the_prompt(self):
+        self.r("systemctl start autosave")
+        self.assertEqual(self.r("jobs; wait; fg"), "fg: current: no such job\n")
+        self.assertEqual(self.r("sleep 100 &"), "[1] 101\n")
+        self.r("kill %1", "wait")
+        self.assertEqual(self.r("systemctl stop autosave; systemctl is-active autosave"), "inactive\n")
+        self.r("systemctl restart autosave")
+        self.assertEqual(self.r("systemctl is-active autosave"), "active\n")
+        self.assertNotIn("running jobs", self.r("exit"))
+        self.assertFalse(self.sh.running)
+        self.assertEqual(A84PJ.live(), 0)
+
+    def test_enable_starts_it_at_boot(self):
+        self.r("systemctl enable autosave")
+        self.assertEqual(self.r("systemctl is-enabled autosave"), "enabled\n")
+        import A84SY
+        A84SY.boot(self.sh)
+        self.assertEqual(self.r("systemctl is-active autosave"), "active\n")
+        self.r("systemctl disable --now autosave")
+        self.assertEqual(self.r("systemctl is-active autosave; systemctl is-enabled autosave"), "inactive\ndisabled\n")
+
+    def test_one_of_your_own_that_stays(self):
+        self.r("mkdir -p /etc/systemd/system", "printf 'Type=simple\\nExecStart=echo up; sleep 1000\\n' > /etc/systemd/system/a.service")
+        self.r("systemctl start a")
+        self.assertIn("a.service  active (running)", self.r("systemctl"))
+        self.r("systemctl stop a")
+        self.assertIn(" a: up", self.r("journalctl -u a"))
+        self.r("printf 'Type=simple\\nExecStart=false\\n' > /etc/systemd/system/b.service", "systemctl start b", "sleep 5")
+        self.assertIn("b.service  failed", self.r("systemctl --failed"))
+
+
+for n in dir(JobTests):         # (those run once, up there)
+    if n[:5] == "test_":
+        setattr(ServiceTests, n, None)
 
 
 class WithoutTests(unittest.TestCase):

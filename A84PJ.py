@@ -12,7 +12,7 @@ except ImportError:
 KEPT = 3000             # characters of a job's output that are kept, the last ones
 PID = 100               # job 1 is process 101 ($!); the shell is 84 ($$)
 REGS = [[None, None, 0, None] for i in range(5)]        # what the kernel object holds for each (see switch)
-ON = [0, None]          # whose values it has now; the kernel object
+ON = [0, None, None]    # whose values it has now; the kernel object; the terminal of the prompt
 NEW = []                # the variables of a job that starts
 _on = 0                 # 1: jobs run, A84CD.evict must leave this module alone
 
@@ -62,6 +62,7 @@ class Job:
     status = None               # until it has ended
     told = False
     slot = 0
+    unit = None                 # the service that it is (A84SY): not for jobs, fg, wait and kill
 
     def __init__(self, n, text, term):
         self.n = n
@@ -105,24 +106,31 @@ def switch(i):
     k.log = r[3]
 
 
-def live():
+def live(own=False):
+    # how many run (own: without the services)
     global _on
-    n = 0
+    n = m = 0
     for j in JOBS:
-        n += j.status is None
+        if j.status is None:
+            n += 1
+            m += j.unit is None
     _on = 1 if n else 0
-    return n
+    return m if own else n
 
 
-def start(sh, fn, text):
-    # fn(shell) in the background
+def own():
+    return [j for j in JOBS if j.unit is None]
+
+
+def start(sh, fn, text, unit=None):
+    # fn(shell) in the background -> its Job, or None
     global _on
     sh.status = 1
     if not hasattr(time, "job"):
         sh.err("ash: & needs the flash build of Arch84")
         return
     n = 1
-    for j in JOBS:
+    for j in own():
         n = max(n, j.n + 1)
     term = Quiet()
     c = type(sh)(sh.k, term)
@@ -135,6 +143,7 @@ def start(sh, fn, text):
     if isinstance(sh._sink, str):
         c._sink = sh._sink
     j = Job(n, text, term)
+    j.unit = unit
 
     def run():
         try:
@@ -154,6 +163,7 @@ def start(sh, fn, text):
 
     if not live():
         ON[1] = sh.k
+        ON[2] = sh.term
         time.job(switch, None)
     NEW.append(dict(sh.k.env))
     JOBS.append(j)
@@ -168,15 +178,21 @@ def start(sh, fn, text):
         live()
         sh.err("ash: " + ("out of memory" if len(JOBS) < 4 else "too many jobs"))
         return
-    sh.bg = str(PID + n)
     sh.status = 0
-    if not sh._depth:
-        sh.term.write("[" + str(n) + "] " + sh.bg + "\n")
+    if unit is None:
+        sh.bg = str(PID + n)
+        if not sh._depth:
+            sh.term.write("[" + str(n) + "] " + sh.bg + "\n")
+    return j
 
 
 def report(sh):
     # before a prompt: what has ended meanwhile
     for j in list(JOBS):
+        if j.unit is not None:
+            if j.status is not None:
+                JOBS.remove(j)
+            continue
         if j.status is not None and not j.told:
             j.told = True
             sh.term.write(j.show() + (" (output: fg " + str(j.n) + ")" if j.term.text else "") + "\n")
@@ -202,11 +218,11 @@ def pick(sh, cmd, a):
     s = a[1:] if a[:1] == "%" else a
     got = None
     if s in ("", "%", "+"):
-        for j in JOBS:
+        for j in own():
             if got is None or j.status is None or got.status is not None:
                 got = j
     else:
-        for j in JOBS:
+        for j in own():
             if s == str(j.n) and (cmd != "kill" and cmd != "wait" or a[:1] == "%") or a == str(PID + j.n) \
                     or a[:1] == "%" and not s.isdigit() and j.text.startswith(s):
                 got = j
@@ -235,7 +251,7 @@ def cmd_jobs(sh, args):
     if args and args[0] not in ("-l", "-p", "-r"):
         sh.err("usage: jobs [-lpr]")
         return 2
-    for j in list(JOBS):
+    for j in own():
         if "-p" in args:
             sh.out(str(PID + j.n) + "\n")
         elif "-r" not in args or j.status is None:
@@ -273,7 +289,7 @@ def cmd_wait(sh, args):
             st = 127
         else:
             want.append(j)
-    for j in want if args else list(JOBS):
+    for j in want if args else own():
         while j.status is None:
             sh.poll(True)
             time.sleep(0.05)

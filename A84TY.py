@@ -89,6 +89,7 @@ CASES2 = [
     ("timeout", ["timeout 0.1 sleep 9; echo $?; timeout 9 echo a"], "124\na\n"),
     ("yes", ["yes | head -n 2"], "y\ny\n"),
     ("jobs wait", ["jobs -x; wait 999; echo $?"], "~127"),
+    ("autosave", ["autosave x; echo $?"], "~usage: autosave"),
     ("fg bg kill", ["fg %zz; bg %zz; kill %zz; kill -l"], "~HUP INT KILL TERM"),
     ("sleep time", ["sleep 0; time true 2> /tmp/t; grep -c real /tmp/t"], "1\n"),
     ("python -c", ["python -c 'print(6*7, argv)' a"], "42 ['-c', 'a']\n"),

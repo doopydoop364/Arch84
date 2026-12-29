@@ -55,4 +55,5 @@ CASES = [
     'redirect\x1fhello world\n\x1fecho "hello world" > t\x1fcat t',
     'append\x1fa\nb\n\x1fecho a > t\x1fecho b >> t\x1fcat t',
     'redirect err\x1fash: /nodir/x: No such file or directory\n\x1fecho hi > /nodir/x',
+    'parse err\x1fash: unterminated quote\n\x1fecho "x',
 ]
