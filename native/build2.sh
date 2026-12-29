@@ -18,4 +18,4 @@ entry = evimg.object_entry(Path(t, "app.o").read_bytes())
 data = b.link_app(cc, ld, [t + "/app.o"], t + "/app.elf", entry, heap_min=0x18000, stack_size=0x9000, flags=evimg.FLAG_DIRECT_SCREEN)
 Path(t, "app.bin").write_bytes(data)
 P
-python3 "$SDK/evoker/tools/pack_app.py" "$T/app.bin" "$out" --title MPLOADER --desc "Arch84"
+python3 "$SDK/evoker/tools/pack_app.py" "$T/app.bin" "$out" --title ARCH84 --desc "Linux-like shell" --icon "$HERE/mploader/icon.png"

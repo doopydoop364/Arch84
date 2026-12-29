@@ -123,7 +123,7 @@ jobs:
               c.env["APPS"] = ""
               out = c.tool("install2")
               print(out, flush=True)
-              assert "comes: BLOCKS, MPLOADER" in out and "evpa BLOCKS" in out
+              assert "comes: BLOCKS, ARCH84" in out and "evpa BLOCKS" in out
               with open(c.dir + "/old/evpa.bin", "rb") as f, open(c.dir + "/before/evpa.bin", "rb") as g:
                   assert f.read() == g.read(), "not saved as it was"
               assert os.path.isfile(c.dir + "/before/evpp.bin")
