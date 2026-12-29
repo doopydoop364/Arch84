@@ -74,7 +74,7 @@ nl	nl [-b a|t|n] [FILE...]	number lines; empty ones only with -b a
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[scdd] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Rc also what needs it, -Rdd anyway, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. --noconfirm. Quote 'a>=1'
 pacstrap	pacstrap [/mnt] base [PART...]	Arch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer
-passwd	passwd [-d] [USER]	set your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: the starter asks nobody; there, rm /etc/shadow. The files themselves are not encrypted
+passwd	passwd [-d] [USER]	set your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves are not encrypted
 ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
 pkginst	pkginst [=|+]FILE...	the second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory
 popd	popd	back to the directory pushd remembered

@@ -93,7 +93,7 @@ echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: mpim or mpix does not
 
 echo ">> the starter: the same interpreter with only what archinstall needs (A84IA), one second older than the whole system"
 S="$IMG/starter"; mkdir -p "$S" "$TMPD/starter"; files=""; LEFT=" archiso"
-STARTER="$PACK_MODS A84IN A84IA A84TH A84SF A84PU A84PX A84PM A84PD A84PN A84YS A84TK A84NT A84NS A84NU A84NC A84P1 A84PF A84V1 A84CP A84NM A84BM A84TR A84C2 A84C5 A84US A84C8 A84CM A84CV A84CY A84SW A84PC A84PV A84C7 A84SI A84LN A84ED A84EV"
+STARTER="$PACK_MODS A84IN A84IA A84TH A84SF A84PU A84PX A84PM A84PD A84PN A84YS A84TK A84NT A84NS A84NU A84NC A84P1 A84PF A84V1 A84CP A84NM A84BM A84TR A84C2 A84C5 A84US A84C8 A84CM A84CV A84CY A84SW A84PC A84PV A84C7 A84SI A84LN A84ED A84EV A84LO"
 for m in $ALL; do case " $STARTER " in *" $m "*) ;; *) LEFT="$LEFT ${m#A84}";; esac; done
 SBUILD=$((${BUILD%%.*} - 1)).${BUILD#*.}
 sed "s/^_BUILD = \"\"/_BUILD = \"$SBUILD\"/; s/^_LEFT = \"\"/_LEFT = \"$LEFT \"/" "$SRC/ARCH84.py" > "$TMPD/starter/ARCH84.py"; grep -q "^_LEFT = \" archiso " "$TMPD/starter/ARCH84.py"

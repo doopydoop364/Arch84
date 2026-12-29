@@ -85,8 +85,9 @@ Runs from the Archive with a 104 KB heap, started by EVOKER. How: `native/mpflas
 - [ ] **F12. Passwords** (the owner, 2026-12-27): `passwd`, a login, `su` and `sudo` that ask (`A84LO.py`, 2026-12-29); none set = in at once, as before.
       /etc/shadow has PBKDF2-HMAC-SHA256 with a random salt. `time.kdf` does it in C with the chip's SHA-256 (psa_hash_compute, function 0x300 of the OS's
       service 0x40000100); `passwd` measures how many rounds take a third of a second. Once somebody has a password, accounts without one are locked for `su`.
-      Left: `archinstall` asks; how one gets back to the starter when the password is forgotten (it asks nobody; `rm /etc/shadow` there); the speed on the
-      real calculator. It protects Arch84, not the calculator: the files are readable from outside until F13.
+      `archinstall` asks for one. Forgotten: `native/mpflash/tools/forgot_password.py --store` on the PC leaves a mark in the Archive, and at the next start
+      the password is gone. (Not by the starter: next to a newer version the loader does not start it.) Left: the speed on the real calculator.
+      It protects Arch84, not the calculator: the files are readable from outside until F13.
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
       Off unless chosen in `archinstall`: a forgotten password means the files are gone. Needs the third code part (see F11), or perhaps not:
       the chip's service may do AES too (its other functions were not tried)

@@ -39,7 +39,7 @@ PAGES.append(
 )
 PAGES.append(
     'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'
-    'passwd\tpasswd [-d] [USER]\tset your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: the starter asks nobody; there, rm /etc/shadow. The files themselves are not encrypted\n'
+    'passwd\tpasswd [-d] [USER]\tset your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves are not encrypted\n'
     'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
     'pkginst\tpkginst [=|+]FILE...\tthe second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory\n'
     'popd\tpopd\tback to the directory pushd remembered\n'

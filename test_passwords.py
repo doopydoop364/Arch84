@@ -2,7 +2,9 @@
 (arch84_gfx.c c_kdf), which the emulator check compares with a known answer. Run: python3 test_passwords.py"""
 import hashlib
 import os
+import sys
 import time
+import types
 import unittest
 from unittest import mock
 
@@ -141,6 +143,34 @@ class Passwords(unittest.TestCase):
         self.r("passwd", "pw", "pw")
         self.sh.k.env["USER"] = "evo"
         self.assertIn("login: eve", self.boot("pw", clear=True))
+        # eve is the one who may use sudo, and there is no evo beside her
+        self.sh.k.sudo_ok = None
+        self.assertEqual(self.r("sudo whoami; sudo useradd ann; id eve; id evo", "pw"),
+                         "root\nuid=1000(eve) gid=1000(eve) groups=1000(eve),998(wheel)\nid: 'evo': no such user\n")
+        self.assertIn("is needed", self.r("sudo userdel eve"))
+
+    def test_what_archinstall_left_runs_without_asking_twice(self):
+        self.r("passwd; echo 'sudo rm /etc/archinstall' > /tmp/a; sudo cp /tmp/a /etc/archinstall", "pw", "pw", "pw")
+        self.boot("pw")
+        self.assertEqual(self.r(". /etc/archinstall; ls /etc/archinstall 2> /dev/null"), "")
+
+    def test_forgotten(self):
+        # the record of the PC tool, read as arch84_store.c reads it
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", "mpflash", "tools"))
+        from forgot_password import record
+        b = record([84])
+        h = 2166136261
+        for c in b[:-4]:
+            h = (h ^ c) * 16777619 % 2 ** 32
+        self.assertEqual((b[:2], b[3], len(b), int.from_bytes(b[-4:], "little")), (b"A8", 1, 13, h))
+        lists = {"PWRST": [int.from_bytes(b[4:9], "big") + 0.5]}
+        ti = types.SimpleNamespace(recall_list=lists.__getitem__, del_list=lists.pop)
+        self.r("useradd ann; passwd; sudo passwd ann", "pw", "pw", "pw", "a", "a")
+        with mock.patch.dict(sys.modules, ti_system=ti):
+            self.assertIn("password of evo is gone", self.boot())
+            self.assertEqual((lists, self.sh.vfs.uid), ({}, 1000))
+            self.assertEqual(self.r("sudo grep -c . /etc/shadow; sudo grep -c evo /etc/shadow"), "1\n0\n")      # (ann keeps hers)
+            self.assertIn("(auto)", self.boot())
 
     def test_the_starter_and_the_python_app_ask_nobody(self):
         self.r("passwd", "pw", "pw")
