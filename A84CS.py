@@ -78,7 +78,8 @@ class Script:
             return None
         if s[self.i:self.i + 1] == "~":
             self.i += 1
-            return ("~", n, self.number() or 0)
+            k = self.number()
+            return ("~", n, k) if k else ("n", n)
         return ("n", n)
 
     def command(self):
@@ -94,6 +95,8 @@ class Script:
                 b = self.address()
             if b is None:
                 raise SedError("unexpected `,'")
+        if a == ("n", 0) and (b is None or b[0] != "/"):
+            raise SedError("invalid usage of line address 0")
         while s[self.i:self.i + 1] == " ":
             self.i += 1
         neg = False
@@ -103,6 +106,8 @@ class Script:
         c = s[self.i:self.i + 1]
         if c == "":
             raise SedError("missing command")
+        if c == "q" and b is not None:
+            raise SedError("command only uses one address")
         self.cmdc = c
         self.i += 1
         arg = None
