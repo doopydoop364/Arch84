@@ -11,11 +11,6 @@ def rand(n):
         import time
         return time.urandom(n)
     except (ImportError, AttributeError):
-        pass
-    try:
-        from os import urandom          # a PC
-        return urandom(n)
-    except ImportError:
         return b""
 
 

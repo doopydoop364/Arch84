@@ -1,14 +1,21 @@
 """Random numbers: /dev/urandom, pwgen, uuidgen (A84PF.rand; on the calculator they come from the chip, tested by the emulator check).
 Run: python3 test_random.py"""
+import os
 import re
+import time
 import unittest
 from unittest import mock
 
-import A84PF
 from test_packages import ours
 
 
 class Random(unittest.TestCase):
+    def setUp(self):
+        # Python on a PC has no time.urandom: the flash build has it
+        p = mock.patch.object(time, "urandom", os.urandom, create=True)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_device_files(self):
         o, st, err = ours("ls /dev; cat /dev/urandom | wc -m; echo x > /dev/null")
         self.assertEqual((o.split(), err), (["null", "random", "urandom", "512"], ""))
@@ -43,9 +50,12 @@ class Random(unittest.TestCase):
         self.assertAlmostEqual(first, 8 / 62, delta=0.02)
 
     def test_without_a_generator(self):
-        with mock.patch.object(A84PF, "rand", lambda n: b""):
+        with mock.patch.object(time, "urandom", lambda n: b""):
             self.assertEqual(ours("ls /dev")[0], "null\n")
             self.assertEqual(ours("cat /dev/urandom")[1], 1)
+            del time.urandom
+            self.assertEqual(ours("ls /dev")[0], "null\n")
+            time.urandom = lambda n: b""
             for c in ("pwgen", "uuidgen"):
                 o, st, err = ours(c)
                 self.assertEqual((o, st), ("", 1))
