@@ -242,6 +242,9 @@ case a in a) false;;& b) ;; esac; echo $?; case a in a) false;& b) ;; esac; echo
 set -e; case a in a) false;& b) echo no;; esac; echo no
 case a in a) echo err >&2;& b) echo out 2>&1;;& *) x=1;& z) echo $x && echo y;; esac 2> /dev/null
 case a in a) echo 1;&; b) echo 2;; esac 2> /dev/null
+echo a | exit 3; echo $?; exit 3 | cat; echo $? "${PIPESTATUS[@]}"; exit 3 | exit 4; echo ${PIPESTATUS[@]}; echo $(echo a | exit 3; echo $?); for i in 1 2; do echo $i | exit 3; echo $? $i; done; ! exit 3 | exit 0; echo $?
+seq 3 | while read x; do echo $x; exit 4; done; echo $?; f() { echo a | return 3; echo $? b; }; f; echo $?; f() { exit 3; echo no; }; f | cat; (f); echo $?; { exit 3; echo no; } | cat; echo $?; { exit 5; echo no; }; echo no
+for i in 1 2; do echo a | break; echo $i; done; echo 'exit 3; echo no' > c; . ./c | cat; echo b; (. ./c); echo $?; . ./c; echo no
 false; echo $(true) $?; false; echo $? "$(true)$?" `false` ${?}; echo $(exit 5) $?; (exit 7); echo ${n:-$(true)$?} $?; false; echo $(( $? + $(echo 1) )) $?
 false; case $(true) in *) echo $?;; esac; case $(false) in *) echo $?;; esac; false; case $? in $(true)1) echo $?;; esac; case a in $(false)b) ;; a) echo $?;; esac
 false; x=$(true) y=$?; echo $y $?; true; x=$(false) echo $?; false; x=$(true) echo $? $(true) $?; x=$(false) y=1; echo $?; false; echo $(true) | echo $?; echo $(false) $? | cat
