@@ -107,7 +107,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       TI's home screen as well; whether it goes down by itself on a real calculator that runs on its battery is not checked yet. The emulator's date
       stands still (its clock chip has no seconds at 0x40102000).
       **Done (2026-12-29, emulated calculators):** the network and pacman in a job, `timesyncd` (every 6 hours) and `pacman-update` (every 12; after a quarter of an
-      hour when it did not work or the battery is low). A job draws its request with `ti_system.bar(bytes)`, only where the strip is empty (never over a game, nor the
+      hour when it did not work or the battery is low). The time is that of the PC (`time.localtime` in the bridge), not of a server. A job draws its request with `ti_system.bar(bytes)`, only where the strip is empty (never over a game, nor the
       desktop: it tries later), and whoever asks for keys takes the messages: the C key reader swallows their key and gives the job its turn. One request and one
       pacman at a time (`A84CD.BUSY`). A whole Arch84 came in a minute while the prompt was used. The two code parts have 8 bytes each left: the next C needs a third part
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
