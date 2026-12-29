@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Pack the linked .so into the TWO-VAR device format (each < 64 KB):
+"""Pack the linked .so into three parts (each < 64 KB): two for the loader, the third goes into a pack (mk_xip.py --code)
 
   mpim  = code A: .text                              (runs in flash, 4-aligned)
   mpix  = [header(80B) | RAM image | reloc table(nreloc x u16) | code B: .text2 .. .rodata (runs in flash too)]
+  code3 = [linked address | n | n x s16, places in RAM from arch84_third on | code C: .text3 (runs in flash too)]
 
-The two lie anywhere in the Archive, so no branch can reach from one to the other: the distance is not known. port/split.ld
-puts the compiler and other parts into .text2; every bl/b.w that crosses goes to a stub at the end of its own part,
+No calculator needs another loader for C: `pacman -Syu` does not bring one, and the old one would stop at an address it does not
+know. So what points into C is not in its table; Arch84 fixes those places itself before anything runs (port/pack.c). The RAM
+image has the size and CRC32 of code3 in front of the slots: packs are only compared by names, and another build's C would crash.
+
+They lie anywhere in the Archive, so no branch can reach from one to the other: the distance is not known. tools/mk_split.py
+puts the compiler and other parts into .text2 and .text3; every bl/b.w that crosses goes to a stub at the end of its own part,
     ldr.w ip, [r9, #slot] ; bx ip          (r9: the GOT, always)
 and the slots, addresses that the loader fixes like all others, are at the end of .data (tools/mk_split.py leaves room). What starts as
 zero (.bss) is not in the file: the loader clears it. Any other reference that crosses
@@ -14,15 +19,15 @@ stops the build (needs the .so linked with --emit-relocs).
 The reloc table holds each R_ARM_RELATIVE location as an offset from ram_vbase; the loader reads the stored address and adds
 the base of the part it points into (A, B or RAM). A CRC32 of A and of B is stored.
 """
-import sys, struct, zlib, time
+import sys, struct, zlib
 from elftools.elf.elffile import ELFFile
 
 R_ARM_RELATIVE = 23
 MAGIC = 0x3458504D   # 'MPX4'
 HDR_WORDS = 20
 
-so, out_mpim, out_mpix, out_hdr = sys.argv[1:5]
-npacks, built = int(sys.argv[5]), int(sys.argv[6].split(".")[0] or time.time())     # the loader takes the newest
+so, out_mpim, out_mpix, out_code3, out_hdr = sys.argv[1:6]
+npacks, built = 0, 0                    # (mk_xip.py --head writes them, once it has made the packs)
 elf = ELFFile(open(so, "rb"))
 entry = elf.header.e_entry
 sec = elf.get_section_by_name
@@ -45,20 +50,22 @@ class Part:
     def has(self, a): return self.lo <= a < self.end
 
 
-A, B = Part(sec(".text"), sec(".text")), Part(sec(".text2"), sec(".rodata"))
-assert A.end <= B.lo and B.end <= ram_vbase
+A, B, C = PARTS = Part(sec(".text"), sec(".text")), Part(sec(".text2"), sec(".rodata")), Part(sec(".text3"), sec(".text3"))
+assert A.end <= C.lo and C.end <= B.lo and B.end <= ram_vbase
 ram_memsz = ram_memsz + 3 & ~3
 ram = bytearray(ram_seg.data()[:ram_filesz])
 slot_end = sec(".data")["sh_addr"] + sec(".data")["sh_size"] - ram_vbase
 assert slot_end == ram_filesz and slot_end % 4 == 0
 slots, offs = {}, []
+SLOTS = 600
+third = slot_end - SLOTS - 8        # arch84_third
 
 
 def stub(part, target):
     """where in `part` the stub for this address is"""
     if target not in part.stubs:
         if target not in slots:
-            o = slot_end - 400 + 4 * len(slots)
+            o = slot_end - SLOTS + 4 * len(slots)
             assert o < slot_end, "more slots than mk_split.py leaves room for"
             slots[target] = o
             offs.append(o)
@@ -87,7 +94,7 @@ def encode(pc, to, w2):
 # calls: every place in the code that the linker filled in
 NONE, ABS32, REL32, THM_CALL, GOT_BREL, THM_JUMP24, THM_JUMP19, THM_JUMP11, THM_JUMP8 = 0, 2, 3, 10, 26, 30, 51, 102, 103
 crossed = 0
-for part, other, name in ((A, B, ".rel.text"), (B, A, ".rel.text2"), (B, A, ".rel.rodata")):
+for part, name in ((A, ".rel.text"), (B, ".rel.text2"), (C, ".rel.text3"), (B, ".rel.rodata")):
     r = sec(name)
     if r is None:
         assert name == ".rel.rodata", "no " + name + ": link with --emit-relocs"
@@ -102,7 +109,7 @@ for part, other, name in ((A, B, ".rel.text"), (B, A, ".rel.text2"), (B, A, ".re
             w1, w2 = struct.unpack_from("<HH", part.b, o)
             assert w1 & 0xF800 == 0xF000 and w2 & 0x9000 == 0x9000, "not a bl or b.w at %#x" % at
             to = branch(at, w1, w2)
-            if other.has(to):
+            if any(p.has(to) for p in PARTS if p is not part):
                 struct.pack_into("<HH", part.b, o, *encode(at, stub(part, to), w2))
                 assert branch(at, *struct.unpack_from("<HH", part.b, o)) == part.stubs[to]
                 crossed += 1
@@ -114,7 +121,8 @@ for part, other, name in ((A, B, ".rel.text"), (B, A, ".rel.text2"), (B, A, ".re
             continue
         raise SystemExit("REFUSE: %s at %#x: relocation %d to %#x" % (name, at, t, to))
 
-nptr = [0, 0, 0]
+nptr = [0, 0, 0, 0]
+offs3 = []
 for r in sec(".rel.dyn").iter_relocations():
     if r["r_info_type"] != R_ARM_RELATIVE:
         raise SystemExit(f"unexpected dynamic reloc type {r['r_info_type']}")
@@ -122,11 +130,17 @@ for r in sec(".rel.dyn").iter_relocations():
 for o in offs:
     assert 0 <= o < len(ram), f"reloc {o:#x} not in RAM"
     v = struct.unpack_from("<I", ram, o)[0]
-    k = 0 if A.has(v) else 1 if B.has(v) else 2 if ram_vbase <= v <= ram_vbase + ram_memsz else None
+    k = 0 if A.has(v) else 1 if B.has(v) else 3 if C.has(v) else 2 if ram_vbase <= v <= ram_vbase + ram_memsz else None
     if k is None:
         raise SystemExit("REFUSE: pointer %#x at %#x" % (v, o))
     nptr[k] += 1
+    if k == 3:
+        offs3.append(o)
+offs = [o for o in offs if o not in offs3]
 assert A.has(entry & ~1)
+code3 = struct.pack("<II", C.lo, len(offs3)) + b"".join(struct.pack("<h", o - third) for o in offs3)
+code3 += bytes(-len(code3) % 4) + bytes(C.b)
+struct.pack_into("<II", ram, third, len(code3), zlib.crc32(code3))
 
 hdr_size = HDR_WORDS * 4
 reloc_off = hdr_size + len(ram)
@@ -141,13 +155,14 @@ mpix = hdr + bytes(ram) + table + bytes(B.b)
 assert B.lo > A.lo and ram_vbase >= B.end
 open(out_mpim, "wb").write(A.b)
 open(out_mpix, "wb").write(mpix)
+open(out_code3, "wb").write(code3)
 with open(out_hdr, "w") as f:
     f.write("/* generated by mk_mpimage2.py */\n#pragma once\n")
     f.write(f"#define MP2_MAGIC 0x{MAGIC:08X}u\n")
 
 import json
 print(json.dumps({
-    "mpim_bytes": len(A.b), "mpix_bytes": len(mpix),
-    "under_64k": len(A.b) < 65000 and len(mpix) < 65000,
-    "code_b": len(B.b), "ram": len(ram), "slots": len(slots), "stubs": [len(A.stubs), len(B.stubs)], "calls_crossing": crossed,
-    "nreloc": len(offs), "pointers_A_B_RAM": nptr}, indent=2))
+    "mpim_bytes": len(A.b), "mpix_bytes": len(mpix), "code3_bytes": len(code3),
+    "under_64k": len(A.b) < 65000 and len(mpix) < 65000 and len(code3) < 64000,
+    "code_b": len(B.b), "ram": len(ram), "slots": len(slots), "stubs": [len(p.stubs) for p in PARTS], "calls_crossing": crossed,
+    "nreloc": len(offs), "pointers_A_B_RAM_C": nptr}, indent=2))

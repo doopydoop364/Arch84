@@ -45,7 +45,7 @@ if [ -n "${KEY_HARVEST:-}" ]; then KIDEF="$KIDEF -DARCH84_KEY_HARVEST"; fi
 cd "$ROOT"
 cp "$HERE"/port/* "$PORT"/       # the MicroPython checkout is only where it is compiled
 echo ">> clean stale outputs"
-rm -rf "$B" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/libmp_app.so"
+rm -rf "$B" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/code3.bin" "$IMG/libmp_app.so"
 
 echo ">> build port objects"
 make -C micropython/ports/minimal CROSS=1 CROSS_COMPILE=$DK COPT="$COPT" -j4 >"$LOG" 2>&1 || true
@@ -54,7 +54,7 @@ if grep -qE 'error:' "$LOG"; then echo "FAIL: compile error:"; grep -E 'error:' 
 fail=$(grep -oE 'build/[a-zA-Z0-9_./]+\.(o|elf)' "$LOG" | grep -E 'Error|\*\*\*' || true)
 [ -f "$B/py/modbuiltins.o" ] || { echo "FAIL: port objects missing (wrong -C path?)"; exit 1; }
 
-echo ">> compile the modules and pack them (start-up modules first; tools/mk_xip.py gives their names the firmware's numbers)"
+echo ">> compile the modules"
 rm -rf "$MPYOUT"; mkdir -p "$MPYOUT"
 ALL=$(cd "$SRC" && for f in A84*.py; do echo ${f%.py}; done)
 files=""
@@ -67,7 +67,6 @@ for m in $PACK_MODS $ALL; do
   "$MPY" -s "$m.py" -o "$MPYOUT/$m.mpy" "$f"
   files="$files $MPYOUT/$m.mpy"
 done
-python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$IMG" $files --first $(echo $PACK_MODS | wc -w)
 
 echo ">> compile app C + link"
 python3 "$HERE/tools/mk_split.py" "${DK}ld" "$TMPD/split.ld"
@@ -86,10 +85,13 @@ ${DK}gcc -shared $COPT $CM -nostdlib -Bsymbolic -Wl,--gc-sections -Wl,--emit-rel
 undef=$(${DK}nm -u "$IMG/libmp_app.so" 2>/dev/null | wc -l)
 [ "$undef" -eq 0 ] || { echo "FAIL: $undef undefined symbols:"; ${DK}nm -u "$IMG/libmp_app.so"; exit 1; }
 
-echo ">> pack two-var device image"
-out=$(.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/mp2_image.h" "$(ls "$IMG"/pack?.bin | wc -l)" "${BUILD%+}" 2>&1)
-echo "$out" | grep -E "mpim_bytes|mpix_bytes|\"ram\"|slots|under_64k|REFUSE|Error" || true
-echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: mpim or mpix does not fit in one variable"; exit 1; }
+echo ">> make the parts"
+out=$(.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/code3.bin" "$IMG/mp2_image.h" 2>&1) || { echo "FAIL: $out"; exit 1; }
+echo "$out" | grep -E "mpim_bytes|mpix_bytes|code3_bytes|\"ram\"|slots|under_64k|REFUSE|Error" || true
+echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: a part does not fit in one variable"; exit 1; }
+echo ">> pack the modules (start-up modules first; tools/mk_xip.py gives their names the firmware's numbers)"
+pack() { python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$1" $files --first $(echo $PACK_MODS | wc -w) --code "$IMG/code3.bin" --head "$IMG/mpix.bin" "$1/mpix.bin" "$2"; }
+pack "$IMG" ${BUILD%%.*}
 
 echo ">> the starter: the same interpreter with only what archinstall needs (A84IA), one second older than the whole system"
 S="$IMG/starter"; mkdir -p "$S" "$TMPD/starter"; files=""; LEFT=" archiso"
@@ -99,9 +101,8 @@ SBUILD=$((${BUILD%%.*} - 1)).${BUILD#*.}
 sed "s/^_BUILD = \"\"/_BUILD = \"$SBUILD\"/; s/^_LEFT = \"\"/_LEFT = \"$LEFT \"/" "$SRC/ARCH84.py" > "$TMPD/starter/ARCH84.py"; grep -q "^_LEFT = \" archiso " "$TMPD/starter/ARCH84.py"
 "$MPY" -s ARCH84.py -o "$TMPD/starter/ARCH84.mpy" "$TMPD/starter/ARCH84.py"
 for m in $STARTER; do f="$MPYOUT/$m.mpy"; [ $m = ARCH84 ] && f="$TMPD/starter/ARCH84.mpy"; files="$files $f"; done
-python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$S" $files --first $(echo $PACK_MODS | wc -w)
-.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$S/mpim.bin" "$S/mpix.bin" "$TMPD/starter/image.h" "$(ls "$S"/pack?.bin | wc -l)" "${SBUILD%+}" > "$TMPD/starter/log" 2>&1
-grep -q '"under_64k": true' "$TMPD/starter/log" && cmp "$IMG/mpim.bin" "$S/mpim.bin" || { echo "FAIL: starter"; exit 1; }
+pack "$S" ${SBUILD%%.*}
+cp "$IMG/mpim.bin" "$S/mpim.bin"
 
 echo ">> OK: $IMG/{mpim.bin,mpix.bin,pack.bin} built clean"
 echo "$BUILD" > "$IMG/build"

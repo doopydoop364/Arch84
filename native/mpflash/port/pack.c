@@ -16,7 +16,7 @@
 #include "py/mperrno.h"
 
 #define PACK_MAGIC 0x314B5041u
-#define MAX_PACKS  10
+#define MAX_PACKS  8            /* (as MOST in tools/mk_xip.py) */
 
 static const byte *packs[MAX_PACKS];
 static uint32_t n_packs;
@@ -39,6 +39,25 @@ static const byte *find(const char *name) {
     return NULL;
 }
 
+/* The third part of the code lies in a pack, because the loader knows of two (tools/mk_mpimage2.py). Here it gets its place: whatever
+ * in RAM points into it is put right. Nothing in it can be called before. */
+extern uint32_t arch84_third[];             /* its size and CRC32, in the RAM image (tools/mk_split.py) */
+
+static bool third(const uint32_t *c) {
+    if (!c) return false;
+    uint32_t crc = 0xFFFFFFFFu;
+    const byte *b = (const byte *)c;
+    for (uint32_t i = 0; i < arch84_third[0]; i++) {
+        crc ^= b[i];
+        for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & -(crc & 1));
+    }
+    if (~crc != arch84_third[1]) return false;
+    const int16_t *at = (const int16_t *)(c + 2);
+    uint32_t move = (uint32_t)(b + ((8 + 2 * c[1] + 3) & ~3u)) - c[0];
+    for (uint32_t i = 0; i < c[1]; i++) *(uint32_t *)((byte *)arch84_third + at[i]) += move;
+    return true;
+}
+
 /* list: 'APKL', count, addresses (from the loader). Before mp_init. False: not the packs of this interpreter, or not all. */
 bool arch84_set_packs(const uint32_t *list) {
     n_packs = 0;
@@ -58,7 +77,7 @@ bool arch84_set_packs(const uint32_t *list) {
     }
     n_packs = first[2];
     arch84_qs = find("#qs");
-    return arch84_qs != NULL;
+    return arch84_qs != NULL && third((const uint32_t *)find("#c"));
 }
 
 mp_import_stat_t mp_import_stat(const char *path) {

@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B37**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B38**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -40,6 +40,7 @@ Nothing on this list right now.
 - **B32** `printf 'a\tbc' | fold -s -w 9`. Breaks inside the word. Linux breaks after the tab; Arch84 looks for spaces only. `repo/src/coreutils-extra`
 - **B33** `for ((i=0; i<$(false; echo 1); i++)); do echo $i; done`. `syntax error near ;`. Linux prints 0: a `;` inside `$( )` doesn't end a part of the `for`. `A84SL.py`
 - **B36** `time for i in 1 2; do echo $i; done`. `command not found: for`, and the loop's body runs once. In bash `time` can stand before loops, `{ }`, `( )` and a whole pipe
+- **B37** EVOKER 1 with more than 2 MB in files: a loop that writes more ends with `out of memory` (emulator, December 29). Saving works afterwards. The numbers of a file's lists take 4 bytes each in memory, some 4,500 of them there
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 

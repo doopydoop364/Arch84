@@ -41,12 +41,14 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 
 ## Arch84 in flash (the native build)
 `sudo pacman -Syu` downloads the new version while Arch84 goes on running, `reboot` starts it. Only Arch84 starts again, not the calculator.
-- Arch84 is 8 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive. There are two sets of names, `MPI?` and `MQI?`: the new
+- Arch84 is 10 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive: two of code, one with only code in the last pack, the modules. **10 is the most**: the ninth
+  pack would get the letter X. About 66 KB are left in them for new code and modules together. More needs a new loader in EVOKER, which `pacman -Syu` does not bring.
+- There are two sets of names, `MPI?` and `MQI?`: the new
   version is written to the set that does not run, `?X` last, which makes it whole. A pulled cable leaves the running version as it was; `-Syu` again goes on.
 - A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code
   gives new numbers to the others, and then most parts change (38 s).
 - The loader starts the newest whole set, the other one if that is damaged. The old set is given up after the first good session of the new one.
-- Space: about 510 KB must be free. The Archive gives space back only when it is cleaned: the loader asks at the start when little is left (ENTER; keep the cable in). EVOKER 2 does the cleaning after our app has ended and then shows its list.
+- Space: about 570 KB must be free. The Archive gives space back only when it is cleaned: the loader asks at the start when little is left (ENTER; keep the cable in). EVOKER 2 does the cleaning after our app has ended and then shows its list.
 - `<site>/arch84/sys/BUILD/parts` lists the parts with their sums, signed; the bridge checks the signature and SHA-256, the calculator its own sum.
 - To release: commit, `KEY_INPUT=1 bash native/mpflash/tools/build_flash.sh --no-emu`, `python3 tools/a84nrelease.py --publish`.
 - The loader itself (the app ARCH84 in EVOKER 2, `MPLOADER` in EVOKER 1) is not updated this way: `native/mpflash/tools/install_evoker2.py --install`, or `install_loader.py --install` with EVOKER 1.2.1.

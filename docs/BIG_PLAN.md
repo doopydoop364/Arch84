@@ -109,7 +109,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       **Done (2026-12-29, emulated calculators):** the network and pacman in a job, `timesyncd` (every 6 hours) and `pacman-update` (every 12; after a quarter of an
       hour when it did not work or the battery is low). The time is that of the PC (`time.localtime` in the bridge), not of a server. A job draws its request with `ti_system.bar(bytes)`, only where the strip is empty (never over a game, nor the
       desktop: it tries later), and whoever asks for keys takes the messages: the C key reader swallows their key and gives the job its turn. One request and one
-      pacman at a time (`A84CD.BUSY`). A whole Arch84 came in a minute while the prompt was used. The two code parts have 8 bytes each left: the next C needs a third part
+      pacman at a time (`A84CD.BUSY`). A whole Arch84 came in a minute while the prompt was used. The two code parts had 8 bytes each left; since then there is a third (`tools/mk_split.py`), with 47 KB free
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
@@ -123,7 +123,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       the right result. Not tried there: setting a password.
       It protects Arch84, not the calculator: the files are readable from outside until F13.
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): the key comes from the password (as LUKS does), what is saved in the Archive is encrypted in C.
-      Off unless chosen in `archinstall`: a forgotten password means the files are gone. Needs the third code part (see F11), or perhaps not:
+      Off unless chosen in `archinstall`: a forgotten password means the files are gone. (There is room for C now.) Perhaps not needed:
       the chip's service may do AES too (its other functions were not tried)
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 - [x] **F9.** **Wrong date after a reboot**: a mark in the clock chip's alarm registers is gone after a reboot (Dec 26, NATIVE_PLAN update 13).
@@ -327,7 +327,7 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   a cleaning would have to move up to 65 KB at once. What stays from the idea: `lsblk` and the partition page of `archinstall` for the look, and one encrypted folder (F13)
 - [ ] **Run other EVOKER programs** from the prompt and come back to it (the owner's idea). Not tried. As `run_image` in EVOKER 2's `sdk/app_loader.c`:
   their data, heap and stack from Arch84's own memory, the code stays in the Archive. Save first: a crash takes Arch84 along. Open: programs that draw straight
-  to the screen, ones that need more than one free piece of memory, jobs meanwhile, EVOKER 1's format. Needs a third code part
+  to the screen, ones that need more than one free piece of memory, jobs meanwhile, EVOKER 1's format
 - [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen

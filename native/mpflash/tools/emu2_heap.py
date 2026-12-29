@@ -2,7 +2,7 @@
 """emu2 with a configurable heap window (argv[3], default 0x1C620 = ~114 KB) to
 validate the M3 heap-stress workload: PASS needs "90 0" in output. Also tracks the
 minimum SP reached (peak C-stack depth) for the M4 stack-check decision."""
-import sys, struct, zlib, os
+import hashlib, sys, struct, zlib, os
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -121,6 +121,11 @@ def die(why): stop["why"] = why; uc.emu_stop()
 def psa(uc, addr, size, u):
     r = [uc.reg_read(x) for x in (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)]
     sp = uc.reg_read(UC_ARM_REG_SP)
+    if r[0] == 0x40000100:           # the chip's cryptography: SHA-256 (function 0x300), else random numbers (always the same)
+        out, n = u32(u32(sp)), u32(u32(sp) + 4)
+        data = bytes(uc.mem_read(u32(r[2] + 8), u32(r[2] + 12))) if u32(u32(r[2]) + 40) == 0x300 else b"random"
+        uc.mem_write(out, (hashlib.sha256(data).digest() * 8)[:n]); uc.reg_write(UC_ARM_REG_R0, 0)
+        return uc.reg_write(UC_ARM_REG_PC, uc.reg_read(UC_ARM_REG_LR))
     if r[0] != 0x40000104 or r[1] != 6 or r[3] != 2: return die("unknown secure call %s" % r)
     dst, src, n = u32(u32(r[2])), u32(r[2] + 8), u32(r[2] + 12)
     if not (AR_BASE <= dst and dst + n <= AR_BASE + len(flash)): return die("write outside the Archive %#x" % dst)

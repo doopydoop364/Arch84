@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix="a84lz") as d:
     for f in [d / "ARCH84.py"] + sorted(SRC.glob("A84*.py")):
         files.append(d / (f.stem + ".mpy"))
         subprocess.run([MP / "mpy-cross/mpy-cross", "-s", f.name, "-o", files[-1], f], check=True)
-    subprocess.run([sys.executable, T / "mk_xip.py", MP / "ports/minimal/build/genhdr/qstrdefs.generated.h", d, *files],
+    subprocess.run([sys.executable, T / "mk_xip.py", MP / "ports/minimal/build/genhdr/qstrdefs.generated.h", d, *files, "--code", IMG / "code3.bin"],
                    check=True, stdout=subprocess.DEVNULL)
     sys.path.insert(0, str(SRC))
     here = io.StringIO()

@@ -24,7 +24,7 @@ Run `fsck` to verify the selected snapshot, external lists, and installed packag
 
 ## A full Archive
 
-The text of files leaves 40 KB free (`A84BM.LEAVE`), so that a save and `snapshot delete` still fit. Then up to 16,000 characters of all files together (`HELD`) may stay in memory; more gets `No space left on device`. The ends of growing files (2 KB each at most) take 13,000 characters together (`GROW`); the longest goes to the Archive first. The numbers of the lists in use are bits (`A84BL.Ids`). Deleting files gives room back after a restart, when the loader cleans the Archive. With no room even for a save, `reboot` is refused; `exit` two times leaves without saving.
+The text of files leaves 40 KB free (`A84BM.LEAVE`), so that a save and `snapshot delete` still fit (some of them: each save takes a little of it until the next restart). Then up to 16,000 characters of all files together (`HELD`) may stay in memory; more gets `No space left on device`. The ends of growing files (2 KB each at most) take 13,000 characters together (`GROW`); the longest goes to the Archive first. The numbers of the lists in use are bits (`A84BL.Ids`). Deleting files gives room back after a restart, when the loader cleans the Archive. With no room even for a save, `reboot` is refused; `exit` two times leaves without saving.
 
 ## Shell and memory
 
