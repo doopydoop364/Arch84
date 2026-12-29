@@ -200,7 +200,7 @@ def number(sh, cmd, files, how, end=""):
     start = True
     for f in files or ["-"]:
         try:
-            for line, nl in (ends(sh, f) if cmd == "cat" else lined(sh, f)):
+            for line, nl in (ends(sh, f, True) if cmd == "cat" else lined(sh, f)):
                 if start:
                     if "s" in how and line == last == "":
                         continue

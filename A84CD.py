@@ -1,6 +1,6 @@
 # A84CD: commands (Arch84 module 7/10)
 
-from A84FS import VFSError
+from A84FS import VFSError, dlen
 
 
 def fail(sh, cmd, arg, e):
@@ -147,18 +147,29 @@ def cmd_cat(sh, args):
     st = 0
     for a in args:
         try:
-            for line, nl in ends(sh, a):    # streamed: never the whole file
+            for line, nl in ends(sh, a, True):  # streamed: never the whole file
                 sh.out(line + nl)
         except VFSError as e:
             st = fail(sh, "cat", a, e)
     return st
 
 
-def ends(sh, f):
+def ends(sh, f, cat=False):
     # the lines of FILE ("-": standard input), each with its newline: "" for a last line
     # that has none, so a copy is exact. Streamed: only the size is known ahead
     it = sh.lines(f)
-    left = sh.fsize(f)                  # (before any of it is copied: cat f >> f)
+    left = sh.fsize(f)                  # (before any of it is copied: tee -a f < f)
+    out = sh._sink
+    if cat and out and isinstance(out, str):
+        # cat refuses a file that is its own output, unless that is still empty (cat f > f)
+        if f != "-":
+            node = sh.vfs.get(sh.resolve(f))
+        else:
+            node = sh.stdin[1] if left and len(sh.stdin) > 1 else None      # cat < f >> f
+        if node is not None and node is sh.vfs.get(out):
+            sh.flush_out()
+            if dlen(node.data):
+                raise VFSError("input file is output file")
     for line in it:
         left -= len(line) + 1
         yield line, "\n" if left >= 0 else ""
