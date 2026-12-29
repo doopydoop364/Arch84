@@ -500,6 +500,18 @@ class PersistTests(unittest.TestCase):
         k2 = Kernel(MemStorage())
         self.assertTrue(any("Checked system files" in m for m in k2.boot_msgs))
 
+    def test_exit_in_a_subshell_at_the_prompt(self):
+        # it ends only that part, Arch84 stays
+        sh, term = mk()
+        sh.running = True
+        for c, st in (("(exit 3)", 3), ("x=$(exit 4)", 4), ("echo $(exit 5)", 0), ("exit 6 | cat", 0), ("echo a | exit 7", 7),
+                      ("if (exit 3); then echo no; fi", 0), ("f() { exit 2; }; (f)", 2)):
+            sh._jump = ""
+            sh.execute(c)
+            self.assertEqual((sh.running, sh.status, sh._jump), (True, st, ""), c)
+        sh.execute("exit")
+        self.assertFalse(sh.running)
+
     def test_boot_mount_and_shell_lines(self):
         import io, contextlib
         sh, term = mk()

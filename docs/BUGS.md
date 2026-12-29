@@ -4,16 +4,17 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B34**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B35**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33: 3110edc) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
+- **B34** `set -e` (also `trap ... ERR`) with more than plain commands. `set -e; (exit 3); echo b` and `set -e; true | (exit 3); echo b` go on and print b; `set -e; { false; } || echo n` and `f() { false; echo f; }; f || echo n` end the script. Linux: the other way round in all four, because what stands before `||` or `&&` doesn't count, however deep. `A84SR.py`
 
 ## Open: small
 
@@ -45,6 +46,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#58](https://github.com/doopydoop364/Arch84/pull/58) `(exit 3)`, `echo $(exit 3)` or `exit | cat` at the prompt closed Arch84. In a script, `exit`, `return` or `break` in a pipe ended all of it (`seq 3 | while read x; do exit 4; done; echo $?`). Now only the subshell ends, as in bash.
 - [#57](https://github.com/doopydoop364/Arch84/pull/57) `sed -in 's/a/b/' f` was read as `-i -n` and left f empty. On Linux what follows the `-i` is a suffix: f is changed and the old text stays in `fn`. So `sed -i.bak` works now too. **Lost text.**
 - [#56](https://github.com/doopydoop364/Arch84/pull/56) `false; echo $(true) $?` printed 1: the command in `$( )` sets `$?` at once. And `$?` was 0 at the start of a `for`, a function and an `else`, where bash still has the status from before (`if (exit 3); then :; else echo $?; fi`).
 - [#54](https://github.com/doopydoop364/Arch84/pull/54) `sed '1i\  x'` lost the spaces before x. Also in the text of `a`, `i` and `c`: `\t` and `\n` stayed as typed, a line that ends with `\` didn't go on, and `sed '$a\'` (adds a missing last newline) was an error.
