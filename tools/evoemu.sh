@@ -10,7 +10,7 @@
 # New flash: evo-cli provision TI84Evo_Bundle_7.1.0.4421.84b2 --flash-file FLASH (https://github.com/connerglover/ti84evo-emu)
 WT=$(cd "$(dirname "$0")/.." && pwd); D=$(realpath -m "$1"); C=$2; shift 2; mkdir -p "$D"
 case $C in
-  start) F=${1:-$D/flash}; rm -f "$D/log"
+  start) F=${1:-$D/flash}; rm -f "$D/log"; [ ! -S "$D/ctl" ] || "$0" "$D" ctl quit > /dev/null 2>&1 || true     # (else the one before runs on, a whole core)
     setsid nohup "$WT/native/evoemu/target/release/evoemu" "$F" "$D/tty" "$D/ctl" "${SPEED:-4}" ${2:+"$2"} > "$D/log" 2>&1 < /dev/null &
     for _ in $(seq 50); do grep -q ready "$D/log" 2>/dev/null && exit 0; sleep 0.1; done; cat "$D/log"; exit 1;;
   ctl) python3 - "$D/ctl" "$*" <<'P'

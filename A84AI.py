@@ -2,6 +2,7 @@
 # (Arch84 module, lazily loaded).
 from A84FS import StorageError
 from A84ST import ListStore
+from A84BL import kept
 
 DIR = "/var/lib/archive"
 INDEX = DIR + "/index"
@@ -49,8 +50,10 @@ def ok_name(n):
     return True
 
 
-def shrink(st, e):
+def shrink(st, e, vfs):
     # best effort: leave 1-element lists behind instead of data
+    if 10000 + e["id"] in kept(vfs.store):
+        return                  # (a snapshot has this archive)
     for i in range(e["blocks"]):
         try:
             st._put(st.bname(e["id"], i), [8484.5])

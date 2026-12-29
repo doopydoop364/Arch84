@@ -20,6 +20,7 @@ usb() {
   local a; a=$(now)
   case $a in screen*) echo "${a#screen }" > "$2"; echo "screenshot saved to $2";; *) echo "$a";; esac
 }
+unset SECONDS       # (bash's own one also goes on by itself: on a busy PC a second passed between two lines)
 SECONDS=0
 '''
 REFUSED = "RuntimeError: packet S seq 0 NAK'd after 3 retries"

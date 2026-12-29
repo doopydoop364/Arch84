@@ -310,6 +310,7 @@ def login(self):
         t.post("[FAILED] Shell: bad cwd, using /\n")
     if not asked:
         t.post(self.k.hostname() + " login: " + self.k.env["USER"] + " (auto)\n")
+    self.k.stop_spin()                  # (else the first long write says so again)
     if not skipped:
         greet(self)
         if self.vfs.isfile("/etc/archinstall"):

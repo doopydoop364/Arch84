@@ -95,6 +95,17 @@ def agreed(sh, names, what):
     return a is not None and a.strip().lower() in ("", "y", "yes")
 
 
+def snapshot(sh, what):
+    # so that `snapshot restore` can undo it. The lock must not be in it
+    sh.vfs.remove(LOCK)
+    try:
+        mod("A84D2").auto(sh, "before pacman " + what)
+    finally:
+        sh.vfs.write(LOCK, "pacman\n")
+        lighten("agreed snapshot")
+        sys.modules.pop("A84D2", None)
+
+
 def uninstall(sh, mods, rest):
     vfs = sh.vfs
     pi = mod("A84PR")
@@ -103,6 +114,7 @@ def uninstall(sh, mods, rest):
         return 0
     if not agreed(sh, [n + "-" + metas[n]["version"] for n in metas], "Remove"):
         return 1
+    snapshot(sh, "-R " + " ".join(rest))
     for n in pi.remove_order(metas):
         m = pi.remove(vfs, n, "n" not in mods, metas.pop(n))
         for w in m["notes"]:
@@ -160,6 +172,7 @@ def change(sh, op, mods, rest):
             what = "Download " + str(size) + " characters (about " + (str(t) + " s" if t < 100 else str((t + 30) // 60) + " min") + ") and install"
         if not agreed(sh, [f.split("/")[-1].split(":")[-1].replace(".ar84", "") for f in files], what):
             return 1
+        snapshot(sh, "-" + op + ("u" if "u" in mods else "") + " " + " ".join(rest))
         if op == "S" and alone(sh) and " " not in "".join(files):
             # the prompt downloads and installs them, when all of this has left the memory (A84PH)
             names = [split_dep(n)[0] for n in named]

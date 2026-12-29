@@ -90,6 +90,8 @@ def shutdown(self, kind):
                     t.post("[ WARN ] Not saved yet. If the prompt comes back, type " + kind + " again\n")
                     return False
                 if kind == "reboot":
+                    if "full" in str(e):
+                        t.post("[ WARN ] `exit` two times leaves without saving\n")
                     t.post("[ WARN ] Reboot aborted\n")
                     return False
                 if not getattr(self, "warned", False):

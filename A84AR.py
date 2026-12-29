@@ -22,6 +22,7 @@ whole("A84CY", "save")     # never half-loaded (see whole)
 whole("A84SW", "Writer")
 from A84CY import Out, put_varint, slices, write_meta
 from A84SW import Writer
+from A84BL import kept
 from A84AI import (ArError, DIR, MAXID, ok_name, read_index, store_for, write_index)
 
 ROOTS = ("home", "usr", "opt", "var", "tmp", "root")
@@ -116,7 +117,7 @@ def create(sh, name, args):
             raise ArError("archive exists: " + name)
     aid = -1
     for i in range(MAXID):
-        if i not in used:
+        if i not in used and 10000 + i not in kept(vfs.store):
             aid = i
             break
     if aid < 0:

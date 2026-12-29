@@ -1698,3 +1698,6 @@ printf sleep yes time xargs watch sudo`.
 - `battery`, `atd` (`at`), `notify-send`, `acpi`. The services share one job. Two traps of the emulator: the date stands still in it, and the battery's level
   changes only with the cable. Both looked like bugs of ours; the second one is the same at TI's home screen, which is how it was told apart.
 - The network and pacman work in the background; `timesyncd` and `pacman-update`. Nothing of it reads keys: a job that did would eat what the user types.
+- Snapshots (`snapshot`, one before each pacman). No virtual disk was needed for them: the text of files is copy on write already. A review of the plan found what the first
+  tests did not: one damaged snapshot would have stopped every save. And nine emulators of earlier tests still ran, which made everything look slow: `evoemu.sh start` ends
+  the one before now.

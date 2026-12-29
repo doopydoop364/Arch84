@@ -526,6 +526,7 @@ class PersistTests(unittest.TestCase):
         sh.running = True
         sh.run()
         self.assertIn("Reached target Shell", sh.term.text)
+        self.assertNotEqual(sh.k.spin_msg, "Starting shell")       # (else the first long write says "Starting shell" again)
         sh.running = True
         sh.cwd = "/gone"
         sh.term = Rec()
@@ -1840,7 +1841,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 259)
+        self.assertEqual(total, 260)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

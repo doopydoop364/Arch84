@@ -12,6 +12,20 @@
 
 Run `fsck` to verify the selected snapshot, external lists, and installed package files. Run `fsck -r` only when intentionally repairing; it can discard damaged data. Never clear calculator lists to resolve an error.
 
+## Snapshots
+
+`snapshot create TEXT` keeps the state of all files (`A84D2`, only Arch84 in flash). It saves, copies the tree of that save, and notes which `X` lists and archives it needs. `A84BL.kept` tells everything that reuses or empties lists to leave those alone. pacman makes one before each change; without one (no room, say) it warns and goes on.
+
+- A copy costs the size of the tree. The text of files is not copied, but deleting a file gives no room back while a snapshot has it: `snapshot delete N`.
+- The index `VIX` is written last when one is made and first when one is deleted, so a power cut leaves a whole snapshot or none. `fsck -r` removes what is left over.
+- A damaged snapshot counts as gone: it cannot be opened, and it must not stop saving. Its lists can be used again.
+- `restore N` first makes a snapshot of what is there now. `/tmp` and `/run` stay out of it.
+- It is not a backup: everything is in the same Archive. A backup is `tools/a84backup.py`, and it holds the files as they are now, not the snapshots.
+
+## A full Archive
+
+The text of files leaves 40 KB free (`A84BM.LEAVE`), so that a save and `snapshot delete` still fit. Then up to 16,000 characters of all files together (`HELD`) may stay in memory; more gets `No space left on device`. The ends of growing files (2 KB each at most) take 13,000 characters together (`GROW`); the longest goes to the Archive first. The numbers of the lists in use are bits (`A84BL.Ids`). Deleting files gives room back after a restart, when the loader cleans the Archive. With no room even for a save, `reboot` is refused; `exit` two times leaves without saving.
+
 ## Shell and memory
 
 `A84PE` scans command separators by offsets and groups plain argument spans before creating strings. It preserves quotes, escapes, expansion, pipes, and redirection. Limits are 4096 characters per line, 32 chained commands, 128 arguments per stage, and 16 pipeline stages; larger input raises `ParseError`.

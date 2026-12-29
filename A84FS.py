@@ -414,6 +414,7 @@ class VFS:
         parent, name = self._parent(path, True)
         node = parent.children.get(name)
         self._record(parent, name)
+        old = node and node.data
         if node is None:
             node = parent.children[name] = Node(False, dnew(data))
         elif node.is_dir:
@@ -421,7 +422,14 @@ class VFS:
         else:
             node.data = dnew(data)
         if HOLD and len(data) > HOLD and self._tx is None:
-            self.externalize(path)
+            if not self.externalize(path) and self.store is not None:
+                from A84BM import HELD, held
+                if held(self) > HELD:           # (the Archive is full: see append)
+                    if old is None:
+                        del parent.children[name]
+                    else:
+                        node.data = old
+                    raise VFSError("No space left on device")
         self.stamp(node)
 
     def put(self, path, data):
@@ -452,11 +460,15 @@ class VFS:
             self._record(parent, name)
             d = node.data
             if HOLD and self._tx is None and self.store is not None and dlen(d) + len(data) > HOLD:
-                from A84BM import grow
+                from A84BM import HELD, grow, held, turn
                 d = grow(self, d, data)
                 if d is not None:
+                    turn(self, node)
                     node.data = d
                     return self.stamp(node)
+                d = node.data                                   # the Archive is full, and in memory they would take all of it
+                if held(self) + (0 if getattr(d, "ids", None) is None else d.n) + len(data) > HELD:
+                    raise VFSError("No space left on device")
             node.data = dappend(node.data, data)
             self.stamp(node)
 

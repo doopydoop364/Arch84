@@ -13,7 +13,7 @@
 # A list number is only reused when the current tree does not use it AND the last SAVED tree
 # did not either (mark_saved after every sync): a crash before the next sync reloads the old
 # save, whose files must still find their text.
-from A84FS import StorageError, VFSError
+from A84FS import TI, StorageError, VFSError
 from A84ST import unpack5
 
 MAGIC = 8486
@@ -64,9 +64,49 @@ class Ext:
             yield self.tail
 
 
+class Ids:
+    # a set of list numbers, one bit for each: 1.3 KB. A set of 5000 takes 29 KB in one piece, and a save has several
+    def __init__(self, *more):
+        self.b = bytearray(1256)        # up to MAXID, and the archives of A84D2
+        for m in more:
+            for i in m or ():
+                self.add(i)
+
+    def add(self, i):
+        self.b[i >> 3] |= 1 << (i & 7)
+
+    def discard(self, i):
+        self.b[i >> 3] &= 255 - (1 << (i & 7))
+
+    def __contains__(self, i):
+        return self.b[i >> 3] >> (i & 7) & 1 == 1
+
+    def after(self, i):
+        # the first number from i on that is not in it: eight at a time, else 260 files took minutes to save
+        b = self.b
+        n = len(b) * 8
+        while i < n:
+            c = b[i >> 3]
+            if c == 255:
+                i = (i | 7) + 1
+            elif c >> (i & 7) & 1:
+                i += 1
+            else:
+                break
+        return i
+
+    def __iter__(self):
+        for k in range(len(self.b)):
+            c = self.b[k]
+            if c:
+                for j in range(8):
+                    if c >> j & 1:
+                        yield k * 8 + j
+
+
 def used_ids(vfs):
     # the list numbers the tree refers to
-    out = set()
+    out = Ids()
     stack = [vfs.root]
     while stack:
         n = stack.pop()
@@ -91,14 +131,35 @@ def mark_saved(vfs):
     vfs.blob_busy = None            # recomputed by the next make(): numbers freed since are usable again
 
 
+def kept(st):
+    # the numbers of the lists that snapshots need (A84D2)
+    k = getattr(st, "kept", None)
+    if k is None:
+        k = Ids()
+        if st is None:
+            return k
+        if st._recall("VIX") is not None:
+            from A84D2 import ids
+            k = ids(st)
+        st.kept = k
+    return k
+
+
 def shrink(st, i):
     # empties list i when it is ours. A full one takes 1.2 KB of the RAM the next start sizes the Python heap from.
     try:
+        if i in kept(st):
+            return False
         e = st._recall(lname(i))
         if e is None or len(e) < 4 or int(e[0]) != MAGIC or int(e[1]) != i:
             return False
         e = None
-        st._put(lname(i), [MAGIC + 0.5, i + 0.5, 0.5])
+        try:
+            st._put(lname(i), [MAGIC + 0.5, i + 0.5, 0.5])
+        except StorageError:
+            if st.kind != "ti-lists" or not hasattr(TI, "del_list"):
+                raise
+            TI.del_list(lname(i))       # (a full Archive: this needs no room, and the next cleaning frees it)
         return True
     except (StorageError, MemoryError):
         return False                # best effort: it stays reusable

@@ -1,34 +1,38 @@
 # A84BM: the writing half of A84BL (Arch84 module, loaded only while files are moved into lists, then
 # dropped again): allocation of list numbers and writing the lists. See A84BL for the layout and rules.
-from A84FS import StorageError, VFSError, dchunks, dpieces
+from A84FS import TI, StorageError, VFSError, dchunks, dlen, dpieces
 from A84ST import pack5
 from A84CZ import utf8_cut
-from A84BL import MAGIC, PER, MAXID, Ext, lname, used_ids
+from A84BL import MAGIC, PER, MAXID, Ext, Ids, kept, lname, used_ids
 
+LEAVE = 40000            # bytes of the Archive that the text of files leaves free: a save, and deleting, need room too
+HELD = 16000             # when it is full: so much text of all files together stays in memory, which such a save has room for
+GROW = 13000             # so many characters of all growing files together wait there
 TAIL = 1940              # so many characters at the end of a growing file wait in memory: four lists
 
 
 def saved_ids(store):
-    s = getattr(store, "blob_saved", None)
-    if s is None:
-        return set()
-    return s
+    return Ids(getattr(store, "blob_saved", None), kept(store))
 
 
 def free_id(st, busy, i):
     # the first usable list number >= i: not in use, and not a foreign list that happens to be called that
-    while i <= MAXID:
-        if i not in busy:
-            e = st._recall(lname(i))
-            if e is None or (len(e) >= 3 and int(e[0]) == MAGIC
-                             and int(e[1]) == i and 0 <= int(e[2]) <= PER):
-                return i
+    while True:
+        i = busy.after(i)
+        if i > MAXID:
+            break
+        e = st._recall(lname(i))
+        if e is None or (len(e) >= 3 and int(e[0]) == MAGIC
+                         and int(e[1]) == i and 0 <= int(e[2]) <= PER):
+            return i
         i += 1
     raise VFSError("No space left on device")
 
 
-def write_list(st, busy, ids, buf, n, i):
+def write_list(st, busy, ids, buf, n, i, leave):
     # the first n bytes of buf; those up to the next multiple of 5 are set to 0
+    if st.kind != "memory" and hasattr(TI, "archive_free") and TI.archive_free() < leave:
+        raise VFSError("No space left on device")
     i = free_id(st, busy, i)
     size = n
     while size % 5:
@@ -45,15 +49,15 @@ def write_list(st, busy, ids, buf, n, i):
 class BlobWriter:
     # Incremental file writer: package extraction can feed each + record without
     # assembling the whole file in the Python heap.
+    leave = LEAVE
+
     def __init__(self, vfs):
         self.st = vfs.store
         if self.st is None:
             raise VFSError("no list storage")
         self.busy = getattr(vfs, "blob_busy", None)
         if self.busy is None:
-            self.busy = used_ids(vfs)
-            for i in saved_ids(self.st):
-                self.busy.add(i)
+            self.busy = Ids(used_ids(vfs), saved_ids(self.st))
             vfs.blob_busy = self.busy
         self.ids = []
         self.n = 0
@@ -76,14 +80,14 @@ class BlobWriter:
             if fill == PER:
                 cut = utf8_cut(buf) or PER
                 rest = bytes(buf[cut:])         # (the start of a character, 3 bytes at most)
-                self.nxt = write_list(self.st, self.busy, self.ids, buf, cut, self.nxt)
+                self.nxt = write_list(self.st, self.busy, self.ids, buf, cut, self.nxt, self.leave)
                 fill = len(rest)
                 buf[:fill] = rest
         self.fill = fill
 
     def finish(self):
         if self.fill:
-            self.nxt = write_list(self.st, self.busy, self.ids, self.buf, self.fill, self.nxt)
+            self.nxt = write_list(self.st, self.busy, self.ids, self.buf, self.fill, self.nxt, self.leave)
             self.fill = 0
         self.ext.n = self.n
         return self.ext
@@ -118,23 +122,70 @@ def grow(vfs, d, text):
     return out
 
 
+def held(vfs):
+    # so many characters of files are in memory, and would have to go into a save
+    n = 0
+    stack = [vfs.root]
+    while stack:
+        node = stack.pop()
+        if node.is_dir:
+            stack.extend(node.children.values())
+        else:
+            d = node.data
+            n += dlen(d) if getattr(d, "ids", None) is None else len(getattr(d, "tail", ""))
+    return n
+
+
 def settle(vfs):
     # before a save: it writes down list numbers, so nothing may be left in memory
+    at = 0
+    vfs.growing = []
     stack = [vfs.root]
     while stack:
         node = stack.pop()
         if node.is_dir:
             stack.extend(node.children.values())
         elif getattr(node.data, "tail", ""):
-            d = node.data
-            w = BlobWriter(vfs)
-            w.ids = ids = list(d.ids)
             try:
-                w.feed(d.tail)
-                w.finish()
-                node.data = Ext(d.store, ids, d.n)
+                at = finish(vfs, node, at, 8000)    # (it is little, and this is what the room is kept for)
             except (StorageError, VFSError):
-                node.data = dchunks(d.pieces())     # (the Archive is full: the save may still fit)
+                if held(vfs) + node.data.n > HELD:
+                    raise StorageError("archive full: delete something, or exit and start Arch84 again to free old saves")
+                node.data = dchunks(node.data.pieces())     # (the save may still fit)
+
+
+def finish(vfs, node, at=0, leave=LEAVE):
+    # the end of a growing file goes to the Archive too -> where to look for the next free number
+    d = node.data
+    if getattr(d, "tail", ""):
+        w = BlobWriter(vfs)
+        w.nxt = at
+        w.leave = leave
+        w.ids = ids = list(d.ids)
+        w.feed(d.tail)
+        w.finish()
+        node.data = Ext(d.store, ids, d.n)
+        at = w.nxt
+    return at
+
+
+def turn(vfs, node):
+    # node grows now. All ends together may take GROW characters (those of 25 files took 50 KB); the longest goes first:
+    # one that has just begun would make a list with a few bytes in it
+    g = [x for x in getattr(vfs, "growing", ()) if x is not node and getattr(x.data, "tail", "")]
+    n = sum([len(x.data.tail) for x in g])
+    try:
+        while n > GROW:
+            x = max(g, key=lambda x: len(x.data.tail))
+            size = len(x.data.tail)
+            finish(vfs, x)
+            g.remove(x)
+            n -= size
+    except (StorageError, VFSError):
+        if held(vfs) > HELD:
+            raise VFSError("No space left on device")
+    g.append(node)
+    vfs.growing = g
 
 
 def make(vfs, pieces):
@@ -143,8 +194,8 @@ def make(vfs, pieces):
     st = vfs.store
     if st is None:
         return None
-    writer = BlobWriter(vfs)
     try:
+        writer = BlobWriter(vfs)
         for p in pieces:
             writer.feed(p)
         return writer.finish()
