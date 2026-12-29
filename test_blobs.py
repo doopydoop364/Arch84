@@ -350,6 +350,21 @@ class SaveTests(unittest.TestCase):
             self.assertFalse(v.get("/home/evo/grows").data.tail)        # (all in the Archive: nothing came back into memory)
             self.assertEqual(v.read("/home/evo/grows"), line * n)
 
+    def test_lists_nobody_needs_go_when_nothing_can_be_written(self):
+        v = self.k.vfs
+        v.write("/home/evo/gone", "some text\n" * 300)
+        self.assertTrue(v.externalize("/home/evo/gone"))
+        ids = list(v.get("/home/evo/gone").data.ids)
+        d = v.store.d
+        v.store.kind = "ti-lists"
+
+        def full(name, e):
+            raise RuntimeError("archive full")
+        v.store.put = full
+        with mock.patch.object(A84BL, "TI", type("Ti", (), {"del_list": staticmethod(d.pop)})):
+            self.assertTrue(all([A84BL.shrink(v.store, i) for i in ids]))
+        self.assertFalse([i for i in ids if A84BL.lname(i) in d])
+
     def test_ids_are_a_set(self):
         rng = random.Random(3)
         a, b = A84BL.Ids(), set()

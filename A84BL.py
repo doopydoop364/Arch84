@@ -13,7 +13,7 @@
 # A list number is only reused when the current tree does not use it AND the last SAVED tree
 # did not either (mark_saved after every sync): a crash before the next sync reloads the old
 # save, whose files must still find their text.
-from A84FS import StorageError, VFSError
+from A84FS import TI, StorageError, VFSError
 from A84ST import unpack5
 
 MAGIC = 8486
@@ -154,7 +154,12 @@ def shrink(st, i):
         if e is None or len(e) < 4 or int(e[0]) != MAGIC or int(e[1]) != i:
             return False
         e = None
-        st._put(lname(i), [MAGIC + 0.5, i + 0.5, 0.5])
+        try:
+            st._put(lname(i), [MAGIC + 0.5, i + 0.5, 0.5])
+        except StorageError:
+            if st.kind != "ti-lists" or not hasattr(TI, "del_list"):
+                raise
+            TI.del_list(lname(i))       # (a full Archive: this needs no room, and the next cleaning frees it)
         return True
     except (StorageError, MemoryError):
         return False                # best effort: it stays reusable
