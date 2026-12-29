@@ -103,6 +103,8 @@ diff f nosuch
 seq 20 > a; seq 20 | sed '3d;15s/$/x/' > b; diff a b
 printf '{\n a\n}\n{\n b\n}\n' > a; printf '{\n a\n}\n{\n new\n}\n{\n b\n}\n' > b; diff a b
 printf 'a\na\na\n' > a; printf 'a\na\na\na\n' > b; diff a b; diff b a
+printf 'a\nb' > a; printf 'a\nb\n' > b; diff a b; diff b a; diff a a; diff -q a b; echo $?; diff -u a b | tail -n +3; diff - b < a; cat b | diff a -; cmp a b; cmp b a
+printf 'a\nb' > a; printf 'a\nc' > b; diff a b; diff -u a b | tail -n +3; printf 'x\na\nb' > c; diff -u a c | tail -n +3; diff a c; diff e a; printf '\n' > n1; diff e n1; diff n1 a
 diff -u g g2 | tail -n +3
 diff -u e g | tail -n +3
 diff -U1 g g2 | tail -n +3
@@ -191,7 +193,7 @@ class RealTests(unittest.TestCase):
                 for k in range(rnd.randint(1, 5)):
                     b[rnd.randrange(len(b))] = rnd.choice("abcdX")
                     b.insert(rnd.randrange(len(b)), rnd.choice("abcdY"))
-                FILES["ra"], FILES["rb"] = "\n".join(a) + "\n", "\n".join(b) + "\n"
+                FILES["ra"], FILES["rb"] = "\n".join(a) + "\n" * (i % 4 > 1), "\n".join(b) + "\n" * (i % 5 > 1)     # (some without the last newline)
                 for opt in ("", "-u ", "-U0 "):
                     o, st, err = ours("diff " + opt + "ra rb")
                     self.assertEqual((st, err), (1, ""))

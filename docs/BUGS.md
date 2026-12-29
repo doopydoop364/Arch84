@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B31**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B33**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -20,7 +20,6 @@ All but B1, B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B2
 - **B8** `sed '1i\  x' f`, also `a\` and `c\`. The spaces before x are lost. Linux keeps them. `A84CA.py`
 - **B9** `sed '2,9c T' f` (the range is longer than the file). Prints one, T. Linux prints only one: T comes at the end of the range, and that is never reached. `A84CA.py`
 - **B10** `false; echo $(true) $?` and `false; case $(true) in *) echo $?;; esac`. Print 1. Linux prints 0: the command in `$( )` sets `$?` at once. `A84SR.py` for `case`
-- **B19** `printf 'a\nb\n' > a; diff a u` (they differ only in the newline at the end). Prints nothing and ends with 0, as if they were the same. Linux shows the b lines with `\ No newline at end of file` and ends with 1. The same with `-q` and `-u`. `repo/src/diffutils`
 - **B20** `split -l 1 u p`, `fold -w 2 u > c`, `expand u > c`. A newline is added at the end, so the pieces of split don't make u again. Linux: none. `tac u` prints b and a on two lines; Linux prints `ba`. `repo/src/coreutils-extra`
 
 ## Open: small
@@ -43,6 +42,8 @@ All but B1, B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B2
 - **B28** `{ echo new >> f; cat; } < f`. Prints f as it was before, up to 1,024 characters; a bigger file shows the new line. Linux: always. `A84EX.py`
 - **B29** `ls nosuch 2> c 2> d`, `echo hi > c >&2`. c stays as it was; only the last one counts. Linux makes it, empty. (`echo > c > d` is refused with a message.) `A84PW.py`, `A84EX.py`
 - **B30** `ls 2> c > nodir/x`, `cat 2> c < nosuch`. The shell's own message about the file goes to the screen. Linux writes it into c. `A84EX.py`
+- **B31** `cmp -s f nosuch`. Says that nosuch is not there. Linux says nothing with `-s`; both end with 2. `repo/src/diffutils`
+- **B32** `printf 'a\tbc' | fold -s -w 9`. Breaks inside the word. Linux breaks after the tab; Arch84 looks for spaces only. `repo/src/coreutils-extra`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -50,6 +51,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#50](https://github.com/doopydoop364/Arch84/pull/50) `diff` called two files the same when they differ only in the newline at the end. Now it shows `\ No newline at end of file`, so `patch` can use it.
 - [#48](https://github.com/doopydoop364/Arch84/pull/48) `ls nosuch 2>&1 > c` put the error text into c. The order counts now, as on Linux. Also `cmd > c |& cat`, where c got only half of it.
 - [#47](https://github.com/doopydoop364/Arch84/pull/47) `{ cat; cat; } < f` and `while read x; do cat; done < f` gave the same lines again to each command. Now what was read is gone; `head`, `sed q`, `grep -m` and `mapfile -n` leave the rest, as on Linux. The same for what is typed: `cat > a; cat > b` on one line wrote the first text into both.
 - [#46](https://github.com/doopydoop364/Arch84/pull/46) `while read x` ran once more for a last line without a newline. `read` now ends with 1 there, and still fills x.

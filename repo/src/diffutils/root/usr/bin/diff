@@ -1,11 +1,30 @@
 #!/usr/bin/python
 # diff [-u] [-q] FILE1 FILE2: what changed between two files
+from A84FS import VFSError, dlen
 o, r = options("uqU:", "diff [-u] [-q] FILE1 FILE2")
 if len(r) != 2:
     sh.err("usage: diff [-u] [-q] FILE1 FILE2")
     exit(2)
-a = list(lines(r[0]))
-b = list(lines(r[1]))
+
+
+def read(f):
+    # a last line without its newline carries the note for it, so it is another line, and prints as it should
+    n = 1 << 30
+    try:
+        if f != "-":
+            n = sh.vfs.size(sh.resolve(f))
+        elif sh.stdin:
+            n = dlen(sh.stdin[0])
+    except VFSError:            # (lines() says what is wrong)
+        pass
+    a = list(lines(f))
+    if a and sum([len(x) + 1 for x in a]) > n:
+        a[-1] += "\n\\ No newline at end of file"
+    return a
+
+
+a = read(r[0])
+b = read(r[1])
 if _bad[0]:
     exit(2)
 
