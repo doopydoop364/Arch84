@@ -1695,3 +1695,5 @@ printf sleep yes time xargs watch sudo`.
 - Jobs in the background (flash build): `COMMAND &`, `jobs`, `fg`, `bg`, `wait`, `kill`, `$!`; `exit` warns once. How: BIG_PLAN F11. A lesson of the tests: a
   picture that an install script had left behind looked like a crash for an hour. `shot` now deletes the old one before it takes a new one.
 - Services that stay (`Type=simple`) and the first one, `autosave`: it says nothing about saves that worked, because the journal is a file as well.
+- `battery`, `atd` (`at`), `notify-send`, `acpi`. The services share one job. Two traps of the emulator: the date stands still in it, and the battery's level
+  changes only with the cable. Both looked like bugs of ours; the second one is the same at TI's home screen, which is how it was told apart.

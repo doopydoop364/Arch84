@@ -100,7 +100,12 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       `alarms` (timers and reminders). **Done (2026-12-29, emulated calculators):** `Type=simple` (a service that stays, as a job) and `autosave`
       (`sudo systemctl enable --now autosave`): two minutes after a change, in a pause of 5 s between keys. Off unless switched on: each save takes room in the
       Archive until the next cleaning, and with a job the processor wakes every 4 ms while it waits (what that costs the battery has to be measured on the real
-      one). Not for EVOKER 1: it leaves only some 20 KB of memory free, too little for the self-test. Not yet: `Restart=on-failure`. The services wait nearly all the time, so all of them could share one job and its 16 KB
+      one). Not for EVOKER 1: it leaves only some 20 KB of memory free, too little for the self-test. Not yet: `Restart=on-failure`.
+      **Done (2026-12-29, emulated calculators):** `battery` and `atd`; the services that come with Arch84 share one job (`A84D1.serve`: a step of each every
+      second). `at TIME COMMAND`, `atq`, `atrm`; `notify-send` writes in the bar at the top at once and before the next prompt; `acpi`. The battery's level is read
+      from where the OS keeps it (`arch84_gfx.c` `t_bar`), so it is as new as TI's own battery icon. In the emulator that follows only when the cable goes in or out, at
+      TI's home screen as well; whether it goes down by itself on a real calculator that runs on its battery is not checked yet. The emulator's date
+      stands still (its clock chip has no seconds at 0x40102000)
 - [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
       the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
@@ -306,6 +311,9 @@ map, monsters and weapons. Sizes and speeds below are guesses until the PC test.
 - [ ] GitHub gets only our code and the converter, never Doom's data: each person uses their own copy
 
 ## B10. New ideas for the native build (2026-12-29; the owner wants all of them)
+- [ ] **Which Linux packages could Arch84 have?** (the owner, 2026-12-29) An audit of the popular Arch packages, and of what the owner uses on their PC (that list
+      stays private, only the result comes here): works / a small version / not possible. After the first services; it decides which packages come next.
+
 Nothing here is built or measured yet. Order: F11 (jobs) first, then from the top.
 - [ ] **Time travel for files**: `undo`, `snapshot create | list | diff | restore`, like Btrfs snapshots with Snapper on CachyOS, or Windows' Previous Versions on NTFS.
   Old saves stay in the Archive until it is cleaned, so look first at how much of an earlier state can still be read, and how a cleaning can keep the chosen ones.

@@ -7,6 +7,7 @@ CHECKS AH
 CHUNK AJ
 Completer AN
 Compound AP
+DAEMONS MF
 DATA_ELEMS AQ
 DBDIR AS
 DEFAULT_DIRS AY
@@ -25,6 +26,7 @@ JOBS HC
 KEPT DJ
 KINDS BK
 LAZY BL
+LEVELS MG
 LONG BM
 LZ_HASH BN
 MAGIC BO
@@ -44,6 +46,7 @@ MIRROR CN
 MIRRORCONF CO
 MODS CQ
 Matcher CU
+NOTES MH
 NetError CV
 NoNet CX
 Node CZ
@@ -64,6 +67,7 @@ StorageError DV
 Transaction DW
 USAGE DX
 VERSION_FILE DY
+_apart MI
 _channel LZ
 _depth CT
 _env EA
@@ -88,7 +92,6 @@ _wfail EQ
 add_blob ER
 add_history ES
 ansi DR
-apart EU
 apply EW
 arith EX
 arrays EY
@@ -190,7 +193,6 @@ opts IZ
 outs JA
 parse_stamp JB
 passes JC
-past GL
 pats JD
 pend JE
 pick_term JF
@@ -226,16 +228,19 @@ saveas KL
 scaled KM
 script_path KN
 segs KO
+serve MJ
 set_buf MC
 set_zone JW
 setting LW
 setvar KP
+show_notes MK
 sink KR
 slices KS
 slot KT
 spec KU
 spin KV
 split_dep KW
+states ML
 stop_spin KX
 store_for JZ
 subst KZ

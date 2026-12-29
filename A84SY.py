@@ -2,13 +2,14 @@
 # /etc/systemd/system/NAME.service. A service is its commands, run once, at boot when it is enabled. With Type=simple in
 # it (flash build) it goes on running in the background as a job (A84PJ). What it prints goes to the journal (A84JR).
 from A84FS import LINK, VFSError
-from A84CD import COMMANDS, JOBS, fail
+from A84CD import COMMANDS, DAEMONS, JOBS, fail
 from A84JR import note, show, stamp
 
 DIRS = ("/etc/systemd/system/", "/usr/lib/systemd/system/")
 WANTS = "/etc/systemd/system/multi-user.target.wants/"
 # services that come with Arch84; a file of the same name in DIRS[0] replaces one
-BUILT = {"autosave": ("Save changed files after two minutes", "autosave 120")}
+BUILT = {"autosave": "Save changed files after two minutes", "battery": "Warn when the battery is low, save before it is empty",
+         "atd": "Run what at has in its list"}
 VERBS = ("status start stop restart enable disable is-active is-enabled is-failed cat list-units list-unit-files "
          "daemon-reload reset-failed reboot poweroff help")
 
@@ -38,8 +39,9 @@ def lines(sh, path):
     # of the file, or of the built-in one
     if sh.vfs.isfile(path):
         return sh.vfs.lines(path)
-    d, c = BUILT[path[len(DIRS[1]):-8]]
-    return ("[Unit]\nDescription=" + d + "\n[Service]\nType=simple\nExecStart=" + c + "\n[Install]\nWantedBy=multi-user.target").split("\n")
+    c = path[len(DIRS[1]):-8]
+    d = BUILT[c]
+    return ("[Unit]\nDescription=" + d + "\n[Service]\nType=simple\nExecStart=built-in " + c + "\n[Install]\nWantedBy=multi-user.target").split("\n")
 
 
 def parsed(sh, path):
@@ -91,6 +93,20 @@ def run(sh, name, key="ExecStart"):
 def live(sh, name, u):
     # a service that stays: a job. -> did it start?
     known = states(sh)
+    pj = sh.helper("A84PJ")
+    c = u["ExecStart"][0]
+    if c == "built-in " + name[:-8]:
+        # one job for all of these
+        run = not [j for j in JOBS if j.unit == "arch84" and j.status is None]
+        DAEMONS[name[:-8]] = 1
+        if run and pj.start(sh, lambda c: c.helper("A84D1").serve(c), "services", "arch84") is None:
+            DAEMONS.clear()
+            known[name] = ("failed", 1, stamp(sh))
+            return False
+        if name[:-8] in DAEMONS:        # (else its first step failed already)
+            known[name] = ("active (running)", 0, stamp(sh))
+        note(sh, "systemd", "Started " + BUILT[name[:-8]] + ".")
+        return name[:-8] in DAEMONS
 
     def body(c):
         st = 1
@@ -105,7 +121,7 @@ def live(sh, name, u):
             if known.get(name, ("",))[0] == "active (running)":
                 known[name] = ("failed" if st else "inactive (dead)", st, stamp(c))
     known[name] = ("active (running)", 0, stamp(sh))
-    if sh.helper("A84PJ").start(sh, body, u["ExecStart"][0], name) is None:
+    if pj.start(sh, body, u["ExecStart"][0], name) is None:
         known[name] = ("failed", 1, stamp(sh))
         note(sh, "systemd", "Failed to start " + name + ".")
         return False
@@ -177,7 +193,7 @@ def act(sh, verb, n, now, known):
         if state[:6] == "active":
             was = state == "active (running)"
             known[unit(n)] = ("inactive (dead)", 0, stamp(sh))
-            if was:
+            if was and DAEMONS.pop(unit(n)[:-8], None) is None:
                 jobs = [j for j in JOBS if j.unit == unit(n)]
                 if sh.helper("A84PJ").stop(jobs) and [j for j in jobs if j.status is None]:
                     known[unit(n)] = (state, 0, stamp(sh))

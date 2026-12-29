@@ -146,6 +146,9 @@ def cmd_sleep(sh, args):
         sh.err("usage: sleep SECONDS")
         return 1
     sh.flush_out()
+    f = getattr(sh.term, "busy", None)
+    if f is not None and t >= 0.5:
+        f()                     # what was printed before it shows now, not after it
     pause(sh, t)
 
 

@@ -49,14 +49,36 @@ static void text(const char *s, size_t n, int x, int y) {
 
 #define RGB(r, g, b) (uint16_t)(((r) & 0xF8) << 8 | ((g) & 0xFC) << 3 | (b) >> 3)
 
+#define GREY RGB(80, 84, 80)
+static void bar(const char *s, size_t n) {
+    uint16_t c = color;         /* (a service writes there while a program draws) */
+    color = GREY; fill(0, 0, 300, 30);      /* (the system's battery icon is right of it) */
+    color = 0xFFFF; text(s, n < 29 ? n : 29, 5, 9);
+    color = c;
+}
+
 void arch84_gfx_init(void *a) {
     api = a;
     d0 = H; d1 = 0;
     color = 0; fill(0, 0, W, H);
-    color = RGB(80, 84, 80); fill(0, 0, W, 30);
-    color = 0xFFFF; text("ARCH84", 6, 5, 9);
+    color = GREY; fill(0, 0, W, 30);
+    color = 0;
+    bar("ARCH84", 6);
     flush();
 }
+
+/* ti_system.bar(text): in place of ARCH84 in the bar at the top, if there is one now. bar(): the battery, 0 (full) to 7 (empty), and 8 more
+ * while it charges. The system measures it now and then and keeps these two (OS 7.1.0.4421, read only): what USB's "battery" is made of. */
+static mp_obj_t t_bar(size_t n, const mp_obj_t *a) {
+    if (!n) return MP_OBJ_NEW_SMALL_INT((*(volatile uint8_t *)0x20013600 & 7) | (*(volatile uint8_t *)0x20014858 & 1) << 3);
+    if (*(volatile uint16_t *)API(0) == GREY) {
+        size_t l;
+        const char *s = mp_obj_str_get_data(a[0], &l);
+        bar(s, l);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_bar_o, 0, 1, t_bar);
 
 static mp_obj_t g_color(mp_obj_t o) {
     mp_obj_t *c;
@@ -276,6 +298,7 @@ static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_get_key), MP_ROM_PTR(&t_key_o) },
     { MP_ROM_QSTR(MP_QSTR_disp_clr), MP_ROM_PTR(&t_clr_o) },
     { MP_ROM_QSTR(MP_QSTR_power), MP_ROM_PTR(&t_power_o) },
+    { MP_ROM_QSTR(MP_QSTR_bar), MP_ROM_PTR(&t_bar_o) },
     { MP_ROM_QSTR(MP_QSTR_store_list), MP_ROM_PTR(&t_store_o) },
     { MP_ROM_QSTR(MP_QSTR_recall_list), MP_ROM_PTR(&t_recall_o) },
     { MP_ROM_QSTR(MP_QSTR_del_list), MP_ROM_PTR(&t_del_o) },

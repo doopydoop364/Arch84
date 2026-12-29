@@ -95,7 +95,7 @@ class Completer:
             names = "status start stop restart enable disable list-units cat".split(" ")
             if len(words) > 1:
                 names = [n[:-8] for d in ("/etc/systemd/system", "/usr/lib/systemd/system") if self.vfs.isdir(d)
-                         for n in self.vfs.listdir(d) if n[-8:] == ".service"] + ["autosave"]
+                         for n in self.vfs.listdir(d) if n[-8:] == ".service"] + ["atd", "autosave", "battery"]
         else:
             return Completer.path_cands(self, word, kind == 0)
         return Completer.match_names(self, names, word)

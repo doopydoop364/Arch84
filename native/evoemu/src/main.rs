@@ -167,6 +167,15 @@ fn run() -> Res<()> {
                     m.set_key(k, *d == "1");
                     String::new()
                 }),
+                // battery 0 (empty) to 8 (full); charger 1: the cable gives power
+                ["battery", n] => n.parse().map_err(|_| "0 to 8".to_string()).map(|n: u8| {
+                    m.set_battery_cutoff(Some(n));
+                    String::new()
+                }),
+                ["charger", d] => {
+                    m.set_gpio_input(9, Some(*d != "1"));
+                    Ok(String::new())
+                }
                 ["info"] => Ok(format!("seconds {:.2} usb {} {}", m.sched.now as f64 / CPU_HZ as f64, usb.is_some(), dead.as_deref().unwrap_or("running"))),
                 ["quit"] => {
                     let _ = (&s).write_all(b"ok\n");
