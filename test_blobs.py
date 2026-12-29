@@ -355,15 +355,15 @@ class SaveTests(unittest.TestCase):
         v.write("/home/evo/gone", "some text\n" * 300)
         self.assertTrue(v.externalize("/home/evo/gone"))
         ids = list(v.get("/home/evo/gone").data.ids)
-        d = v.store.d
+        gone = []
         v.store.kind = "ti-lists"
 
         def full(name, e):
             raise RuntimeError("archive full")
         v.store.put = full
-        with mock.patch.object(A84BL, "TI", type("Ti", (), {"del_list": staticmethod(d.pop)})):
+        with mock.patch.object(A84BL, "TI", type("Ti", (), {"del_list": staticmethod(gone.append)})):
             self.assertTrue(all([A84BL.shrink(v.store, i) for i in ids]))
-        self.assertFalse([i for i in ids if A84BL.lname(i) in d])
+        self.assertEqual(gone, [A84BL.lname(i) for i in ids])
 
     def test_ids_are_a_set(self):
         rng = random.Random(3)

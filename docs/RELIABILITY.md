@@ -22,6 +22,10 @@ Run `fsck` to verify the selected snapshot, external lists, and installed packag
 - `restore N` first makes a snapshot of what is there now. `/tmp` and `/run` stay out of it.
 - It is not a backup: everything is in the same Archive. A backup is `tools/a84backup.py`, and it holds the files as they are now, not the snapshots.
 
+## A full Archive
+
+The text of files leaves 40 KB free (`A84BM.LEAVE`), so that a save and `snapshot delete` still fit. A file above 16,000 characters then gets `No space left on device`; a smaller one stays in memory. Only the last eight growing files keep their end (2 KB at most) in memory. The numbers of the lists in use are bits (`A84BL.Ids`). Deleting files gives room back after a restart, when the loader cleans the Archive.
+
 ## Shell and memory
 
 `A84PE` scans command separators by offsets and groups plain argument spans before creating strings. It preserves quotes, escapes, expansion, pipes, and redirection. Limits are 4096 characters per line, 32 chained commands, 128 arguments per stage, and 16 pipeline stages; larger input raises `ParseError`.
