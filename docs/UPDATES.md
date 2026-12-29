@@ -42,7 +42,7 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 ## Arch84 in flash (the native build)
 `sudo pacman -Syu` downloads the new version while Arch84 goes on running, `reboot` starts it. Only Arch84 starts again, not the calculator.
 - Arch84 is 10 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive: two of code, one with only code in the last pack, the modules. **10 is the most**: the ninth
-  pack would get the letter X. About 74 KB are left for new code and modules. More needs a new loader in EVOKER, which `pacman -Syu` does not bring.
+  pack would get the letter X. About 66 KB are left in them for new code and modules together. More needs a new loader in EVOKER, which `pacman -Syu` does not bring.
 - There are two sets of names, `MPI?` and `MQI?`: the new
   version is written to the set that does not run, `?X` last, which makes it whole. A pulled cable leaves the running version as it was; `-Syu` again goes on.
 - A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code
