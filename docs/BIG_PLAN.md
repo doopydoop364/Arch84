@@ -116,6 +116,9 @@ a package. And Python on the calculator cannot write programs; only a USB transf
   **Partly:** both work in flash; `tools/release_check.py` tests a build on emulated calculators, puts it in `testing`, and with `--stable` in `stable`.
 - [ ] **EVOKER 2 (rEVOluTIon v2.0.0 and later, 2026-12-27)**: found by Claude Duet: it changed the app format and refuses our `mploader.ev2i`. Whoever
   installs the newest EVOKER cannot start Arch84. Until the loader is ported: v1.2.1. Look also at what v2 can do now (apps run from the Archive).
+  - Read (2026-12-29, v2.2.1; nothing tried yet): the functions we call kept their places. An app runs from the Archive and gets ALL the free RAM: about
+    400 KB on OS 7.1 without a back buffer (we have 104 KB now). `loader.c` is written for both versions (`native/build2.sh` for 2.x).
+  - A collection would move the running loader. EVOKER 2 collects itself after an app has ended when a file did not fit: the loader asks for that and ends.
 - [ ] **Releases that make themselves** (the owner's wish, 2026-12-27: Claude Duet does small fixes and they reach everyone without us).
   A merge to `main` -> GitHub Actions builds, runs `tools/release_check.py`, signs, publishes to `testing`; after some days there, the same build to `stable`.
   - First find out whether the build and the emulator work on GitHub's machines. TI's OS file comes from TI each time, never into the repo.

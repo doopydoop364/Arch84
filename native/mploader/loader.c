@@ -7,12 +7,18 @@
  * passing (api, heap_lo, heap_hi). Starts at once; the check screen comes
  * only when something is wrong, or with DEL held (or pressed right after ENTER).
  *
- * Build: EVOKER_SDK=$PWD python3 evoker/tools/build_app.py native/mploader/loader.c \
- *        native/mploader/mploader.ev2i --cc arm-none-eabi-gcc
+ * Two versions of EVOKER, one source (EVO_API_VERSION of the SDK decides):
+ *   1.x  the loader is copied to RAM, 128 KB of it are there for all        -> mploader.ev2i   (sh native/build.sh)
+ *   2.x  it runs from the Archive and gets all the free RAM (EVOKER2 below) -> mploader.evapp  (sh native/build2.sh)
  */
 #include "evo_api.h"
 #include "evo_lib.h"
 #include "clean.h"
+#if EVO_API_VERSION >= 6u
+#define EVOKER2 1
+#else
+#define EVOKER2 0
+#endif
 
 /* interpreter entry: (api, heap_lo, heap_hi, pack_base) -> status.
  * pack_base is the flash address of the read-only 'APK1' .mpy pack (0 if none);
@@ -21,6 +27,7 @@ typedef int (*mp_entry_fn)(void *api, void *heap_lo, void *heap_hi, void *pack);
 
 #include "pick.h"
 
+#if !EVOKER2
 /* app heap window from app.ld */
 extern char __heap_low, __heap_high;
 /* end of the loader's own image (code+rodata); section symbol, biased to
@@ -29,6 +36,7 @@ extern char __heap_low, __heap_high;
  * so M3 places the interpreter RAM seg + heap starting here to reclaim the
  * otherwise-unused image region (~62 KB), not at the resident's heap_low. */
 extern char __image_end;
+#endif
 
 static void hex8(unsigned int v, char *o) {
     static const char d[] = "0123456789ABCDEF";
@@ -76,7 +84,10 @@ int app_main(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) 
 }
 
 static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_hi) {
-    (void)ev_scratch; (void)&__heap_low; (void)&__heap_high;
+#if !EVOKER2
+    (void)&__heap_low; (void)&__heap_high;
+#endif
+    (void)ev_scratch;
     unsigned int bad = 0, launched = 0, ret = 0;
     if (ar_full()) {
         api->clear(C_CREAM);
@@ -91,9 +102,17 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
         unsigned int k;
         do k = api->wait_key(); while (k != K_ENTER && k != K_CLEAR);
         if (k == K_ENTER) {
+#if EVOKER2
+            /* This code runs from the Archive: collecting would move it. EVOKER does it when an app has ended, if a file did not
+             * fit and would fit afterwards. So ask for one that is a bit too large (nothing is written), and end. */
+            u32 want = api->file_space() + ar_dead() / 2u;
+            if (want > 0xFFFFFu) want = 0xFFFFFu;
+            if (api->file_write("A84ROOM", &want, want) == -2) return 0;
+#else
             api->draw_text(16, 150, "Working... please wait.", C_BLUE, 1);
             api->present();
             AR_COLLECT();
+#endif
         }
     }
     set_t set;                          /* (on this stack, which stays in place while the interpreter runs) */
@@ -104,6 +123,11 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
     u32 *packs = set.packs;
     unsigned int pack_base = pack_ok ? (unsigned int)packs : 0;
 
+#if EVOKER2
+    /* One block of all the free RAM: [our data, bss][here: free][our stack]. ev_heap_hi is the guard word below the stack. */
+    unsigned int heap_hi_v = (unsigned int)ev_heap_hi & ~7u;
+    unsigned int ram_base  = ((unsigned int)ev_heap_lo + 7u) & ~7u;
+#else
     /* Memory window. heap_hi from the resident arg (base-biased). ram_base just
      * past the loader's own image (M3: reclaim the unused image region). Fall back
      * to the resident heap_low if __image_end lands outside the expected range. */
@@ -112,9 +136,13 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
     unsigned int ram_base  = img_end;
     if (!(ram_base > (unsigned int)ev_scratch && ram_base < (unsigned int)ev_heap_lo))
         ram_base = (unsigned int)ev_heap_lo;          /* conservative fallback */
+#endif
     unsigned int heap_lo_v = ok_crc ? ram_base + ((h->ram_memsz + 7u) & ~7u) : 0;
     unsigned int sp_v; __asm__ volatile("mov %0, sp" : "=r"(sp_v));
     unsigned int win = (heap_hi_v > heap_lo_v) ? (heap_hi_v - heap_lo_v) : 0;
+#if EVOKER2
+    int safe = ok_crc && (heap_lo_v < heap_hi_v) && (win >= 0x2000u) && (win <= 0x80000u) && (sp_v >= heap_hi_v);
+#else
     /* bss_size 0 (loader keeps no live state above __image_end) is what makes the
      * reclaim safe; verify it via the resident's heap_low == scratch + image(0x10000). */
     int bss_zero = ((unsigned int)ev_heap_lo == (unsigned int)ev_scratch + 0x10000u);
@@ -123,6 +151,7 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
                && (ram_base >= (unsigned int)ev_scratch)
                && (sp_v < ram_base || sp_v >= heap_hi_v);
 
+#endif
     unsigned int lim; __asm__ volatile("mrs %0, psplim" : "=r"(lim));   /* 0: not allowed to know */
     int show = !safe;
 #ifdef PROBE
