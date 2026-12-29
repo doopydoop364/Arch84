@@ -32,7 +32,7 @@ def files():
         try:
             there[n] = len(install._file_data(n))
         except install.InstallError as e:
-            if "INA" not in str(e):             # (not there; anything else is a failure)
+            if not install.evo_usb.is_raw_transfer_error(str(e), ("NF",)):      # (not found; anything else is a failure)
                 raise
     print("   there:", there or "nothing", flush=True)
     return there
