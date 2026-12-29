@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B19**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B24**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B1 and B16 were run on December 29, 2026: Arch84 893d77f on the PC against bash 5.2, GNU sed 4.9 and coreutils 9.4.
+All but B1 and B16 were run on December 29, 2026: Arch84 893d77f (from B19 on: 8269312) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -18,12 +18,13 @@ All but B1 and B16 were run on December 29, 2026: Arch84 893d77f on the PC again
 - **B2** `{ cat; cat; } < f`, `{ sed 1q; cat; } < f`, `while read x; do cat; done < f`. Each command that reads a whole input starts again where the first one did, so lines come twice. Linux: what was read is gone. The same in a pipe and in `( )`. `sh.stdin`, `A84EX.py`
 - **B3** `ls nosuch 2>&1 > c`, also with `>> c`. The error text goes into c. Linux: to the screen (or on into the pipe), because the order counts. `A84SL.py`, `A84EX.py`
 - **B4** `while read x; do echo "$x"; done < u`. Prints a and b. Linux prints only a: `read` ends with 1 on a last line without a newline (it still fills x). Nothing here relies on the old way (`A84T4.py` and `A84TY.py` pipe in a whole line). `A84SB.py`
-- **B5** `tail -n 1 u > c`, `tr a x < u > c`, `rev u > c`. A newline is added at the end of c. Linux: none. With several files `tail` also prints an empty line before the next `==>`. `A84C6.py`, `A84C8.py`, `A84CA.py`
 - **B6** `sed -s '$d' f g`. `-s` is ignored without a word: only the last line of g goes. Linux: the last line of each file. The same with line numbers. `A84CA.py`, also in the sed line of `CATALOGUE.md`
 - **B7** `sed '0,/two/d' f`. Deletes nothing, without an error. Linux prints three. `A84CA.py`, also in the sed line of `CATALOGUE.md`
 - **B8** `sed '1i\  x' f`, also `a\` and `c\`. The spaces before x are lost. Linux keeps them. `A84CA.py`
 - **B9** `sed '2,9c T' f` (the range is longer than the file). Prints one, T. Linux prints only one: T comes at the end of the range, and that is never reached. `A84CA.py`
 - **B10** `false; echo $(true) $?` and `false; case $(true) in *) echo $?;; esac`. Print 1. Linux prints 0: the command in `$( )` sets `$?` at once. `A84SR.py` for `case`
+- **B19** `printf 'a\nb\n' > a; diff a u` (they differ only in the newline at the end). Prints nothing and ends with 0, as if they were the same. Linux shows the b lines with `\ No newline at end of file` and ends with 1. The same with `-q` and `-u`. `repo/src/diffutils`
+- **B20** `split -l 1 u p`, `fold -w 2 u > c`, `expand u > c`. A newline is added at the end, so the pieces of split don't make u again. Linux: none. `tac u` prints b and a on two lines; Linux prints `ba`. `repo/src/coreutils-extra`
 
 ## Open: small
 
@@ -35,6 +36,9 @@ All but B1 and B16 were run on December 29, 2026: Arch84 893d77f on the PC again
 - **B16** `head -n 1 'a b' g` and the same with `tail`. The header is `==> a b <==`. Newer coreutils (on Arch, not yet 9.4) put quotes around a name with a space: `==> 'a b' <==`. `A84C6.py`
 - **B17** `printf '%f\n' 0x10`, also `%e` and `%g`. "invalid number" and 0. Linux: 16.000000. `A84SP.py`
 - **B18** `printf '%d\n' 0b11`. "invalid number" and 0. Linux: 3. `A84SP.py`
+- **B21** `echo abc | tr a-c '[x*]'`. Prints `[x*`. Linux prints xxx: `[x*]` means as many x as needed. `A84C8.py`
+- **B22** `comm f g`, `join` with files that are not sorted. End with 0 and say nothing. Linux says `file 1 is not in sorted order` and ends with 1. `repo/src/coreutils-extra`
+- **B23** `: > e; paste -s e`. Prints nothing. Linux prints an empty line. `repo/src/coreutils-extra`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -42,6 +46,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#42](https://github.com/doopydoop364/Arch84/pull/42) `tail`, `tr` and `rev` added a newline to a last line without one, so `tail u > c` gave a different file.
 - [#36](https://github.com/doopydoop364/Arch84/pull/36) With a name of your own from `archinstall`, `passwd` and `useradd` locked you out of `sudo` (never in a release).
 - [#35](https://github.com/doopydoop364/Arch84/pull/35) `head -n -0` and `head -c -0` printed nothing instead of the whole file.
 - [#34](https://github.com/doopydoop364/Arch84/pull/34) `cat f >> f` doubled the file. Now cat refuses, as the real one does.

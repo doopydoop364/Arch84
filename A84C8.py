@@ -163,9 +163,9 @@ def cmd_tr(sh, args):
         for k in range(len(a)):
             m[a[k]] = b[k] if k < len(b) else b[-1]
     last = ""
-    for line in sh.lines("-"):
+    for line, nl in ends(sh, "-"):
         out = ""
-        for c in line + "\n":
+        for c in line + nl:
             hit = (c in a) != inv
             if hit and dele:
                 continue
