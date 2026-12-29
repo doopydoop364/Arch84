@@ -1,11 +1,10 @@
-# Step 3 of "Releases that make themselves" (docs/BIG_PLAN.md): main -> tested on an emulated calculator -> signed -> channel `testing`.
-# `stable` stays with the owner for now: tools/release_check.py --stable.
+# Once a day: main -> tested on an emulated calculator -> signed -> channel `testing`. The owner's rule (2026-12-29): that is fully automatic;
+# `stable` comes after the owner or Claude reviewed the testing build: tools/release_check.py --stable.
 #
-# It does nothing until the owner has set it up, and the owner can switch it off at any time:
-#   variable RELEASES = on          (Settings, Secrets and variables, Actions, Variables); anything else is off
-#   environment `release`           (Settings, Environments): only the branch main, and the owner as "required reviewer", so that each release
-#                                   waits for a tap on Approve. Without a reviewer, whoever can change main can get at the key
-#     secret SIGNING_KEY            the key of tools/a84release.py
+# It does nothing until the owner has run tools/setup_releases.sh, which makes
+#   variable RELEASES = on          anything else is off: gh variable set RELEASES --body off
+#   environment `release`           only for the branch main
+#     secret SIGNING_KEY            a key for testing only (repo/arch84-testing.pub): the bridge refuses it for whatever is in stable
 #     secret SITE_KEY               a deploy key with write access to doopydoop364.github.io, and to nothing else
 name: Release
 on:
@@ -36,13 +35,15 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: May this commit be released without the owner?
+      - name: May this commit go to testing?
         id: gate
         run: |
           git config --global --add safe.directory "$PWD"
           curl -fsS --retry 3 -o /tmp/index2 https://doopydoop364.github.io/arch84/pkgs/index2
           build=$(awk -F'\t' '$1 == "arch84" && $5 == "native" { print $3 }' /tmp/index2)
-          if why=$(python3 tools/release_gate.py "$build"); then echo "go=yes" >> "$GITHUB_OUTPUT"; else [ -n "$why" ]; fi
+          curl -fsS --retry 3 -o /tmp/index2t https://doopydoop364.github.io/arch84/pkgs-testing/index2 || : > /tmp/index2t      # (none yet)
+          testing=$(awk -F'\t' '$1 == "arch84" && $5 == "native-testing" { print $3 }' /tmp/index2t)
+          if why=$(python3 tools/release_gate.py "$build" $testing); then echo "go=yes" >> "$GITHUB_OUTPUT"; else [ -n "$why" ]; fi
           echo "$why" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Packages with a published version are the published ones
         run: |
@@ -100,6 +101,12 @@ jobs:
           echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/site -o IdentitiesOnly=yes"
           [ "$(cat image/build)" = "$(git log -1 --format=%ct.%h)" ] || { echo "these parts are of another commit"; exit 1; }
+          python3 - <<'P'
+          import sys
+          sys.path[:0] = ["tools", "."]
+          import a84release, a84update
+          a84update.verify(b"x", a84release.sign(b"x"), a84update.TESTKEY)          # the key that bridges know, or stop here
+          P
           python3 tools/mkrepo.py > /dev/null
           git clone -q --depth 50 git@github.com:doopydoop364/doopydoop364.github.io ~/.cache/arch84/site
           python3 tools/a84nrelease.py --publish --channel testing | tee -a "$GITHUB_STEP_SUMMARY"

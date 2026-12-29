@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.expanduser("~/ti84evo-emu-src/stable")
-INDEX = "https://doopydoop364.github.io/arch84/pkgs/index2"
+INDEX = "https://doopydoop364.github.io/arch84/pkgs%s/index2"
 ROW = (0, 31, 60, 48)           # where the first word of the first line is
 
 
@@ -158,6 +158,8 @@ def update(build, keep):
                                     stdout=open(c.dir + "/bridge.log", "w"), stderr=subprocess.STDOUT)
         time.sleep(2)
         c.type("clear; echo before > kept; echo 'channel = testing' | sudo tee -a /etc/pacman.conf", 2)
+        # (this one still runs the stable version, and those before 2026-12-29 look for testing in the folder of stable)
+        c.type("clear; echo %s | sudo tee /etc/pacman.d/mirror" % (INDEX % "-testing")[:-7], 2)
         c.type("clear; pacman -Syu --noconfirm", 5)
         c.settle(300)                   # (Arch84 itself comes after pacman has ended, so pacman's status says nothing about it)
         c.type("reboot", 10)
@@ -171,7 +173,7 @@ def update(build, keep):
         c.ask("self-test", "selftest > /dev/null", 240)
         if keep:
             # the base of the next check: as it was, but updated
-            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; rm kept; sync; clear", 5)
+            c.type("sudo sed -i '/channel = testing/d' /etc/pacman.conf; sudo rm /etc/pacman.d/mirror; rm kept; sync; clear", 5)
             c.tool("ctl", "save %s/next.flash %s/next.state" % (BASE, BASE))
     finally:
         c.close()
@@ -181,7 +183,7 @@ def online(build, channel):
     """waits until the web site offers BUILD in CHANNEL: a minute or so after a push, 10 at most (it lets others keep a copy that long).
     The address is the one the bridge asks for: with ?something at its end the answer can be newer than what calculators get"""
     for _ in range(130):
-        rows = [r.split("\t") for r in urllib.request.urlopen(INDEX, timeout=20).read().decode().split("\n")]
+        rows = [r.split("\t") for r in urllib.request.urlopen(INDEX % ("-testing" if channel.endswith("testing") else ""), timeout=20).read().decode().split("\n")]
         if any(build in r and channel in r for r in rows):
             return
         time.sleep(5)

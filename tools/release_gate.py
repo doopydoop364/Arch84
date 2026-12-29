@@ -1,37 +1,34 @@
 #!/usr/bin/env python3
-"""May this commit become a release without the owner looking at it? Used by .github/workflows/release.yml.
+"""May this commit go to the channel `testing` by itself? Used by .github/workflows/release.yml.
 
-  python3 tools/release_gate.py BUILD    BUILD: the published stable version, TIME.COMMIT. Exit status 0 yes, 1 no (it says why)
+  python3 tools/release_gate.py STABLE [TESTING]    the published versions, TIME.COMMIT. Exit status 0 yes, 1 no (it says why)
 
-No, when something changed since BUILD that agents leave open for the owner (AGENTS.md, "Pull Requests by Agents"): the tests cannot show
-that it is safe, or it is part of the check itself. Then `python3 tools/release_check.py --stable` on the owner's PC, as before."""
+The owner's rule (2026-12-29): testing is fully automatic; stable comes after the owner or Claude reviewed the testing build
+(tools/release_check.py --stable). So only this stops it: a test is gone since STABLE, the keys or this check itself changed since then, or
+there is nothing new for calculators since TESTING."""
 import os
 import re
 import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OWNERS = ("ARCH84.py", "A84ST.py", "A84FS.py", "A84KN.py", "A84PU.py", "A84SF.py", "AGENTS.md", "repo/arch84.pub",
-          "native/", "tools/", "emu/", ".github/")
+HELD = ("repo/arch84.pub", "repo/arch84-testing.pub", "tools/release_gate.py", ".github/workflows/release.yml")
 TESTS = re.compile(r"^test_\w+\.py$")
-SYSTEM = re.compile(r"^(A84\w\w|ARCH84)\.py$")          # what calculators get
+SYSTEM = re.compile(r"^((A84\w\w|ARCH84)\.py|native/mp\w+/.*|repo/src/.*)$")          # what calculators get
 
 
-def owners(path):
-    return any(path == p or p[-1] == "/" and path.startswith(p) for p in OWNERS)
-
-
-def decide(changed):
-    """changed: [(letter of git, path)] -> (may it, why)"""
-    held = sorted({p for s, p in changed if owners(p)})
+def decide(stable, testing=None):
+    """what changed since each, [(letter of git, path)] -> (may it, why)"""
+    held = sorted({p for how, p in stable if p in HELD})
     if held:
-        return False, "for the owner: " + ", ".join(held[:8]) + (" ..." if len(held) > 8 else "")
-    gone = sorted(p for s, p in changed if s == "D" and TESTS.match(p))
+        return False, "for the owner, with the next stable version: " + ", ".join(held)
+    gone = sorted(p for how, p in stable if how == "D" and TESTS.match(p))
     if gone:
         return False, "tests are gone: " + ", ".join(gone)
-    if not any(SYSTEM.match(p) for s, p in changed):
+    new = stable if testing is None else testing
+    if not any(SYSTEM.match(p) for how, p in new):
         return False, "nothing new for calculators"
-    return True, "%d files changed, none for the owner" % len(changed)
+    return True, "%d files changed" % len(new)
 
 
 def changes(commit, root=ROOT):
@@ -42,13 +39,15 @@ def changes(commit, root=ROOT):
 
 
 def main():
-    if len(sys.argv) != 2 or not re.match(r"^[0-9]{9,11}\.[0-9a-f]{7,12}$", sys.argv[1]):
+    args = [a for a in sys.argv[1:] if a]
+    if not 1 <= len(args) <= 2 or not all(re.match(r"^[0-9]{9,11}\.[0-9a-f]{7,12}$", a) for a in args):
         sys.exit(__doc__)
-    commit = sys.argv[1].split(".")[1]
-    if subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", commit, "HEAD"]).returncode:
-        print("no: the published version %s is not in the history of this commit" % sys.argv[1])
-        return 1
-    ok, why = decide(changes(commit))
+    commits = [a.split(".")[1] for a in args]
+    for a, c in zip(args, commits):
+        if subprocess.run(["git", "-C", ROOT, "merge-base", "--is-ancestor", c, "HEAD"]).returncode:
+            print("no: the published version %s is not in the history of this commit" % a)
+            return 1
+    ok, why = decide(*[changes(c) for c in commits])
     print(("yes: " if ok else "no: ") + why)
     return not ok
 
