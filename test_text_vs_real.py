@@ -235,6 +235,8 @@ printf 'a\nb\n' > u; ln -s u l; cat l >> u; echo $?; cat u >> l; echo $?; cat u;
 printf 'a\nb' > u; sed s/x/y/ u > c; wc -c c; sed p < u | wc -c; printf q | sed s/q/r/ | wc -c; cat u | sed s/a/b/ - u g | wc -c; printf '' | sed p | wc -c
 printf 'a\nb' > u; for n in 1 2 3 0 -1 -2 -9; do head -n $n u; echo .; head -n $n u g | wc -c; head -n $n g u u; echo .; done; head -2 u; echo; head u; echo; head -q u u; echo
 printf 'a\nb' > u; head u > c; head -n 2 u >> c; wc -c c; head < u | wc -c; cat u | head -n 2 | wc -c; printf z | head -n 1 | wc -c; printf '' | head | wc -c; head -q - g < u | wc -c
+printf 'a\nb' > u; for n in '-n -0' '-n-0' '-n -00' '-c -0' '-c-0' '-c -00'; do head $n u; echo .; head $n g u; echo .; head -q $n u u | wc -c; head $n < u | wc -c; cat u | head $n | cat - g; head $n u > c; wc -c c; done
+printf 'a\nb' > u; head -n -0 nosuch u; echo $?; printf '' | head -n -0 | wc -c; seq 300 | head -n -0 | wc -l; head -v -c -0 u; echo; for n in '-n 0' '-c 0' -0 '-n 00'; do head $n u g | wc -c; done
 '''.strip("\n").split("\n")
 
 
