@@ -62,10 +62,10 @@ PAGES.append(
     'rev\trev [FILE...]\treverse each line\n'
     'rm\trm [-rfiIvd] PATH...\tremove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too\n'
     'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
-    "sed\tsed [-nEi] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file\n"
-    'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
+    "sed\tsed [-nEis] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file, -s starts at line 1 in every file\n"
 )
 PAGES.append(
+    'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
     'seq\tseq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them\n'
     'set\tset [-eux] [-o NAME] [--] [ARG...]\t-o pipefail: a pipeline fails when any part of it does (set -o: the list); -e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
     'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'

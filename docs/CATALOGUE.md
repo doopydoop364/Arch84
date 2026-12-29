@@ -121,7 +121,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **edit: select and paste between files** - Mark several lines; the copy survives closing. `value 4 | S | built in` Needs: shared clipboard helps.
 - [ ] **rm, mkdir, rmdir options** - rm -i -I -v -d, mkdir -v -m, rmdir -p. `value 3 | S | built in` Needs: yes/no question.
 - [ ] **cat options** - -n -b -s -A -E -T. `value 3 | S | built in` Needs: option reader.
-- [ ] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns. **Partly (Dec 29):** all but N. Missing too: P, w (also s///w), Q, q with an exit status, { }, : b t T, r R, l, z, F, -z, -u, -i.bak, long options such as --quiet, # comments, \,a, as an address, // for the last pattern, N,~M. Wrong without an error: -s is ignored (line numbers and $ run on across files), and 0,/a/ matches nothing.
+- [ ] **sed, the rest** - -i -e -E -f, a i c q y = ! G H N, /a/,/b/, s///2, s///i. `value 3 | M | built in` Needs: search patterns. **Partly (Dec 29):** all but N. Missing too: P, w (also s///w), Q, q with an exit status, { }, : b t T, r R, l, z, F, -z, -u, -i.bak, long options such as --quiet, # comments, \,a, as an address, // for the last pattern, N,~M.
 - [x] **sort options** - -k -t -o -c -f -h -V -R -b -s and decimals. `value 3 | S | built in` Needs: option reader.
 - [x] **cut and tr options** - cut -s -b --complement --output-delimiter; tr -s -c -t and [:upper:]. `value 3 | S | built in` Needs: option reader.
 - [x] **test, the rest** - -s -r -w -x -L -nt -ot -a -o ( ) < >. `value 3 | S | built in` Needs: dates and rights for some.
