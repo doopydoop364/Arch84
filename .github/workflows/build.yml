@@ -1,0 +1,53 @@
+# Can the native build be made on a clean machine, and is what calculators get really made from this source?
+# Builds the commit of the published stable version and compares every part with it, then builds this commit. No secrets, read only.
+# The first step of "Releases that make themselves" (docs/BIG_PLAN.md); it publishes nothing.
+name: Build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &paths
+      - "*.py"
+      - "native/mpflash/**"
+      - "tools/a84nrelease.py"
+      - "tools/bundle.py"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SITE: https://doopydoop364.github.io/arch84
+      KEY_INPUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}    # the commit itself: its name is in the build
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The published stable version, made again
+        run: |
+          git config core.abbrev 7
+          build=$(curl -fsS --retry 3 "$SITE/pkgs/index2" | awk -F'\t' '$1 == "arch84" && $5 == "native" { print $3 }')
+          [[ $build =~ ^[0-9]+\.[0-9a-f]{7,}$ ]] || { echo "no stable version in the index: '$build'"; exit 1; }
+          curl -fsS --retry 3 "$SITE/sys/$build/parts" > "$RUNNER_TEMP/published"
+          git worktree add -q "$RUNNER_TEMP/stable" "${build#*.}"
+          cd "$RUNNER_TEMP/stable"
+          bash native/mpflash/tools/setup_build.sh
+          bash native/mpflash/tools/build_flash.sh --no-emu
+          python3 -c 'import sys; sys.path.insert(0, "tools"); import a84nrelease as r; sys.stdout.buffer.write(r.listing(r.parts()[0]))' > "$RUNNER_TEMP/made"
+          diff "$RUNNER_TEMP/published" "$RUNNER_TEMP/made"
+          echo "$build: every part is the published one, byte for byte" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: This commit
+        run: |
+          bash native/mpflash/tools/setup_build.sh
+          bash native/mpflash/tools/build_flash.sh --no-emu
+          python3 -c 'import sys; sys.path.insert(0, "tools"); import a84nrelease as r; sys.stdout.buffer.write(r.listing(r.parts()[0]))' > "$RUNNER_TEMP/made"
+          { echo "This commit: $(cat ~/arch84-mpflash/image/build)"; echo '```'; cut -c1-60 "$RUNNER_TEMP/made"; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
