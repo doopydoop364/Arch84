@@ -14,7 +14,7 @@ PAGES.append(
     "su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then\n"
     'sudo\tsudo [-u USER] COMMAND | -i | -k\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once\n'
     'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
-    'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices: commands that run at boot. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target, then enable, start, stop, status, disable. Also list-units, --failed, cat, is-active\n'
+    'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices. Write /etc/systemd/system/NAME.service with ExecStart=COMMAND and WantedBy=multi-user.target; Type=simple stays in the background. Verbs: enable disable start stop restart status cat is-active list-units --failed. autosave is built in\n'
 )
 PAGES.append(
     'tail\ttail [-qv] [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'

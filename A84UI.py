@@ -88,6 +88,7 @@ class TiTerm:
         self.prev = []
         self.keys = []  # pressed while something else was running
         self.nw = 0     # lines added by the last write()
+        self.at = None  # when the last key was pressed (autosave waits for a pause)
 
     def write(self, text):
         if "\x1b" in text:
@@ -172,6 +173,7 @@ class TiTerm:
     def read_key(self):
         self.lastkey = k = self.keys.pop(0) if self.keys else self.ti.get_key(1)
         self.waiting(k)
+        self.at = now_ms()
         return k
 
     def waiting(self, last):

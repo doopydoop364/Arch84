@@ -279,6 +279,7 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "LN ln readlink \n"
         "MO stat file chmod chown \n"
         "GO getopts pushd popd dirs \n"
+        "D1 autosave \n"
         "PJ jobs fg bg wait kill \n"
         "SP printf sleep yes time timeout xargs watch \n")
 AWAY = ""                   # the same for parts that are not installed, with the part's name in front (A84BO.leave)

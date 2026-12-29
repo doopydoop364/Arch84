@@ -1694,3 +1694,4 @@ printf sleep yes time xargs watch sudo`.
   cut tr man unalias, s/a/b/ in the editor changes the first match only (/g all). New: `apropos`, `whatis`.
 - Jobs in the background (flash build): `COMMAND &`, `jobs`, `fg`, `bg`, `wait`, `kill`, `$!`; `exit` warns once. How: BIG_PLAN F11. A lesson of the tests: a
   picture that an install script had left behind looked like a crash for an hour. `shot` now deletes the old one before it takes a new one.
+- Services that stay (`Type=simple`) and the first one, `autosave`: it says nothing about saves that worked, because the journal is a file as well.
