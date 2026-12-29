@@ -121,13 +121,15 @@ a package. And Python on the calculator cannot write programs; only a USB transf
   - A collection would move the running loader. EVOKER 2 collects itself after an app has ended when a file did not fit: the loader asks for that and ends.
   - Tried in the emulator (2026-12-29, 2.2.1): Arch84 starts, 363,648 bytes of memory with 332,032 free (EVOKER 1.2.1: 108,224 and 76,560), self-test
     253/253, a file is there after `reboot`, cleaning the Archive gives 2.58 MB free (Arch84 has to be started again after it). The same build
-    on EVOKER 1.2.1: self-test 253/253. By hand: `evoemu.sh DIR run python3 native/evoemu/evoker2.py mploader.evapp`, then `send_build.sh`.
+    on EVOKER 1.2.1: self-test 253/253. By hand: `evoemu.sh DIR run python3 native/evoemu/evoker2.py mploader.evapp`, then `send_build.sh`. (Outdated: `evoemu.sh DIR install2` does both.)
   - Done (2026-12-29): the installer asks for files by name and never for the directory; GitHub installs it twice and runs the self-test
     (`evoemu.sh DIR install2`, `.github/workflows/emulator.yml`). A third job tries the change from EVOKER 1.2.1 on a calculator with files.
-  - Before the real calculator: that third job, a version of `evoker2.py` for it, and the owner's word. EVOKER 2 deletes apps in the old format.
+    It works, and `pacman -Syu` on EVOKER 2 went from 0e421e5 to b76a89d with the file kept (one run on the PC). `mploader.ev2i` built from the new `loader.c` is the same file.
+  - `native/mpflash/tools/install_evoker2.py` is for both calculators: looks only, or `--install` (saves all EVOKER apps first, reads back what it sent).
+  - Before the real calculator: the owner's word. EVOKER 2 deletes apps in the old format.
     Of those on the owner's calculator, Blocks, Chess, Mines and Snake come with EVOKER 2; Doom Nano does not (the full Doom is offered instead, not looked at).
     XIP2, XIPROB and FPRB2 are old probes of ours.
-  - Not tried: `pacman -Syu` with it, long sessions, whether the picture flickers without a back buffer, `mploader.ev2i` built anew from the new `loader.c`.
+  - Not tried: a real calculator, long sessions, whether the picture flickers without a back buffer.
 - [ ] **Releases that make themselves** (the owner's wish, 2026-12-27: Claude Duet does small fixes and they reach everyone without us).
   A merge to `main` -> GitHub Actions builds, runs `tools/release_check.py`, signs, publishes to `testing`; after some days there, the same build to `stable`.
   - First find out whether the build and the emulator work on GitHub's machines. TI's OS file comes from TI each time, never into the repo.
