@@ -151,16 +151,20 @@ int arch84_readline(vstr_t *line, const char *prompt) {
 unsigned arch84_loops;
 static nlr_buf_t *way_out;
 int arch84_again;
+bool arch84_leave_job(void);
 void arch84_way_out(void) {
-    if (!way_out) return;
+    if (!way_out || !arch84_leave_job()) return;
     MP_STATE_THREAD(nlr_top) = way_out;
     way_out = NULL;
     nlr_jump(MP_OBJ_TO_PTR(mp_const_none));
 }
+void arch84_turn(void);          /* arch84_job.c */
+void *arch84_main_sp(void);
 void arch84_check_keys(void) {
     #define SLOT(off) (*(void **)((char *)g_api + (off)))
     int (*down)(uint16_t) = (int (*)(uint16_t))SLOT(128);
     uint32_t (*ms)(void) = (uint32_t (*)(void))SLOT(56), t0 = ms();
+    arch84_turn();
     if (!way_out) return;
     do {
         if (!down(15) || !down(54)) return;
@@ -260,7 +264,9 @@ void gc_collect(void) {
     mp_uint_t regs[8];
     __asm__ volatile ("stm %0, {r4-r11}\n" :: "r"(regs) : "memory");
     mp_uint_t sp = (mp_uint_t)regs;
-    gc_collect_root((void **)sp, ((mp_uint_t)stack_top - sp) / sizeof(mp_uint_t));
+    gc_collect_root((void **)sp, ((mp_uint_t)MP_STATE_THREAD(stack_top) - sp) / sizeof(mp_uint_t));
+    void **m = arch84_main_sp();                /* the job runs: the main stack too */
+    if (m) gc_collect_root(m, (void **)((mp_uint_t)stack_top & ~3) - m);
     gc_collect_end();
 }
 

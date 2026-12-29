@@ -7,7 +7,8 @@
 The two lie anywhere in the Archive, so no branch can reach from one to the other: the distance is not known. port/split.ld
 puts the compiler and other parts into .text2; every bl/b.w that crosses goes to a stub at the end of its own part,
     ldr.w ip, [r9, #slot] ; bx ip          (r9: the GOT, always)
-and the slots, addresses that the loader fixes like all others, follow the RAM image. Any other reference that crosses
+and the slots, addresses that the loader fixes like all others, are at the end of .data (tools/mk_split.py leaves room). What starts as
+zero (.bss) is not in the file: the loader clears it. Any other reference that crosses
 stops the build (needs the .so linked with --emit-relocs).
 
 The reloc table holds each R_ARM_RELATIVE location as an offset from ram_vbase; the loader reads the stored address and adds
@@ -46,8 +47,10 @@ class Part:
 
 A, B = Part(sec(".text"), sec(".text")), Part(sec(".text2"), sec(".rodata"))
 assert A.end <= B.lo and B.end <= ram_vbase
-ram = bytearray(ram_seg.data()[:ram_filesz]) + bytes(ram_memsz - ram_filesz)
-ram += bytes(-len(ram) % 4)
+ram_memsz = ram_memsz + 3 & ~3
+ram = bytearray(ram_seg.data()[:ram_filesz])
+slot_end = sec(".data")["sh_addr"] + sec(".data")["sh_size"] - ram_vbase
+assert slot_end == ram_filesz and slot_end % 4 == 0
 slots, offs = {}, []
 
 
@@ -55,9 +58,11 @@ def stub(part, target):
     """where in `part` the stub for this address is"""
     if target not in part.stubs:
         if target not in slots:
-            slots[target] = len(ram)
-            offs.append(len(ram))
-            ram.extend(struct.pack("<I", target | 1))
+            o = slot_end - 400 + 4 * len(slots)
+            assert o < slot_end, "more slots than mk_split.py leaves room for"
+            slots[target] = o
+            offs.append(o)
+            struct.pack_into("<I", ram, o, target | 1)
         n = ram_vbase + slots[target] - got
         assert 0 <= n < 4096, "too many slots"
         part.stubs[target] = part.lo + len(part.b)
@@ -117,7 +122,7 @@ for r in sec(".rel.dyn").iter_relocations():
 for o in offs:
     assert 0 <= o < len(ram), f"reloc {o:#x} not in RAM"
     v = struct.unpack_from("<I", ram, o)[0]
-    k = 0 if A.has(v) else 1 if B.has(v) else 2 if ram_vbase <= v <= ram_vbase + len(ram) else None
+    k = 0 if A.has(v) else 1 if B.has(v) else 2 if ram_vbase <= v <= ram_vbase + ram_memsz else None
     if k is None:
         raise SystemExit("REFUSE: pointer %#x at %#x" % (v, o))
     nptr[k] += 1
@@ -130,7 +135,7 @@ table += bytes(-len(table) % 4)
 b_off = reloc_off + len(table)
 crc = zlib.crc32(A.b) & 0xFFFFFFFF
 # where B starts and ends, seen from A, is all the loader needs: RAM addresses are above both
-hdr = struct.pack("<20I", MAGIC, A.lo, len(A.b), crc, ram_vbase, len(ram), len(ram), got,
+hdr = struct.pack("<20I", MAGIC, A.lo, len(A.b), crc, ram_vbase, len(ram), ram_memsz, got,
                   entry, len(offs), hdr_size, reloc_off, B.lo, len(B.b), b_off, zlib.crc32(B.b) & 0xFFFFFFFF, built, npacks, 0, 0)
 mpix = hdr + bytes(ram) + table + bytes(B.b)
 assert B.lo > A.lo and ram_vbase >= B.end
