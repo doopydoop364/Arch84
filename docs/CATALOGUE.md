@@ -49,7 +49,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Exam mode check (new)** - Find out what TI's exam mode does to programs and saves, so a test day never wipes your work. Always follow the school's rules. `value 4 | S | PC side` Needs: a backup, then a try on the calculator together.
 - [ ] **Trash** - Deleted files go to a trash folder with undo (trash-put, trash-restore). `value 3 | S | package` Needs: nothing.
 - [ ] **fsck extras** - Find leftover file lists and check quickly after a bad exit. `value 3 | S | built in` Needs: nothing.
-- [ ] **What happens when it switches off?** - Test auto power-off with Arch84 open, then write it down and save before it. `value 3 | S | built in` Needs: calculator test.
+- [ ] **What happens when it switches off?** - Test auto power-off with Arch84 open, then write it down and save before it. `value 3 | S | built in` Needs: calculator test. **2026-12-28:** the flash build stood at its prompt for hours and the battery ran down to 0, so it probably never switches off by itself. Wanted: darken the screen, then save and switch off after some minutes without a key (not during a download or a job).
 
 ## 3. Shell language
 
