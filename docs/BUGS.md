@@ -29,7 +29,7 @@ Nothing on this list right now.
 - **B21** `echo abc | tr a-c '[x*]'`. Prints `[x*`. Linux prints xxx: `[x*]` means as many x as needed. `A84C8.py`
 - **B22** `comm f g`, `join` with files that are not sorted. End with 0 and say nothing. Linux says `file 1 is not in sorted order` and ends with 1. `repo/src/coreutils-extra`
 - **B23** `: > e; paste -s e`. Prints nothing. Linux prints an empty line. `repo/src/coreutils-extra`
-- **B24** `selftest 2`, then `selftest` without a restart. `FAIL v1 -> v2 migration: EXC StorageE`, every time, in the released 0.0.9 too. `selftest` alone or twice passes. Seen in the emulator; the cause is not known. `A84TX.py`
+- **B24** `selftest 2`, then `selftest` without a restart. `FAIL v1 -> v2 migration: EXC StorageE`, every time, in the released 0.0.9 too. `selftest` alone or twice passes. Also now and then in a second `selftest` after other commands. Seen in the emulator. The cause: the check loads an old-format save, which needs a large piece of free memory, and by then there is none (`Load fs: out of memory`). No files are touched. Since #59 the self-test should call this LOWMEM; not tried yet. `A84TX.py`
 - **B25** `read x <<< 'a\b'` without `-r`. Keeps the `\`. Linux takes it out (`ab`), and one before a space or at the end of a line joins what follows. `A84SB.py`
 - **B26** `mapfile a < u`. The last element gets a newline that u doesn't have. Linux: none. `A84SD.py`
 - **B27** `wc < f`, `wc -lc < f`. The columns are 7 wide, as from a pipe. Linux makes them as wide as the size of the file: ` 3  3 14`. `A84C3.py`
@@ -46,6 +46,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#62](https://github.com/doopydoop364/Arch84/pull/62) `false; true | echo $?` printed 0. `$?` in a later part of a pipe is the one from before the pipe: 1.
 - [#60](https://github.com/doopydoop364/Arch84/pull/60) `set -e` (also `trap ... ERR`) with more than plain commands: a script went on after `(exit 3)`, `true | (exit 3)` or `((0))`, and stopped at `{ false; } || echo n`. Now what stands before `||` or `&&`, after `!` or in the test of an `if` or `while` may fail, however deep. Also: `! exit 3` didn't leave, and `set -e` in a part of a pipe stayed on.
 - [#58](https://github.com/doopydoop364/Arch84/pull/58) `(exit 3)`, `echo $(exit 3)` or `exit | cat` at the prompt closed Arch84. In a script, `exit`, `return` or `break` in a pipe ended all of it (`seq 3 | while read x; do exit 4; done; echo $?`). Now only the subshell ends, as in bash.
 - [#57](https://github.com/doopydoop364/Arch84/pull/57) `sed -in 's/a/b/' f` was read as `-i -n` and left f empty. On Linux what follows the `-i` is a suffix: f is changed and the old text stays in `fn`. So `sed -i.bak` works now too. **Lost text.**
