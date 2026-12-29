@@ -38,14 +38,12 @@ def capture(sh, code):
     if code.strip()[:1] == "<":
         code = "cat " + code
     sink = sh._sink
-    old = sh.status
     sh._sink = box = [""]
     try:
         apart(sh, sh.execute, code)
     finally:
         sh._sink = sink
     sh._sub = sh.status
-    sh.status = old
     return dtext(box[0]).rstrip("\n")
 
 

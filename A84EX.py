@@ -211,10 +211,14 @@ class Runner:
             env["-u"] = ""
         return env
 
-    def subst(self, text):
+    def subst(self, text, env=None):
         if text[1:3] == "((" and text[-2:] == "))":
-            return str(self.helper("A84SM").arith(self, text[3:-2]))
-        return self.helper("A84SX").subst(self, text)
+            t = str(self.helper("A84SM").arith(self, text[3:-2]))
+        else:
+            t = self.helper("A84SX").subst(self, text)
+        if env:
+            env["?"] = str(self.status)     # the command in $(...) sets it at once, for the rest of the line
+        return t
 
     def items(self, text):
         return self.helper("A84SD").values(self, text)
