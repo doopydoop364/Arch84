@@ -1,6 +1,6 @@
 # A84US: su, sudo, id, groups, who, useradd, userdel (Arch84 module, lazily loaded). Without /etc/passwd there is one
-# user, who may do everything. The first useradd writes it, and from then on modes and owners count (A84UA). There are
-# no passwords: anybody can leave Arch84 and read the lists.
+# user, who may do everything. The first useradd or passwd writes it, and from then on modes and owners count (A84UA).
+# Passwords: A84LO.
 from A84FS import VFSError
 from A84CD import COMMANDS, fail
 
@@ -66,7 +66,8 @@ def leave(sh, keep, cwd=False):
         sh.cwd = keep[4] if sh.vfs.isdir(keep[4]) else "/"
 
 
-def cmd_su(sh, args):
+def cmd_su(sh, args, sure=False):
+    # sure: sudo asked already
     login = False
     cmd = None
     name = "root"
@@ -87,6 +88,10 @@ def cmd_su(sh, args):
     if name not in table(sh):
         sh.err("su: user " + name + " does not exist or the user entry does not contain all the required fields")
         return 1
+    if not sure and sh.vfs.isfile("/etc/shadow"):
+        from A84LO import su
+        if not su(sh, name):
+            return 1
     keep = become(sh, name)
     if login and sh.vfs.isdir(sh.k.env["HOME"]):
         sh.cwd = sh.k.env["HOME"]
@@ -103,6 +108,9 @@ def cmd_su(sh, args):
 
 def cmd_sudo(sh, args):
     name = "root"
+    if args == ["-k"]:
+        sh.k.sudo_ok = None             # (A84LO: ask again)
+        return 0
     if args[:1] == ["-u"] and len(args) > 1:
         name = args[1]
         args = args[2:]
@@ -123,8 +131,12 @@ def cmd_sudo(sh, args):
     if sh.vfs.uid and me(sh) not in wheel(sh):
         sh.err(me(sh) + " is not in the sudoers file.")
         return 1
+    if sh.vfs.isfile("/etc/shadow"):
+        from A84LO import sudo
+        if not sudo(sh):
+            return 1
     if args[0] == "su":
-        return cmd_su(sh, args[1:])
+        return cmd_su(sh, args[1:], True)
     keep = become(sh, name)
     sh.k.env["SUDO_USER"] = keep[1] or "evo"
     try:
@@ -169,9 +181,9 @@ def cmd_who(sh, args):
 
 
 def write(sh, users, admins):
-    # root and evo alone: no files, as at first
+    # root and evo alone, without passwords: no files, as at first
     v = sh.vfs
-    if len(users) < 3:
+    if len(users) < 3 and not v.isfile("/etc/shadow"):
         for p in (PASSWD, GROUP):
             if v.isfile(p):
                 v.remove(p)
@@ -243,6 +255,8 @@ def cmd_userdel(sh, args):
         return 8
     home = users.pop(name)[1]
     try:
+        if sh.vfs.isfile("/etc/shadow"):
+            sh.vfs.write("/etc/shadow", "".join([ln + "\n" for ln in sh.vfs.lines("/etc/shadow") if ln.split(":")[0] != name]))
         write(sh, users, [w for w in wheel(sh) if w != name])
     except VFSError as e:
         return fail(sh, "userdel", name, e)

@@ -135,6 +135,7 @@ def fresh(build):
         c.learn()
         c.ask("fresh install runs " + build, '[ "$(uname -v)" = %s ]' % build, 20)
         c.ask("number formats of its Python", '[ "$(echo {08..10} {-01..1})" = "08 09 10 -01 000 001" ]', 20)
+        c.ask("password hash by the chip", '[ "$(python -c "import time; print(\'%02x\' * 6 % tuple(time.kdf(b\'password\', b\'salt\', 1000)[:6]))")" = 632c2812e46d ]', 30)
         c.ask("random numbers from the chip", '[ "$(cat /dev/urandom | wc -m)" = 512 ] && [ "$(head -c 9 /dev/urandom)" != "$(head -c 9 /dev/urandom)" ]', 20)
         c.ask("self-test", "selftest > /dev/null", 240)
     finally:

@@ -65,4 +65,5 @@ CASES = [
     'list: unsetenv\x1f[]\n\x1fsetenv GREETING=hi\x1funsetenv GREETING\x1fecho [$GREETING]',
     "list: script with $1\x1fhello world\n\x1fecho 'echo hello $1' > /usr/bin/hi\x1fhi world",
     "list: date -s, date\x1f^Thu Oct  8 12:00:0\x1fdate -s '2026-10-08 12:00'\x1fdate",
+    "list: makepkg\x1fbuilt /var/cache/pacman/pkg/hello-1.0.ar84 (1 files, 20 chars)\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo",
 ]
