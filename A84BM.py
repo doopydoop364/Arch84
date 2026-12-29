@@ -3,13 +3,13 @@
 from A84FS import StorageError, VFSError, dchunks, dpieces
 from A84ST import pack5
 from A84CZ import utf8_cut
-from A84BL import MAGIC, PER, MAXID, Ext, kept, lname, used_ids
+from A84BL import MAGIC, PER, MAXID, Ext, Ids, kept, lname, used_ids
 
 TAIL = 1940              # so many characters at the end of a growing file wait in memory: four lists
 
 
 def saved_ids(store):
-    return (getattr(store, "blob_saved", None) or set()) | kept(store)
+    return Ids(getattr(store, "blob_saved", None), kept(store))
 
 
 def free_id(st, busy, i):
@@ -48,9 +48,7 @@ class BlobWriter:
             raise VFSError("no list storage")
         self.busy = getattr(vfs, "blob_busy", None)
         if self.busy is None:
-            self.busy = used_ids(vfs)
-            for i in saved_ids(self.st):
-                self.busy.add(i)
+            self.busy = Ids(used_ids(vfs), saved_ids(self.st))
             vfs.blob_busy = self.busy
         self.ids = []
         self.n = 0

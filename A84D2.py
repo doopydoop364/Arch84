@@ -6,7 +6,7 @@
 from A84FS import HOME, StorageError, TI, VFSError, dpieces, mono_s
 from A84CD import BUSY, COMMANDS
 from A84ST import ListStore, pack5, unpack5
-from A84BL import kept, shrink, used_ids
+from A84BL import Ids, kept, shrink, used_ids
 
 MAGIC = 8487
 INDEX = "VIX"
@@ -40,7 +40,7 @@ def write_index(st, es):
 
 def needs(st, n):
     # the numbers of the lists that snapshot n needs (10000 and more: archives), None: damaged
-    out = set()
+    out = Ids()
     for k in range(100):
         u = st._recall("VU" + two(n) + two(k))
         if u is None or int(u[0]) != MAGIC:
@@ -54,7 +54,7 @@ def needs(st, n):
 
 def ids(st):
     # those of all snapshots (A84BL.kept). A damaged one counts as gone, and load() refuses it: else nobody could save
-    out = set()
+    out = Ids()
     try:
         for e in entries(st):
             for i in needs(st, e[0]) or ():
@@ -66,7 +66,7 @@ def ids(st):
 
 def used(vfs):
     from A84AI import read_index
-    out = set(used_ids(vfs))
+    out = used_ids(vfs)
     try:
         for e in read_index(vfs):
             out.add(10000 + e["id"])
@@ -106,7 +106,7 @@ def create(sh, text, auto=0):
     m = st._meta()
     if m[1] != 2:
         raise StorageError("old save: sync -f first")
-    u = sorted(used(v))                 # (now: a job can change files while the rest is written)
+    u = used(v)                         # (now: a job can change files while the rest is written)
     es = entries(st)
     if auto:
         old = [e[0] for e in es if e[2]]
@@ -115,7 +115,10 @@ def create(sh, text, auto=0):
             es = entries(st)
     if len(es) >= MOST:
         raise StorageError("too many snapshots, delete some")
-    if st.kind != "memory" and TI.archive_free() < 1200 * m[3] + 8 * len(u) + SPARE:
+    size = 1200 * m[3] + SPARE
+    for i in u:
+        size += 7
+    if st.kind != "memory" and TI.archive_free() < size:
         raise StorageError("not enough room in the Archive (a restart can free some)")
     has = [e[0] for e in es]
     n = 1 + max([0] + has)
@@ -142,9 +145,14 @@ def write(k, st, n, m, u, text):
     for b in to.read()[1]:              # (its sum is compared at the end)
         pass
     i = 0
-    while i == 0 or i * 99 <= len(u):   # (a full one says that another follows)
-        to._put("VU" + two(n) + two(i), [MAGIC + 0.5] + [x + 0.5 for x in u[i * 99:i * 99 + 99]])
-        i += 1
+    e = [MAGIC + 0.5]
+    for x in u:
+        e.append(x + 0.5)
+        if len(e) == 100:               # (a full one says that another follows)
+            to._put("VU" + two(n) + two(i), e)
+            e = [MAGIC + 0.5]
+            i += 1
+    to._put("VU" + two(n) + two(i), e)
     b = " ".join(text.split()).encode()
     if len(b) > 400:
         from A84CZ import utf8_cut      # (no character cut in two)

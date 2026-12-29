@@ -1,6 +1,7 @@
 """Files whose text is kept in calculator lists (A84BL) instead of the heap. Desktop tests with the
 in-memory list store. Run: python3 test_blobs.py"""
 import sys
+import random
 import unittest
 
 sys.path.insert(0, ".")
@@ -309,6 +310,21 @@ class SaveTests(unittest.TestCase):
         self.assertEqual(warns, [])                                  # same_tree ran over Ext data too
         self.assertTrue(self.k.vfs.ext)
 
+    def test_ids_are_a_set(self):
+        rng = random.Random(3)
+        a, b = A84BL.Ids(), set()
+        for _ in range(3000):
+            i = rng.randrange(10010)
+            if rng.random() < 0.7:
+                a.add(i)
+                b.add(i)
+            else:
+                a.discard(i)
+                b.discard(i)
+        self.assertEqual(list(a), sorted(b))
+        self.assertEqual([i for i in range(10010) if i in a], sorted(b))
+        self.assertEqual(set(A84BL.Ids(a, None, [7])), b | {7})
+
     def test_a_file_in_lists_replaced_by_text_and_saved_roundtrips(self):
         self.k.sync()
         self.k.vfs.write("/home/evo/f", "short\n")
@@ -536,7 +552,7 @@ class CalculatorModeTests(unittest.TestCase):
         try:
             import importlib
             new_module = importlib.import_module("A84BL")
-            self.assertEqual(new_module.used_ids(sh.vfs), ids)         # ...still sees the files of the first one
+            self.assertEqual(set(new_module.used_ids(sh.vfs)), ids)         # ...still sees the files of the first one
         finally:
             sys.modules["A84BL"] = old_module
 

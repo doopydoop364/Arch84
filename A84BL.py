@@ -64,9 +64,35 @@ class Ext:
             yield self.tail
 
 
+class Ids:
+    # a set of list numbers, one bit for each: 1.3 KB. A set of 5000 takes 29 KB in one piece, and a save has several
+    def __init__(self, *more):
+        self.b = bytearray(1256)        # up to MAXID, and the archives of A84D2
+        for m in more:
+            for i in m or ():
+                self.add(i)
+
+    def add(self, i):
+        self.b[i >> 3] |= 1 << (i & 7)
+
+    def discard(self, i):
+        self.b[i >> 3] &= 255 - (1 << (i & 7))
+
+    def __contains__(self, i):
+        return self.b[i >> 3] >> (i & 7) & 1 == 1
+
+    def __iter__(self):
+        for k in range(len(self.b)):
+            c = self.b[k]
+            if c:
+                for j in range(8):
+                    if c >> j & 1:
+                        yield k * 8 + j
+
+
 def used_ids(vfs):
     # the list numbers the tree refers to
-    out = set()
+    out = Ids()
     stack = [vfs.root]
     while stack:
         n = stack.pop()
@@ -95,7 +121,7 @@ def kept(st):
     # the numbers of the lists that snapshots need (A84D2)
     k = getattr(st, "kept", None)
     if k is None:
-        k = set()
+        k = Ids()
         if st is None:
             return k
         if st._recall("VIX") is not None:

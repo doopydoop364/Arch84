@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B35**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B36**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -39,6 +39,7 @@ Nothing on this list right now.
 - **B31** `cmp -s f nosuch`. Says that nosuch is not there. Linux says nothing with `-s`; both end with 2. `repo/src/diffutils`
 - **B32** `printf 'a\tbc' | fold -s -w 9`. Breaks inside the word. Linux breaks after the tab; Arch84 looks for spaces only. `repo/src/coreutils-extra`
 - **B33** `for ((i=0; i<$(false; echo 1); i++)); do echo $i; done`. `syntax error near ;`. Linux prints 0: a `;` inside `$( )` doesn't end a part of the `for`. `A84SL.py`
+- **B35** `mkdir f; i=0; while [ $i -lt 60 ]; do i=$((i+1)); seq $i 2000 > f/$i; done` on EVOKER 1 (107 KB of memory). `out of memory` after about 25 files, though 59 KB are free afterwards. The release of December 29 does it too; EVOKER 2 has enough memory. Emulated calculator, not the PC. For Claude Code: it is about saving
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 

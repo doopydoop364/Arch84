@@ -289,7 +289,7 @@ class InstallTests(unittest.TestCase):
         self.sh.vfs.write("/home/evo/stream.ar84", pkg_text("demo", "2", [
             ("F", "/usr/bin/hi", "new" * 2000)]))
         before = walk(self.sh.vfs)
-        busy_before = set(getattr(self.sh.vfs, "blob_busy", set()))
+        busy_before = set(getattr(self.sh.vfs, "blob_busy", ()))
         real = self.sh.vfs.store.put
         calls = [0]
 
@@ -307,7 +307,7 @@ class InstallTests(unittest.TestCase):
         finally:
             self.sh.vfs.store.put = real
         self.assertEqual(walk(self.sh.vfs), before)
-        self.assertEqual(self.sh.vfs.blob_busy, busy_before)
+        self.assertEqual(set(self.sh.vfs.blob_busy), busy_before)
         self.assertEqual(run(self.sh, self.t, "pacman -Qm"), "demo 1\n")
 
 
