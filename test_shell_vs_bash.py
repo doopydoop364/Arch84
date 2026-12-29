@@ -268,7 +268,7 @@ set -e; f() { false; echo a; }; if f; then echo b; fi; while f; do break; done; 
 set -e; f() { eval 'false; echo a'; (false; echo b) | cat; }; f || :; { false; f; } > c || :; cat c; false && true; { false && true; }; { false; echo no; } | cat; echo d
 set -e; x=$(false; echo a); echo $x $(false; echo b); (set +e; false; echo c); { set +e; } | cat; { set -e; false; echo d; } || :; x=$(set -e; false; echo no); echo no
 if set -e; false; then :; fi; echo a; { set +e; false; echo b; }; echo a > s; echo 'set -e; false; echo no' > s; sh ./s || echo c; { sh ./s; echo d; } && echo e
-trap 'echo E$?' ERR; (exit 3); true | (exit 4) | true; { false; true; } | cat; ((0)); [[ a == b ]]; true && false; (false; true); { false; true; }; { false; } || :; ! (exit 5); echo a
+trap 'echo E$?' ERR; (exit 3); true | (exit 4) | true; { false; true; } | cat; ((0)); [[ a == b ]]; true && false; (false; true); { false; true; }; { false; } || :; ! (exit 5); ! (exit 6) > c; echo a
 trap 'echo E$?' ERR; f() { false; true; }; f; f() { return 4; }; f; f || :; x=$(false; echo a); echo $x; f() { trap 'echo F$?' ERR; false; }; f; false; { trap 'echo G$?' ERR; false; } | cat; false
 set -e; trap 'echo X$?' EXIT; f() { (exit 4); echo no; }; for i in 1; do f; done; echo no
 f() { ! return 3; echo no; }; f; echo $?; for i in 1 2; do ! break; echo no; done; ! { false; echo a; } && echo no; echo $? ${PIPESTATUS[@]}; ! exit 4; echo no

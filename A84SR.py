@@ -51,13 +51,14 @@ def step(sh, node):
 def do_pipe(sh, node):
     fn = lambda x: step(sh, x)
     calm = sh._calm
-    if node[1] and "e" in sh.opts:
+    x = node[2][0]
+    if node[1] and ("e" in sh.opts or (x[0] == "redir" and x[1][0] in "(([[")):
         sh._calm = True
     try:
         if len(node[2]) > 1:
             sh.pipeline([(fn, x) for x in node[2]])
         else:
-            fn(node[2][0])              # only a !, no pipe: `exit` and variables are this shell's
+            fn(x)                       # only a !, no pipe: `exit` and variables are this shell's
             sh.pipes = [sh.status]
     finally:
         sh._calm = calm
