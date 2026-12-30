@@ -291,6 +291,7 @@ class ArchiveTests(unittest.TestCase):
     def test_every_program_reads_back(self):
         import glob
         import A84A1
+        import bundle
         import mkrepo
         n = 0
         for path in glob.glob("repo/src/*/root/usr/bin/*"):
