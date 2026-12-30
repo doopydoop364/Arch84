@@ -21,7 +21,7 @@ LABELS = [
     ("A84CZ", "FS compression (A84CZ)"),
     ("A84KN", "Kernel (A84KN)"),
     ("A84SH", "Shell, startup (A84SH)"),
-    ("A84ST", "List storage (A84ST)"),
+    ("A84ST", "Storage (A84ST)"),
 ]
 ORDER = [m for m, _ in LABELS]
 SPIN = ["*     ", "**    ", "***   ", " ***  ", "  *** ", "   ***", "    **", "     *"]
@@ -296,7 +296,7 @@ class FailureTests(unittest.TestCase):
         self.assertTrue(fails and fails[-1][1] == "FS compression (A84CZ)", fails)
         plains = [e[1] for e in ev if e[0] == "plain"]
         self.assertTrue(any(t.startswith("memory allocation failed") for t in plains), plains[-4:])
-        self.assertFalse(any(e[0] == "run" and e[2] == "List storage (A84ST)" for e in ev))   # stopped there
+        self.assertFalse(any(e[0] == "run" and e[2] == "Storage (A84ST)" for e in ev))   # stopped there
 
 
 class NoDisplayTests(unittest.TestCase):

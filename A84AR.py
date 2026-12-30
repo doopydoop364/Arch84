@@ -21,6 +21,7 @@ from A84CZ import FACTORY1_DIRS, FACTORY1_FILES
 whole("A84CY", "save")     # never half-loaded (see whole)
 whole("A84SW", "Writer")
 from A84CY import Out, put_varint, slices, write_meta
+from A84ST import BLOCK
 from A84SW import Writer
 from A84BL import kept
 from A84AI import (ArError, DIR, MAXID, ok_name, read_index, store_for, write_index)
@@ -166,7 +167,7 @@ def create(sh, name, args):
     except (StorageError, MemoryError) as e:
         k.hold_spare()
         k.stop_spin()
-        raise ArError("could not write the lists: " + str(e))
+        raise ArError("could not write the " + BLOCK + "s: " + str(e))
     k.hold_spare()
     ent = {"id": aid, "name": name, "blocks": w.nblocks, "bytes": w.nbytes, "sum": w.checksum(),
            "files": nfiles, "raw": raw, "paths": paths}

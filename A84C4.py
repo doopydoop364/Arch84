@@ -2,7 +2,7 @@
 # has a small compile-time memory peak). Registers itself into COMMANDS.
 
 from A84FS import TI, dlen, ms_since, now_ms, whole
-from A84ST import DATA_ELEMS, ELEM_BYTES
+from A84ST import BLOCK, DATA_ELEMS, ELEM_BYTES
 from A84CD import COMMANDS, join, pad
 
 
@@ -176,7 +176,7 @@ def cmd_mount(sh, args):
         return 1
     sh.out("rootfs on / type vfs (rw)\n")
     if sh.k.storage.kind == "ti-lists":
-        sh.out("storage: ti-lists (A84, S0/S1)\n")
+        sh.out("storage: " + BLOCK + "s (A84, S0/S1)\n")
     else:
         sh.out("storage: memory (not saved)\n")
 

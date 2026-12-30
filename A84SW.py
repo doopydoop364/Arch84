@@ -2,7 +2,7 @@
 # A84ST keeps what boot needs (reading); only a save (`sync`, archive create) writes,
 # so this is imported then and dropped again (see Kernel.sync).
 from A84FS import TI, StorageError
-from A84ST import BLOCK_ELEMS, ELEM_BYTES, MAXNBLOCKS, STORE_MAGIC, STORE_VER, adler
+from A84ST import BLOCK, BLOCK_ELEMS, ELEM_BYTES, MAXNBLOCKS, STORE_MAGIC, STORE_VER, adler
 
 
 class Writer:
@@ -27,7 +27,7 @@ class Writer:
         name = self.st.bname(self.slot, self.nblocks)
         cur = self.st._recall(name)
         if cur is not None and int(cur[0]) != STORE_MAGIC:
-            raise StorageError("list " + name + " is not ours")
+            raise StorageError(BLOCK + " " + name + " is not ours")
         cur = None
         self.st._put(name, self.elems)
         self.elems = [STORE_MAGIC + 0.5]

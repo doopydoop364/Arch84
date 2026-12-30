@@ -27,6 +27,7 @@ evo_usb.py is used as a library and is not modified.
 """
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "tools")]
@@ -35,6 +36,7 @@ MODULES = ["A84FS", "A84V1", "A84CZ", "A84CY", "A84CM", "A84CV", "A84ST", "A84SW
            "A84SH", "A84T1", "A84T2", "A84T3", "A84T4", "A84TX", "A84TS", "A84QD"]
 LAUNCHER = "ARCH84"
 BAK_LAUNCHER = "ARC84BAK"
+PAUSE = 0.05            # after each USB conversation, or the next one can empty the line of its last answer and time out
 
 
 def read_program(e, bn):
@@ -42,7 +44,9 @@ def read_program(e, bn):
     # freeze it), or None when it is not there
     item = {"type": 15, "tokName": e.token_encode_name(bn), "name": bn}
     try:
-        return e._get_request("hh01/get/hh01/xfr/" + e.variable_resource_name(item))
+        raw = e._get_request("hh01/get/hh01/xfr/" + e.variable_resource_name(item))
+        time.sleep(PAUSE)
+        return raw
     except RuntimeError as x:
         if "NF (" in str(x):            # NOTFOUND; anything else is a real error
             return None
@@ -63,6 +67,7 @@ def put_archived_once(e, n, text):
         return False
     p = e.build_payload(n, text)
     e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=True)
+    time.sleep(PAUSE)
     if want not in (read_program(e, n) or b""):
         sys.exit(n + " did not read back correctly: send it again")
     return True
@@ -146,6 +151,7 @@ def _main(argv):
         else:
             p = e.build_payload(n, text)
             e._put_var_file_to_target(n, p + e.evo_checksum(p).to_bytes(2, "big"), archive=False)
+            time.sleep(PAUSE)
     if bundle:
         print("%d of %d programs had changed" % (count, len(bundle)))
 

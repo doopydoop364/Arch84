@@ -58,7 +58,7 @@ class BlobWriter:
     def __init__(self, vfs):
         self.st = vfs.store
         if self.st is None:
-            raise VFSError("no list storage")
+            raise VFSError("no storage")
         self.busy = getattr(vfs, "blob_busy", None)
         if self.busy is None:
             self.busy = Ids(used_ids(vfs), saved_ids(self.st))

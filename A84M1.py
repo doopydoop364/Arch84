@@ -13,29 +13,29 @@ PAGES.append(
     'archinstall\tarchinstall\tmenus for the host name and the packages of Arch84: Minimal, Standard, Full or picked. Then the computer changes the system. Your files are kept\n'
 )
 PAGES.append(
-    'archive\tarchive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME\tpack files into compressed calculator lists and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.\n'
+    "archive\tarchive create NAME PATH... | extract [-k] NAME | list | check [NAME] | delete NAME\tpack files compressed into the calculator's storage and take them out of RAM; extract brings them back (-k keeps the archive). Needs ~25 KB free heap.\n"
     'at\tat TIME [COMMAND], at -l, at -r NUMBER\trun COMMAND later: at 15:30 notify-send Bus, at now + 5 minutes, at tomorrow. Without COMMAND it reads lines. If Arch84 is closed then, at the next start\n'
     'atq\tatq\tlist what at will run, the next one first\n'
     'atrm\tatrm NUMBER...\ttake something from the list of at\n'
     'autosave\tautosave [SECONDS]\tsave changed files by itself, SECONDS (120) after a change and in a pause between keys. As a service: sudo systemctl enable --now autosave\n'
-    "awk\tawk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]\tfor each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.\n"
 )
 PAGES.append(
+    "awk\tawk [-F SEP] [-v NAME=VALUE] 'PROGRAM' | -f FILE [FILE...]\tfor each line: '{print $2}' prints the 2nd word. PATTERN {ACTION}, BEGIN {} END {}, $1 $NF NR NF FS OFS RS, if while do for (k in a), a[k], functions, printf, sub gsub match split substr length index toupper, getline, > file, | command. As in gawk.\n"
     'basename\tbasename PATH [SUFFIX] | basename -a [-s SUFFIX] PATH...\tlast part of a path, minus SUFFIX; -a and -s take several paths\n'
     'bc\tbc [-l] [FILE...]\ta calculator with any number of digits: scale=20; 1/3. + - * / % ^ sqrt(), names, a[i], if while for, define f(x) {return x^2}, ibase obase, last or . is the result before. -l: s c a l e (sine, cosine, atan, ln, e^x). quit or CLEAR leaves\n'
     'bg\tbg [%JOB]\ta job started with & is in the background already\n'
+)
+PAGES.append(
     'break\tbreak [N]\tleave the loop (N: that many loops)\n'
     'builtin\tbuiltin NAME [ARG...]\trun the command NAME of the shell, not a function of that name\n'
     "cas\tcas [-s] [QUESTION]\talgebra: cas 'x^2-9=0' solves, 'd(x^3)' 'int(x e^x)' 'lim(sin(x)/x,x,0)' 'x^2<4' 'x+y=3,x-y=1'. -s shows the steps. Without a question it asks (steps, ans, quit). -n FILE: a smart note with its answers\n"
-)
-PAGES.append(
     'cat\tcat [-nbsE] [FILE...]\tprint files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
     'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
     'chip8\tchip8 [-m] [-s STEPS] [GAME]\tplays CHIP-8 games, or lists them. Keys: 0-9, A-F where those letters are printed; the arrows are 2 4 6 8, ENTER is 5; CLEAR ends. -m: as SUPER-CHIP, for newer games. -s: steps each 1/60 s (11)\n'
-    'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)\n'
-    'chown\tchown [-R] USER FILE...\tchange the owner (evo or root); -R for all below\n'
 )
 PAGES.append(
+    'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)\n'
+    'chown\tchown [-R] USER FILE...\tchange the owner (evo or root); -R for all below\n'
     'chvt\tchvt N\tgo to prompt N (see openvt). 1 is the first\n'
     'clear\tclear\tclear the screen and the scrollback\n'
     'command\tcommand [-v] NAME [ARG...]\trun NAME, not a function of that name; -v tells what NAME is\n'
@@ -50,7 +50,7 @@ PAGES.append(
     'declare\tdeclare [-aAilurx] [-p] [NAME[=VALUE]...]\tvariables with a kind: -a array, -A array with names as keys, -i whole number, -l -u lower or upper case, -r cannot change, -x exported; -p shows them. A=(x y z), ${A[1]}, ${A[@]}, ${#A[@]}, A+=(w)\n'
 )
 PAGES.append(
-    'df\tdf [-hk] [PATH]\traw and stored size of the filesystem, how many lists it uses, and (Arch84 in flash) the free Archive\n'
+    'df\tdf [-hk] [PATH]\traw and stored size of the filesystem, its blocks (lists of TI in the older build), and (Arch84 in flash) the free Archive\n'
     'dirname\tdirname PATH...\teverything but the last part of a path\n'
     'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
     'du\tdu [-ashc] [-d N] [PATH...]\tcharacters used by files; -s only totals, -a files too, -h like 12K, -c a sum at the end, -d N at most N folders deep\n'

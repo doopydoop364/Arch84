@@ -121,7 +121,8 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
                 if (api->file_write("A84ROOM", (void *)own.mpim, own.h->flash_size & ~3u)) break;
             api->file_delete("A84ROOM");
             u32 want = api->file_space() + (why == 1 ? ar_dead() / 2u : 4u);
-            if (want > api->file_space() && want <= 0xFFFFFu && api->file_write("A84ROOM", &want, want) == -2) return 0;
+            if (want > 0xFFFFFu) want = 0xFFFFFu;
+            if (want > api->file_space() && api->file_write("A84ROOM", &want, want) == -2) return 0;
 #else
             api->draw_text(16, 160, "Working... please wait.", C_BLUE, 1);
             api->present();
