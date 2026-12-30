@@ -57,7 +57,7 @@ PAGES.append(
     'pkginst\tpkginst [=|+]FILE...\tthe second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory\n'
     "plot3d\tplot3d [-n CELLS] 'x^2-y^2' [FROM TO]\ta surface z = f(x, y) for x and y FROM -3 TO 3. The arrows turn it, ENTER lets it turn by itself, CLEAR ends. -n: how fine, 20 cells a side, 40 at most\n"
     'popd\tpopd\tback to the directory pushd remembered\n'
-    'poweroff\tpoweroff\tsave and leave Arch84\n'
+    'poweroff\tpoweroff\tsave and leave Arch84. On battery power this happens by itself after 5 minutes without a key: IdleActionSec=10min in /etc/systemd/logind.conf changes it, 0 is never\n'
 )
 PAGES.append(
     'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'

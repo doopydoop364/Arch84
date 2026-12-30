@@ -152,6 +152,7 @@ unsigned arch84_loops;
 static nlr_buf_t *way_out;
 int arch84_again;
 uint32_t arch84_heap[2];
+void arch84_end(void);           /* arch84_gfx.c */
 void arch84_lend(void);          /* arch84_evapp.c */
 bool arch84_leave_job(void);
 void arch84_way_out(void) {
@@ -257,6 +258,7 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
       mp_printf(&mp_plat_print, "free=%u of %u KB\n", (unsigned)(gi.free / 1024), (unsigned)(gi.total / 1024)); }
     mp_deinit();
     if (status == 0x4D50B008) arch84_lend();    /* (ended by itself, everything saved: Python's memory is free now) */
+    arch84_end();
     return status;
 }
 

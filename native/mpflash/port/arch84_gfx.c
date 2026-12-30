@@ -158,6 +158,44 @@ bool arch84_job(void);                  /* arch84_job.c: there is a job, so whoe
 void arch84_wait(bool);
 bool arch84_usb_new(void);              /* arch84_usb.c */
 void arch84_rest(void) { ((void (*)(uint32_t))API(60))(4); }
+
+/* Nobody presses a key: after `minutes` of that Arch84 ends as after 2nd + ON, and closes EVOKER's list as well. At TI's home screen the OS
+ * then switches off by itself (3 minutes); in the list or here it never does, and the battery runs empty. */
+static uint8_t minutes = 5, hold, idle, quiet;  /* hold: jobs of the user run; idle: `power` is our doing; quiet: the bar says it already */
+static uint32_t since, seen;                    /* the last key; when somebody last stopped waiting for one */
+#ifdef ARCH84_WEB
+static uint32_t *evoker_off(void) { return NULL; }
+static bool charging(void) { return true; }
+#else
+/* EVOKER 2's own "2nd + ON was pressed" (runtime.S, rt_power_request): poll_key goes straight to read_key, whose first lines load its
+ * address. NULL if they are not exactly those. */
+static uint32_t *evoker_off(void) {
+    const uint16_t *p = (const uint16_t *)((uint32_t)API(28) & ~1u);
+    int32_t to;
+    if ((uint32_t)API(104) < 6) return NULL;            /* (EVOKER 1.2.1 has it too, but leaves a frozen picture) */
+    if ((p[0] & 0xF800) == 0xE000) to = (int32_t)((uint32_t)p[0] << 21) >> 20;          /* b.n */
+    else if ((p[0] & 0xFC00) == 0xF000 && (p[1] & 0xF800) == 0xB800) to = (p[0] & 0x3FF) << 12 | (p[1] & 0x7FF) << 1;   /* b.w, forwards */
+    else return NULL;
+    p = (const uint16_t *)((uint32_t)p + 4 + to);
+    if ((uint32_t)p < 0x20000000u || (uint32_t)p >= 0x20180000u) return NULL;
+    if (p[0] != 0xB510 || p[1] != 0xF2AF || (p[2] & 0x8F00) != 0x0400 || p[3] != 0x6820 || (p[4] & 0xFD07) != 0xB900) return NULL;
+    return (uint32_t *)((((uint32_t)(p + 1) + 4) & ~3u) - ((p[2] >> 4 & 0x700) | (p[2] & 0xFF)));       /* push, adr.w r4, ldr r0, cbnz r0 */
+}
+static bool charging(void) { return *(volatile uint8_t *)0x20014858 & 1; }      /* (t_bar) */
+#endif
+/* EVOKER's wait_key (a held arrow again after 500 ms, then every 120), but it gives up after 5 ms */
+static unsigned look_key(void) {
+    static unsigned held;
+    static uint32_t at;
+    unsigned k = ((uint16_t (*)(void))API(28))(), d = 4;
+    uint32_t t = ((uint32_t (*)(void))API(56))();
+    if (k) { held = 0; return k; }
+    while (d && !((int (*)(uint16_t))API(128))(d)) d--;
+    if (d != held) { held = d; at = t + 500; }
+    else if (d && (int32_t)(t - at) >= 0) { at = t + 120; return d; }
+    if (!arch84_job()) arch84_rest();
+    return 0;
+}
 static unsigned raw_key(int w) {
     unsigned k = next, n = 0;
     next = 0;
@@ -165,24 +203,58 @@ static unsigned raw_key(int w) {
     if (!power) {
         /* (2ND or CLEAR held: the OS does not report a second key meanwhile, so only looking finds 2ND + CLEAR) */
         int (*down)(uint16_t) = (int (*)(uint16_t))API(128);
-        k = ((uint16_t (*)(void))API(w && !arch84_job() && !down(54) && !down(RAW_CLEAR) ? 24 : 28))();
+        if (w && evoker_off()) k = look_key();
+        else k = ((uint16_t (*)(void))API(w && !arch84_job() && !down(54) && !down(RAW_CLEAR) ? 24 : 28))();
         if (k != RAW_CLEAR) return k;
         while (n < 12 && (next = ((uint16_t (*)(void))API(28))()) == RAW_CLEAR) n++;
         if (n < 12) return k;
         next = 0;
     }
-    if (++power > 2000) arch84_way_out();
+    if (++power > 2000) {
+        if (!idle) arch84_way_out();
+        else { power = idle = minutes = 0; return 0; }      /* (a program that takes no CLEAR: nobody asked for this, so nothing is lost) */
+    }
     return w || power & 1 ? RAW_CLEAR : 0;
 }
 bool arch84_powered(void) { return power; }
 unsigned arch84_front_key(unsigned);     /* arch84_front.c */
 unsigned arch84_front_turn(bool);
-static mp_obj_t t_power(void) { return mp_obj_new_bool(power); }
-static MP_DEFINE_CONST_FUN_OBJ_0(t_power_o, t_power);
+/* ti_system.power(): has 2nd + ON been pressed, or no key for so long? power(n): n minutes, 0 is never. power(-1): not now, power(-2): again
+ * (A84PJ: jobs). power(-3): Arch84 could not end (the files cannot be saved): never, if it was not 2nd + ON */
+static mp_obj_t t_power(size_t n, const mp_obj_t *a) {
+    int v = n ? mp_obj_get_int(a[0]) : -4;
+    if (v >= 0) minutes = v > 240 ? 240 : v;
+    else if (v > -3) { hold = v == -1; since = ((uint32_t (*)(void))API(56))(); }
+    else if (v == -3 && idle) power = idle = minutes = 0;
+    return mp_obj_new_bool(power);
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_power_o, 0, 1, t_power);
+
+/* somebody waits, and there is no key */
+static void no_key(void) {
+    uint32_t t = ((uint32_t (*)(void))API(56))(), most = minutes * 60000u;
+    if (!most || hold || power || charging() || !evoker_off()) { since = t; return; }
+    if (t - since > most) power = idle = 1;
+    else if (t - since > most - 20000 && !quiet) {
+        static const char msg[] = "Switching off. Any key: stay";
+        volatile uint16_t *p = API(0);
+        quiet = 1;
+        if (*p == GREY) { bar(msg, sizeof(msg) - 1); flush(); }
+    }
+}
+/* the end of all (embed.c) */
+void arch84_end(void) {
+    uint32_t *off = idle ? evoker_off() : NULL;
+    if (off) *off = 1;
+}
 
 static mp_obj_t t_key(mp_obj_t wait) {
     int w = mp_obj_is_true(wait);
     flush();
+    if (w) {                            /* (the key of the bridge, 32, is nobody's; after a long command the time starts anew) */
+        uint32_t t = ((uint32_t (*)(void))API(56))();
+        if (t - seen > 3000) since = t;
+    }
     for (;;) {
         unsigned k = 0;
         if (w) { uint16_t c = color; k = arch84_front_turn(true); color = c; }
@@ -194,7 +266,10 @@ static mp_obj_t t_key(mp_obj_t wait) {
             arch84_wait(true);
         }
         arch84_check_keys(NULL);
+        if (k || w) seen = ((uint32_t (*)(void))API(56))();
+        if (k && k != 32) { since = seen; quiet = 0; }
         if (k || !w) return MP_OBJ_NEW_SMALL_INT(k);
+        no_key();
         if (arch84_job()) arch84_wait(false);
     }
 }

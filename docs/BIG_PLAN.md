@@ -341,6 +341,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   of a larger file lies in Archive records that never change (a change writes new ones), and the tree is written anew by each save. So a snapshot is a copy of the tree
   (some KB) and a promise not to use its records again. A virtual disk in large records would be a second layer on top: each small change would write a whole block, and
   a cleaning would have to move up to 65 KB at once. What stays from the idea: `lsblk` and the partition page of `archinstall` for the look, and one encrypted folder (F13)
+- [ ] **Files that can be downloaded again** (the owner, 2026-12-30; later): measure what fills the Archive in everyday use (TI's own things, Arch84's packs, packages,
+  the user's files, what a cleaning frees). Then: when it gets full, packages that are not used may go and come back from the update site at their next use; the user's own files never.
+  Only inside the Archive: elsewhere in the flash the danger is not a lost file but a damaged OS, so being able to download it again does not help.
 - [ ] **Run other EVOKER programs** from the prompt and come back to it (the owner's idea). Not tried. As `run_image` in EVOKER 2's `sdk/app_loader.c`:
   their data, heap and stack from Arch84's own memory, the code stays in the Archive. Save first: a crash takes Arch84 along. Open: programs that draw straight
   to the screen, ones that need more than one free piece of memory, jobs meanwhile, EVOKER 1's format

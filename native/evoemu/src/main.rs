@@ -1,6 +1,6 @@
 //! An emulated TI-84 Evo behind a serial port: evo_usb.py and all tools use it as the real one (EVO_USB_SERIAL=LINK).
 //! evoemu FLASH LINK CTL [SPEED] [STATE]: FLASH as evo-cli provision writes it; LINK: a link to the port is made there;
-//! CTL: a socket that takes one line and answers one: save FLASH STATE | load FLASH STATE | key NAME 0|1 | info | quit.
+//! CTL: a socket that takes one line and answers one: save FLASH STATE | load FLASH STATE | key NAME 0|1 | usb 0|1 | info | quit.
 //! SPEED: at most so many times faster than the real one (default 4). Memory only: FLASH changes only by `save`.
 use evo_core::{CPU_HZ, Key, Machine, NvState, StopReason, UsbError};
 use evo_image::Layout;
@@ -100,13 +100,16 @@ fn plug(m: &mut Machine) -> Res<Usb> {
 
 fn open_flash(p: &str) -> Res<Machine> {
     let nv = NvState::read_file(Path::new(p)).map_err(|e| format!("{p}: {e}"))?;
-    Machine::from_nv(nv, &Layout::EVO_7_1).map_err(|e| format!("{p}: {e}"))
+    let mut m = Machine::from_nv(nv, &Layout::EVO_7_1).map_err(|e| format!("{p}: {e}"))?;
+    m.set_gpio_input(9, Some(false));
+    Ok(m)
 }
 
 fn load(flash: &str, state: &str) -> Res<Machine> {
     let mut m = open_flash(flash)?;
     let b = std::fs::read(state).map_err(|e| format!("{state}: {e}"))?;
     m.load_state(&b).map_err(|e| format!("{state}: {e}"))?;
+    m.set_gpio_input(9, Some(false)); // the cable gives power (`charger 0`: from the battery; then Arch84 switches off by itself)
     Ok(m)
 }
 
@@ -140,6 +143,7 @@ fn run() -> Res<()> {
     let mut buf = [0u8; 4096];
     let (mut t0, mut c0) = (Instant::now(), m.sched.now);
     let mut wait = c0 + if a.len() > 5 { 0 } else { 5 * CPU_HZ };
+    let mut unplugged = false;
     let mut errors = 0;
     let mut resets = m.resets;
     let mut dead: Option<String> = None;
@@ -167,7 +171,7 @@ fn run() -> Res<()> {
                     m.set_key(k, *d == "1");
                     String::new()
                 }),
-                // battery 0 (empty) to 8 (full); charger 1: the cable gives power
+                // battery 0 (empty) to 8 (full); charger 1: the cable gives power (as it does at the start)
                 ["battery", n] => n.parse().map_err(|_| "0 to 8".to_string()).map(|n: u8| {
                     m.set_battery_cutoff(Some(n));
                     String::new()
@@ -176,7 +180,19 @@ fn run() -> Res<()> {
                     m.set_gpio_input(9, Some(*d != "1"));
                     Ok(String::new())
                 }
-                ["info"] => Ok(format!("seconds {:.2} usb {} {}", m.sched.now as f64 / CPU_HZ as f64, usb.is_some(), dead.as_deref().unwrap_or("running"))),
+                ["info"] => Ok(format!("seconds {:.2} usb {} screen {} {}", m.sched.now as f64 / CPU_HZ as f64, usb.is_some(), if m.screen().is_some() { "on" } else { "off" },
+                    dead.as_deref().unwrap_or("running"))),
+                // the USB cable: usb 0 pulls it out (no tool reaches the calculator then), usb 1 puts it in
+                ["usb", d] => {
+                    if *d != "1" {
+                        m.usb_attach(false);
+                        (usb, errors) = (None, 0);
+                        out.clear();
+                    }
+                    unplugged = *d != "1";
+                    wait = m.sched.now;
+                    Ok(String::new())
+                }
                 ["quit"] => {
                     let _ = (&s).write_all(b"ok\n");
                     let _ = std::fs::remove_file(&a[2]);
@@ -231,7 +247,7 @@ fn run() -> Res<()> {
                 out.clear();
                 wait = m.sched.now + CPU_HZ;
             }
-        } else if m.sched.now >= wait {
+        } else if !unplugged && m.sched.now >= wait {
             match plug(&mut m) {
                 Ok(u) => {
                     port.take(false, &mut buf);         // (a tool may have given up meanwhile)
