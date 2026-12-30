@@ -58,7 +58,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
-- [#89](https://github.com/doopydoop364/Arch84/pull/89) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.
+- [#90](https://github.com/doopydoop364/Arch84/pull/90) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.
 - [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
 - [#62](https://github.com/doopydoop364/Arch84/pull/62) `false; true | echo $?` printed 0. `$?` in a later part of a pipe is the one from before the pipe: 1.
