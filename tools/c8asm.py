@@ -9,7 +9,7 @@ import re
 import sys
 
 REG = r"v([0-9a-f])"
-OPS = [(r"cls", "00E0"), (r"ret", "00EE"), (r"exit", "00FD"), (r"jp v0 A", "BAAA"), (r"jp A", "1AAA"), (r"call A", "2AAA"), (r"se X Y", "5XY0"), (r"se X N", "3XNN"),
+OPS = [(r"cls", "00E0"), (r"ret", "00ee"), (r"exit", "00FD"), (r"jp v0 A", "BAAA"), (r"jp A", "1AAA"), (r"call A", "2AAA"), (r"se X Y", "5XY0"), (r"se X N", "3XNN"),
        (r"sne X Y", "9XY0"), (r"sne X N", "4XNN"), (r"ld i A", "AAAA"), (r"add i X", "FX1E"), (r"ld X dt", "FX07"), (r"ld dt X", "FX15"),
        (r"ld st X", "FX18"), (r"ld X key", "FX0A"), (r"digit X", "FX29"), (r"bcd X", "FX33"), (r"save X", "FX55"), (r"load X", "FX65"),
        (r"ld X Y", "8XY0"), (r"or X Y", "8XY1"), (r"and X Y", "8XY2"), (r"xor X Y", "8XY3"), (r"add X Y", "8XY4"), (r"sub X Y", "8XY5"),
