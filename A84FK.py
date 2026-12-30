@@ -109,7 +109,7 @@ def check_leftovers(sh, out, repair):
     if st is None or sh.vfs._tx is not None or not sh.k.sync_ok:
         return 0                    # (a save that did not load may need any of them)
     from A84BL import Ids, MAGIC, kept, lname, shrink, used_ids
-    keep = Ids(used_ids(sh.vfs), kept(st), getattr(st, "blob_saved", None))
+    keep = Ids(used_ids(sh.vfs), kept(st), getattr(st, "blob_saved", None), getattr(sh.vfs, "blob_busy", None))     # (busy: the next save empties them)
     n = miss = i = 0
     while miss < 16 and i < 9999:
         e = None

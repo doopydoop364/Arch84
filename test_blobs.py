@@ -265,6 +265,19 @@ class SaveTests(unittest.TestCase):
         self.assertEqual(self.fsck(k2), (0, []))
         self.assertEqual(k2.vfs.read("/home/evo/f"), TEXT)
 
+    def test_fsck_does_not_report_what_the_next_save_empties(self):
+        # (B40: a download, after pacman has removed it)
+        self.k.sync()
+        self.k.vfs.write("/home/evo/g", "q" * 900)
+        self.k.vfs.externalize("/home/evo/g")
+        self.k.vfs.remove("/home/evo/g")
+        n = len(self.full())
+        self.assertEqual(self.fsck(self.k), (0, []))
+        self.assertEqual(self.fsck(self.k, "-r"), (0, []))
+        self.k.sync()
+        self.assertEqual(len(self.full()), n - 2)
+        self.assertEqual(self.fsck(self.k), (0, []))
+
     def test_fsck_leaves_the_lists_of_a_save_that_did_not_load(self):
         self.k.sync()
         before = self.full()

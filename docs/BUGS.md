@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B59**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B63**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -19,7 +19,9 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B51** `x=hello; echo ${x^^[lo]} ${x^e} ${x,,L}`. The pattern is ignored: `HELLO Hello hello`. Linux: `heLLO hello hello`: only what fits it changes. `A84SV.py`
 - **B52** Quotes inside `${X:-...}` and the like: `for i in ${y:-"a b" c}` goes round three times (Linux: `a b`, `c`), also `${1+"$@"}`; `echo "${y:-'x'}" "${y:-\a}"` prints `x a` (Linux: `'x' \a`); and `$'\n'` is taken as `$\n`, so `${x//$'\n'/ }` changes nothing. `A84SX.py`, `A84PW.py`
 - **B53** `set -u; echo ${x#a} ${#x} ${x/a/b} ${x:1}`. Empty text and 0. Linux stops: `x: unbound variable`, as it does for `$x`. `A84SV.py`
-- **B54** `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]`, `${x#$p}`. No match. Linux: a `\` that comes out of a variable makes the next sign a plain one. And `${x//[a\-c]/_}`, `[\!a]`: the `-` and the `!` still mean a range and "not". `A84SX.py`
+- **B54** `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]`, `${x#$p}`. No match. Linux: a `\` that comes out of a variable makes the next sign a plain one. `A84SX.py`
+- **B59** `x='{"a":1,"b":2}'; echo $x`. Prints `"a":1 "b":2`, and `x='{1..3}'` counts. Linux: braces out of a variable or `$( )` stay as they are. `A84PW.py`
+- **B60** `set -- a uname; x="$@"`. Runs `uname`: only the first argument goes into x, the next one is taken as a command. The same for `x="${a[@]}"`. Linux: x is `a uname`. `A84PW.py`
 
 ## Open: small
 
@@ -49,7 +51,6 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 
 - **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
 - **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
-- **B40** `pacman -S hello; fsck` (native). fsck reports `leftover file lists` and `1 problem found`, more after larger packages (103 after `cc`). They hold what the download used; the next save (`sync`) empties them, and then all is well. `A84FK.py`
 - **B41** `pacman -S` of a large package with little of the Archive free (native). It says `No space left on device (rolled back)` and keeps the download, so the next try has even less room. It should remove the download and say what helps (`pacman -Sc`, a restart that cleans up). `A84PG.py`
 - **B42** With EVOKER 1 a second job often does not start after other commands: `sleep 3 & sleep 3 &`, the second time: `ash: out of memory`, with 67 KB free, but not 20 KB in one piece. Then `$!` is still the first job, so `wait $!` waits for that one. Unloading the commands and collecting before a second try does not help (tried 2026-12-30): find what stays in the middle. EVOKER 2 has 330 KB free. `A84PJ.py`
 - **B44** `printf 'a\tb\r\x01\n' | cat -A`. Prints the tab and the others as they are, with only the `$`. Linux: `a^Ib^M^A$`: `-A` is `-vET`. (`-T` and `-v` alone are refused with a message.) `A84C8.py`
@@ -61,6 +62,8 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B56** `x=abcdef; echo ${x:1?2:3}`: `syntax error in expression`, Linux: `cdef` (a `:` of a `? :` doesn't end the start). And `${x:4:-3}` prints nothing, where Linux says `substring expression < 0`. `A84SV.py`
 - **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `A84SV.py`, `A84SD.py`
 - **B58** `(echo ${y:?no}); echo $?`. Prints 2. Linux: 1. `A84SV.py`
+- **B61** `x=b,c; echo {a,$x}`. Prints `a b c`. Linux: `a b,c`, a comma out of a variable doesn't cut. (`{$a..$b}` counts here, on Linux it doesn't; that one may stay.) `A84PW.py`, `A84SG.py`
+- **B62** `x=a-c!b; echo ${x//[a\-c]/_} ${x//[\!a]/_}`. Prints `_-_!_ a____`. Linux: `___!b _-c_b`: with a `\` or in quotes, a `-` in `[ ]` is no range and a `!` no "not". Also in `case` and `[[ ]]`. `A84SX.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
@@ -68,6 +71,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 Newest first. "Before" is what Arch84 did.
 
 - [#92](https://github.com/doopydoop364/Arch84/pull/92) B43: `x=a/b/c; echo ${x/\//_} ${x//\//_}` printed `a/b/c a/b/c`: the first `/` ended the pattern, also after a `\`, in quotes and in `$( )` (there it was an error). Now `a_b/c a_b_c`, and `${x////_}` works too, as in bash.
+- [#91](https://github.com/doopydoop364/Arch84/pull/91) B40: `fsck` after `pacman -S` reported `leftover file lists`: what the download had used, which the next save empties by itself.
 - [#90](https://github.com/doopydoop364/Arch84/pull/90) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.
 - [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
