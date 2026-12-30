@@ -224,7 +224,7 @@ def kind(vfs, p, n):
     for head in vfs.lines(p):
         break
     if head[:2] == "#!":
-        return ("Python" if "python" in head else "shell") + " script, text executable"
+        return "C program for crun, executable" if "crun" in head else ("Python" if "python" in head else "shell") + " script, text executable"
     if head[:7] == "ARCH84-":
         return "Arch84 package or index"
     for c in head:

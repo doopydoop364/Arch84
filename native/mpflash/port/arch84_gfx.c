@@ -196,6 +196,7 @@ static mp_obj_t t_clr(void) { d0 = H; d1 = 0; arch84_console_clear(); return mp_
 static MP_DEFINE_CONST_FUN_OBJ_0(t_clr_o, t_clr);
 
 extern const mp_obj_fun_builtin_var_t arch84_net_o;      /* arch84_net.c */
+extern const mp_obj_fun_builtin_var_t arch84_cvm_o;      /* arch84_cvm.c */
 extern const mp_obj_fun_builtin_fixed_t arch84_chip8_o;  /* arch84_chip8.c */
 static const mp_rom_map_elem_t g_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_setColor), MP_ROM_PTR(&g_color_o) },
@@ -203,6 +204,7 @@ static const mp_rom_map_elem_t g_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_drawString), MP_ROM_PTR(&g_text_o) },
     { MP_ROM_QSTR(MP_QSTR_drawLine), MP_ROM_PTR(&g_line_o) },
     { MP_ROM_QSTR(MP_QSTR_net), MP_ROM_PTR(&arch84_net_o) },
+    { MP_ROM_QSTR(MP_QSTR_cvm), MP_ROM_PTR(&arch84_cvm_o) },
     { MP_ROM_QSTR(MP_QSTR_chip8), MP_ROM_PTR(&arch84_chip8_o) },
 };
 static MP_DEFINE_CONST_DICT(g_dict, g_tab);

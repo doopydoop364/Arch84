@@ -363,7 +363,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   no sound) runs 100 pictures in 544 ms (a program that sleeps between pictures, as games do) and 630 ms (one that never sleeps, the worst case); a Game Boy takes 1,674 ms.
   All with 40 sprites, the window, and 240 x 216 dots on the screen; without drawing 114 and 232 ms. The emulated calculator counts one cycle per instruction and no waiting for
   memory, so the real one is slower; at up to 2.6 times slower it is still full speed, beyond that it can leave out pictures. Left: real free games (downloads: Eli chooses), the speed on the real calculator
-- [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
+- [x] **C compiler** (2026-12-30, tried on emulated calculators): `sudo pacman -S cc`, `cc hello.c`, `./a.out`. What C it knows: `repo/cc/README.md`. The compiler is a package in Python (`repo/cc/cc.py`) and needs
+  140 KB of free memory, so EVOKER 2; what it makes runs with `crun` (a package too) on a small machine in C inside Arch84 (`arch84_cvm.c`), with EVOKER 1 as well. Not Thumb code: a wrong pointer would crash the calculator,
+  here it says `Segmentation fault`. Loading the compiler takes 3.9 s, a program of 150 lines 9.7 s in all; what it makes calls functions 3.5 times as fast as Python.
 - [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it
 
 ---

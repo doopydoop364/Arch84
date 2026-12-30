@@ -1,0 +1,240 @@
+#!/usr/bin/python
+# crun: runs what the C compiler `cc` made. The machine is C: ti_graphics.cvm (native/mpflash/port/arch84_cvm.c), only in the native build. It
+# checks each address, so a wrong pointer ends the program and nothing else.
+from A84FS import VFSError, ms_since, now_ms
+FRAMES = 500            # calls inside each other
+WHY = {16: ("Segmentation fault", 139), 17: ("Floating point exception (division by zero)", 136), 18: ("Stack overflow (or too little memory: crun -m)", 139), 19: ("Illegal instruction", 132), 20: ("Aborted", 134)}
+
+
+class Bad(Exception):
+    pass
+
+
+def u32(b, i):
+    return b[i] | b[i + 1] << 8 | b[i + 2] << 16 | (b[i + 3] & 63) << 24          # (30 bits: no large numbers)
+
+
+def int32(b, i):
+    v = b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24
+    return v - (1 << 32) if v >> 31 else v
+
+
+def store(b, i, v):
+    for k in range(4):
+        b[i + k] = v >> 8 * k & 255
+
+
+def load(cvm, lines, size):
+    # the file -> (code, memory)
+    code = mem = None
+    k = 0
+    for ln in lines:
+        if ln[:2] == "#!":
+            continue
+        if code is None:
+            if ln[:5] != "cvm1 ":
+                break
+            code = to = bytearray(int(ln[5:]))
+            at = 0
+        elif ln[:1] == ">":
+            if mem is None:
+                if at != len(code):
+                    break
+                mem = memory(u32(code, 4), size)
+            to = mem
+            at = int(ln[2:], 16)
+        elif ln[:1] == "=":
+            if at < len(code) and to is code or int(ln[2:], 16) != k:
+                break
+            return code, mem or memory(u32(code, 4), size)
+        else:
+            k = cvm(to, at, ln, k)
+            if k < 0:
+                break
+            at += len(ln) // 2
+    raise Bad("not a program of cc, or damaged")
+
+
+def memory(used, size):
+    # as much as there is, up to 64 KB (or what -m says)
+    for n in (size,) if size else (65536, 49152, 32768, 24576, 16384, 12288, 8192):
+        if n >= used + 2048:
+            try:
+                spare = [bytearray(5000) for _ in range(3)]         # what the rest needs: the machine's own state, texts, a picture's commands
+                return bytearray(n)
+            except MemoryError:
+                spare = None
+    raise Bad("too little memory")
+
+
+def prepare(code, mem, argv):
+    # the program's arguments, and the state of the machine before its start
+    size = len(mem)
+    sp = size
+    at = []
+    for a in argv:
+        a = a.encode() + b"\0"
+        sp -= len(a)
+        if sp < u32(code, 4) + 1500:
+            raise Bad("Argument list too long")
+        mem[sp:sp + len(a)] = a
+        at.append(sp)
+    sp = (sp & -8) - (4 * len(at) + 4 + 7 & -8)
+    for i in range(len(at)):
+        store(mem, sp + 4 * i, at[i])
+    store(mem, sp - 4, sp)
+    store(mem, sp - 8, len(at))
+    st = bytearray(256 + 8 * FRAMES)
+    brk = u32(code, 4)
+    for i, v in ((0, 4), (4, sp - 8), (16, brk), (20, u32(code, 12)), (24, 1), (32, FRAMES), (44, brk)):
+        store(st, i, v)
+    return st
+
+
+class Input:
+    # getchar's characters: from a pipe or file, else typed lines
+    def __init__(self, sh):
+        self.sh = sh
+        self.it = None if sh.stdin is None else iter(sh.lines("-"))
+        self.b = b""
+        self.i = 0
+
+    def get(self, prompt):
+        if self.i >= len(self.b):
+            ln = self.sh.ask(prompt) if self.it is None else None
+            if self.it is not None:
+                for ln in self.it:              # (one line only)
+                    break
+            if ln is None:
+                return -1
+            self.b = (ln + "\n").encode()
+            self.i = 0
+        self.i += 1
+        return self.b[self.i - 1]
+
+
+def host(sh, n, a, mem):
+    # what the program asks of the calculator; a(i): its numbers -> the answer, or None
+    if n == 31:
+        from time import sleep
+        ms = a(0)
+        while ms > 0:
+            sleep(min(ms, 100) / 1000)
+            sh.poll(True)
+            ms -= 100
+    elif n == 32:
+        return now_ms() & 0x3FFFFFFF
+    elif n == 40:
+        d, t, why = sh.helper("A84C5").clock_now(sh)
+        t = 0 if why else d * 86400 + t
+        if a(0) >= 256 and a(0) + 4 <= len(mem):
+            store(mem, a(0), t)
+        return t
+    else:
+        td = getattr(sh.term, "td", None)
+        if not td:
+            raise Bad("no screen to draw on here")
+        if n == 33:
+            return sh.term.ti.get_key(0) or 0
+        if n == 34:
+            td.set_color(a(0) & 255, a(1) & 255, a(2) & 255)
+        elif n == 35:
+            td.fill_rect(a(0), a(1), a(2), a(3))
+        elif n == 36:
+            td.fill_rect(a(0), a(1), 1, 1)
+        elif n == 37:
+            td.draw_line(a(0), a(1), a(2), a(3))
+        elif n == 38:
+            p = e = a(2)
+            while 256 <= e < len(mem) and mem[e] and e < p + 60:
+                e += 1
+            td.draw_text(a(0), a(1) + 17, bytes(mem[p:e]).decode())
+        elif n == 39:
+            td.set_color(0, 0, 0)
+            td.fill_rect(0, 0, 320, 210)
+            td.set_color(255, 255, 255)
+    return None
+
+
+def run(sh, cvm, code, mem, argv):
+    st = prepare(code, mem, argv)
+    keys = Input(sh)
+    drawn = False
+    why = 0
+    tail = ""           # the begin of a line: it may be the question before an input
+    steps = 4000
+    try:
+        while True:
+            t = now_ms()
+            why = cvm(st, code, mem, steps)
+            t = ms_since(t)
+            if st[40]:
+                tail += bytes(st[52:52 + st[40]]).decode()
+                st[40] = 0
+                k = len(tail) if len(tail) > 200 else tail.rfind("\n") + 1
+                sh.out(tail[:k])
+                tail = tail[k:]
+            if why == 0:
+                return int32(st, 12) & 255
+            if why == 2:                # some 50 ms, then a look at CLEAR
+                sh.poll(True)
+                steps = min(max(steps * 50 // max(t, 5), 100), 1000000)
+            elif why == 3:
+                sp = u32(st, 4)
+                n = st[36]
+                if 34 <= n <= 39 and not drawn:
+                    sh.flush_out()
+                    drawn = True
+                if n == 30:
+                    if keys.it is not None:
+                        v = keys.get("")
+                    else:
+                        v = keys.get(tail)
+                        tail = ""
+                else:
+                    if n == 31 and tail:
+                        sh.out(tail)
+                        sh.flush_out()
+                        tail = ""
+                    v = host(sh, n, lambda i: int32(mem, sp + 4 * i), mem)
+                if v is not None:
+                    store(st, 12, v)
+                if n == 33:
+                    sh.poll()
+            elif why > 3:
+                sh.err(WHY[why][0])
+                return WHY[why][1]
+    finally:
+        sh.out(tail)
+        if drawn:
+            while why != 2 and sh.term.ti.get_key(1) not in (45, 105):         # the picture stays until ENTER or CLEAR
+                pass
+            sh.term.reset()
+
+
+def crun(sh, args):
+    size = 0
+    if args[:1] == ["-m"] and len(args) > 1 and args[1].isdigit() and 4 <= int(args[1]) <= 256:
+        size = int(args[1]) * 1024
+        args = args[2:]
+    if not args or args[0][:1] == "-":
+        sh.err("usage: crun [-m KILOBYTES] PROGRAM [ARG...]")
+        return 2
+    try:
+        from ti_graphics import cvm
+    except ImportError:
+        sh.err("crun: this Arch84 is too old for it, or not the native one (sudo pacman -Syu)")
+        return 1
+    from A84CD import evict
+    evict()
+    try:
+        code, mem = load(cvm, sh.lines(args[0]), size)
+        return run(sh, cvm, code, mem, args)
+    except (VFSError, Bad) as e:
+        sh.err("crun: " + args[0] + ": " + str(e))
+    except (ValueError, MemoryError) as e:
+        sh.err("crun: " + args[0] + ": " + ("out of memory" if isinstance(e, MemoryError) else "not a program of cc, or damaged"))
+    return 126
+
+
+raise SystemExit(crun(sh, argv[1:]))

@@ -1,0 +1,575 @@
+from array import array
+
+OPS = {}
+for _i, _n in enumerate("LIT IMM LEA LDL STL LDG STG PUSH PUSHL PUSHI POP ADJ JMP JEZ JNZ CALL CALLA RET ENTER CASE SYS COPY PUSHS LD LDB LDUB LDH LDUH ST STB STH STP NEG NOT LNOT FNEG EXTB EXTUB EXTH EXTUH ITOF UTOF FTOI FTOU BOOL".split()):
+ OPS[_n] = _i
+ALU = {}
+for _i, _n in enumerate("+ - * / % u/ u% & | ^ << >> u>> == != < <= > >= u< u<= u> u>= f+ f- f* f/ f== f!= f< f<= f> f>=".split()):
+ ALU[_n] = _i
+SIZE = {"c": 1, "C": 1, "B": 1, "s": 2, "S": 2, "i": 4, "I": 4, "f": 4, "v": 1}
+LOADS = {"c": "LDB", "C": "LDUB", "B": "LDUB", "s": "LDH", "S": "LDUH"}
+STORES = {"c": "STB", "C": "STB", "B": "STB", "s": "STH", "S": "STH"}
+EXTS = {"c": "EXTB", "C": "EXTUB", "s": "EXTH", "S": "EXTUH"}
+PREC = {}
+for _i, _n in enumerate(("||", "&&", "|", "^", "&", "== !=", "< > <= >=", "<< >>", "+ -", "* / %")):
+ for _n in _n.split():
+  PREC[_n] = _i + 1
+CS = ("p", "c")
+
+SYS = {}
+for _n in """printf 0 i s.|putchar 1 i i|puts 2 i s|sprintf 3 i ss.|snprintf 4 i sIs.|strlen 5 I s|strcmp 6 i ss|strcpy 7 s ss|memcpy 8 p ppI|memmove 8 p ppI|memset 9 p piI
+memcmp 10 i ppI|malloc 11 p I|calloc 12 p II|free 13 v p|exit 14 v i|abort 15 v -|rand 16 i -|srand 17 v I|sqrt 18 f f|sin 19 f f|cos 20 f f|tan 21 f f|atan 22 f f
+atan2 23 f ff|exp 24 f f|log 25 f f|pow 26 f ff|floor 27 f f|ceil 28 f f|fmod 29 f ff|getchar 30 i -|msleep 31 v i|millis 32 i -|key 33 i -|color 34 v iii|rect 35 v iiii
+pixel 36 v ii|line 37 v iiii|text 38 v iis|cls 39 v -|time 40 i p""".replace("\n", "|").split("|"):
+ _n = _n.split()
+ SYS[_n[0]] = _n[1:]
+
+LIB = {
+ "abs": ("i", "i", "int abs(int x) { return x < 0 ? -x : x; }"),
+ "fabs": ("f", "f", "float fabs(float x) { return x < 0 ? -x : x; }"),
+ "round": ("f", "f", "float round(float x) { return x < 0 ? -floor(-x + .5) : floor(x + .5); }"),
+ "log10": ("f", "f", "float log10(float x) { return log(x) / 2.302585093; }"),
+ "asin": ("f", "f", "float asin(float x) { return atan2(x, sqrt(1 - x * x)); }"),
+ "acos": ("f", "f", "float acos(float x) { return atan2(sqrt(1 - x * x), x); }"),
+ "isdigit": ("i", "i", "int isdigit(int c) { return c >= '0' && c <= '9'; }"),
+ "isupper": ("i", "i", "int isupper(int c) { return c >= 'A' && c <= 'Z'; }"),
+ "islower": ("i", "i", "int islower(int c) { return c >= 'a' && c <= 'z'; }"),
+ "isalpha": ("i", "i", "int isalpha(int c) { c |= 32; return c >= 'a' && c <= 'z'; }"),
+ "isalnum": ("i", "i", "int isalnum(int c) { return isalpha(c) || isdigit(c); }"),
+ "isspace": ("i", "i", "int isspace(int c) { return c == 32 || c >= 9 && c <= 13; }"),
+ "ispunct": ("i", "i", "int ispunct(int c) { return c > 32 && c < 127 && !isalnum(c); }"),
+ "toupper": ("i", "i", "int toupper(int c) { return islower(c) ? c - 32 : c; }"),
+ "tolower": ("i", "i", "int tolower(int c) { return isupper(c) ? c + 32 : c; }"),
+ "strcat": ("s", "ss", "char *strcat(char *d, char *s) { strcpy(d + strlen(d), s); return d; }"),
+ "strncat": ("s", "ssI", "char *strncat(char *d, char *s, unsigned n) { char *p = d + strlen(d); while (n-- && *s) *p++ = *s++; *p = 0; return d; }"),
+ "strncpy": ("s", "ssI", "char *strncpy(char *d, char *s, unsigned n) { char *p = d; while (n) { n--; if (!(*p++ = *s)) break; s++; } while (n) { n--; *p++ = 0; } return d; }"),
+ "strncmp": ("i", "ssI", "int strncmp(unsigned char *a, unsigned char *b, unsigned n) { for (; n; n--, a++, b++) { if (*a != *b) return *a < *b ? -1 : 1; if (!*a) break; } return 0; }"),
+ "strchr": ("s", "si", "char *strchr(char *s, int c) { for (; ; s++) { if (*s == (char)c) return s; if (!*s) return NULL; } }"),
+ "strrchr": ("s", "si", "char *strrchr(char *s, int c) { char *r = NULL; for (; ; s++) { if (*s == (char)c) r = s; if (!*s) return r; } }"),
+ "strstr": ("s", "ss", "char *strstr(char *s, char *t) { int n = strlen(t); for (; ; s++) { if (!strncmp(s, t, n)) return s; if (!*s) return NULL; } }"),
+ "strdup": ("s", "s", "char *strdup(char *s) { char *p = malloc(strlen(s) + 1); return p ? strcpy(p, s) : p; }"),
+ "atoi": ("i", "s", "int atoi(char *s) { int n = 0, m = 0; while (isspace(*s)) s++; if (*s == '-' || *s == '+') m = *s++ == '-'; while (isdigit(*s)) n = n * 10 + *s++ - '0'; return m ? -n : n; }"),
+ "atof": ("f", "s", """float atof(char *s) { float x = 0, k = 1; int e = 0; while (isspace(*s)) s++; if (*s == '-' || *s == '+') if (*s++ == '-') k = -1;
+        for (; isdigit(*s); s++) x = x * 10 + *s - '0'; if (*s == '.') for (s++; isdigit(*s); s++) { x = x * 10 + *s - '0'; e--; }
+        if (*s == 'e' || *s == 'E') e += atoi(s + 1); return x * k * pow(10, e); }"""),
+ "qsort": ("v", "pIIp", """void qsort(void *base, unsigned n, unsigned w, int (*f)(void *, void *)) { char *b = base, t; unsigned g, i, j, k;
+        for (g = n / 2; g; g /= 2) for (i = g; i < n; i++) for (j = i; j >= g && f(b + (j - g) * w, b + j * w) > 0; j -= g)
+        for (k = 0; k < w; k++) { t = b[j * w + k]; b[j * w + k] = b[(j - g) * w + k]; b[(j - g) * w + k] = t; } }"""),
+ "ungetc_": ("i", "i", "int back_ = -1; int ungetc_(int c) { return back_ = c; } int get_() { int c = back_; if (c < 0) return getchar(); back_ = -1; return c; }"),
+ "gets_": ("s", "sI", "char *gets_(char *s, unsigned n) { char *p = s; int c = -1; while (n > 1 && (c = getchar()) >= 0) { *p++ = c; n--; if (c == 10) break; } if (p == s) return NULL; *p = 0; return s; }"),
+ "scanf": ("i", "s.", """extern int get_(); int scanf(char *f, ...) { va_list ap; int got = 0, c, w, m; char b[40], *s; va_start(ap, f);
+        for (; *f; f++) {
+            if (isspace(*f)) { while (isspace(c = get_())); ungetc_(c); continue; }
+            if (*f != '%') { if ((c = get_()) != *f) { ungetc_(c); return got; } continue; }
+            for (f++, w = 0; isdigit(*f); f++) w = w * 10 + *f - '0';
+            while (*f == 'l' || *f == 'h') f++;
+            if (*f == 'c') { if ((c = get_()) < 0) return got ? got : -1; *va_arg(ap, char *) = c; got++; continue; }
+            while (isspace(c = get_()));
+            if (c < 0) return got ? got : -1;
+            if (*f == 's') { s = va_arg(ap, char *); if (!w) w = 1 << 30; for (; c >= 0 && !isspace(c) && w; w--) { *s++ = c; c = get_(); } *s = 0; ungetc_(c); got++; continue; }
+            for (s = b, m = *f != 'd' && *f != 'u'; s < b + 39 && (isdigit(c) || (c == '-' || c == '+') && (s == b || m && (s[-1] | 32) == 'e') || m && (c == '.' || (c | 32) == 'e')); c = get_()) *s++ = c;
+            *s = 0; ungetc_(c); if (s == b || s == b + 1 && !isdigit(*b)) return got;
+            if (m) *va_arg(ap, float *) = atof(b); else *va_arg(ap, int *) = atoi(b);
+            got++;
+        } return got; }"""),
+}
+NAMED = {"NULL": "((void*)0)", "EOF": "(-1)", "RAND_MAX": "32767", "INT_MAX": "2147483647", "INT_MIN": "(-2147483647-1)", "UINT_MAX": "4294967295u", "CHAR_BIT": "8", "CHAR_MAX": "127",
+   "CHAR_MIN": "(-128)", "SHRT_MAX": "32767", "SHRT_MIN": "(-32768)", "true": "1", "false": "0", "M_PI": "3.14159265358979f", "EXIT_SUCCESS": "0", "EXIT_FAILURE": "1", "stdin": "0",
+   "KEY_LEFT": "24", "KEY_UP": "25", "KEY_RIGHT": "26", "KEY_DOWN": "34", "KEY_ENTER": "105", "KEY_CLEAR": "45"}
+
+class CError(Exception):
+ pass
+
+def bad(msg):
+ raise CError(msg)
+
+def escape(s, i):
+ c = s[i]
+ k = "abfnrtv".find(c)
+ if k >= 0:
+  return (7, 8, 12, 10, 13, 9, 11)[k], i + 1
+ if c in "01234567":
+  j = i
+  while j < i + 3 and s[j] in "01234567":
+   j += 1
+  return int(s[i:j], 8) & 255, j
+ if c == "x":
+  j = i + 1
+  while s[j].lower() in "0123456789abcdef":
+   j += 1
+  return int(s[i + 1:j], 16) & 255, j
+ return ord(c), i + 1
+
+def quoted(s, i, q):
+ b = bytearray()
+ while s[i] != q:
+  if s[i] == "\n":
+   bad("missing terminating " + q + " character")
+  if s[i] == "\\":
+   c, i = escape(s, i + 1)
+   b.append(c)
+  else:
+   b += s[i].encode()
+   i += 1
+ return b, i + 1
+
+def numeral(s, i):
+ j = i
+ low = s.lower()
+ if low[i:i + 2] == "0x":
+  j = i + 2
+  while low[j] in "0123456789abcdef":
+   j += 1
+  v = int(low[i + 2:j], 16) if j > i + 2 else bad("invalid number")
+  t = "i" if v < 1 << 31 else "I"
+ else:
+  while "0" <= low[j] <= "9" or low[j] == "." or low[j] in "+-" and low[j - 1] == "e" or low[j] == "e":
+   j += 1
+  w = low[i:j]
+  if "." in w or "e" in w:
+   if low[j] in "fl":
+    j += 1
+   try:
+    return ("n", "f", single(float(w))), j
+   except ValueError:
+    bad("invalid number " + w)
+  if w[0] == "0" and ("8" in w or "9" in w):
+   bad("invalid digit in the octal number " + w)
+  v = int(w, 8) if w[0] == "0" else int(w)
+  t = "i"
+  if v >= 1 << 31:
+   t = "I"
+ while low[j] in "ul":
+  if low[j] == "u":
+   t = "I"
+  j += 1
+ if low[j].isalpha() or low[j] == "_" or v >> 32:
+  bad("invalid or too large number")
+ return ("n", t, wrap(t, v)), j
+
+def single(x):
+ try:
+  return array("f", [x])[0]
+ except OverflowError:
+  return x * 1e300 * 1e300
+
+comment = False
+
+def lex(s):
+ global comment
+ out = []
+ i = 0
+ s += "\n\n\n"
+ while True:
+  if comment:
+   i = s.find("*/", i)
+   if i < 0:
+    return out
+   comment = False
+   i += 2
+  c = s[i]
+  if c == "\n":
+   return out
+  if c.isalpha() or c == "_":
+   j = i + 1
+   while s[j].isalpha() or s[j].isdigit() or s[j] == "_":
+    j += 1
+   out.append(s[i:j])
+   i = j
+  elif c in " \t\r":
+   i += 1
+  elif c.isdigit() or c == "." and s[i + 1].isdigit():
+   t, i = numeral(s, i)
+   out.append(t)
+  elif c == '"':
+   b, i = quoted(s, i + 1, c)
+   out.append(("s", b))
+  elif c == "'":
+   b, i = quoted(s, i + 1, c)
+   if len(b) != 1:
+    bad("a character in ' ' must be one byte")
+   out.append(("n", "i", b[0] - (b[0] >> 7 << 8)))
+  else:
+   c = s[i:i + 2]
+   if c == "//":
+    return out
+   if c == "/*":
+    comment = True
+    i += 2
+    continue
+   if s[i:i + 3] in ("<<=", ">>=", "..."):
+    c = s[i:i + 3]
+   elif c not in ("==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "++", "--", "->", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^="):
+    c = s[i]
+    if c not in "+-*/%=<>!~&|^?:;,.()[]{}#":
+     bad("stray '" + c + "' in program")
+   out.append(c)
+   i += len(c)
+
+source = None
+lineno = 0
+infile = True
+ahead = []
+macros = {}
+active = []
+ifs = []
+tok = None
+folding = False
+
+def directive(s):
+ global folding
+ p = s[1:].strip().split(None, 1)
+ if not p:
+  return
+ w = p[0]
+ rest = p[1] if len(p) > 1 else ""
+ on = 0 not in ifs and 2 not in ifs
+ if w in ("ifdef", "ifndef", "if"):
+  v = on and (cond_line(rest) if w == "if" else ((rest.split() or [""])[0] in macros) == (w == "ifdef"))
+  ifs.append(1 if v else 0 if on else 2)
+ elif w in ("else", "elif"):
+  if not ifs:
+   bad("#" + w + " without #if")
+  k = ifs.pop()
+  on = 0 not in ifs and 2 not in ifs
+  ifs.append(2 if k else 1 if w == "else" or on and cond_line(rest) else 0)
+ elif w == "endif":
+  if not ifs:
+   bad("#endif without #if")
+  ifs.pop()
+ elif not on:
+  pass
+ elif w == "define":
+  i = 0
+  while i < len(rest) and (rest[i].isalpha() or rest[i].isdigit() or rest[i] == "_"):
+   i += 1
+  names = None
+  name = rest[:i]
+  if rest[i:i + 1] == "(":
+   j = rest.find(")")
+   names = [x.strip() for x in rest[i + 1:j].split(",")]
+   i = j + 1
+  macros[name] = (names, lex(rest[i:]))
+ elif w == "undef":
+  macros.pop(rest.strip(), None)
+ elif w == "error":
+  bad("#error " + rest)
+ elif w == "include":
+  if rest[:1] != "<":
+   bad("only #include <...> works here: put everything into one file")
+ elif w != "pragma":
+  bad("invalid preprocessing directive #" + w)
+
+def cond_line(s):
+ global folding, tok
+ w = lex(s)
+ i = 0
+ while i < len(w):
+  if w[i] == "defined":
+   k = 2 if w[i + 1:i + 2] == ["("] else 1
+   w[i:i + 2 * k] = [("n", "i", int(w[i + k] in macros))]
+  i += 1
+ w.append("\n")
+ w.reverse()
+ ahead.extend(w)
+ folding = True
+ advance()
+ v = constant()
+ folding = False
+ if tok != "\n":
+  bad("wrong #if")
+ return v
+
+def one():
+ for ln in source:
+  return ln
+
+def raw():
+ global lineno
+ while not ahead:
+  ln = one()
+  if ln is None:
+   return None
+  lineno += infile
+  while ln[-1:] == "\\":
+   ln = ln[:-1] + (one() or "")
+   lineno += infile
+  if not comment and ln.lstrip()[:1] == "#":
+   directive(ln.strip())
+  elif ifs and (0 in ifs or 2 in ifs):
+   pass
+  else:
+   ahead.extend(lex(ln))
+   ahead.reverse()
+ return ahead.pop()
+
+def advance():
+ global tok
+ while True:
+  t = raw()
+  if isinstance(t, tuple):
+   if t[0] == "e":
+    active.remove(t[1])
+    continue
+  elif t in macros and t not in active:
+   names, words = macros[t]
+   if names is not None:
+    k = raw()
+    if k != "(":
+     ahead.append(k)
+     tok = t
+     return
+    words = arguments(t, names, words)
+   active.append(t)
+   ahead.append(("e", t))
+   ahead.extend(reversed(words))
+   continue
+  elif t in NAMED:
+   ahead.extend(reversed(lex(NAMED[t])))
+   continue
+  tok = t
+  return
+
+def arguments(name, names, words):
+ args = [[]]
+ deep = 0
+ while True:
+  advance()
+  if tok is None:
+   bad("unterminated argument list invoking macro " + name)
+  if tok == ")" and not deep:
+   break
+  if tok == "," and not deep:
+   args.append([])
+   continue
+  deep += (tok in ("(", "[", "{")) - (tok in (")", "]", "}")) if isinstance(tok, str) else 0
+  args[-1].append(tok)
+ if names != [""] and len(args) != len(names):
+  bad("macro " + name + " wants " + str(len(names)) + " arguments")
+ out = []
+ for w in words:
+  if isinstance(w, str) and w in names:
+   out.extend(args[names.index(w)])
+  else:
+   out.append(w)
+ return out
+
+def shown(t):
+ return "end of file" if t is None else "'" + t + "'" if isinstance(t, str) else "a string" if t[0] == "s" else "a number"
+
+def accept(w):
+ if tok == w:
+  advance()
+  return True
+ return False
+
+def expect(w):
+ if tok != w:
+  bad("expected '" + w + "' before " + shown(tok))
+ advance()
+
+def ident():
+ t = tok
+ if not isinstance(t, str) or not (t[0].isalpha() or t[0] == "_"):
+  bad("expected a name before " + shown(t))
+ advance()
+ return t
+
+code = array("I")
+data = []
+top = 256
+funcs = []
+deep = most = 0
+frame = room = 0
+here = -1
+PUSHED = {"PUSH": 4, "PUSHL": 4, "PUSHI": 4, "POP": -4, "ST": -4, "STB": -4, "STH": -4, "COPY": -4, "STP": -8}
+
+def word(op, n=0):
+ if not -0x800000 <= n < 0x800000:
+  bad("the program is too large")
+ code.append(op | (n & 0xFFFFFF) << 8)
+
+def push(n):
+ global deep, most
+ deep += n
+ if deep > most:
+  most = deep
+
+def emit(name, n=0):
+ op = OPS[name]
+ if name == "LDL" and here != len(code) and code[-1] == (OPS["STL"] | (n & 0xFFFFFF) << 8):
+  return
+ word(op, n)
+ k = PUSHED.get(name)
+ if k:
+  push(k)
+
+def number(v):
+ if -0x800000 <= v < 0x800000:
+  emit("IMM", v)
+ else:
+  emit("LIT")
+  code.append(v & 0xFFFFFFFF)
+
+def label():
+ return [None, []]
+
+def jump(name, lab):
+ if lab[0] is None:
+  lab[1].append(len(code))
+ emit(name, lab[0] or 0)
+
+def place(lab):
+ global here
+ lab[0] = here = len(code)
+ for i in lab[1]:
+  code[i] = code[i] & 255 | here << 8
+
+def size(t):
+ k = t[0]
+ if k == "p":
+  return 4
+ if k == "a":
+  if t[2] is None:
+   bad("an array without a size")
+  return size(t[1]) * t[2]
+ if k == "t":
+  if t[1][0] is None:
+   bad("struct " + t[1][3] + " is not defined")
+  return t[1][0]
+ if k == "F":
+  bad("a function has no size")
+ return SIZE[k]
+
+def align(t):
+ k = t[0]
+ return align(t[1]) if k == "a" else t[1][1] if k == "t" else size(t)
+
+def isint(t):
+ return t[0] in "cCsSiIB"
+
+def isnum(t):
+ return t[0] in "cCsSiIBf"
+
+def wrap(t, v):
+ n = SIZE.get(t[0], 4) * 8
+ v &= (1 << n) - 1
+ return v - (1 << n) if t[0] in "csi" and v >> n - 1 else v
+
+def same(a, b):
+ if a is b or a == b or isinstance(a, str) and isinstance(b, str) and a.lower() == b.lower():
+  return True
+ return a[0] == b[0] and (a[0] == "p" and (same(a[1], b[1]) or "v" in (a[1], b[1])) or a[0] == "F")
+
+def lvalue(e):
+ if e[0] not in "lg*":
+  bad("lvalue required")
+ return e
+
+def value(e):
+ t = e[1]
+ if t[0] == "a":
+  return ("n", ("p", t[1]), e[2]) if e[0] == "g" else ("ad", ("p", t[1]), e)
+ if t[0] == "F" and e[0] in ("fn", "*"):
+  return ("fn", ("p", t), e[2]) if e[0] == "fn" else e[2]
+ if e[0] == "sys":
+  bad("this function can only be called")
+ return e
+
+def address(e):
+ if e[0] == "fn":
+  return ("fn", ("p", e[1]), e[2])
+ lvalue(e)
+ p = ("p", e[1])
+ if e[0] == "g":
+  return ("n", p, e[2])
+ return retyped(e[2], p) if e[0] == "*" and not e[3] else ("ad", p, e)
+
+def retyped(e, t):
+ if e[0] in "lg*" and size(e[1]) != 4:
+  return ("c", t, e, ())
+ return (e[0], t) + e[2:]
+
+def cast(e, t, explicit=False):
+ e = value(e)
+ f = e[1]
+ k = t[0]
+ if f is t or f == t:
+  return e
+ if k == "v":
+  return ("c", t, e, ())
+ if f[0] == "t" or k == "t":
+  if f[0] == k and f[1] is t[1]:
+   return e
+  bad("incompatible types")
+ if f[0] == "v":
+  bad("void value not ignored as it ought to be")
+ if (f[0] == "p" and k == "f") or (f[0] == "f" and k == "p"):
+  bad("incompatible types")
+ if not explicit:
+  if f[0] == "p" and k == "p" and not same(f, t):
+   bad("incompatible pointer types (a cast says that you mean it)")
+  if (f[0] == "p") != (k == "p") and k != "B" and not (k == "p" and e[0] == "n" and e[2] == 0):
+   bad("a pointer and a number mixed without a cast")
+ if e[0] == "n":
+  v = e[2]
+  if k == "f":
+   return ("n", t, single(float(v)))
+  if k == "B":
+   return ("n", t, int(v != 0))
+  if f[0] == "f":
+   v = int(v) if -4e9 < v < 5e9 else 0
+  return ("n", t, wrap(t, v))
+ if k == "B":
+  return ("c", t, e, ("BOOL",)) if f[0] == "f" else ("b", t, ALU["!="], e, ("n", "i", 0))
+ if k == "f":
+  return ("c", t, e, ("UTOF" if f[0] in "Ip" else "ITOF",))
+ if f[0] == "f":
+  return ("c", t, e, ("FTOU",) if k == "I" else ("FTOI",) + ((EXTS[k],) if k in EXTS else ()))
+ if k in EXTS and not (size(f) < size(t) and (f[0] in "CB" or k == "s")):
+  return ("c", t, e, (EXTS[k],))
+ return retyped(e, t)
+
+def promoted(e):
+ e = value(e)
+ return cast(e, "i") if e[1][0] in "cCsSB" else e
+
+def cond(e):
+ e = value(e)
+ if e[1][0] in "tv":
+  bad("used a struct or void value where a number is required")
+ return binary("!=", e, ("n", "f", 0.0)) if e[1] == "f" else e
+
+def fold(op, t, a, b):
+ if op in ("/", "%"):
+  if t == "f":
+   return single(a / b) if b else None
+  if not b:
+   return None
+  q = abs(a) // abs(b)
+  q = q if (a < 0) == (b < 0) else -q
+  return wrap(t, q if op == "/" else a - q * b)
+ if op == "+":
+  a += b
+ elif op == "-":
+  a -= b
+ elif op == "*":
+  a *= b
+ elif op == "&":
+  a &= b
+ elif op == "|":
+  a |= b
+ elif op == "^":
+  a ^= b
+ elif op == "<<":
+  a <<= b & 31
+ elif op == ">>":
+  a >>= b & 31
+ else:
+  return int(a == b if op == "==" else a != b if op == "!=" else a < b if op == "<" else a <= b if op == "<=" else a > b if op == ">" else a >= b)
+ return single(a) if t == "f" else wrap(t, a)
+
+def scaled(e, n):
+ e = cast(e, "i", True) if e[1] != "I" else e
+ return binary("*", e, ("n", "i", n)) if n != 1 else e
+

@@ -121,7 +121,6 @@ cmds FP
 complete AL
 completer FQ
 concat FR
-cond FT
 conn FU
 copyfile FV
 dappend FW
@@ -154,7 +153,6 @@ flash_used HB
 frame_rows HD
 fsize HG
 ftype FE
-funcs HJ
 getkey FZ
 globs HK
 good_host IA
@@ -167,8 +165,6 @@ hist_name HP
 hist_new HQ
 hold_spare HR
 human HS
-infile HT
-inner HU
 inrows HV
 installer DC
 isname HW
@@ -234,7 +230,6 @@ same_tree KI
 save_again KJ
 save_history KK
 saveas KL
-scaled KM
 script_path KN
 segs KO
 serve MJ
@@ -259,7 +254,6 @@ take_data LB
 to_symbols LC
 traps LX
 truth LE
-unary LF
 unesc LG
 unescape LH
 unmark LI

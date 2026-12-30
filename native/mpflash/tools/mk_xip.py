@@ -261,6 +261,8 @@ def main(argv):
     # Each into the first pack that has room, in this order: no gaps, and a change moves few modules to another pack.
     blobs += [("#c", code)] if code else []
     packs, room = spread(qs, blobs)
+    if len(packs) > LISTED:                 # the large one first, small ones fill the rest: that can save a pack
+        packs, room = spread(qs, sorted(blobs, key=lambda x: x[0] != "#c"))
     if len(packs) > LISTED:
         packs, room = spread(qs, sorted(blobs, key=lambda x: x[0] != "#c" and x[0] not in core))
         late = [n for p in packs[LISTED:] for n, _ in p if n == "#c" or n in core]

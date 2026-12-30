@@ -84,13 +84,14 @@ def refused():
         o = run(s)
         check("refused: " + name, "Send them all again" in o, o)
     # the third part of the code: nothing may run into a damaged one, or one of another build with the same names
-    c, last = (IMG / "code3.bin").read_bytes(), p[-1].read_bytes()
+    c = (IMG / "code3.bin").read_bytes()
+    j, last = next((j, f.read_bytes()) for j, f in enumerate(p) if c in f.read_bytes())
     at = last.index(c)
     for i, (name, k, x) in enumerate((("the third part of the code is damaged", len(c) - 9, 4), ("its list of places too", 9, 1), ("its size", 4, 255))):
         b = bytearray(last)
         b[at + k] ^= x
         (d / ("third%d.bin" % i)).write_bytes(b)
-        o = run(p[:-1] + [d / ("third%d.bin" % i)])
+        o = run(p[:j] + [d / ("third%d.bin" % i)] + p[j + 1:])
         check("refused: " + name, "Send them all again" in o, o)
     e = tmp / "without"
     e.mkdir()
