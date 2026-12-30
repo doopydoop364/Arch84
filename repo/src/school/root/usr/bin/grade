@@ -1,0 +1,30 @@
+#!/usr/bin/python
+# grade 85 92 78: the average. 92:2 counts twice. grade 85 92:2 want 90: what the next one has to be (want 90:2: it counts twice)
+
+
+def two(s):
+    f = s.split(":")
+    try:
+        x = float(f[0]), float(f[1]) if len(f) > 1 else 1.0
+        if len(f) < 3 and x[1] > 0:
+            return x
+    except ValueError:
+        pass
+    sh.err("grade: not a grade: " + s)
+    exit(1)
+
+
+a = argv[1:]
+want = None
+if len(a) > 1 and a[-2] == "want":
+    want = two(a[-1])
+    a = a[:-2]
+if not a or "want" in a:
+    sh.err("usage: grade 85 92:2 78 [want 90]")
+    exit(2)
+a = [two(x) for x in a]
+w = sum([x[1] for x in a])
+s = sum([x[0] * x[1] for x in a])
+print("average %.4g" % (s / w))
+if want:
+    print("next one: %.4g" % ((want[0] * (w + want[1]) - s) / want[1]))

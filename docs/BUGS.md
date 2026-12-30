@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B63**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B64**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -51,13 +51,13 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 
 - **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
 - **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
-- **B41** `pacman -S` of a large package with little of the Archive free (native). It says `No space left on device (rolled back)` and keeps the download, so the next try has even less room. It should remove the download and say what helps (`pacman -Sc`, a restart that cleans up). `A84PG.py`
 - **B42** With EVOKER 1 a second job often does not start after other commands: `sleep 3 & sleep 3 &`, the second time: `ash: out of memory`, with 67 KB free, but not 20 KB in one piece. Then `$!` is still the first job, so `wait $!` waits for that one. Unloading the commands and collecting before a second try does not help (tried 2026-12-30): find what stays in the middle. EVOKER 2 has 330 KB free. `A84PJ.py`
 - **B44** `printf 'a\tb\r\x01\n' | cat -A`. Prints the tab and the others as they are, with only the `$`. Linux: `a^Ib^M^A$`: `-A` is `-vET`. (`-T` and `-v` alone are refused with a message.) `A84C8.py`
 - **B45** `printf '%u\n' -1`. Prints -1. Linux: 18446744073709551615 (and -5: 18446744073709551611). `A84SP.py`
 - **B46** `grep -r one .`. The names come without `./`: `y:one`, `d/x:one`. Linux: `./y:one`. With no folder (`grep -r one`) or `grep -r one d` both print the names as Arch84 does. `A84GP.py`
 - **B47** cc: `printf("%hhd %hd\n", 300, 70000)` prints `300 70000`; gcc: `44 4464` (the `h` is left out). Also: `0b11` is "invalid or too large number" (gcc takes it), and `int (*f)(const char *) = puts;` says `'puts' undeclared`: what the machine does itself (`SYS` in cc.py) can't be taken as a pointer. `native/mpflash/port/arch84_cvm.c`, `repo/cc/cc.py`
 - **B48** Timers: `OnCalendar=quarterly` and `semiannually` are "not a time I know"; systemd 255 knows them (`*-01,04,07,10-01 00:00:00`, `*-01,07-01 00:00:00`). And `OnCalendar=17:00 9:00` is taken as 9:00, where systemd refuses it. All else of `OnCalendar=` tried gave the same times as `systemd-analyze calendar` (27 forms). `A84TM.py`
+- **B63** `echo hello` in `~/.profile` or `~/.ashrc`: it runs at login, but nothing of it is to be seen: the greeting (`neofetch`) comes after it and wipes it. Linux shows it above the first prompt. With `~/.hushlogin` it can be seen. `A84BT.py` (starting: for Claude Code)
 - **B55** `x=; echo ${x/*/T}`. Prints an empty line. Linux: T, a pattern that fits nothing at all fits an empty value. `A84SV.py`
 - **B56** `x=abcdef; echo ${x:1?2:3}`: `syntax error in expression`, Linux: `cdef` (a `:` of a `? :` doesn't end the start). And `${x:4:-3}` prints nothing, where Linux says `substring expression < 0`. `A84SV.py`
 - **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `A84SV.py`, `A84SD.py`
@@ -70,6 +70,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#93](https://github.com/doopydoop364/Arch84/pull/93) B41: `pacman -S` with a full Archive kept the download, so the next try had even less room, and did not say what helps.
 - [#92](https://github.com/doopydoop364/Arch84/pull/92) B43: `x=a/b/c; echo ${x/\//_} ${x//\//_}` printed `a/b/c a/b/c`: the first `/` ended the pattern, also after a `\`, in quotes and in `$( )` (there it was an error). Now `a_b/c a_b_c`, and `${x////_}` works too, as in bash.
 - [#91](https://github.com/doopydoop364/Arch84/pull/91) B40: `fsck` after `pacman -S` reported `leftover file lists`: what the download had used, which the next save empties by itself.
 - [#90](https://github.com/doopydoop364/Arch84/pull/90) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.

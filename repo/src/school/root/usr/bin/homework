@@ -1,0 +1,78 @@
+#!/usr/bin/python
+# homework: what is due (in ~/.homework). homework add WHEN SUBJECT TEXT, done N, rm N, all, soon
+# WHEN: today, tomorrow, fri, +3, 12-24, 2026-12-24. soon: only until tomorrow, nothing if there is none (for ~/.profile)
+from A84C5 import civil_from_days, clock_now, days_from_civil
+v = sh.vfs
+F = sh.resolve("~/.homework")
+W = "mon tue wed thu fri sat sun".split(" ")
+
+
+def die(s):
+    sh.err("homework: " + s)
+    exit(1)
+
+
+def day(w, now):
+    # -> days since 1970
+    w = w.lower()
+    if w in ("today", "tomorrow"):
+        return now + (w == "tomorrow")
+    if w[:3] in W and "monday tuesday wednesday thursday friday saturday sunday".find(w) >= 0:
+        return now + 1 + (W.index(w[:3]) - (now + 4) % 7) % 7       # (the next one, not today)
+    if w[:1] == "+" and w[1:].isdigit():
+        return now + int(w[1:])
+    f = w.split("-")
+    if len(f) in (2, 3) and not [x for x in f if not x.isdigit()]:
+        f = [int(x) for x in f]
+        y = f[0] if len(f) == 3 else civil_from_days(now)[0]
+        n = days_from_civil(y, f[-2], f[-1])
+        if civil_from_days(n) != (y, f[-2], f[-1]):
+            die("no such day: " + w)
+        if len(f) == 2 and n < now - 60:        # (01-10, written in December)
+            n = days_from_civil(y + 1, f[0], f[1])
+        return n
+    die("when? today, tomorrow, fri, +3 or 12-24, not " + w)
+
+
+def when(n, now):
+    k = n - now
+    if k < 0:
+        return "LATE " + str(-k) + "d"
+    y, m, d = civil_from_days(n)
+    return ("today", "tomorrow")[k] if k < 2 else W[(n + 3) % 7] + " %02d-%02d" % (m, d)
+
+
+now, t, why = clock_now(sh)
+if why:
+    die(why)
+a = []
+for l in lines(F) if v.isfile(F) else ():
+    f = l.split("|", 3)
+    if len(f) == 4 and f[0].isdigit():
+        a.append([int(f[0]), f[1], f[2], f[3]])
+c = argv[1] if len(argv) > 1 else ""
+if c == "add" and len(argv) > 3:
+    a.append([day(argv[2], now), "-", argv[3].replace("|", "/"), " ".join(argv[4:])])
+elif c in ("done", "rm") and len(argv) == 3:
+    i = argv[2]
+    if not i.isdigit() or not 0 < int(i) <= len(a):
+        die("no number " + i)
+    if c == "rm":
+        a.pop(int(i) - 1)
+    else:
+        a[int(i) - 1][1] = "x"
+elif c not in ("", "all", "soon") or len(argv) > 2:
+    sh.err("usage: homework [add WHEN SUBJECT TEXT | done N | rm N | all | soon]")
+    exit(2)
+if c in ("add", "done", "rm"):
+    a.sort()        # (whole entries: MicroPython's sort does not keep the order of equal ones)
+    v.write(F, "".join(["|".join([str(x[0])] + x[1:]) + "\n" for x in a]))
+n = 0
+for i in range(len(a)):
+    d, x, s, text = a[i]
+    if x == "x" and c != "all" or c == "soon" and d > now + 1:
+        continue
+    n += 1
+    print("%2d %-9s %s%s" % (i + 1, "done" if x == "x" else when(d, now), s, ": " + text if text else ""))
+if not n and c != "soon":
+    print("nothing to do")

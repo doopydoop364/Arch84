@@ -126,6 +126,8 @@ def parse(line, env, home):
                 elif d == "$" and line[i + 1:i + 2] == "@" or line[i:i + 4] == "${@}":
                     # "$@": every argument stays one word
                     args = env.get("@", ())
+                    if isasg:
+                        args = [" ".join(args)]     # X="$@" is one word
                     for k in range(len(args)):
                         if k:
                             started = True
@@ -142,6 +144,8 @@ def parse(line, env, home):
                     args = env["[]"](line[i + 2:k - 1])
                     if args is None:
                         args = [expand(line, i, env)[0]]
+                    if isasg:
+                        args = [" ".join(args)]
                     for w in range(len(args)):
                         if w:
                             started = True
