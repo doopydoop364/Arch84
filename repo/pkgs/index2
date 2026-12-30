@@ -21,6 +21,7 @@ hello	1.0	hello-1.0.ar84	267	88a5-5791				hello	Prints a greeting: the first pac
 notes	1.4	notes-1.4.ar84	3021	7f7d-bf09	arch84>=0.0.8 edit less	apps	22000	notes todo	notes and todo: short texts, and a list to tick off
 plot	1.0	plot-1.0.ar84	6158	2b24-56a7	arch84>=0.0.9		30000	plot	plot: graphs of functions and of data from a file or a pipe, with trace and zoom
 pwgen	1.0	pwgen-1.0.ar84	989	d7d8-3d44	arch84>=0.0.9		18000	pwgen	pwgen: passwords from the chip's random number generator
+qr	1.0	qr-1.0.ar84	4225	ae1d-e201	arch84>=0.0.9		20000	qr	qr: shows a text or a link as a QR code, for the camera of a phone
 quest	1.2	quest-1.2.ar84	9520	5439-a972	arch84>=0.0.8 edit findutils gawk grep man-db sed	education	12000	quest	learn Linux: 24 levels, each solved with real commands
 school	1.0	school-1.0.ar84	3862	ca4e-cefe	arch84>=0.0.8 edit		16000	grade homework timetable	school: homework with due dates, a timetable, and the grade you need on the next test
 settings	1.0	settings-1.0.ar84	1687	ce94-1387	arch84>=0.0.9	apps	20000	settings	settings: name, clock, prompt, desktop at start

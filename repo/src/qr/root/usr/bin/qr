@@ -1,0 +1,219 @@
+#!/usr/bin/python
+# qr TEXT...: a QR code on the screen, up to 271 bytes; without TEXT from a pipe. Any key ends
+# The standard's byte mode, versions 1 to 10; the better error correction (M) where the code does not grow by it
+CORRECTION = ((7, 10, 15, 20, 26, 18, 20, 24, 30, 18), (10, 16, 26, 18, 24, 16, 18, 22, 22, 26))      # words of correction in a block: L, M
+BLOCKS = ((1, 1, 1, 1, 1, 2, 2, 2, 2, 4), (1, 1, 1, 2, 2, 4, 4, 4, 5, 5))
+WORDS = (26, 44, 70, 100, 134, 172, 196, 242, 292, 346)
+MARK, DARK = 2, 1           # MARK: no place for data
+
+
+def room(v, m):
+    return WORDS[v - 1] - CORRECTION[m][v - 1] * BLOCKS[m][v - 1]
+
+
+def words(b, v, m):
+    # the data, its correction, and both mixed as the standard wants it
+    many = room(v, m)
+    bits = 4 << (8 if v < 10 else 16) | len(b)
+    n = 12 if v < 10 else 20
+    if max(b) > 127:            # says that it is UTF-8
+        bits |= 0x71A << n
+        n += 12
+    d = bytearray()
+    for x in b:
+        bits = bits << 8 | x
+        n += 8
+        while n >= 8:
+            n -= 8
+            d.append(bits >> n & 255)
+            bits &= (1 << n) - 1
+    if len(d) < many:
+        d.append(bits << 8 - n & 255)       # (with the end mark, 0000)
+    pad = 236
+    while len(d) < many:
+        d.append(pad)
+        pad ^= 236 ^ 17
+    ex = bytearray(512)
+    lg = bytearray(256)
+    x = 1
+    for i in range(255):
+        ex[i] = ex[i + 255] = x
+        lg[x] = i
+        x = x << 1 ^ (285 if x > 127 else 0)
+    e = CORRECTION[m][v - 1]
+    g = bytearray(e)
+    g[-1] = 1
+    for i in range(e):
+        for j in range(e):
+            g[j] = (ex[lg[g[j]] + i] if g[j] else 0) ^ (g[j + 1] if j + 1 < e else 0)
+    k = BLOCKS[m][v - 1]
+    size = many // k
+    long = many % k                 # so many blocks at the end have a word more
+    parts = []
+    at = 0
+    for i in range(k):
+        p = d[at:at + size + (i >= k - long)]
+        at += len(p)
+        r = bytearray(e)
+        for x in p:
+            f = x ^ r[0]
+            for j in range(e):
+                r[j] = (r[j + 1] if j + 1 < e else 0) ^ (ex[lg[f] + lg[g[j]]] if f and g[j] else 0)
+        parts.append((p, r))
+    out = bytearray()
+    for i in range(size + 1):
+        for p, r in parts:
+            if i < len(p):
+                out.append(p[i])
+    for i in range(e):
+        for p, r in parts:
+            out.append(r[i])
+    return out
+
+
+def grid(v):
+    # the fixed parts -> squares, size
+    n = 17 + 4 * v
+    q = bytearray(n * n)
+
+    def put(x, y, dark):
+        q[y * n + x] = MARK | dark
+    for i in range(n):
+        put(6, i, i + 1 & 1)
+        put(i, 6, i + 1 & 1)
+    for X, Y in ((3, 3), (n - 4, 3), (3, n - 4)):
+        for y in range(max(0, Y - 4), min(n, Y + 5)):
+            for x in range(max(0, X - 4), min(n, X + 5)):
+                put(x, y, int(max(abs(x - X), abs(y - Y)) not in (2, 4)))
+    a = [] if v < 2 else [6, 10 + 4 * v] if v < 7 else [6, 8 + 2 * v, 10 + 4 * v]
+    for Y in a:
+        for X in a:
+            if (X, Y) not in ((6, 6), (6, n - 7), (n - 7, 6)):
+                for y in range(-2, 3):
+                    for x in range(-2, 3):
+                        put(X + x, Y + y, int(max(abs(x), abs(y)) != 1))
+    if v > 6:
+        r = v
+        for i in range(12):
+            r = r << 1 ^ (r >> 11) * 7973
+        r |= v << 12
+        for i in range(18):
+            put(n - 11 + i % 3, i // 3, r >> i & 1)
+            put(i // 3, n - 11 + i % 3, r >> i & 1)
+    form(q, n, 0, 0)
+    return q, n
+
+
+def form(q, n, m, mask):
+    # which correction and which mask, twice
+    d = (0 if m else 8) | mask
+    r = d
+    for i in range(10):
+        r = r << 1 ^ (r >> 9) * 1335
+    r = (d << 10 | r) ^ 21522
+    for i in range(15):
+        b = MARK | (r >> i & 1)
+        q[(i if i < 6 else i + 1 if i < 8 else n - 15 + i) * n + 8] = b
+        q[8 * n + (n - 1 - i if i < 8 else 7 if i == 8 else 14 - i)] = b
+    q[(n - 8) * n + 8] = MARK | DARK
+
+
+def fill(q, n, w):
+    i = 0
+    most = len(w) * 8
+    x = n - 1
+    up = True
+    while x > 0:
+        if x == 6:
+            x = 5
+        for y in range(n - 1, -1, -1) if up else range(n):
+            for c in (y * n + x, y * n + x - 1):
+                if not q[c] & MARK:
+                    if i < most and w[i >> 3] >> 7 - (i & 7) & 1:
+                        q[c] = DARK
+                    i += 1
+        up = not up
+        x -= 2
+
+
+def dark(k, x, y):
+    # does mask k change this square?
+    if k < 4:
+        return (x + y) % 2 == 0 if k == 0 else y % 2 == 0 if k == 1 else x % 3 == 0 if k == 2 else (x + y) % 3 == 0
+    return (y // 2 + x // 3) % 2 == 0 if k == 4 else x * y % 6 == 0 if k == 5 else x * y % 6 < 3 if k == 6 else (x + y + x * y % 3) % 2 == 0
+
+
+def cover(q, n):
+    # the mask with the fewest equal neighbours, seen on each fifth line (readers take any; the standard's full count takes long here)
+    best = None
+    for k in range(8):
+        s = 0
+        for a in range(2, n, 5):
+            r = c = -1
+            for b in range(n):
+                z = q[a * n + b]
+                z = z & 1 ^ (not z & MARK and dark(k, b, a))
+                s += z == r
+                r = z
+                z = q[b * n + a]
+                z = z & 1 ^ (not z & MARK and dark(k, a, b))
+                s += z == c
+                c = z
+        if best is None or s < best[0]:
+            best = s, k
+    k = best[1]
+    for y in range(n):
+        for x in range(n):
+            if not q[y * n + x] & MARK and dark(k, x, y):
+                q[y * n + x] ^= 1
+    return k
+
+
+def code(b):
+    # -> squares, size; None: too long
+    for v in range(1, 11):
+        for m in (1, 0):
+            if len(b) + (2 if v < 10 else 3) + (max(b) > 127) <= room(v, m):
+                q, n = grid(v)
+                fill(q, n, words(b, v, m))
+                form(q, n, m, cover(q, n))
+                return q, n
+
+
+def draw(td, q, n):
+    p = 210 // (n + 8)
+    X = (320 - n * p) // 2
+    Y = (210 - n * p) // 2
+    td.set_color(255, 255, 255)
+    td.fill_rect(0, 0, 320, 210)
+    td.set_color(0, 0, 0)
+    for y in range(n):
+        a = None
+        for x in range(n + 1):
+            d = x < n and q[y * n + x] & 1
+            if d and a is None:
+                a = x
+            elif not d and a is not None:
+                td.fill_rect(X + a * p, Y + y * p, (x - a) * p, p)
+                a = None
+
+
+s = " ".join(argv[1:])
+if not s and sh.stdin is not None:
+    s = "\n".join(lines()).rstrip("\n")
+td = getattr(sh.term, "td", None)
+if not s:
+    sh.err("usage: qr TEXT, or COMMAND | qr")
+    exit(2)
+if td is None or not hasattr(td, "fill_rect"):
+    sh.err("qr: needs the screen of the calculator")
+    exit(1)
+b = s.encode()
+r = code(b)
+if r is None:
+    sh.err("qr: " + str(len(b)) + " bytes, 271 fit")
+    exit(1)
+draw(td, *r)
+while sh.term.ti.get_key(1) == 32:      # (the bridge's)
+    pass
+sh.term.reset()
