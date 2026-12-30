@@ -3,6 +3,7 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 from test_arch84 import mk, run
 
@@ -65,6 +66,16 @@ class Cas(unittest.TestCase):
     def test_without_the_algebra(self):
         sys.meta_path[0].find_spec = lambda *a, **k: None
         self.assertIn("cas: only in the native build", self.r("cas 1+1"))
+
+    def test_pack_not_installed(self):
+        import A84FS
+        sys.meta_path[0].find_spec = lambda *a, **k: None
+        with mock.patch.object(A84FS, "TI", mock.Mock(part=1)):
+            self.assertIn("cas is not installed: pacman -S cas", self.r("cas 1+1"))
+
+    def test_manual_not_installed(self):
+        with mock.patch.dict(sys.modules, A84M1=None, A84M2=None, A84M3=None):
+            self.assertIn("man is not installed: pacman -S man-db", self.r("man ls"))
 
 
 if __name__ == "__main__":

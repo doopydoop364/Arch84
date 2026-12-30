@@ -28,10 +28,20 @@ def rows():
         if line:
             n, needs, mods, desc = line.split("|")
             yield n, needs.split(), mods.split(), desc
+    if native():
+        yield "cas", [], [], "cas edit -c plot3d: algebra"
+
+
+def native():
+    # in flash all but three parts are one piece (OPT in A84SF)
+    return hasattr(A84FS.TI, "part")
 
 
 def here(name):
     # is this part installed?
+    if native() and name in ("cas", "man-db", "selftest") and here("archiso"):
+        from A84SF import there
+        return there(name)
     return " " + name + " " not in A84FS.LEFT
 
 
@@ -84,6 +94,12 @@ def change(sh, op, names):
         raise PkgError("parts of the system are changed on their own, without " + " ".join(other))
     left = [r[0] for r in rows() if not here(r[0])]
     was = list(left)
+    if native() and op != "S":
+        if A84FS.TI.part() is None:
+            raise PkgError("the system cannot be changed here")
+        for n in names:
+            if n not in ("cas", "man-db", "selftest"):
+                raise PkgError(n + " is in the core, which is one piece")
     if op == "S":
         want = list(names)
         for n, needs, mods, desc in rows():
@@ -108,7 +124,7 @@ def change(sh, op, names):
         if sh._starting or sh._depth:
             raise PkgError("the system can only be changed from the prompt")
         sh.out(("Packages: " + " ".join([n for n in was if n not in left]) if op == "S" else
-                "Without: " + " ".join(names) + "\nTheir programs stay in the Archive until you delete them there.") + "\n")
+                "Without: " + " ".join(names) + ("" if native() else "\nTheir programs stay in the Archive until you delete them there.")) + "\n")
         later(sh, SURE[0], False, left)
     return True
 

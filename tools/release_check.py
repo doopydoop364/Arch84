@@ -192,6 +192,9 @@ def update(build, keep):
             c.settle(240)
         c.ask("the new version runs", '[ "$(uname -v)" = %s ]' % build, 40)
         c.ask("files are still there", '[ "$(cat kept)" = before ]', 20)
+        c.type("clear; sudo pacman -Syu --noconfirm", 5)        # (the updater of an older version does not know the optional parts)
+        c.settle(200)
+        c.ask("optional parts", '[ "$(cas 2x+3x)" = "= 5x" ] && man ls > /dev/null && pacman -Q | grep -q "^selftest "', 30)
         c.ask("self-test", "selftest > /dev/null", 240)
         if keep:
             # the base of the next check: as it was, but updated
