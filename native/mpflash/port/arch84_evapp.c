@@ -27,7 +27,7 @@ typedef struct {
 
 void *arch84_api(void);                 /* arch84_gfx.c */
 void arch84_gfx_init(void *);
-bool arch84_job(void);
+void *arch84_main_sp(void);              /* arch84_job.c: not NULL in a job */
 
 static uint16_t *back, *screen;         /* the program draws into the first; the second is what one sees */
 
@@ -49,6 +49,8 @@ static const package_t *next(uint32_t *end) {
         return p;
     }
 }
+
+static size_t len(const char *s, size_t most) { size_t n = 0; while (n < most && s[n]) n++; return n; }
 
 static void rows(uint32_t y, uint32_t n) {
     if (back && y < 240 && n <= 240 - y) memcpy(screen + 320 * y, back + 320 * y, 640 * n);
@@ -125,13 +127,13 @@ mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) {
     mp_obj_t l = mp_obj_new_list(0, NULL);
     if (api[26] < 6) return l;                      /* EVOKER 1 has another format, and we stand where its programs run */
     int want = n ? mp_obj_get_int(a[0]) : -1;
-    if (n && arch84_job()) mp_raise_ValueError(MP_ERROR_TEXT("jobs are running"));
+    if (n && arch84_main_sp()) mp_raise_ValueError(MP_ERROR_TEXT("not in the background"));      /* (jobs stand still meanwhile) */
     for (const package_t *p; (p = next(&end)) != NULL; ) {
         if (n) {
             if (!want--) return mp_obj_new_int(run(p));
             continue;
         }
-        mp_obj_t t[2] = { mp_obj_new_str(p->title, strnlen(p->title, 16)), mp_obj_new_str(p->desc, strnlen(p->desc, 40)) };
+        mp_obj_t t[2] = { mp_obj_new_str(p->title, len(p->title, 16)), mp_obj_new_str(p->desc, len(p->desc, 40)) };
         mp_obj_list_append(l, mp_obj_new_tuple(2, t));
     }
     if (n) mp_raise_ValueError(NULL);
