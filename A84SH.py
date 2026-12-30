@@ -250,6 +250,7 @@ class Shell(Runner):
                 elif line:
                     self.then = ""
                 else:
+                    self.line = ""      # (what the cards of A84E2 show)
                     line = t.readline(prompt, self.new_editor())
             except EOFError:
                 # input ended; `exit` can fail (memory), so do not insist forever
@@ -302,7 +303,6 @@ class Shell(Runner):
                 self._jump = ""
                 self.line = line
                 self.execute(line, self.more)
-                self.line = ""         # (what the cards of A84E2 show)
             except KeyboardInterrupt:
                 self.stopped()
                 if "INT" in self.traps:
