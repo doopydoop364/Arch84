@@ -17,9 +17,9 @@ class GB(c.Structure):
     _fields_ = [("f", c.c_uint8), ("a", c.c_uint8), ("bc", c.c_uint16), ("de", c.c_uint16), ("hl", c.c_uint16), ("sp", c.c_uint16), ("pc", c.c_uint16),
                 ("ime", c.c_uint8), ("ei", c.c_uint8), ("halted", c.c_uint8), ("bad", c.c_uint8), ("now", c.c_uint32), ("stop", c.c_uint32),
                 ("rd", P16), ("wr", P16), ("line_at", c.c_uint32), ("div_at", c.c_uint32), ("tima_at", c.c_uint32),
-                ("ly", c.c_uint8), ("wline", c.c_uint8), ("wdone", c.c_uint8), ("keys", c.c_uint8), ("rom", c.c_void_p),
+                ("ly", c.c_uint8), ("wline", c.c_uint8), ("keys", c.c_uint8), ("rom", c.c_void_p),
                 ("rom_size", c.c_uint32), ("ram_size", c.c_uint32), ("ram", c.c_void_p), ("mbc", c.c_uint8), ("ram_on", c.c_uint8), ("mode", c.c_uint8),
-                ("bank_hi", c.c_uint8), ("dirty", c.c_uint8), ("bank", c.c_uint16), ("vram", c.c_uint8 * 0x2000), ("wram", c.c_uint8 * 0x2000),
+                ("bank_hi", c.c_uint8), ("bank", c.c_uint16), ("vram", c.c_uint8 * 0x2000), ("wram", c.c_uint8 * 0x2000),
                 ("oam", c.c_uint8 * 0xA0), ("io", c.c_uint8 * 0x80), ("hram", c.c_uint8 * 0x80), ("line", c.c_uint8 * 160)]
 
 
@@ -444,10 +444,33 @@ def times(lib):
     print("time, interrupts, buttons, banks: ok")
 
 
+def demo(lib):
+    # our own program (demo.py): the square goes where the arrows say, the starts are counted in the battery RAM
+    import demo as D
+    g, dots = machine(lib, D.rom()), {}
+    ram = g.keep[1]
+    ram[0] = 4
+    show = LINE(lambda _, y, d: dots.__setitem__(y, bytes(d[:160])))
+
+    def run(keys, n):
+        g.keys = keys
+        for _ in range(n):
+            lib.gb_frame(g, show, None)
+        return g.wram[1], g.wram[0], g.io[0x47]
+    x, y, _ = run(0, 20)
+    assert (x, y, ram.raw[0]) == (80, 80, 5) and not g.bad
+    assert dots[12][8:20] == b"\3" * 8 + dots[12][16:20] and sum(dots[12][8 + 12 * i:16 + 12 * i] == b"\3" * 8 for i in range(12)) == 5
+    assert run(1, 10)[:2] == (90, 80) and run(2, 20)[:2] == (70, 80) and run(4 | 1, 5)[:2] == (75, 75) and run(8, 30)[:2] == (75, 105)
+    assert run(16, 2)[2] == 0x1B and run(0, 2)[2] == 0xE4
+    assert dots[89][67:75] == dots[96][67:75] == b"\3" * 8
+    print("our own program: ok")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         lib = library(d)
         times(lib)
+        demo(lib)
         pictures(lib)
         processor(lib)
     print("PASS")

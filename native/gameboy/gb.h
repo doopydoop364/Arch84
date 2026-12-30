@@ -14,11 +14,11 @@ typedef struct gb {
     const uint8_t *rd[16];              /* where each 4 KB of the addresses begin, minus the address; NULL: by hand */
     uint8_t *wr[16];
     uint32_t line_at, div_at, tima_at;  /* when the line, DIV and TIMA began */
-    uint8_t ly, wline, wdone, keys;     /* keys: a bit for each that is down: right left up down A B select start */
+    uint8_t ly, wline, keys;     /* keys: a bit for each that is down: right left up down A B select start */
     const uint8_t *rom;
     uint32_t rom_size, ram_size;
     uint8_t *ram;                       /* of the cartridge */
-    uint8_t mbc, ram_on, mode, bank_hi, dirty;
+    uint8_t mbc, ram_on, mode, bank_hi;
     uint16_t bank;
     uint8_t vram[0x2000], wram[0x2000], oam[0xA0], io[0x80], hram[0x80];     /* hram[0x7F]: IE */
     uint8_t line[160];                  /* the picture's last line: 0 to 3 */
