@@ -148,8 +148,8 @@ xargs	xargs [-n COUNT] [-I MARK] [COMMAND...]	run COMMAND with the words read fr
 yes	yes [WORD...]	print a line for ever; hold CLEAR to stop
 apropos	apropos WORD	list the manual pages mentioning WORD, as man -k
 whatis	whatis COMMAND...	what a command does, in one line
-jobs	jobs [-lpr]	list the jobs in the background: COMMAND & starts one (flash build only, up to 4). Its output waits for fg. -l with, -p only the process numbers, -r running ones
-fg	fg [%JOB]	show what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended
+jobs	jobs [-lpr]	list the jobs in the background: COMMAND & starts one (flash build only, up to 4). Its output waits for fg. -l with, -p only the process numbers, -r running ones. [p1] Stopped: left with 2nd + mode (as Ctrl-Z), fg p1 goes back
+fg	fg [%JOB|pN]	show what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended. Without a job: back to the program left with 2nd + mode, if there is one
 bg	bg [%JOB]	a job started with & is in the background already
 wait	wait [%JOB|PID...]	wait until jobs have ended; the status is that of the last one. Hold CLEAR to stop waiting
 kill	kill [-SIGNAL] %JOB|PID...	end a job. HUP INT KILL and TERM all do that; -0 only asks whether it is there, -l lists them

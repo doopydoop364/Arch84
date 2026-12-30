@@ -227,6 +227,18 @@ class Front(unittest.TestCase):
         self.go(lambda: BUSY.append("pacman"), CARDS, [ENTER], self.see("pacman is busy"), [CLEAR], "openvt\n",
                 lambda: self.assertIn("pacman is busy", "\n".join(self.sh.term.lines)), BUSY.clear, "exit\n")
 
+    def test_jobs_and_fg_know_what_stands_still(self):
+        self.go("seq 50 | less\n", [DOWN, DOWN], CARDS, [ENTER], "jobs > /tmp/a\n", "jobs -r > /tmp/r\n", "bg p1 2> /tmp/b\n", "fg\n",
+                self.see("3\n"), [DOWN], [CLEAR], "echo $? > /tmp/c\n", "jobs > /tmp/d\n", "chvt 2\n", "exit\n", "exit\n")
+        self.assertEqual([self.read("/tmp/" + f) for f in "arcd"], ["[p1] Stopped  seq 50 | less\n", "", "0\n", ""])
+        self.assertIn("only in front", self.read("/tmp/b"))
+
+    def test_fg_takes_the_last_one_or_the_named_one(self):
+        self.go("seq 50 | less\n", CARDS, [ENTER], "seq 60 | less\n", CARDS, [DOWN] * 2, self.see("New prompt"), [ENTER], "jobs > /tmp/a\n",
+                "fg\n", lambda: self.assertEqual(self.c.front_, 1), [CLEAR], "fg %p1\n", lambda: self.assertEqual(self.c.front_, 0), [CLEAR],
+                "chvt 3\n", "exit\n", "chvt 2\n", "exit\n", "exit\n")
+        self.assertEqual(self.read("/tmp/a"), "[p2] Stopped  seq 60 | less\n[p1] Stopped  seq 50 | less\n")
+
     def test_prompts_are_not_jobs(self):
         self.go("openvt\n", "jobs > /tmp/a\n", "wait\n", "fg 2> /tmp/b\n", "exit\n", "exit\n")
         self.assertEqual(self.read("/tmp/a"), "")

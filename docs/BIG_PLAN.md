@@ -92,7 +92,9 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       20 KB of stack and a shell of its own (folder, variables, output, which waits for `fg`). No locks: a program in RAM can lose its turn at any time, Arch84's
       own modules (they run from the Archive) only where they wait and between commands, rounds of a loop, lines of awk and files of find, so no save or drawing is cut in two. 60 of 60 rounds of the storage checks were right
       beside two endless programs. The price: while Arch84 itself saves or copies, the others stand still. With EVOKER 1 memory is tight: `&` can say
-      "out of memory" after heavy use. The bar at the top says how many run (2026-12-30). Not yet: Ctrl-Z, pipes whose sides run at the same time
+      "out of memory" after heavy use. The bar at the top says how many run (2026-12-30). Ctrl-Z is 2ND + MODE, then
+      ENTER (2026-12-30): the program stands still behind a new prompt, `jobs` lists it as `[p1] Stopped` and `fg` goes back to it. Only where a program waits (for a key,
+      in `sleep`), not in the middle of a loop that never does; and `bg` cannot let it go on behind. Not yet: pipes whose sides run at the same time
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
       The first services (the owner, 2026-12-29), each switched on and off with `systemctl enable` and `disable`, their messages in `journalctl`:
       `pacman-update` (looks for updates, downloads and checks them; the restart that starts the new version stays the user's choice; never while the

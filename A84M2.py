@@ -15,18 +15,18 @@ PAGES.append(
     'history\thistory [N | -c | -d N | -w | -r FILE]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now, -r adds the lines of a file\n'
     'hostname\thostname [NAME]\tshow or set the host name (/etc/hostname)\n'
     'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
-    'jobs\tjobs [-lpr]\tlist the jobs in the background: COMMAND & starts one (flash build only, up to 4). Its output waits for fg. -l with, -p only the process numbers, -r running ones\n'
-    'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
+    'jobs\tjobs [-lpr]\tlist the jobs in the background: COMMAND & starts one (flash build only, up to 4). Its output waits for fg. -l with, -p only the process numbers, -r running ones. [p1] Stopped: left with 2nd + mode (as Ctrl-Z), fg p1 goes back\n'
 )
 PAGES.append(
+    'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
     'keys\tkeys\thow to type symbols on the calculator keys\n'
     'kill\tkill [-SIGNAL] %JOB|PID...\tend a job. HUP INT KILL and TERM all do that; -0 only asks whether it is there, -l lists them\n'
     'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'
     'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
     'ln\tln -s [-fnv] TARGET... [LINK | DIR]\tmake a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to\n'
-    'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
 )
 PAGES.append(
+    'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
     'logger\tlogger [-t NAME] [TEXT...]\twrite a line in the journal (or the input)\n'
     'logout\tlogout\tthe same as exit\n'
     'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; folders are blue on the screen (--color=never: not)\n'

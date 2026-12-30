@@ -68,7 +68,7 @@ PAGES.append(
 PAGES.append(
     'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'
     'false\tfalse\tdo nothing, unsuccessfully\n'
-    'fg\tfg [%JOB]\tshow what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended\n'
+    'fg\tfg [%JOB|pN]\tshow what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended. Without a job: back to the program left with 2nd + mode, if there is one\n'
     'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
     'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
     'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
