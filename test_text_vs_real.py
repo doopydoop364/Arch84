@@ -262,6 +262,7 @@ mkdir m; mv d/. m; echo $?; mv d/.. m; echo $?; mv d/../d/. x; echo $?; ls d; ls
 printf '"a b" c\n' | xargs -n1; printf "'a  b' c\\\\ d x\"y z\"w '' e\n" | xargs -n1 echo .; printf '%s\n' "'a b'" 'f' | xargs ls; echo > 'a b'; echo '"a b"' g | xargs rm; ls; printf 'a\\\nb c\n' | xargs -n1 echo .
 printf '' | xargs -r echo x; printf ' \n\n' | xargs -r echo x; echo $?; printf '' | xargs echo x; printf 'a\n' | xargs -r echo x; printf '' | xargs -r -n 1 false; echo $?; printf '' | xargs -I{} echo x{}
 printf "it's\n" | xargs echo; echo $?; printf '"b\nc"\n' | xargs echo; echo $?; printf '  a b  \n\n\n"c d" \\e\n  \n' | xargs -I{} echo '<{}>'; printf 'a' | xargs -I % echo % %; printf '"f"' | xargs cat | wc -l
+: > p; grep -f p g; echo $?; grep -vf p g | wc -l; grep -vFwf p g f | wc; grep -cf p g f; echo $?; grep -vcxf p g; grep -Lf p f g; echo $?; grep -f p -e two g; grep -Eivf p < g | wc -l; grep -f nosuch g; echo $?; echo > p; grep -cf p g
 '''.strip("\n").split("\n")
 
 
