@@ -57,7 +57,6 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B46** `grep -r one .`. The names come without `./`: `y:one`, `d/x:one`. Linux: `./y:one`. With no folder (`grep -r one`) or `grep -r one d` both print the names as Arch84 does. `A84GP.py`
 - **B47** cc: `printf("%hhd %hd\n", 300, 70000)` prints `300 70000`; gcc: `44 4464` (the `h` is left out). Also: `0b11` is "invalid or too large number" (gcc takes it), and `int (*f)(const char *) = puts;` says `'puts' undeclared`: what the machine does itself (`SYS` in cc.py) can't be taken as a pointer. `native/mpflash/port/arch84_cvm.c`, `repo/cc/cc.py`
 - **B48** Timers: `OnCalendar=quarterly` and `semiannually` are "not a time I know"; systemd 255 knows them (`*-01,04,07,10-01 00:00:00`, `*-01,07-01 00:00:00`). And `OnCalendar=17:00 9:00` is taken as 9:00, where systemd refuses it. All else of `OnCalendar=` tried gave the same times as `systemd-analyze calendar` (27 forms). `A84TM.py`
-- **B63** `echo hello` in `~/.profile` or `~/.ashrc`: it runs at login, but nothing of it is to be seen: the greeting (`neofetch`) comes after it and wipes it. Linux shows it above the first prompt. With `~/.hushlogin` it can be seen. `A84BT.py` (starting: for Claude Code)
 - **B55** `x=; echo ${x/*/T}`. Prints an empty line. Linux: T, a pattern that fits nothing at all fits an empty value. `A84SV.py`
 - **B56** `x=abcdef; echo ${x:1?2:3}`: `syntax error in expression`, Linux: `cdef` (a `:` of a `? :` doesn't end the start). And `${x:4:-3}` prints nothing, where Linux says `substring expression < 0`. `A84SV.py`
 - **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `A84SV.py`, `A84SD.py`
@@ -70,6 +69,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#98](https://github.com/doopydoop364/Arch84/pull/98) B63: what `~/.profile` and `~/.ashrc` print was scrolled away by the greeting. And with a second user they ran as root.
 - [#93](https://github.com/doopydoop364/Arch84/pull/93) B41: `pacman -S` with a full Archive kept the download, so the next try had even less room, and did not say what helps.
 - [#92](https://github.com/doopydoop364/Arch84/pull/92) B43: `x=a/b/c; echo ${x/\//_} ${x//\//_}` printed `a/b/c a/b/c`: the first `/` ended the pattern, also after a `\`, in quotes and in `$( )` (there it was an error). Now `a_b/c a_b_c`, and `${x////_}` works too, as in bash.
 - [#91](https://github.com/doopydoop364/Arch84/pull/91) B40: `fsck` after `pacman -S` reported `leftover file lists`: what the download had used, which the next save empties by itself.
