@@ -254,6 +254,7 @@ cp g c; sed -i.bak 2d c; cat c c.bak; sed -in 's/one/X/p' c; cat c cn; sed -ni~ 
 mkdir x m; echo 1 > x/f; echo 2 > d/f; mv x/f d/f f m; echo $?; cat m/f x/f d/f f; ls x; ls d; ls m; cp d/f f d; echo $?; cat d/f
 mkdir x m; echo 1 > x/f; echo 2 > d/f; cp x/f d/f f m; echo $?; cat m/f x/f d/f; cp f f ./f g m; echo $?; cat m/f; mv g g m; echo $?; cat m/g; cp x/f m; cat m/f; cp -n g f m; echo .; cat m/f
 mkdir -p x/s y/s m; echo 1 > x/s/q; echo 2 > y/s/q; cp -r x/s y/s m; echo $?; cat m/s/q; rm -r m/s; mv x/s y/s m; echo $?; cat m/s/q y/s/q
+cp g c; sort -o c nosuch; echo $?; cat c; sort c nosuch -o c; echo $?; cat c; sort -r nosuch g c; echo $?; sort -c nosuch; echo $?; sort -o c -r c; echo $?; cat c; sort g c nosuch | wc -l
 '''.strip("\n").split("\n")
 
 
