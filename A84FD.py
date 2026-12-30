@@ -248,7 +248,7 @@ def cmd_find(sh, args):
             raise ValueError("unexpected ')'")
         for s in args[:k] or ["."]:
             q = sh.resolve(s)
-            if sh.vfs.get(q, False) is None:
+            if s == "" or sh.vfs.get(q, False) is None:
                 sh.err("find: '" + s + "': No such file or directory")
                 f.st = 1
                 continue
