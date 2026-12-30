@@ -101,6 +101,11 @@ def word(sh, s, keep=False):
             if w is None:
                 env['"'] = 4 if q else keep
                 t, i = expand(s, i, env)
+                if keep == 1 and q == "" and "\\" in t:       # a \ out of a variable: the next character is plain
+                    k = t.find("\\")
+                    while 0 <= k < len(t) - 1:
+                        t = t[:k] + mark(t[k + 1]) + t[k + 2:]
+                        k = t.find("\\", k + 1)
                 out.append(lit(t) if q else t)
             else:
                 out.append("\x19".join([lit(x) for x in w]))
