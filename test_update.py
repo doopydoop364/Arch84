@@ -877,6 +877,23 @@ class InFlashTests(N.FastTests):
             r.sh.flush_out()
             return r.t.text
 
+    def test_optional_parts_with_sudo(self):
+        # they change at the next prompt, when sudo is over: that ended Arch84 with "Permission denied"
+        r, p, new = self.update_rig()
+        p.d = {n: bytearray(b) for n, b in new.items()}
+        opt = lambda: "".join(sorted(n[3] for n in p.d if n[3] in "CHK"))
+        v = r.sh.vfs
+        if not v.isdir("/etc"):
+            v.mkdir("/etc")
+        v.write("/etc/passwd", "root:x:0:0::/root:/bin/ash\nevo:x:1000:1000::/home/evo:/bin/ash\n")
+        r.sh.k.env["USER"] = "evo"
+        self.pacman(r, "sudo true")         # (from now on this is the user evo)
+        self.assertEqual(v.uid, 1000)
+        self.pacman(r, "sudo pacman -S --noconfirm cas")
+        self.assertEqual((opt(), v.uid), ("C", 1000), r.t.text)
+        self.pacman(r, "sudo pacman -R --noconfirm cas")
+        self.assertEqual((opt(), v.uid, v.read("/var/lib/pacman/without")), ("", 1000, "cas man-db selftest\n"))
+
     def test_optional_parts_come_and_go(self):
         r, p, new = self.update_rig()
         p.d = {n: bytearray(b) for n, b in new.items()}

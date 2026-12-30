@@ -3,7 +3,7 @@
 # ?X comes last and makes the set whole; the loader takes the newest whole set (native/mploader/pick.h). So nothing is
 # lost if the cable is pulled or the power goes: what runs now stays until the new one has run once (tidy).
 import gc
-from A84FS import TI
+from A84FS import TI, VFSError
 
 PART = 2048         # written at a time
 OPT = (("cas", "C"), ("man-db", "H"), ("selftest", "K"))        # Arch84 runs without these (OPTIONAL in port/pack.c)
@@ -188,7 +188,7 @@ def change(sh, build, names):
             if n not in names and TI.part(mine(c)) is not None:
                 TI.part(mine(c), 0)
         want(sh.vfs, names)
-    except (A84NT.NetError, ValueError, RuntimeError) as e:
+    except (A84NT.NetError, ValueError, RuntimeError, VFSError) as e:
         sh.k.stop_spin()
         for n, c in OPT:
             if not there(n) and TI.part(mine(c)) is not None:
