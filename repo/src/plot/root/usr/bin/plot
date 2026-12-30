@@ -1,0 +1,278 @@
+#!/usr/bin/python
+# plot 'sin(x)' 'x/2' [FROM TO [LOW HIGH]]: up to 4 curves. FROM and TO may be -2pi. Without LOW and HIGH the height fits itself
+# plot -d FILE ['2x+1'...]: also points, one in each line: x y, or only y. FILE - or none: from a pipe. -l: with lines between
+# keys: left right trace, up down the next curve, + - zoom, CLEAR ends
+import sys
+from math import floor, log
+N = 160                 # one value for each 2 pixels
+H = 192                 # rows for the picture; the text is below
+COL = ((90, 170, 255), (255, 110, 90), (110, 220, 110), (240, 200, 60), (255, 255, 255))
+
+
+def die(s, st=1):
+    sh.err("plot: " + s)
+    exit(st)
+
+
+def samples(a, lo, hi):
+    r = []
+    e = {}
+    for i in range(N + 1):
+        e["x"] = lo + (hi - lo) * i / N
+        try:
+            y = C.value(a, e)
+            y = y if y - y == 0 else None
+        except (ValueError, ZeroDivisionError, OverflowError):
+            y = None
+        r.append(y)
+    return r
+
+
+def limits(ys, seen):
+    # lowest and highest to show. Next to a pole the largest are cut: there a value is not half as large one step further
+    # (a peak that is only narrow changes slowly, and stays whole)
+    r = list(seen)
+    for v in ys:
+        s = sorted([y for y in v if y is not None])
+        if not s:
+            continue
+        a, b = s[len(s) // 4], s[len(s) * 3 // 4]
+        lo, hi = s[0], s[-1]
+        for y in (lo, hi):
+            i = v.index(y)
+            near = [v[k] if y > 0 else -v[k] for k in (i - 1, i + 1) if 0 <= k <= N and v[k] is not None]
+            if near and max(near) < .55 * abs(y) and b - a > 1e-4 * (s[-1] - s[0]):
+                lo, hi = max(lo, a - 4 * (b - a)), min(hi, b + 4 * (b - a))
+        r += [lo, hi]
+    if not r:
+        return -1., 1.
+    lo, hi = min(r), max(r)
+    d = (hi - lo) * .05 or abs(hi) * .1 or 1.
+    return lo - d, hi + d
+
+
+def step(d):
+    # 1, 2 or 5 times a power of ten: 4 to 10 lines
+    p = 10. ** floor(log(d) / log(10) + 1e-4)
+    return p / 5 if d / p < 2 else p / 2 if d / p < 5 else p
+
+
+def cut(x, y, x2, y2):
+    # the part of a line that is inside, in pixels; None if there is none
+    if y > y2:
+        x, y, x2, y2 = x2, y2, x, y
+    if y2 < 0 or y > H - 1:
+        return None
+    k = (x2 - x) / (y2 - y) if y2 > y else 0
+    if y < 0:
+        x, y = x - k * y, 0
+    if y2 > H - 1:
+        x2, y2 = x2 - k * (y2 - H + 1), H - 1
+    return int(x + .5), int(y + .5), int(x2 + .5), int(y2 + .5)
+
+
+def join(x, y, x2, y2):
+    p = cut(x, y, x2, y2)
+    if p:
+        td.draw_line(*p)
+
+
+def px(x):
+    return (x - w[0]) * 2 * N / (w[1] - w[0])
+
+
+def py(y):
+    # (far outside is far enough: no numbers that are too large for the screen)
+    return min(max((w[3] - y) * (H - 1) / (w[3] - w[2]), -9999.), 9999.)
+
+
+def grid(l=0, r=319, o=0, u=H - 1):
+    # (only between these columns and rows)
+    for lo, hi, up in ((w[0], w[1], 0), (w[2], w[3], 1)):
+        d = step(hi - lo)
+        for i in range(int(floor(lo / d)), int(floor(hi / d)) + 1):
+            v = i * d
+            if v < lo:
+                continue
+            td.set_color(*((130, 130, 130) if i == 0 else (45, 45, 45)))
+            if up:
+                y = int(py(v) + .5)
+                if o <= y <= u:
+                    td.draw_line(l, y, r, y)
+            else:
+                x = min(319, int(px(v) + .5))
+                if l <= x <= r:
+                    td.draw_line(x, o, x, u)
+
+
+def curves(l=0, r=319):
+    # (only what touches these columns)
+    for k in range(len(ys)):
+        td.set_color(*COL[k])
+        v = ys[k]
+        for i in range(max(0, l // 2 - 1), min(N, r // 2 + 1)):
+            a, b = v[i], v[i + 1]
+            if a is None or b is None or (a > w[3] and b < w[2]) or (a < w[2] and b > w[3]):
+                continue                # (from one end to the other: a pole, no line)
+            join(2 * i, py(a), min(319, 2 * i + 2), py(b))
+    if pts:
+        td.set_color(*COL[4])
+        last = None
+        for x, y in pts:
+            a, b = px(x), py(y)
+            if l - 2 <= a <= r + 2 and -1 <= a <= 320 and 0 <= b < H:
+                td.fill_rect(max(0, int(a) - 1), max(0, int(b) - 1), 3, 3)
+            if lines_too and last and 0 <= a < 320 and 0 <= last[0] < 320 and min(a, last[0]) <= r + 1 and max(a, last[0]) >= l - 1:
+                join(last[0], last[1], a, b)
+            last = a, b
+
+
+def note(s, k):
+    td.set_color(0, 0, 0)
+    td.fill_rect(0, H, 320, 210 - H)
+    td.set_color(*(COL[k] if k is not None else (170, 170, 170)))
+    td.draw_text(0, 210, s)
+
+
+def cross(i, k, c):
+    # the mark of trace -> what it says. Without a colour: away with it, and back what was there
+    if k < len(ys):
+        x, y = w[0] + (w[1] - w[0]) * i / N, ys[k][i]
+    else:
+        x, y = pts[i]
+    if y is not None and 0 <= px(x) <= 320 and 0 <= py(y) < H:
+        a, b = min(319, int(px(x) + .5)), int(py(y) + .5)
+        l, r, o, u = max(0, a - 5), min(319, a + 5), max(0, b - 5), min(H - 1, b + 5)
+        td.set_color(*(c or (0, 0, 0)))
+        td.draw_line(l, b, r, b)
+        td.draw_line(a, o, a, u)
+        if c is None:
+            grid(l, r, o, u)
+            curves(l, r)
+    return "x %.5g  y " % x + ("none" if y is None else "%.5g" % y)
+
+
+o = argv[1:]
+data = None
+lines_too = False
+while o and o[0] in ("-d", "-l"):
+    if o.pop(0) == "-l":
+        lines_too = True
+    elif not o:
+        die("-d needs a file (- is a pipe)", 2)
+    else:
+        data = o.pop(0)
+if data is None and sh.stdin is not None:
+    data = "-"
+pts = []
+if data is not None:
+    if data != "-" and not sh.vfs.isfile(sh.resolve(data)):
+        die("no such file: " + data)
+    for l in lines() if data == "-" else lines(data):
+        try:
+            f = [float(x) for x in l.replace(",", " ").replace(";", " ").split()[:2]]
+        except ValueError:
+            continue                    # (a heading)
+        if f:
+            pts.append((f[0], f[1]) if len(f) > 1 else (len(pts) + 1., f[0]))
+    if not pts:
+        die("no numbers in " + ("the pipe" if data == "-" else data))
+if not o and not pts:
+    die("usage: plot [-l] [-d FILE] 'sin(x)' ... [FROM TO [LOW HIGH]]", 2)
+try:
+    C = sh.helper("CAS84C")
+except ImportError:
+    die("needs a newer Arch84: sudo pacman -Syu, then reboot")
+try:
+    r = []
+    while o and len(r) < 4:             # the numbers at the end, in pairs
+        a = C.read(o[-1].replace(" ", "")) if o[-1][:2] != "y=" else None
+        if a is None or C.letters(a):
+            break
+        r.insert(0, float(C.value(a, {})))
+        o.pop()
+    if len(r) % 2:
+        o.append("%.9g" % r.pop(0))     # (y = 3)
+    if not o and not pts and len(r) == 4:
+        die("which function? For example plot 'sin(x)' -5 5", 2)
+    if len(o) > 4:
+        die("at most 4 curves")
+    fs = []
+    for q in o:
+        q = q.replace(" ", "")
+        a = C.read(q[2:] if q[:2] == "y=" else q)
+        for x in C.letters(a):
+            if x != "x":
+                die("only x, not " + x)
+        fs.append(a)
+    if not fs and not pts:
+        die("which function? For example plot 'sin(x)' -5 5", 2)
+    if r and r[0] >= r[1] or len(r) == 4 and r[2] >= r[3]:
+        die("FROM has to be less than TO", 2)
+    t = sh.term
+    if not hasattr(t, "td"):
+        die("needs the calculator's screen")
+    td = t.td
+    if r:
+        w = r[:2]
+    elif pts:
+        x = [p[0] for p in pts]
+        d = (max(x) - min(x)) * .05 or 1.
+        w = [min(x) - d, max(x) + d]
+    else:
+        w = [-10., 10.]
+    w += [0., 0.]
+    key = t.ti.get_key
+    bar = getattr(t.ti, "bar", None)
+    if bar:
+        bar("plot " + " ".join(o) if o else "plot " + data)
+    k, at = 0, None                     # the curve that is traced, and where
+    while True:
+        note("...", None)
+        ys = [samples(a, w[0], w[1]) for a in fs]
+        if len(r) == 4:
+            w[2:] = r[2:]
+        else:
+            w[2:] = limits(ys, [p[1] for p in pts if w[0] <= p[0] <= w[1]])
+        td.set_color(0, 0, 0)
+        td.fill_rect(0, 0, 320, 210)
+        grid()
+        curves()
+        note("x %.4g to %.4g  y %.4g to %.4g" % tuple(w), None)
+        while True:
+            c = key(1)
+            if c in (45, 85, 75):       # CLEAR + -
+                break
+            many = len(fs) + (1 if pts else 0)
+            if c not in (24, 26, 25, 34):
+                continue
+            if at is not None:
+                cross(at, k, None)
+            if c in (25, 34) and at is not None:
+                k = (k + (1 if c == 34 else -1)) % many
+                at = None
+            n = N + 1 if k < len(fs) else len(pts)
+            if at is None:
+                at = n // 2
+            elif c in (24, 26):
+                at = min(max(at + (2 if n > N else 1) * (1 if c == 26 else -1), 0), n - 1)
+            note(cross(at, k, (255, 255, 255) if k < len(fs) else COL[1]), k if k < len(fs) else 4)
+        if c == 45:
+            break
+        m = (w[0] + w[1]) / 2           # zoom: round the traced place, or the middle
+        if at is not None:
+            m = w[0] + (w[1] - w[0]) * at / N if k < len(fs) else pts[at][0]
+        d = (w[1] - w[0]) * (.25 if c == 85 else 1.)
+        if 1e-4 * (abs(m) + 1e-3) < d < 1e6:
+            w[:2] = [m - d, m + d]
+        at = None
+    if bar:
+        bar("ARCH84")
+    t.reset()
+except C.Bad as e:
+    die(str(e))
+except ZeroDivisionError:
+    die("divide by zero")
+finally:
+    C = None
+    sys.modules.pop("CAS84C", None)

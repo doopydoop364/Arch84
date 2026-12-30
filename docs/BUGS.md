@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B64**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B65**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -63,6 +63,7 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B58** `(echo ${y:?no}); echo $?`. Prints 2. Linux: 1. `A84SV.py`
 - **B61** `x=b,c; echo {a,$x}`. Prints `a b c`. Linux: `a b,c`, a comma out of a variable doesn't cut. (`{$a..$b}` counts here, on Linux it doesn't; that one may stay.) `A84PW.py`, `A84SG.py`
 - **B62** `x=a-c!b; echo ${x//[a\-c]/_} ${x//[\!a]/_}`. Prints `_-_!_ a____`. Linux: `___!b _-c_b`: with a `\` or in quotes, a `-` in `[ ]` is no range and a `!` no "not". Also in `case` and `[[ ]]`. `A84SX.py`
+- **B64** `plot3d 'e^(-x^2-y^2)'`: the hill has no top, it is cut at 0.2 of 1. `limits` takes every narrow peak for a pole. The package `plot` tells them apart (a pole: not half as large one step further). `A84QB.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
