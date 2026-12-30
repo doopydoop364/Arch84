@@ -290,6 +290,7 @@ p() { printf '<%s>' "$@"; echo; }; OLD=$IFS; IFS=$'\n'; for l in $(printf 'a b\n
 IFS=.; ip=10.0.0.1; set -- $ip; echo $1 $4 "$*"; x=$(IFS=+; echo "$*"); unset IFS; echo $x; IFS=/; x=/usr/lib; for d in $x; do echo "[$d]"; done; a=($x); echo ${#a[@]}; case $x in /usr/lib) echo ok;; esac; cat <<< $x
 set -u; echo ${x:-a} ${x-b} ${x+c}e ${x:+d}e ${x:=f} $x ${x#f}e; y=; echo ${y#a}e ${#y} ${y:1}e ${#@} ${@#a}e; for c in '${q#a}' '${#q}' '${q/a/b}' '${q:1}' '${q: -1}' '${q^}' '${a[3]#z}'; do (eval "echo $c") 2> /dev/null || echo stopped; done; x=${#RANDOM}; [ $x -gt 0 ] && echo ok; echo ${q%b}; echo no
 x='*ab'; p='\*'; echo "${x#$p}" "${x#"$p"}"; [[ '*' == $p ]] && echo y; [[ x == $p ]] || echo n; for p in 'a\*' 'a\b' '\\' 'a\\b' '\a[*]'; do for x in 'a*' 'a\*' 'ab' 'a\b' '\'; do case $x in $p) echo "$x $p 1";; esac; case $x in "$p") echo "$x $p 2";; esac; case $x in $p*) echo "$x $p 3";; esac; done; done; x=a/b; s='\/'; echo ${x/$s/_} ${x/"$s"/_}
+printf -- '-x %s\n' a; printf -- '---\n'; printf -- '%s-%s\n' a b c; printf '%s\n' -- a; printf -- -- ; echo; printf -- 2> /dev/null; echo $?
 '''
 
 
