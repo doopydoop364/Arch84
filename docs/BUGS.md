@@ -43,14 +43,14 @@ Nothing on this list right now.
 - **B37** EVOKER 1 with more than 2 MB in files: a loop that writes more ends with `out of memory` (emulator, December 29). Saving works afterwards. The numbers of a file's lists take 4 bytes each in memory, some 4,500 of them there
 
 - **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
-- **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #PRNUM). `A84PJ.py`, `A84SX.py`
+- **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
 
 Newest first. "Before" is what Arch84 did.
 
-- [#PRNUM](https://github.com/doopydoop364/Arch84/pull/PRNUM) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
+- [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
 - [#62](https://github.com/doopydoop364/Arch84/pull/62) `false; true | echo $?` printed 0. `$?` in a later part of a pipe is the one from before the pipe: 1.
 - [#60](https://github.com/doopydoop364/Arch84/pull/60) `set -e` (also `trap ... ERR`) with more than plain commands: a script went on after `(exit 3)`, `true | (exit 3)` or `((0))`, and stopped at `{ false; } || echo n`. Now what stands before `||` or `&&`, after `!` or in the test of an `if` or `while` may fail, however deep. Also: `! exit 3` didn't leave, and `set -e` in a part of a pipe stayed on.
