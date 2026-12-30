@@ -109,7 +109,14 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 ## Measured (2026-12-30, emulated calculator)
 - **Room for C:** the third code part uses 31,484 of 64,000 bytes: about 32 KB free. The first has 600 bytes left, the second 10 KB. Python modules: about 200 KB, the limit on packs is gone.
 - **Upwards:** 440 bytes in 0.8 to 1.3 s, about 0.4 KB/s and so less than estimated. Most of that is waiting in the bridge (`deliver_fast`), not the picture: that comes first.
-- lwIP itself is not measured yet.
+- **lwIP 2.2.1**, only IPv4, TCP, UDP, DNS, ICMP and its raw interface, built as our own code is (Cortex-M33, `-Os`, position independent): **19 KB of code**, 16 KB of RAM with four
+  connections and a window of 4,640 bytes. Not run yet, only built.
+- **BearSSL 0.6** (TLS 1.2) as a client that checks certificates (RSA, ECDSA with P-256 and P-384, SHA-256 and SHA-384), X25519 and P-256 for the exchange: **41 KB** with only
+  ChaCha20-Poly1305, 44 KB with AES-GCM too (the `i31` variants; `i15`, meant for small processors, came out at 54 KB). 23 KB of RAM, 16 of them for one record. Not run yet.
+- So both together are about 60 KB: more than the 32 KB in part three. They need a **fourth part of C code**, best as an optional pack like `cas`, so that nobody has to have it.
+- With TLS 1.2 and ChaCha20 github.com, gitlab.com, *.github.io and wikipedia.org answer (tried with `openssl s_client`); codeberg.org and archlinux.org do not: they want TLS 1.3 or another
+  cipher. BearSSL has no TLS 1.3. For "any public website" that has to be solved: AES-GCM first, then see how many are left.
+- GitHub's certificates lead to ISRG Root X2 (ECDSA) and Sectigo R46 (RSA): a short list of roots is enough for git.
 
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?
