@@ -58,6 +58,8 @@ def there(name):
     # is this optional part installed? None: it is none
     for n, c in OPT:
         if n == name:
+            if TI.part() is None:       # (in a browser: no set of parts, all is in one)
+                return True
             p = TI.part(mine(c))        # (whole: its letter is in the last bytes, tools/mk_xip.py)
             return p is not None and len(p) > 12 and p[len(p) - 8] == ord(c)
 

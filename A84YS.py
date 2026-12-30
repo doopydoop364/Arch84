@@ -95,6 +95,8 @@ def change(sh, op, names):
     left = [r[0] for r in rows() if not here(r[0])]
     was = list(left)
     if native() and op != "S":
+        if A84FS.TI.part() is None:
+            raise PkgError("the system cannot be changed here")
         for n in names:
             if n not in ("cas", "man-db", "selftest"):
                 raise PkgError(n + " is in the core, which is one piece")

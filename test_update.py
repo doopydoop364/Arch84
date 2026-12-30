@@ -860,6 +860,18 @@ class InFlashTests(N.FastTests):
         self.assertEqual((opt(), r.sh.vfs.read("/var/lib/pacman/without")), ("HK", "cas\n"))
         self.assertEqual({n: bytes(b) for n, b in p.d.items() if n in new}, new)
 
+    def test_in_a_browser_all_is_in_one(self):
+        r, p, new = self.update_rig()
+        real = p.part
+        r.ti.part = lambda *a: real(*a) if a else None
+        p.d.clear()
+        self.assertIn("cas ", self.pacman(r, "pacman -Q"))
+        self.assertIn("cas is up to date", self.pacman(r, "pacman -S --noconfirm cas"))
+        self.assertIn("cannot be changed here", self.pacman(r, "pacman -R --noconfirm cas"))
+        with mock.patch.object(sys.modules["A84FS"], "BUILD", "1700000002.bbbbbbb"):
+            self.assertIn("up to date", self.update(r)[1])
+        self.assertEqual((p.log, p.d), ([], {}))
+
     def test_half_of_an_optional_part_does_not_count(self):
         import A84SF
         r, p, new = self.update_rig()
