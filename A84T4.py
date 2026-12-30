@@ -42,6 +42,7 @@ CASES = [
     'autosave\x1f~usage: autosave\x1fautosave x; echo $?',
     'snapshot\x1f~usage: snapshot\x1fsnapshot diff x; echo $?',
     'cas\x1f~usage: cas\x1fcas -h; echo $?',
+    'plot3d\x1f~usage: plot3d\x1fplot3d; echo $?',
     'evoker\x1f~usage: evoker\x1fevoker -x; echo $?',
     'openvt chvt\x1f~usage: openvt\x1fchvt x; openvt 1; echo $?',
     'at atq atrm\x1f~jobid 7\x1fat 1; atq; atrm 7',

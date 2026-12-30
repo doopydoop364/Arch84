@@ -343,6 +343,11 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen. Open since DOOM runs (2026-12-29): the owner
   is not sure that an engine of our own is still needed. Claude's suggestion: levels for DOOM's engine for games, here only fast lines and triangles for Python programs
+  Measured 2026-12-29 on an emulated calculator (it does not count the waiting for the Archive), called from Python: 20 whole screens filled 47 ms, 1,000 lines 60 ms,
+  5,000 dots 42 ms, 840 short lines of a net 22 ms; but turning its 441 points in Python 157 ms. So drawing is fast enough, the numbers are not. First step: one C function
+  that turns a net of heights and draws it from back to front (what is behind is painted over, no depth buffer), and a command `plot3d` on it.
+  Done 2026-12-29: `ti_graphics.net` (`arch84_net.c`) and `plot3d` (`A84QB.py`), 32 to 36 ms a picture on the emulator. The picture memory is the screen itself, so it is painted
+  in strips out of sight. Open: free triangles for other shapes, and whether games need more than DOOM's engine
 - [x] **CAS inside Arch84** (`cas`). Measured 2026-12-29 on an emulated calculator with EVOKER 1: CAS84's algebra (`cas84/core.py`) as one of our modules, read in place
   from the Archive, answers in 0.03 to 0.6 s (x^2-9: 30 ms, sin(x)=1/2: 592 ms; the emulator does not count the waiting for the Archive, so the real one is slower).
   35 KB of the Archive. No single slow part, so it stays Python; C only if the real calculator is too slow. Done: `A84ZA.py`, a prompt with `ans` and steps.
