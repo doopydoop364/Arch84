@@ -52,10 +52,10 @@ def listed(lines):
     out = []
     for ln in lines:
         w = ln.split(" ")
-        if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or not 0 < int(w[1]) <= 65000:
+        if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in "MPQRSTUVWYZX" or not 0 < int(w[1]) <= 65000:
             raise ValueError("list of parts")
         out.append((w[0][3], int(w[1]), w[2]))
-    out.sort()
+    out.sort(key=lambda x: (x[0] == "X", x[0]))        # (Y and Z are packs too)
     have = [x[0] for x in out]
     if have[:2] != ["M", "P"] or have[-1] != "X" or len(set(have)) != len(have):
         raise ValueError("list of parts")

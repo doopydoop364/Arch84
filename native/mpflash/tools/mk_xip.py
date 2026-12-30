@@ -11,13 +11,15 @@ Pack ('APK1', as the EVOKER loader wants it): u32 magic, u32 count, count x {nam
   "X.mpy" a function: uint code_len, uint n_obj, uint n_functions, code, u16 argument names, objects, functions
   object: 'q' u16 name | 's' or 'b' uint len, text, 0 | 'f' 8 bytes | 'i' uint len, digits | 'e'
 
-Usage: mk_xip.py qstrdefs.generated.h outdir A84FS.mpy ... [--first N]     --first: the first N modules are the start-up ones
+Usage: mk_xip.py qstrdefs.generated.h outdir A84FS.mpy ... [--first N] [--core "NAMES"]
+--first: the first N modules are the start-up ones; --core: these are never in the packs that may be missing
 """
 import ast, importlib.util, os, re, struct, sys, zlib
 from pathlib import Path
 
-LIMIT = 64000            # a variable holds less than 64 KB
-MOST = 8                 # their last letters are P, Q, R...: a ninth would be X, which is the name of the header (native/mploader/pick.h)
+LIMIT = int(os.environ.get("PACK_LIMIT", 64000))    # a variable holds less than 64 KB (less: a test with more packs)
+LISTED = 8               # their last letters are P, Q, R...: a ninth would be X, the header (native/mploader/pick.h). So the header says 8 at most,
+MOST = 10                # and the interpreter finds MP?Y and MP?Z itself (port/pack.c). It starts without those two if it must
 MP = Path(os.environ.get("MICROPYTHON", Path.home() / "arch84-mpflash" / "micropython"))
 sys.path[:0] = [str(MP / "py"), str(MP / "tools")]
 spec = importlib.util.spec_from_file_location("mpytool", MP / "tools" / "mpy-tool.py")
@@ -167,6 +169,19 @@ def pack(entries):
     return b"APK1" + struct.pack("<I", len(entries)) + out + body
 
 
+def spread(qs, blobs):
+    packs, room = [[("#qs", qs)]], [LIMIT - len(qs) - 100]
+    for name, b in blobs:
+        need = len(b) + 40
+        i = next((i for i, r in enumerate(room) if need <= r), len(packs))
+        if i == len(packs):
+            packs.append([])
+            room.append(LIMIT - 100)
+        packs[i].append((name, b))
+        room[i] -= need
+    return packs, room
+
+
 def main(argv):
     first = 0
     if "--first" in argv:
@@ -174,6 +189,11 @@ def main(argv):
         first = int(argv[i + 1])
         del argv[i:i + 2]
     code = head = None
+    core = set()
+    if "--core" in argv:
+        i = argv.index("--core")
+        core = {m + ".mpy" for m in argv[i + 1].split()}
+        del argv[i:i + 2]
     if "--code" in argv:                                        # FILE: the third part of the interpreter (mk_mpimage2.py), as "#c"
         i = argv.index("--code")
         code = Path(argv[i + 1]).read_bytes()
@@ -239,15 +259,12 @@ def main(argv):
     build = zlib.crc32(qs, fsum)
 
     # Each into the first pack that has room, in this order: no gaps, and a change moves few modules to another pack.
-    packs, room = [[("#qs", qs)]], [LIMIT - len(qs) - 100]
-    for name, b in blobs + ([("#c", code)] if code else []):
-        need = len(b) + 40
-        i = next((i for i, r in enumerate(room) if need <= r), len(packs))
-        if i == len(packs):
-            packs.append([])
-            room.append(LIMIT - 100)
-        packs[i].append((name, b))
-        room[i] -= need
+    blobs += [("#c", code)] if code else []
+    packs, room = spread(qs, blobs)
+    if len(packs) > LISTED:
+        packs, room = spread(qs, sorted(blobs, key=lambda x: x[0] != "#c" and x[0] not in core))
+        late = [n for p in packs[LISTED:] for n, _ in p if n == "#c" or n in core]
+        assert not late, "in a pack that may be missing: %s" % late
     assert len(packs) <= MOST, "%d packs, the loader takes %d" % (len(packs), MOST)
     for old in outdir.glob("pack*.bin"):
         old.unlink()
@@ -257,7 +274,7 @@ def main(argv):
         (outdir / ("pack%d.bin" % i)).write_bytes(data)
     if head:
         x = bytearray(Path(head[0]).read_bytes())
-        x[64:72] = struct.pack("<II", int(head[2]), len(packs))
+        x[64:72] = struct.pack("<II", int(head[2]), min(len(packs), LISTED))
         Path(head[1]).write_bytes(x)
     print("%d modules in %d packs, %d bytes (room for %d); %d names (+%d of the firmware), build %08x" % (
         len(mods), len(packs), sum(p.stat().st_size for p in outdir.glob("pack*.bin")), sum(room) + (MOST - len(packs)) * LIMIT, len(table), len(fw), build))

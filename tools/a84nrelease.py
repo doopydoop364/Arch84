@@ -21,15 +21,18 @@ import a84update
 
 IMAGE = Path(os.environ.get("IMAGE_DIR", Path.home() / "arch84-mpflash" / "image"))
 
+PACKS = "PQRSTUVWYZ"        # (X is the header)
+OLD = 8                     # packs that the updater of Arch84 before 2026-12-30 takes; the loader lists as many
+
 
 def parts(image=IMAGE):
     """-> {name: bytes} of the last build"""
     out = {"MPIM": image / "mpim.bin", "MPIX": image / "mpix.bin"}
-    out.update(("MPI" + chr(ord("P") + i), p) for i, p in enumerate(sorted(image.glob("pack?.bin"))))
+    out.update(("MPI" + c, p) for c, p in zip(PACKS, sorted(image.glob("pack?.bin"))))
     out = {n: p.read_bytes() for n, p in out.items()}
     head = out["MPIX"][:80]
     word = lambda i: int.from_bytes(head[4 * i:4 * i + 4], "little")
-    assert head[:4] == b"MPX4" and word(3) == zlib.crc32(out["MPIM"]) and word(17) == len(out) - 2, "not the parts of one build"
+    assert head[:4] == b"MPX4" and word(3) == zlib.crc32(out["MPIM"]) and word(17) == min(len(out) - 2, OLD), "not the parts of one build"
     assert all(len(b) <= 65000 for b in out.values())
     return out, word(16)
 
@@ -61,6 +64,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--channel", default="stable", choices=a84update.CHANNELS)
     ap.add_argument("--publish", action="store_true")
+    ap.add_argument("--many-packs", action="store_true", help="more than 8: only once a release that takes them has been stable")
     ap.add_argument("--site", default=os.path.expanduser("~/.cache/arch84/site"))
     a = ap.parse_args()
     from A84FS import VERSION
@@ -68,6 +72,8 @@ def main():
     p, when = parts()
     if not a84update.ok_build(build) or when != int(build.split(".")[0]):
         sys.exit("commit, then build: a release is made from a clean commit (now: %r)" % build)
+    if len(p) - 2 > OLD and not a.many_packs:
+        sys.exit("%d packs: an Arch84 that has not had the release before could not update to this one (--many-packs)" % (len(p) - 2))
     channel = "native" if a.channel == "stable" else "native-" + a.channel
     out = os.path.join(a84release.OUT, build)
     size = write(out, p)

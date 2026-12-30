@@ -43,7 +43,7 @@ VARS = [                                            # (name, payload path)
     ("mpim", IMAGE / "mpim.bin"),
     ("mpix", IMAGE / "mpix.bin"),
 ]
-VARS += [("mpi" + chr(ord("p") + i), p) for i, p in enumerate(sorted(IMAGE.glob("pack?.bin")))]   # mpip, mpiq, ...
+VARS += [("mpi" + c, p) for c, p in zip("pqrstuvwyz", sorted(IMAGE.glob("pack?.bin")))]     # mpip, mpiq, ... (x is the header)
 MAX_VAR = 64 * 1024                                 # evo_usb 16-bit CBOR limit
 
 

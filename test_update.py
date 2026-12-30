@@ -807,6 +807,43 @@ class InFlashTests(N.FastTests):
         self.assertTrue(self.whole(p, new))
         self.assertIn("updated already", self.update(r)[1])
 
+    def test_ten_packs(self):
+        # Y and Z are packs as well: the header X is still the last, and all of them go again
+        import A84SF
+        self.parts = lambda built, seed, real=self.parts: dict(
+            real(built, seed), **{"MPI" + c: b"APK1" + bytes([seed]) * 400 for c in ("RSTUVWYZ" if seed == 2 else "")})
+        r, p, new = self.update_rig()
+        self.assertEqual(len(new), 12)
+        p.fail = "MQIY"
+        self.assertEqual(self.update(r)[0], 1)
+        self.assertNotIn("MQIX", p.d)
+        st, out = self.update(r)
+        self.assertEqual(st, 0, out)
+        self.assertTrue(self.whole(p, new))
+        self.assertEqual(p.log[-1][0], "MQIX")
+        A84SF.drop("MQI")
+        self.assertEqual({n[:2] for n in p.d}, {"MP"})
+
+    def test_letters_of_the_packs_in_a_release(self):
+        import struct
+        import a84nrelease
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "mpim.bin").write_bytes(b"code")
+            for i in range(10):
+                (d / ("pack%d.bin" % i)).write_bytes(b"%d" % i)
+            (d / "mpix.bin").write_bytes(struct.pack("<20I", 0x3458504D, 0, 0, zlib.crc32(b"code"), *[0] * 12, 7, 8, 0, 0))
+            p, when = a84nrelease.parts(d)
+            self.assertEqual((p["MPIW"], p["MPIY"], p["MPIZ"], p["MPIX"][:4], when), (b"7", b"8", b"9", b"MPX4", 7))
+            code = "import runpy; print([n for n, _ in runpy.run_path('native/mpflash/tools/store_mpvars.py')['VARS']])"
+            sent = subprocess.run([sys.executable, "-c", code], env=dict(os.environ, IMAGE_DIR=str(d)), capture_output=True, text=True).stdout
+            self.assertEqual(sent.strip(), str(["mpi" + c for c in "mxpqrstuvwyz"]))    # (over USB the same)
+            (d / "build").write_text("7.abcdef0")
+            with mock.patch.object(a84nrelease, "IMAGE", d), mock.patch.object(a84nrelease.a84update, "ok_build", lambda b: True), \
+                    mock.patch.object(a84nrelease, "parts", lambda: (p, when)), mock.patch.object(sys, "argv", ["x", "--publish"]):
+                with self.assertRaisesRegex(SystemExit, "10 packs"):        # (an older Arch84 could not take it)
+                    a84nrelease.main()
+
     def test_it_goes_on_where_it_was_stopped(self):
         import A84SF
         r, p, new = self.update_rig()

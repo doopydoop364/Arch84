@@ -57,6 +57,19 @@ print("<loaded", n, ">")
     subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, d, *files, *CODE], check=True, stdout=subprocess.DEVNULL)
     o = run(packs(d))
     check("all %d modules load at the real heap" % len(names), "<loaded %d >" % len(names) in o, o)
+    e = tmp / "ten"
+    e.mkdir()
+    x = ["--head", IMG / "mpix.bin", e / "mpix", "7"]
+    for limit in range(56000, 40000, -1000):        # smaller packs, until there are ten
+        env = dict(os.environ, PACK_LIMIT=str(limit))
+        subprocess.run([sys.executable, T / "mk_xip.py", QDEFS, e, *files, *CODE, *x, "--core", "ARCH84 A84YS A84SF"], check=True, stdout=subprocess.DEVNULL, env=env)
+        if len(packs(e)) == 10:
+            break
+    maybe = b"".join(p.read_bytes() for p in packs(e)[8:])
+    check("ten packs: the header says 8, and what must be there is in those",
+          len(packs(e)) == 10 and (e / "mpix").read_bytes()[68] == 8 and not [n for n in (b"ARCH84.mpy", b"A84YS.mpy", b"A84SF.mpy") if n in maybe])
+    o = run(packs(e))
+    check("ten packs: all modules load", "<loaded %d >" % len(names) in o, o)
 
 
 def refused():
