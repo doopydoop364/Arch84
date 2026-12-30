@@ -24,7 +24,7 @@ PAGES.append(
 )
 PAGES.append(
     'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
-    'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices. Own ones: /etc/systemd/system/NAME.service (ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple: stays, Restart=on-failure or always, RestartSec=5). Verbs: enable disable start stop restart status cat is-active list-units --failed. Built in: autosave battery atd timesyncd pacman-update\n'
+    'systemctl\tsystemctl [--now] VERB [UNIT...]\tservices. Own: /etc/systemd/system/NAME.service (ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple: stays, Restart=on-failure|always, RestartSec=5). Verbs: enable disable start stop restart status cat is-active --failed. Built in: see list-units\n'
     'tail\ttail [-qv] [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
     'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
     'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
