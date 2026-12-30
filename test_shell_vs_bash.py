@@ -284,6 +284,10 @@ x=hello; p='[lo]'; echo ${x^} ${x^^} ${x^^l} ${x^^[lo]} "${x^^$p}" ${x^^"$p"} ${
 p() { printf '<%s>' "$@"; echo; }; x="a  b"; p ${y:-"a b" c} ${y:-$x} ${y:-"$x"}z ${y:-a\ b} ${y:-""} ${y:-${z:-'q r'}} ${y:-"*"}; a=("1 2" ""); p ${a+"${a[@]}"} ${b+"${b[@]}"}; set -- "a b" "" c; p ${1+"$@"} ${1+x"$@"y}; p ${v:="a  b"} "$v"; X=${y:-'a  b'}; p "$X"
 p() { printf '<%s>' "$@"; echo; }; x=5; p "${y:-'x'}" "${y:-\a}" "${x:+'$x' "a  b"}" "${y:-\$x\"\\\}}" "${y:-~}" "${y:-"q\w"}" ${y:-"q\w\$"} ${y:-\*}; y="${z:='q'}"; p "$z"; x='q\w'; p "${x#"q\w"}" ${x/"\w"/Z}; [[ ab == ${n:-"a*"} ]] || [[ ab == ${n:-a*} ]]; echo $?
 p() { printf '<%s>' "$@"; echo; }; x=$'a\nb\tc'; p "${x//$'\n'/ }" "${x/$'\n'*}" "${x#*$'\n'}" "${x/$'\t'/$'\n'}" ${n:-$'1\t2'} "${n:-$'1\t2'}"
+p() { printf '<%s>' "$@"; echo; }; IFS=":, "; for x in "a:b" "a::b" ":a" "a:" "a : b" " a" "a " " : a" "a :: b" ":" "::" "a: " "a , : b" " " "a b , c :"; do p $x; p q$x; p $x"q" "$x"; done
+p() { printf '<%s>' "$@"; echo; }; IFS=,; set -- 1 "2 3" 4,5; p "$*" "$@" "${*:2}" ${1+"$@"} ${1+"$*"}; p $*; p $@; x=$*; p "$x"; x=$@; p "$x"; x="$@"; p "$x"; a=(1 "2 3" 4,5); p "${a[*]}" "${a[*]/2/z}" "${a[@]}" "${!a[*]}"; p ${a[@]} ${y:-a,b} ${y:-"a,b"}
+p() { printf '<%s>' "$@"; echo; }; OLD=$IFS; IFS=$'\n'; for l in $(printf 'a b\nc  d\n\ne\n'); do p "$l"; done; IFS=:; p $(echo a:b) a:b; IFS=$OLD; x="a b"; p $x ${#IFS}; IFS=; p $x "$*"; unset IFS; p $x; j() { local IFS="$1"; shift; echo "$*"; }; j , a b c; j "" 1 2; j ", " 1 2
+IFS=.; ip=10.0.0.1; set -- $ip; echo $1 $4 "$*"; x=$(IFS=+; echo "$*"); unset IFS; echo $x; IFS=/; x=/usr/lib; for d in $x; do echo "[$d]"; done; a=($x); echo ${#a[@]}; case $x in /usr/lib) echo ok;; esac; cat <<< $x
 '''
 
 

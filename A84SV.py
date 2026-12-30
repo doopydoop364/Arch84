@@ -1,5 +1,5 @@
 # A84SV: ${NAME:-x} and friends, $RANDOM, $SECONDS (Arch84 module, lazily loaded)
-from A84PE import ParseError, isname, skip
+from A84PE import ParseError, glue, isname, lookup, skip
 from A84SX import match, word
 
 
@@ -10,10 +10,11 @@ def arith(sh, s):
 def braces(sh, t, how=0):
     # the inside of ${...}; how: what A84SX.word does with the quotes in it
     env = sh.vars()
+    env['"'] = how
     if "@" in t or "*" in t:
         w = sh.helper("A84SD").values(sh, t[1:] if t[0] == "#" and len(t) > 1 else t, how)
         if w is not None:
-            return str(len(w)) if t[0] == "#" and len(t) > 1 else " ".join(w)
+            return str(len(w)) if t[0] == "#" and len(t) > 1 else glue(env, "*" if t[0] == "*" or (t[0] != "@" and t[t.find("[") + 1:][:1] == "*") else "@").join(w)
     if t[:1] == "!" and len(t) > 1:             # ${!NAME}: the variable whose name is in NAME; ${!NA*}: names
         if t[-1] in "*@":
             return " ".join(sorted([n for n in sh.k.env if n[:len(t) - 2] == t[1:-1] and n > " "]))
@@ -37,9 +38,9 @@ def braces(sh, t, how=0):
     if name == "@" or name == "*":
         if size:
             return str(len(sh.args) - 1)
-        val = " ".join(sh.args[1:])
+        val = glue(env, name).join(sh.args[1:])
     else:
-        val = env.get(name)
+        val = lookup(name, env) if name == "IFS" else env.get(name)
         if val is None and op == "" and not size:
             if name == "RANDOM":
                 return str(rand())
