@@ -125,6 +125,8 @@ X=hello; echo ${#X} ${X:1} ${X:1:3} ${X: -2} ${X#h} ${X%o} ${X/l/L} ${X//l/L}
 X=a/b/c.txt; echo ${X##*/} ${X#*/} ${X%/*} ${X%%/*} ${X%.txt}
 X=abcabc; echo ${X/#a/X} ${X/%c/X} ${X/#b/X} ${X/%b/X} "${X/#a*/Z}" "${X/%b*/Z}" ${X/#/P} ${X/%/S} ${X//#a/X}; X=f.txt; echo ${X/%.txt/.md} ${X/#f}
 a=(ab ac ba); echo ${a[@]/#a/X} ${a[@]/%a/Y}; set -- ab cb; echo ${@/#?/-} ${*/%b/=}; X=; echo "[${X/#/P}]" "[${X/%/S}]" "[${X/#a/P}]"
+x=a/b/c; echo ${x/\//_} "${x//\//_}" ${x/#a\//_} ${x/%\/c/_} ${x//\/} ${x/\/*/} ${x//[\/b]/_} ${x////_} ${x/b/\/\/} "${x/b/x/y}" ${x/b//}; x='a\/b'; echo "${x/\\\//_}" "${x/\//_}"; x='a"/b'; echo "${x/\"\//_}"
+x=a/b/c; s=q/; echo ${x//"/"/_} "${x/'/'/_}" ${x/a"/"b/Z} ${x//$(echo /)/_} "${x//`echo /`/_}" ${x//${s/q/}/_} ${x//$s/_}; a=(a/b /c); echo ${a[@]/\//_} "${a[1]/#\//}"; set -- a/b c/d; echo ${@/\//_} ${*/\//$s}; for i in ${x//\// }; do echo "<$i>"; done
 X=abc; echo ${X^} ${X^^}; Y=ABC; echo ${Y,} ${Y,,}
 cat <<E|hi|there|E
 X=5; cat <<E|v $X $((X+1)) "q" \$X \\|E
