@@ -132,7 +132,12 @@ def change(sh, val, op, t):
         return val[a:a + n] if n >= 0 else val[a:len(val) + n]
     if c == "^" or c == ",":
         f = str.upper if c == "^" else str.lower
-        return f(val) if op[1:2] == c else f(val[:1]) + val[1:]
+        every = op[1:2] == c
+        n = len(val) if every else 1
+        pat = word(sh, op[2 if every else 1:], True)        # ${x^^[ab]}: only these
+        if pat == "":
+            return f(val[:n]) + val[n:]
+        return "".join([f(x) if match(pat, x) else x for x in val[:n]]) + val[n:]
     if c == "#" or c == "%":
         far = op[1:2] == c
         pat = word(sh, op[2 if far else 1:], True)
