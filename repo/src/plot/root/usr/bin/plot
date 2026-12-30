@@ -152,7 +152,68 @@ def cross(i, k, c):
     return "x %.5g  y " % x + ("none" if y is None else "%.5g" % y)
 
 
+def app():
+    # the functions and the window; the graph is drawn by plot itself. They stay in ~/.plot, the window first
+    if not hasattr(sh.term, "translate"):
+        return False
+    from A84SX import capture
+    from A84TK import App, quoted
+    ui = App(sh, "Plot")
+    if not ui.ok():
+        return False
+    v = sh.vfs
+    F = sh.resolve("~/.plot")
+    a = list(lines(F)) if v.isfile(F) else []
+    a = a or [""]
+    old = list(a)
+    i = 0
+    while True:
+        k, i = ui.choose([("+ function of x", "g"), ("= draw", "b"), "window: " + (a[0] or "-10 10")] + ["y = " + f for f in a[1:]],
+                         i, "ENTER opens  < drop  CLEAR quit", "clear left")
+        n = i - 2
+        if k == "clear":
+            break
+        if k == "left":
+            if n > 0:
+                a.pop(n)
+            elif n == 0:
+                a[0] = ""
+        elif i == 1:
+            if len(a) < 2:
+                ui.msg = "first a function"
+                continue
+            s = capture(sh, "plot " + " ".join([quoted(f) for f in a[1:]]) + " " + a[0] + " 2>&1")
+            ui.reset()
+            if s:
+                ui.choose([s[j:j + ui.w - 2] for j in range(0, len(s), ui.w - 2)], 0, "CLEAR back", "clear left")
+        elif n == 0:
+            w = ui.ask("FROM TO, or FROM TO LOW HIGH: ", a[0])
+            if w is not None:
+                w = w.split()
+                if len(w) not in (0, 2, 4) or [x for x in w if not x.replace("-", "").replace(".", "").replace("pi", "").isdigit() and x.replace("-", "") != "pi"]:
+                    ui.msg = "two or four numbers"
+                else:
+                    a[0] = " ".join(w)
+        else:
+            f = (ui.ask("y = ", a[n] if n > 0 else "") or "").strip()
+            if f[:2] == "y=":
+                f = f[2:]
+            if f and n > 0:
+                a[n] = f
+            elif f and len(a) < 5:
+                a.append(f)
+                i = 1
+            elif f:
+                ui.msg = "at most 4 functions"
+    if a != old:
+        v.write(F, "".join([x + "\n" for x in a]))
+    ui.close()
+    return True
+
+
 o = argv[1:]
+if not o and sh.stdin is None and app():
+    exit(0)
 data = None
 lines_too = False
 while o and o[0] in ("-d", "-l"):

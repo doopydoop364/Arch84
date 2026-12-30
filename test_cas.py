@@ -25,6 +25,24 @@ class Cas(unittest.TestCase):
         self.addCleanup(sys.meta_path.remove, L)
         self.sh, self.t = mk()
 
+    def test_the_app(self):
+        # started without a question on the screen: what to do, the expression, the answer
+        sys.path.insert(0, os.path.join(HERE, "emu"))
+        from emu import CLEAR, DOWN, ENTER, UP, keys_for_text as T
+        from test_editor import shell
+        for keys, want in (([ENTER] + T("x^2-9=0") + [ENTER, CLEAR, CLEAR], "x = 3"), ([DOWN, ENTER] + T("x^3") + [ENTER, CLEAR, CLEAR], "= 3x^2"),
+                           ([DOWN, DOWN, ENTER] + T("x e^x") + [ENTER, CLEAR, CLEAR], "= exp(x)(x - 1)"), ([DOWN] * 3 + [ENTER] + T("x^2,0,1") + [ENTER, CLEAR, CLEAR], "1/3"),
+                           ([DOWN] * 4 + [ENTER] + T("sin(x)/x,x,0") + [ENTER, CLEAR, CLEAR], "= 1"), ([ENTER] + T("x+") + [ENTER, CLEAR, CLEAR], "Algebra")):
+            sh, t, ti = shell(list(keys), True)
+            sh._esink = err = [""]
+            seen = []
+            real = t.paint
+            t.paint = lambda rows: (seen.append("\n".join("".join(x[0] for x in r) for r in rows)), real(rows))
+            sh.execute("cas")
+            self.assertEqual((sh.status, err, ti.keys), (0, [""], []))
+            self.assertIn(want, seen[-2], seen[-2])
+        self.assertNotIn("CAS84C", sys.modules)
+
     def r(self, line):
         return run(self.sh, self.t, line)
 

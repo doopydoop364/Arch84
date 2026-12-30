@@ -1,0 +1,187 @@
+#!/usr/bin/python
+# school: homework, timetable and grades on the screen. The commands homework and timetable use the same files; grades are in ~/.grades
+from A84C5 import clock_now
+from A84SX import capture
+from A84TK import App, quoted
+v = sh.vfs
+W = "mon tue wed thu fri sat sun".split(" ")
+ui = App(sh, "School")
+if not ui.ok():
+    sh.err("school: needs the screen of the calculator; homework, timetable and grade do not")
+    exit(1)
+
+
+def load(f):
+    f = sh.resolve(f)
+    return [x for x in lines(f) if x.strip()] if v.isfile(f) else []
+
+
+def save(f, a):
+    v.write(sh.resolve(f), "".join([x + "\n" for x in a]))
+
+
+def homework():
+    ui.title = "Homework"
+    i = 0
+    while True:
+        a = capture(sh, "homework all 2>&1").split("\n")
+        a = [x for x in a if x[:2].strip().isdigit()] or [(x, "d") for x in a]
+        rows = [("+ homework", "g")] + [(x, "d" if x[3:7] == "done" else "r" if x[3:7] == "LATE" else "w") if isinstance(x, str) else x for x in a]
+        k, i = ui.choose(rows, i, "ENTER done  < drop  CLEAR back", "clear left")
+        if k == "clear":
+            return
+        n = "" if i == 0 or rows[i][1] == "d" and not rows[i][0][:2].strip().isdigit() else rows[i][0][:2].strip()
+        if k == "left":
+            if n and ui.yes("Delete it?"):
+                sh.execute("homework rm " + n + " > /dev/null")
+        elif n:
+            sh.execute("homework done " + n + " > /dev/null")
+        elif i == 0:
+            day, t, why = clock_now(sh)
+            if why:
+                ui.msg = why
+                continue
+            D = ["tomorrow"] + [W[(day + 3 + j) % 7] for j in range(2, 8)] + ["today", "another day"]
+            k, d = ui.choose(D, 0, "until when?")
+            if k == "clear":
+                continue
+            d = D[d]
+            if d == "another day":
+                d = ui.ask("month-day, or +days: ")
+            s = d and ui.ask("Subject: ")
+            x = s and ui.ask("What: ")
+            if x is not None and s:
+                s = capture(sh, "homework add " + quoted(d) + " " + quoted(s) + " " + quoted(x) + " 2>&1")
+                if s[:9] == "homework:":
+                    ui.msg = s[10:]
+
+
+def timetable():
+    day, t, why = clock_now(sh)
+    d = 0 if why else (day + 3) % 7
+    i = 0
+    while True:
+        a = load("~/.timetable")
+        on = []
+        for l in a:
+            f = l.split(None, 2)
+            if len(f) == 3 and f[0].lower()[:3] == W[d] and ":" in f[1]:
+                on.append((("0" + f[1])[-5:] + " " + f[2], l))
+        on.sort()
+        ui.title = "Timetable  < " + W[d] + " >"
+        k, i = ui.choose([x[0] for x in on] + [("+ lesson", "g")], i, "< > day  ENTER drop  CLEAR back", "clear left right")
+        if k == "clear":
+            return
+        if k != "enter":
+            d = (d + (1 if k == "right" else -1)) % 7
+            i = 0
+        elif i < len(on):
+            if ui.yes("Delete it?"):
+                a.remove(on[i][1])
+                save("~/.timetable", a)
+        else:
+            x = (ui.ask("Time, as 8:00: ") or "").strip()
+            h, c, m = x.partition(":")
+            if not x:
+                continue
+            if not (h.isdigit() and m.isdigit() and len(m) == 2 and int(h) < 24 and int(m) < 60):
+                ui.msg = "a time looks like 8:00"
+                continue
+            n = (ui.ask("Lesson and room: ") or "").strip()
+            if n:
+                save("~/.timetable", a + [W[d] + " " + ("0" + x)[-5:] + " " + n])
+
+
+def one(s):
+    # "92" or "92:2" (counts twice) -> (92.0, 2.0)
+    a, c, b = s.partition(":")
+    a, b = float(a), float(b) if c else 1.0
+    if b <= 0:
+        raise ValueError
+    return a, b
+
+
+def mean(w):
+    w = [one(x) for x in w]
+    n = sum([x[1] for x in w])
+    return sum([x[0] * x[1] for x in w]) / n if n else None
+
+
+def subject(a, n):
+    i = 0
+    want = None
+    while True:
+        name, c, w = a[n].partition("|")
+        w = w.split()
+        m = mean(w)
+        ui.title = name + "" if m is None else name + "  %.4g" % m
+        rows = [("+ grade", "g")]
+        if want and m is not None:
+            s = sum([one(x)[1] for x in w])
+            rows.append(("for %.4g the next one: %.4g" % (want, want * (s + 1) - m * s), "b"))
+        elif w:
+            rows.append(("what do I need?", "b"))
+        z = len(rows)
+        k, i = ui.choose(rows + w, i, "< drop  CLEAR back  (92:2 = twice)", "clear left")
+        if k == "clear":
+            return
+        if k == "left":
+            if i >= z:
+                w.pop(i - z)
+        elif i == 1 and w:
+            try:
+                want = float(ui.ask("Average you want: ") or 0) or None
+            except ValueError:
+                ui.msg = "not a number"
+        elif i == 0:
+            x = (ui.ask("Grade: ") or "").split()
+            try:
+                mean(x)
+                w += x
+            except ValueError:
+                ui.msg = "not a grade"
+        a[n] = name + "|" + " ".join(w)
+        save("~/.grades", a)
+
+
+def grades():
+    i = 0
+    while True:
+        a = load("~/.grades")
+        ui.title = "Grades"
+        rows = []
+        for l in a:
+            n, c, w = l.partition("|")
+            try:
+                m = mean(w.split())
+            except ValueError:
+                m = None
+            rows.append(n[:20] + " " * (22 - len(n[:20])) + ("-" if m is None else "%.4g" % m))
+        k, i = ui.choose(rows + [("+ subject", "g")], i, "ENTER opens  < drop  CLEAR back", "clear left")
+        if k == "clear":
+            return
+        if k == "left":
+            if i < len(a) and ui.yes("Delete it?"):
+                a.pop(i)
+                save("~/.grades", a)
+        elif i < len(a):
+            try:
+                mean(a[i].partition("|")[2].split())
+            except ValueError:
+                ui.msg = "~/.grades: a wrong number"
+                continue
+            subject(a, i)
+        else:
+            n = (ui.ask("Subject: ") or "").replace("|", "/").strip()
+            if n:
+                save("~/.grades", a + [n + "|"])
+
+
+i = 0
+while True:
+    ui.title = "School"
+    k, i = ui.choose(["Homework", "Timetable", "Grades"], i, "ENTER opens  CLEAR quit")
+    if k == "clear":
+        break
+    (homework, timetable, grades)[i]()
+ui.close()

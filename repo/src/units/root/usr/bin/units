@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# units EXPRESSION [UNIT]: calculates with units. units '60 km/h' m/s   units '2 kg 9.81 m/s^2' N   units J
+# units: an app. units EXPRESSION [UNIT]: calculates with units. units '60 km/h' m/s   units '2 kg 9.81 m/s^2' N   units J
 # Temperatures with another zero (C, F): convert. Constants start with _: man const
 B = "m kg s A K mol cd".split(" ")
 # name, value, powers of B
@@ -9,10 +9,13 @@ U = "m 1 1|g .001 01|s 1 001|A 1 0001|K 1 00001|mol 1 000001|cd 1 0000001|rad 1 
 V = "min 60 001|h 3600 001|d 86400 001|yr 31557600 001|deg .017453292519943295 0|turn 6.283185307179586 0|pi 3.141592653589793 0|ha 10000 2|au 149597870700 1|ly 9.4607304725808e15 1" \
     "|in .0254 1|ft .3048 1|yd .9144 1|mi 1609.344 1|nmi 1852 1|lb .45359237 01|oz .028349523125 01|mph .44704 10-|kn .5144444444444445 10-|atm 101325 -1=|psi 6894.757293168361 -1=" \
     "|mmHg 133.322387415 -1=|gal .003785411784 3|hp 745.6998715822702 21~|lbf 4.4482216152605 11=|percent .01 0"
+APP = []
 PRE = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "h": 100, "da": 10, "d": .1, "c": .01, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}
 
 
 def die(why):
+    if APP:
+        raise ValueError(why)
     sh.err("units: " + why)
     exit(1)
 
@@ -147,7 +150,61 @@ def base(p):
     return " " + (w[0] or "1") + w[1] if w[0] or w[1] else ""
 
 
+def screen(work, title, first):
+    # the app: what was typed with its answers, and a line to type
+    if not hasattr(sh.term, "translate"):
+        return False
+    from A84TK import App
+    ui = App(sh, title(""))
+    if not ui.ok():
+        return False
+    t = sh.term
+    rows = first
+    while True:
+        t.lines = []
+        t.write("\x1b[1;32m" + title("") + "\x1b[0m\n" + "".join([r + "\n" for r in rows[-ui.h + 2:]]))
+        ui.reset()
+        ln = sh.ask("> ")
+        if ln is None:
+            break
+        if not ln.strip():
+            continue
+        good, a = work(ln)
+        c = "\x1b[0m" if good else "\x1b[31m"
+        n = ui.w - len(ln) - len(a)
+        rows = (rows + (["\x1b[90m" + ln + c + " " * n + a] if n > 1 else ["\x1b[90m" + ln[:ui.w], c + " " * (ui.w - len(a)) + a[:ui.w]]))[-20:]
+    ui.close()
+    return True
+
+
+def work(ln):
+    # 60 km/h in m/s
+    a = ln.strip()
+    b = ""
+    for w in (" in ", " to ", " = "):
+        if w in a:
+            a, b = a.split(w, 1)
+            break
+    try:
+        x, p = whole(a)
+        if not b.strip():
+            return True, "%.8g" % x + base(p)
+        y, q = whole(b)
+        if [1 for i in range(7) if abs(p[i] - q[i]) > 1e-9]:
+            die("they do not fit:" + (base(p) or " a number") + "," + (base(q) or " a number"))
+        if not y:
+            die("division by zero")
+        return True, "%.8g " % (x / y) + b.strip()
+    except ValueError as e:
+        return False, str(e)
+
+
 a = argv[1:]
+if not a and sh.stdin is None:
+    APP.append(1)
+    if screen(work, lambda s: "Units", ["\x1b[90m60 km/h in m/s", "80 kg _g in N", "Constants: the Const app\x1b[0m"]):
+        exit(0)
+    APP.pop()
 if len(a) > 1 and a[-2] in ("in", "to"):
     a.pop(-2)
 if not a or len(a) > 2:

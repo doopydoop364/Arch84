@@ -125,6 +125,25 @@ class TimerTests(unittest.TestCase):
         for x in ("Work 1", "Break!", "Break", "Back to work!", "Work 2"):
             self.assertIn(x, self.s.texts)
 
+    def test_the_app(self):
+        # the desktop starts it without a time: choose, set the minutes, start; afterwards the choice is back
+        import A84TK
+        said, todo = [], [("right", 0), ("left", 0), ("enter", 0), ("enter", 1), ("clear", 0), ("left", 2), ("enter", 2), ("clear", 2)]
+
+        def choose(ui, rows, i=0, foot="", keys="clear"):
+            said.append(rows)
+            return todo.pop(0)
+        for n, f in (("ok", lambda ui: True), ("choose", choose), ("reset", lambda ui: None), ("close", lambda ui: None)):
+            self.addCleanup(setattr, A84TK.App, n, getattr(A84TK.App, n))
+            setattr(A84TK.App, n, f)
+        self.t.translate, self.t.rows, self.t.cols = None, 11, 32
+        self.run_("timer", {600500: CLEAR, 601000: PLUS, 602500: CLEAR, 603000: CLEAR})
+        self.assertEqual(self.sh.status, 0)
+        self.assertEqual([r[0] for r in said[:3]], ["Timer      10 min", "Timer      15 min", "Timer      10 min"])
+        self.assertEqual([len(r) for r in said], [4, 4, 4, 4, 2, 4, 4, 4])
+        self.assertIn("Pomodoro   20 min work", said[-1])
+        self.assertIn("20:00", [s for at, s in self.seen])
+
     def test_wrong_times(self):
         for a in ("", "x", "1:75", "5x", "0", "10m5", "-p 0", "-p 1 2 3", "1:x"):
             self.assertIn("timer: 10 (minutes)", self.run_("timer " + a), a)

@@ -202,6 +202,23 @@ s = " ".join(argv[1:])
 if not s and sh.stdin is not None:
     s = "\n".join(lines()).rstrip("\n")
 td = getattr(sh.term, "td", None)
+if not s and sh.stdin is None and td is not None and hasattr(sh.term, "translate"):
+    from A84TK import App
+    ui = App(sh, "QR code")
+    if ui.ok():
+        while True:
+            s = ui.ask("Text or link: ", s)
+            if not s:
+                break
+            ui.paint(["", "One moment..."])
+            r = code(s.encode())
+            if r is None:
+                ui.paint(["", "Too long: 271 bytes fit"], "any key: back")
+            else:
+                draw(td, *r)
+            ui.key()
+        ui.close()
+        exit(0)
 if not s:
     sh.err("usage: qr TEXT, or COMMAND | qr")
     exit(2)

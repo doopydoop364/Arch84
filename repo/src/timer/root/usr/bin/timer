@@ -180,6 +180,37 @@ def run(n):
     return 0
 
 
+def app():
+    if not hasattr(sh.term, "translate"):
+        return False
+    from A84TK import App
+    ui = App(sh, "Timer")
+    if not ui.ok():
+        return False
+    v = [10, 25, 5]             # minutes: timer, work, break
+    i = 0
+    while True:
+        k, i = ui.choose(["Timer      " + str(v[0]) + " min", "Stopwatch", "Pomodoro   " + str(v[1]) + " min work", "           " + str(v[2]) + " min break"],
+                         i, "ENTER start  < > minutes", "clear left right")
+        n = (0, None, 1, 2)[i]
+        if k == "clear":
+            break
+        if k != "enter":
+            if n is not None:
+                d = 1 if v[n] < 10 or v[n] == 10 and k == "left" else 5
+                v[n] = max(1, min(600, v[n] + (d if k == "right" else -d)))
+            continue
+        LAPS[:] = []
+        argv[1:] = [str(v[0]) + " min"]
+        run(v[0] * 60 if i == 0 else None if i == 1 else v[1:])
+        ui.reset()
+        if i == 1 and LAPS:
+            ui.choose([("Lap " + str(j + 1) + "  " + words(LAPS[j] - (LAPS[j - 1] if j else 0), True) if j < len(LAPS) - 1 else "Total  " + words(LAPS[j], True)) for j in range(len(LAPS))],
+                      0, "CLEAR back", "clear left")
+    ui.close()
+    return True
+
+
 td = getattr(sh.term, "td", None)
 ti = getattr(sh.term, "ti", None)
 LAPS = []
@@ -188,6 +219,8 @@ if td is None or not hasattr(td, "fill_rect"):
     sh.err("timer: needs the screen of the calculator")
 else:
     face = Face()
+    if not argv[1:] and app():
+        exit(0)
     try:
         n = parse(argv[1:])
     except ValueError:

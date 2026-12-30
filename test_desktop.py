@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """startx: the launcher, its programs, the console and back."""
 import os
+import types
 import unittest
+from unittest import mock
 
 import sys
 
@@ -113,9 +115,47 @@ class DesktopTests(unittest.TestCase):
         self.assertIn("no: press S", texts)
         for x in texts:
             self.assertLessEqual(len(x), 31)
+        self.assertNotIn("Battery", texts)
+
+        level = []
+        with mock.patch.object(A84A2, "TI", types.SimpleNamespace(part=1)), mock.patch.dict(sys.modules, ti_system=types.SimpleNamespace(bar=lambda: level[0])):
+            for level[:], says in (([3], "about 40%"), ([9], "charging"), ([None], None)):
+                sh, term, ti = shell([CLEAR], True)
+                texts = []
+                term.td.draw_text = lambda x, y, s: texts.append(s)
+                A84A2.system(sh)
+                self.assertEqual(says in texts, says is not None)
+
+    def test_update_from_system(self):
+        # pacman gets the memory after the desktop has gone; then System is back
+        import A84A2
+        picks = [("system", 1), (None, 1)]
+        with mock.patch.object(A84A2, "pick", lambda sh, i: picks.pop(0)):
+            sh, t = start("startx", "u")
+        self.assertEqual((sh.then, sh.again), ("pacman -Syu; startx -k", "system"))
+
+    def test_much_memory_fits(self):
+        import A84A2
+        sh, term, ti = shell([], True)
+        sh.vfs.dirty = True
+        for free, says in ((300 << 10, "* 300K"), (9999 << 10, "* 9999K"), (32000 << 10, "* 31M")):
+            texts = []
+            with mock.patch.object(A84A2.gc, "mem_free", lambda: free, create=True):
+                A84A2.bar(sh, types.SimpleNamespace(set_color=lambda *a: 0, fill_rect=lambda *a: 0, draw_text=lambda x, y, s: texts.append(s)))
+            self.assertIn(says, texts)
+
+    def test_algebra_when_it_is_installed(self):
+        import A84A2
+        import A84SF
+        sh = start("echo")[0]
+        self.assertNotIn("Algebra", [x[0] for x in A84A2.apps(sh)])
+        with mock.patch.object(A84A2, "TI", types.SimpleNamespace(part=1)):
+            for there in (True, False):
+                with mock.patch.object(A84SF, "there", lambda n: there):
+                    names = [x[0] for x in A84A2.apps(sh)]
+                self.assertEqual(["Algebra" in names, names[0], names[-3:]], [there, "Console", ["Store", "System", "Quit"]])
 
     def test_system_is_back_after_saving(self):
-        from unittest import mock
         import A84A2
         pages = []
         picks = [("system", 1), (None, 1)]
