@@ -279,6 +279,7 @@ f() { ! return 3; echo no; }; f; echo $?; for i in 1 2; do ! break; echo no; don
 false; true | echo $?; false; echo a | { cat; echo $?; }; (exit 3); echo a | { echo $?; cat; } | { echo $?; cat; }; f() { echo $?; }; false; true | f; (exit 5); echo a | while read x; do echo $?; done; true; false | echo $?
 set -- echo "b  c"; x="$@"; echo "$x"; x="p${@}s" y="${@:2}"; echo "$x$y"; a=("$@"); x+="${a[@]/b/z}"; echo "$x"; a[1]="$@"; echo "${#a[@]}${a[1]}"; f() { local v="$@"; echo "$v"; }; f 1 "2 3"; export Y="$@"; echo "$Y"; set --; x="$@"; echo "[$x]"
 x='{"a":1,"b":[2,3]}'; echo $x; echo $x > f; cat f; x='{1..3}'; for i in $x; do echo "$i"; done; echo $(echo "{a,b}") p$x {1,2}$x; a=('{a,b}'); echo ${a[@]} ${y:-$x}; touch 1.t 2.t; x='{1,2}.t'; echo $x; case '{a,b}' in ${a[0]}) echo ok;; esac
+x=abc; echo ${x/b/[&]} ${x/b/\&} ${x/b/"&"} "${x/b/'&'}" "${x//?/<&>}" ${x/b/\\&} ${x/#a/&&} ${x/%c/&&} ${x/#/&P}; a=(ab b); echo ${a[@]/b/&-}; for r in '[&]' '\&' '\\&' 'a\b' '&\'; do echo "${x/b/$r}|${x/b/"$r"}|${x/b/$r&}"; done; x='a&b'; echo ${x/&/and} "${x//a&/&&}" "${x/a/$x}"
 '''
 
 

@@ -57,8 +57,10 @@ def capture(sh, code):
 
 def word(sh, s, keep=False):
     # expand one word as inside ${X:-word}: no splitting. keep: quoted * ? [ stay marked (a pattern);
-    # keep = 2: quoted characters are made plain for a search pattern (=~)
+    # keep = 2: quoted characters are made plain for a search pattern (=~); 3: a quoted & or \ is marked (${x/a/<&>})
     def lit(t):
+        if keep == 3:
+            return t.replace("&", "\x15").replace("\\", "\x16")
         if keep != 2:
             return mark(t)
         return "".join(["\\" + c if c in "\\.[]*^$+?{}()|" else c for c in t])
