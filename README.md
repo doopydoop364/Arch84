@@ -5,6 +5,8 @@ desktop. Not Linux; it is written in Python and C, and copies how Arch works.
 
 **Try it in a browser, without a calculator:** https://doopydoop364.github.io/Arch84/demo/
 
+**How to use it: [the manual](docs/MANUAL.md)**
+
 There are two builds of the same code:
 
 | | Native (use this one) | Older build |
@@ -46,6 +48,7 @@ If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
 
 | To read | |
 |---|---|
+| `docs/MANUAL.md` | how to use Arch84, for everybody |
 | `docs/BIG_PLAN.md`, `docs/CATALOGUE.md`, `docs/BUGS.md` | what is planned, all ideas, known bugs |
 | `docs/UPDATES.md`, `docs/NETWORK.md`, `docs/RAM_CLEAR.md` | installing, updates and releases; the PC bridge; after a RAM clear |
 | `docs/APPS.md` | writing a program for a package |
