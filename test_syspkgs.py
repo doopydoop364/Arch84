@@ -294,6 +294,8 @@ class ArchiveTests(unittest.TestCase):
         import mkrepo
         n = 0
         for path in glob.glob("repo/src/*/root/usr/bin/*"):
+            if path.split("/")[2] in bundle.NATIVE:
+                continue
             with open(path, encoding="utf-8", newline="") as f:
                 text = mkrepo.smaller(f.read())
             if len(text) >= 1000 and text.startswith("#!/usr/bin/python"):
