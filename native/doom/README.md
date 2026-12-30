@@ -14,6 +14,7 @@ memory: too much with Arch84 on the calculator. This makes it fit.
   345 KB of memory. The heap is enough for every level but 6 (that one wants `HEAP_MIN = 0x26800`, more than Arch84 can lend).
 - It still does not fit beside a running Arch84. So Arch84 saves, ends, gives it the whole memory, and starts again afterwards (`time.apps(i, 1)`,
   `mpflash/port/arch84_evapp.c`).
-- Room: about 780 KB of the Archive stay free on an otherwise empty calculator. An update of Arch84 needs up to 580 KB of that.
+- Room: about 780 KB of the Archive stay free on an otherwise empty calculator. An update of Arch84 needs up to 630 KB of that: when
+  the loader says that the Archive is nearly full, let it clean (ENTER). Tried on an emulated calculator (2026-12-30): 800 KB free before the update, 165 KB after it.
 
 Never put the game data, or pictures of it, into this repository.
