@@ -1,4 +1,11 @@
-# Arch84
+# Arch84 for TI's Python App (frozen)
+
+**This branch is the older build, as it was on December 26, 2026: the last one that fits the memory of TI's own Python App well (70 KB free).** It only gets
+repairs. New things go into the native build on `main`, which has about 280 KB: use that one if your calculator can run EVOKER.
+
+Installing: `evo_usb.py` into this folder (see below), the calculator at its home screen, then `python3 deploy.py --archive-modules --bundle` (some minutes). On the
+calculator: PRGM, Python App, `ARCH84`. After a RAM clear: docs/RAM_CLEAR.md. The network is slow here (a few dozen characters per second).
+
 
 An Arch Linux-inspired CLI operating environment for the TI-84 Evo, written in
 Python (MicroPython on the calculator). Not Linux; it reproduces the Arch-style
