@@ -19,7 +19,9 @@
 #define LISTED     8            /* the loader finds these (their last letters are P to W; X is the header), */
 #define MAX_PACKS  10           /* the ninth and tenth, MP?Y and MP?Z, are found here (as MOST in tools/mk_xip.py) */
 
-static const byte *packs[MAX_PACKS];
+#define OPTIONAL   "CKH"        /* MP?C, MP?K, MP?H: algebra, self-test, manual. Arch84 starts without them too (--optional in tools/mk_xip.py) */
+
+static const byte *packs[MAX_PACKS + sizeof(OPTIONAL) - 1];
 static uint32_t n_packs;
 extern const qstr_pool_t mp_qstr_const_pool;
 const byte *arch84_qs;                      /* the table of names; NULL: none */
@@ -68,6 +70,22 @@ static bool belongs(const uint32_t *p, const uint32_t *first, uint32_t i) {
     return id && id[0] == first[0] && id[1] == i;
 }
 
+#ifndef ARCH84_WEB
+/* An optional pack: only one of this version, and whole. (An update could have been stopped while it was written) */
+static bool whole(const byte *b, const uint32_t *first, char letter) {
+    const uint32_t *h = (const uint32_t *)b;
+    if (!b || ((uint32_t)b & 3) || h[0] != PACK_MAGIC || h[1] > 100) return false;
+    const uint32_t *id = (const uint32_t *)find_in(b, "#id", 3);
+    uint32_t n = (const byte *)id - b, crc = 0xFFFFFFFFu;
+    if (!id || n > 65000 || (n & 3) || id[0] != first[0] || id[1] != (byte)letter) return false;
+    for (uint32_t i = 0; i < n; i++) {
+        crc ^= b[i];
+        for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & -(crc & 1));
+    }
+    return ~crc == id[2];
+}
+#endif
+
 /* list: 'APKL', count, addresses (from the loader). Before mp_init. False: not the packs of this interpreter, or not all. */
 bool arch84_set_packs(const uint32_t *list) {
     n_packs = 0;
@@ -90,7 +108,12 @@ bool arch84_set_packs(const uint32_t *list) {
 #ifdef ARCH84_WEB
     return arch84_qs != NULL;               /* (its code is in one piece) */
 #else
-    return arch84_qs != NULL && third((const uint32_t *)find("#c"));
+    if (!arch84_qs || !third((const uint32_t *)find("#c"))) return false;
+    for (const char *c = OPTIONAL; *c; c++) {
+        const byte *b = (const byte *)arch84_beside((const uint32_t *)list[2], *c);
+        if (whole(b, first, *c)) packs[n_packs++] = b;
+    }
+    return true;
 #endif
 }
 

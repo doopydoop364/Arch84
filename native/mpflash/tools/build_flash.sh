@@ -92,9 +92,11 @@ echo "$out" | grep -E "mpim_bytes|mpix_bytes|code3_bytes|\"ram\"|slots|under_64k
 echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: a part does not fit in one variable"; exit 1; }
 # what archinstall and updates need: the starter has only this, and it is never in a pack that may be missing
 STARTER="$PACK_MODS A84IN A84IA A84TH A84SF A84PU A84PX A84PM A84PD A84PN A84YS A84TK A84NT A84NS A84NU A84NC A84P1 A84PF A84V1 A84CP A84NM A84BM A84TR A84C2 A84C5 A84US A84C8 A84CM A84CV A84CY A84SW A84PC A84PV A84C7 A84SI A84LN A84ED A84EV A84LO"
+# parts that Arch84 runs without: opt_C.bin, opt_K.bin, opt_H.bin (MP?C, MP?K, MP?H; OPTIONAL in port/pack.c)
+OPT="C=CAS84C;K=A84T1 A84T2 A84T3 A84T4 A84TS A84TX A84TY;H=A84M1 A84M2 A84M3"
 echo ">> pack the modules (start-up modules first; tools/mk_xip.py gives their names the firmware's numbers)"
-pack() { python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$1" $files --first $(echo $PACK_MODS | wc -w) --core "$STARTER" --code "$IMG/code3.bin" --head "$IMG/mpix.bin" "$1/mpix.bin" "$2"; }
-pack "$IMG" ${BUILD%%.*}
+pack() { python3 "$HERE/tools/mk_xip.py" "$B/genhdr/qstrdefs.generated.h" "$1" $files --first $(echo $PACK_MODS | wc -w) --core "$STARTER" --code "$IMG/code3.bin" --head "$IMG/mpix.bin" "$1/mpix.bin" "$2" "${@:3}"; }
+pack "$IMG" ${BUILD%%.*} --optional "$OPT"
 
 echo ">> the starter: the same interpreter with only what archinstall needs (A84IA), one second older than the whole system"
 S="$IMG/starter"; mkdir -p "$S" "$TMPD/starter"; files=""; LEFT=" archiso"
