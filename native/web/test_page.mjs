@@ -119,14 +119,14 @@ try {
         ok("screen and keys fit on a phone");
     }
     await line("clear; startx");
-    await see("the desktop", "Store");
-    await keys(["s", "y", ENTER]);
-    await see("System", "S save");
+    await see("the desktop", "Quit");
+    await keys(["s", "s", ENTER]);
+    await see("System", "Memory");
     await keys(["s"]);
     await see("saves", "synced", 10);
-    await see("System again, without a key", "S save", 10);
+    await see("System again, without a key", "Memory", 10);
     await keys([ESC]);
-    await see("the desktop again", "Store");
+    await see("the desktop again", "Quit");
     await keys([ESC]);
     await prompt("the desktop left");
     ok("the desktop comes back by itself");

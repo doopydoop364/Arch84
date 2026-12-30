@@ -47,6 +47,7 @@ footer { font-size: .85rem; border-top: 1px solid var(--line); padding-top: 12px
   aside { order: 2; margin-top: 24px; }
   footer { order: 3; margin-top: 24px; }
   #pad { gap: 5px; margin-top: 6px; }
-  #pad button { min-height: 0; height: clamp(32px, (100svh - 75vw - 60px) / 10, 50px); padding-top: 10px; }
+  #pad button { min-height: 0; height: clamp(32px, (100svh - 75vw - 60px) / 10, 50px); padding-top: 13px; }
   #pad .word { padding-top: 2px; }
+  #pad i { top: 1px; font-size: .7rem; }
 }
