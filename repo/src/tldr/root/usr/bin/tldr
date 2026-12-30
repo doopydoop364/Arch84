@@ -1,0 +1,27 @@
+#!/usr/bin/python
+# tldr [COMMAND...]: a few examples for it; without a COMMAND: which ones have some
+names = []
+found = []
+show = False
+for l in lines("/usr/share/tldr/pages"):
+    if l[:2] == "@ ":
+        name, what = l[2:].split(" ", 1)
+        names.append(name)
+        show = name in argv[1:]
+        if show:
+            if found:
+                print("")
+            found.append(name)
+            print(name + ": " + what)
+    elif show:
+        text, line = l.split("\t")
+        print(text + ":")
+        print("  " + line.lstrip("!"))
+if len(argv) < 2:
+    print(" ".join(names))
+st = 0
+for a in argv[1:]:
+    if a not in found:
+        sh.err("tldr: nothing about " + a + ". Try: man " + a)
+        st = 1
+exit(st)
