@@ -99,7 +99,7 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 - It finds only what it knows. The help page should say so.
 
 ## Order
-0. SHA-256 of the packages in the signed index (small, on its own)
+0. **Done 2026-12-30:** SHA-256 of the packages in the signed index, checked by the bridge (`check_package`); it works once the bridge on the PC is installed again
 1. Measure: size and memory of lwIP, bytes per second upwards, screenshots per second
 2. Signed link and pairing, with the old requests closed for a paired PC
 3. IP, router and firewall together: no version with the first two and without the third

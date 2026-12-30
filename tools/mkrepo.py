@@ -14,6 +14,7 @@ size in characters, checksum, depends, escaped description, tab separated) is wh
 downloads and `pacman -S` checks every download against.
 """
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -110,7 +111,8 @@ def build_all(src, out):
                                info["depends"], esc(info["desc"])]))
         b = os.path.join(d, "root/usr/bin")
         cmds = " ".join(sorted(os.listdir(b))) if os.path.isdir(b) else ""
-        rows2.append("\t".join(rows[-1].split("\t")[:6] + [info.get("groups", ""), info.get("needs", ""), cmds, esc(info["desc"])]))
+        rows2.append("\t".join(rows[-1].split("\t")[:6] + [info.get("groups", ""), info.get("needs", ""), cmds, esc(info["desc"]),
+                                hashlib.sha256(text.encode()).hexdigest()]))       # (the sum before it is only against accidents)
         print("built %-28s %6d chars  %s" % (file, len(text), s.hex()))
     with open(os.path.join(out, "index"), "w", encoding="utf-8", newline="") as f:
         f.write("ARCH84-REPO 1\n" + "".join(r + "\n" for r in rows))

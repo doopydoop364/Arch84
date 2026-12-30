@@ -307,7 +307,7 @@ system. All parts of the system came together there until the optional ones (`ca
 
 ## B6. Extras when plugged in
 - [ ] `push` / `pull` files
-- [ ] **A network of its own** (the owner's idea, 2026-12-27): the PC is its router. The calculator gets an address (10.84.0.2, `ip addr`) and opens
+- [ ] **A network of its own** (the owner's idea, 2026-12-27): **the plan is NETWORK_PLAN.md (2026-12-30): the calculator does TCP/IP itself, with the firewall on it.** Before that: the PC is its router. The calculator gets an address (10.84.0.2, `ip addr`) and opens
       connections by host and port (`nc`, sockets for Python, later ssh); the PC does TCP, as a round trip takes 0.5-0.9 s and the interpreter's two
       code parts are full (about 1,200 bytes left). Today only listed hosts are allowed: anything more is a switch on the PC, off at first.
       `archinstall` gets a page Network: the calculator's side on or off, address (automatic or typed); the PC's switch stays on the PC
