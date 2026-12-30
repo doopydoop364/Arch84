@@ -237,14 +237,15 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 ## B3. Good in class, unplugged
 - [x] `files`: file manager on the arrow keys
 - [x] `calc`: variables, fractions, history
-- [ ] `units`, `const`, `notes`, `todo`
+- [x] `units`, `const` (2026-12-30), `notes`
+- [x] `todo` (in the package `notes`), `homework`, `timetable`, `grade` (package `school`, 2026-12-30)
 - [x] `solve`, `stats`, `chem`
 - [x] CAS84: algebra as a program of its own, without Arch84 (`cas84/`)
 - [ ] `cas`: CAS84 inside Arch84. In the older build it did not fit (55 KB, 41 free); with EVOKER 2 there should be room, not measured
   **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do
-- [ ] `plot`: functions and data files
+- [x] `plot`: functions and data files (package `plot`, 2026-12-30)
 - [ ] Themes and prompt styles
 - [ ] Screensavers, `draw`
 - [ ] Original small games
@@ -292,7 +293,7 @@ Limits: Python on the calculator cannot write programs, so this step needs the c
 
 **Arch84 in flash (2026-12-27), done and tried on the calculator:** a live system of its own (5 parts, 292 KB; `root@archiso`), in it `archinstall` (host name, user
 name, time zone, theme, desktop or shell, extras) or by hand `pacstrap /mnt base`, `genfstab`, `arch-chroot`, `timedatectl`. About a minute from "y" to the new
-system. All parts of the system come together there, so the choices Minimal, Standard and Full are only for the older build.
+system. All parts of the system came together there until the optional ones (`cas`, `man-db`, `selftest`; see "A small core").
 - [ ] Still not asked: language, keyboard, more users, the mirror
 
 ## B6. Extras when plugged in
@@ -333,6 +334,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   of a larger file lies in Archive records that never change (a change writes new ones), and the tree is written anew by each save. So a snapshot is a copy of the tree
   (some KB) and a promise not to use its records again. A virtual disk in large records would be a second layer on top: each small change would write a whole block, and
   a cleaning would have to move up to 65 KB at once. What stays from the idea: `lsblk` and the partition page of `archinstall` for the look, and one encrypted folder (F13)
+- [ ] **Files that can be downloaded again** (the owner, 2026-12-30; later): measure what fills the Archive in everyday use (TI's own things, Arch84's packs, packages,
+  the user's files, what a cleaning frees). Then: when it gets full, packages that are not used may go and come back from the update site at their next use; the user's own files never.
+  Only inside the Archive: elsewhere in the flash the danger is not a lost file but a damaged OS, so being able to download it again does not help.
 - [ ] **Run other EVOKER programs** from the prompt and come back to it (the owner's idea). Not tried. As `run_image` in EVOKER 2's `sdk/app_loader.c`:
   their data, heap and stack from Arch84's own memory, the code stays in the Archive. Save first: a crash takes Arch84 along. Open: programs that draw straight
   to the screen, ones that need more than one free piece of memory, jobs meanwhile, EVOKER 1's format
@@ -377,6 +381,11 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   The 8 packs are nearly full now (2.3 KB): before anything else goes into Arch84 itself, a release with PR 76 has to be stable and installed, then nine and ten are allowed.
 - [x] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it (`native/web`, `progress/demo`)
 - [x] ... with packages: `net.js` answers as the bridge does, from the update site on the same host
+- [ ] **A small core, the rest optional, also in flash** (the owner's idea, 2026-12-30). **Built and tried on emulated calculators with EVOKER 1 and 2** (branch `claude/optional-packs`): the core
+  is 7 packs instead of 8. Left: the page in the browser, and the release after the real calculator is updated. How it works: docs/UPDATES.md. The plan was:
+  First `cas` (about 38 KB), `selftest` (30 KB) and the man pages (21 KB): packages of the system that Standard includes and Minimal does not. Each is a pack with a name of its own, so the limit of 8
+  does not count for it, and its code runs where it lies. They are built together with the system and use its one table of names: a name must have the same number everywhere. Other packages stay
+  text at first, because their names would make that table larger and change most packs with every fix of a package (to be measured). Not in `main` before the real calculator runs 1798648368
 
 ---
 

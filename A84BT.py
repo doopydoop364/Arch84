@@ -219,8 +219,8 @@ def starter():
     return " archiso " in A84FS.LEFT
 
 
-def run_startup(self):
-    # /etc/profile, ~/.profile, ~/.ashrc: one command per line.
+def run_startup(self, hello=None):
+    # the enabled services (as root), the greeting (hello), then as the user /etc/profile, ~/.profile, ~/.ashrc: one command per line.
     # exit/reboot/poweroff are refused here so a bad file cannot lock
     # the user out (there is no editor on the device yet).
     t = self.term
@@ -235,22 +235,6 @@ def run_startup(self):
             f = line.split(":")
             if f[0] == self.k.env["USER"] and len(f) > 2 and f[2].isdigit():
                 uid = int(f[2])
-    home = self.k.env.get("HOME", HOME)
-    for path in ("/etc/profile", home + "/.profile", home + "/.ashrc"):
-        if not self.vfs.isfile(path):
-            continue
-        self.k.spin("Running " + path)
-        try:
-            errs = self.feed(x for x in self.vfs.lines(path) if x.strip() not in LEGACY)
-        except KeyboardInterrupt:
-            self.stopped()
-            errs = 1
-        self._jump = ""
-        self.status = 0
-        if errs:
-            t.post("[ WARN ] " + path + ": " + str(errs) + " errors\n")
-        else:
-            t.post("[  OK  ] Ran " + path + "\n")
     wants = "/etc/systemd/system/multi-user.target.wants"
     if self.vfs.isdir(wants) and self.vfs.listdir(wants):
         from A84CD import unload
@@ -264,6 +248,31 @@ def run_startup(self):
             self.stopped()
         unload("systemctl", "A84SY", "A84JR")
     self.vfs.uid = uid
+    if hello:
+        hello(self)
+    home = self.k.env.get("HOME", HOME)
+    for path in ("/etc/profile", home + "/.profile", home + "/.ashrc"):
+        if not self.vfs.isfile(path):
+            continue
+        try:
+            errs = self.feed(x for x in self.vfs.lines(path) if x.strip() not in LEGACY)
+        except KeyboardInterrupt:
+            self.stopped()
+            errs = 1
+        self._jump = ""
+        self.status = 0
+        if errs:
+            self.out("[ WARN ] " + path + ": " + str(errs) + " errors\n")
+            self.flush_out()
+
+
+def hello(self, asked):
+    # the last lines of the start, and the greeting
+    t = self.term
+    t.post("[  OK  ] Reached target Shell\n")
+    if not asked:
+        t.post(self.k.hostname() + " login: " + self.k.env["USER"] + " (auto)\n")
+    self.k.stop_spin()                  # (else the first long write says so again)
 
 
 def greet(self):
@@ -281,12 +290,25 @@ def greet(self):
         pass
 
 
+def idle(self):
+    # after how many minutes without a key it ends by itself (arch84_gfx.c, no_key): as systemd-logind's IdleActionSec, 0 is never
+    for l in self.vfs.lines("/etc/systemd/logind.conf"):
+        if l.strip().startswith("IdleActionSec="):
+            n = l.split("=", 1)[1].strip()
+            try:
+                self.term.power(int(n[:-3] if n.endswith("min") else n))
+            except ValueError:
+                self.term.post("[ WARN ] logind.conf: IdleActionSec=5min, for example\n")
+
+
 def login(self):
     # from the loaded system to the first prompt. -> a line to run there: archinstall leaves a script for the first start
     t = self.term
     self.k.spin("Startup (hold CLEAR to skip)")
     skipped = t.safe_key(self.k.tick)
     asked = False
+    if self.vfs.isfile("/etc/systemd/logind.conf") and hasattr(t, "power"):
+        idle(self)
     if self.vfs.isfile("/etc/shadow") and not starter():        # (the starter asks nobody)
         load_environment(self)
         self.k.who = self.k.env["USER"]
@@ -298,21 +320,14 @@ def login(self):
         if asked:
             from A84US import apply
             apply(self)
+        hello(self, asked)
     else:
-        self.startup()
+        self.startup(lambda sh: (hello(sh, asked), greet(sh)))
         if self.cwd == HOME:
             self.cwd = self.k.env.get("HOME", HOME)
-    self.k.spin("Starting shell")
-    if self.vfs.isdir(self.cwd):
-        t.post("[  OK  ] Reached target Shell\n")
-    else:
+    if not self.vfs.isdir(self.cwd):
         self.cwd = "/"
-        t.post("[FAILED] Shell: bad cwd, using /\n")
-    if not asked:
-        t.post(self.k.hostname() + " login: " + self.k.env["USER"] + " (auto)\n")
-    self.k.stop_spin()                  # (else the first long write says so again)
-    if not skipped:
-        greet(self)
-        if self.vfs.isfile("/etc/archinstall"):
-            return ". /etc/archinstall"
+        t.write("[FAILED] Shell: bad cwd, using /\n")
+    if not skipped and self.vfs.isfile("/etc/archinstall"):
+        return ". /etc/archinstall"
     return ""

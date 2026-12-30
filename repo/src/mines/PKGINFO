@@ -1,0 +1,5 @@
+version = 1.0
+desc = mines: Minesweeper in three sizes; ENTER opens, + puts a flag, the best times are kept
+groups = games
+needs = 20000
+depends = arch84>=0.0.7

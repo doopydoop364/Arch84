@@ -937,8 +937,7 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(sh.k.env["FOO"], "two")
         self.assertEqual(sh.k.env["BAR"], "x")
         self.assertEqual(sh.k.aliases["zz"], "ls -a")
-        for p in ("/etc/profile", HOME + "/.profile", HOME + "/.ashrc"):
-            self.assertIn("[  OK  ] Ran " + p, sh.term.text)
+        self.assertNotIn("[ WARN ]", sh.term.text)      # (that their output is to be seen, in order: test_login_output.py)
 
     def test_missing_startup_file_is_just_skipped(self):
         sh, calls = self.shell()

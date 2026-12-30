@@ -1,0 +1,3 @@
+#!/bin/sh
+# pomodoro [WORK [BREAK]]: 25 minutes of work, 5 of break; each fourth break is three times as long
+timer -p "$@"

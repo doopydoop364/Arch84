@@ -5,6 +5,8 @@ desktop. Not Linux; it is written in Python and C, and copies how Arch works.
 
 **Try it in a browser, without a calculator:** https://doopydoop364.github.io/Arch84/demo/
 
+**How to use it: [the manual](docs/MANUAL.md)**
+
 There are two builds of the same code:
 
 | | Native (use this one) | Older build |
@@ -32,7 +34,9 @@ After each restart of the calculator: run `EVOSETUP` in the Python App, leave th
 If it says that the Archive is nearly full, plug the calculator in and press ENTER; CLEAR goes on without cleaning. With EVOKER 2 you are back in
 its list afterwards and start ARCH84 again.
 
-Leaving: `exit` or `poweroff`. If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
+Leaving: `exit` or `poweroff`. With EVOKER 2 it leaves by itself after 5 minutes without a key on battery power, and saves first;
+`IdleActionSec=10min` in `/etc/systemd/logind.conf` changes that (0 is never), from the next start on.
+If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
 
 ## What is where
 
@@ -44,6 +48,7 @@ Leaving: `exit` or `poweroff`. If it hangs, hold 2ND and CLEAR for a second: wha
 
 | To read | |
 |---|---|
+| `docs/MANUAL.md` | how to use Arch84, for everybody |
 | `docs/BIG_PLAN.md`, `docs/CATALOGUE.md`, `docs/BUGS.md` | what is planned, all ideas, known bugs |
 | `docs/UPDATES.md`, `docs/NETWORK.md`, `docs/RAM_CLEAR.md` | installing, updates and releases; the PC bridge; after a RAM clear |
 | `docs/APPS.md` | writing a program for a package |

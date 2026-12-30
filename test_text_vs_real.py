@@ -251,6 +251,18 @@ for s in '1a x\ty' '1a x\ny' '1a\tx' '1a\\tx' '1a x\\y' '1a x\y\z' '1a x\\ny' '1
 for s in $'1a\\\n  x\\\n    y\\\\z\\\n\\tq\n2d' $'1i x\\\n  y\n$d' $'2c\\\n\n3d' $'1a\n2d' $'1c\\\n\\\nx' $'1a\\\n#x' $'1a\\  \n2d' $'1a x\n p'; do sed "$s" g; echo .; done; sed -e '1a\' -e '  x' g
 printf 'a\nb' > u; for s in '$a\' 'a\' '1i\' '$c\' '$!a\' '$i\ '; do sed "$s" u | wc -lc; sed "$s" u g | wc -lc; done; sed -i '$a\' u g; wc -c u g; for s in 1a '1a  ' 1i 1c; do sed "$s" g 2> /dev/null; echo $?; done
 cp g c; sed -i.bak 2d c; cat c c.bak; sed -in 's/one/X/p' c; cat c cn; sed -ni~ 1p c g; ls; cat c c~ g; cp f d/c; sed -i.b 2q d/c d/k; ls d; sed -i.b d nosuch; echo $?; sed -Ei.x 's/(X)/\1\1/' c; cat c c.x
+mkdir x m; echo 1 > x/f; echo 2 > d/f; mv x/f d/f f m; echo $?; cat m/f x/f d/f f; ls x; ls d; ls m; cp d/f f d; echo $?; cat d/f
+mkdir x m; echo 1 > x/f; echo 2 > d/f; cp x/f d/f f m; echo $?; cat m/f x/f d/f; cp f f ./f g m; echo $?; cat m/f; mv g g m; echo $?; cat m/g; cp x/f m; cat m/f; cp -n g f m; echo .; cat m/f
+mkdir -p x/s y/s m; echo 1 > x/s/q; echo 2 > y/s/q; cp -r x/s y/s m; echo $?; cat m/s/q; rm -r m/s; mv x/s y/s m; echo $?; cat m/s/q y/s/q
+cp g c; sort -o c nosuch; echo $?; cat c; sort c nosuch -o c; echo $?; cat c; sort -r nosuch g c; echo $?; sort -c nosuch; echo $?; sort -o c -r c; echo $?; cat c; sort g c nosuch | wc -l
+for o in -e -f -d -L -h -s -r -w -x; do test $o ''; echo $?; test ! $o "$NO"; echo $?; done; [[ -d $NO ]]; echo $?; [[ -e '' || -s "$NO" ]]; echo $?; [ -d "$NO" ] && echo yes; [ '' -nt nosuch ]; echo $?; test -d '' -o -z x; echo $?; [ -d . ]; echo $?
+ls ''; echo $?; ls -d ''; echo $?; ls -l '' f | wc -l; find ''; echo $?; find "$NO" g; echo $?; find '' -name f; echo $?; du ''; echo $?; readlink -f ''; echo $?; chmod 600 ''; echo $?; [ -x . ]; echo $?
+mkdir m x; echo q > x/q; cp -r d/. m; echo $?; ls m; cp -r x/. d/ m; echo $?; ls m; cp -r d/../x/../d/. m/new; ls m/new; cd x; cp -r . ../m; cp -r ./ ../d; cd ..; ls m; cat m/q d/q
+mkdir m; mv d/. m; echo $?; mv d/.. m; echo $?; mv d/../d/. x; echo $?; ls d; ls m; mv d/../f m; echo $?; ls m
+printf '"a b" c\n' | xargs -n1; printf "'a  b' c\\\\ d x\"y z\"w '' e\n" | xargs -n1 echo .; printf '%s\n' "'a b'" 'f' | xargs ls; echo > 'a b'; echo '"a b"' g | xargs rm; ls; printf 'a\\\nb c\n' | xargs -n1 echo .
+printf '' | xargs -r echo x; printf ' \n\n' | xargs -r echo x; echo $?; printf '' | xargs echo x; printf 'a\n' | xargs -r echo x; printf '' | xargs -r -n 1 false; echo $?; printf '' | xargs -I{} echo x{}
+printf "it's\n" | xargs echo; echo $?; printf '"b\nc"\n' | xargs echo; echo $?; printf '  a b  \n\n\n"c d" \\e\n  \n' | xargs -I{} echo '<{}>'; printf 'a' | xargs -I % echo % %; printf '"f"' | xargs cat | wc -l
+: > p; grep -f p g; echo $?; grep -vf p g | wc -l; grep -vFwf p g f | wc; grep -cf p g f; echo $?; grep -vcxf p g; grep -Lf p f g; echo $?; grep -f p -e two g; grep -Eivf p < g | wc -l; grep -f nosuch g; echo $?; echo > p; grep -cf p g
 '''.strip("\n").split("\n")
 
 

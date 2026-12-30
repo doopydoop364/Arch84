@@ -82,7 +82,7 @@ ping	ping [-c COUNT]	test the PC bridge and show the round-trip time
 pkginst	pkginst [=|+]FILE...	the second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory
 plot3d	plot3d [-n CELLS] 'x^2-y^2' [FROM TO]	a surface z = f(x, y) for x and y FROM -3 TO 3. The arrows turn it, ENTER lets it turn by itself, CLEAR ends. -n: how fine, 20 cells a side, 40 at most
 popd	popd	back to the directory pushd remembered
-poweroff	poweroff	save and leave Arch84
+poweroff	poweroff	save and leave Arch84. On battery power this happens by itself after 5 minutes without a key: IdleActionSec=10min in /etc/systemd/logind.conf changes it, 0 is never
 printenv	printenv [NAME...]	print all environment variables, or the values of NAME
 printf	printf FORMAT [ARG...]	formatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \n new line, \t tab. Repeats while words are left
 pushd	pushd [DIR]	go to DIR and remember this one; alone: swap with the last remembered one

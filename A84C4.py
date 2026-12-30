@@ -45,7 +45,7 @@ def cmd_du(sh, args):
     for arg in paths:
         root = sh.resolve(arg)
         node = sh.vfs.get(root)
-        if node is None:
+        if node is None or arg == "":
             sh.err("du: cannot access '" + arg + "': No such file or directory")
             st = 1
             continue

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Several prompts and the cards of 2nd + mode (A84E2). time.front, time.cards and time.screen are the flash build's
 (native/mpflash/port/arch84_front.c); here they are imitated on top of the threads of test_jobs."""
+import sys
 import time
 import unittest
 
 import A84E2
 import A84GX
 import A84PJ
-from A84CD import BUSY, JOBS
+from A84CD import BUSY, COMMANDS, JOBS
+from A84FS import StorageError
 from test_arch84 import mk
 from test_jobs import Turns, sleep
 
@@ -91,7 +93,7 @@ class Calc:
             self.second = k == SECOND and not self.second
             return k
 
-    def power(self):
+    def power(self, *a):
         return self.off
 
     def disp_clr(self):
@@ -262,6 +264,45 @@ class Front(unittest.TestCase):
         self.assertFalse(self.sh.running)
         self.assertEqual([self.read("/home/evo/" + f) for f in ("a", "a.save", "b", "c")], ["old\n", "new old\n", "text\n", "/home/evo\n"])
         self.assertFalse(self.sh.vfs.dirty)
+
+    def test_after_how_many_minutes(self):
+        import A84BT
+        got = []
+        self.c.power = lambda *n: got.append(n)
+        self.sh.vfs.mkdir("/etc/systemd")
+        for text in ("# IdleActionSec=9\n[Login]\nIdleActionSec=10min\n", "IdleActionSec = 7\nIdleActionSec=0\n", "IdleActionSec=soon\n"):
+            self.sh.vfs.write("/etc/systemd/logind.conf", text)
+            A84BT.idle(self.sh)
+        self.assertEqual(got, [(10,), (0,)])
+        self.assertIn("IdleActionSec=5min, for example", "\n".join(self.sh.term.lines))
+
+    def test_nobody_there_and_the_files_cannot_be_saved(self):
+        # it wanted to switch off by itself (arch84_gfx.c, no_key): then it stays on, and nothing is thrown away
+        asked, tried = [], []
+        for d in (sys.modules, COMMANDS):       # (to make room it unloads: the next test needs them as they were)
+            self.addCleanup(d.update, dict(d))
+
+        def power(*n):
+            asked.append(n)
+            if n == (-3,):
+                self.c.off = False
+            return self.c.off
+
+        def sync(*a):
+            tried.append(1)
+            raise StorageError("Archive full")
+
+        def nobody():
+            self.c.power, self.real, self.sh.k.sync = power, self.sh.k.sync, sync
+            self.c.off = True
+
+        def back():
+            self.assertTrue(self.sh.running)
+            self.sh.k.sync = self.real
+        self.go("echo kept > note\n", nobody, back, "echo more >> note\n", "exit\n")
+        self.assertEqual(len(tried), 1)
+        self.assertIn((-3,), asked)
+        self.assertEqual(self.read("/home/evo/note"), "kept\nmore\n")
 
     def test_exit_goes_back_to_the_one_before(self):
         self.go("openvt\n", "openvt\n", "exit\n", lambda: self.assertEqual(self.c.front_, 1), "exit\n", "exit\n")

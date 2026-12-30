@@ -84,6 +84,7 @@ class TiTerm:
         self.lines = []
         self.off = 0
         self.mod = ""
+        self.went = 0           # was poweroff typed because of power()?
         self.up = False
         self.prev = []
         self.keys = []  # pressed while something else was running
@@ -277,10 +278,10 @@ class TiTerm:
             out.append("")
         self.paint(out)
 
-    def power(self):
+    def power(self, *a):
         # was 2nd + ON pressed? From then on there are only CLEARs, until Arch84 has ended (arch84_gfx.c, raw_key)
         f = getattr(self.ti, "power", None)
-        return f is not None and f()
+        return f is not None and f(*a)
 
     def readline(self, prompt, ed):
         self.reset()
@@ -290,9 +291,11 @@ class TiTerm:
             a = self.translate(k)
             if a is not None:
                 ed.feed(a)
-                if k == 45 and not ed.more and self.power():
+                # (back here after a poweroff: it could not save. If nobody asked for it, go on)
+                if k == 45 and not ed.more and self.power(*[-3] * self.went):
                     ed.set_buf("poweroff")
                     ed.done = True
+                    self.went = 1
                 if ed.scroll != 0:
                     self.scroll_by(ed)
             elif k != 21 and k != 31 and k != 32:       # (32: the network bridge's keepalive press)

@@ -33,7 +33,7 @@ def cmd_ls(sh, args):
     for p in paths or ["."]:
         path = sh.resolve(p)
         node = sh.vfs.get(path) or sh.vfs.get(path, False)
-        if node is None:
+        if node is None or p == "":
             sh.err("ls: cannot access '" + p + "': No such file or directory")
             st = 2
             continue

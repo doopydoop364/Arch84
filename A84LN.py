@@ -55,7 +55,9 @@ def cmd_readlink(sh, args):
     st = 0 if args else 1
     for a in args[1:] if full else args:
         p = sh.resolve(a)
-        if full:
+        if a == "":
+            st = 1
+        elif full:
             try:
                 sh.out(sh.vfs.real(p) + "\n")
             except VFSError:

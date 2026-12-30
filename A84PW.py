@@ -126,6 +126,8 @@ def parse(line, env, home):
                 elif d == "$" and line[i + 1:i + 2] == "@" or line[i:i + 4] == "${@}":
                     # "$@": every argument stays one word
                     args = env.get("@", ())
+                    if isasg:
+                        args = [" ".join(args)]     # X="$@" is one word
                     for k in range(len(args)):
                         if k:
                             started = True
@@ -141,7 +143,10 @@ def parse(line, env, home):
                     k = skip(line, i)               # "${NAME[@]}": the same
                     args = env["[]"](line[i + 2:k - 1])
                     if args is None:
+                        env['"'] = 4
                         args = [expand(line, i, env)[0]]
+                    if isasg:
+                        args = [" ".join(args)]
                     for w in range(len(args)):
                         if w:
                             started = True
@@ -151,6 +156,7 @@ def parse(line, env, home):
                         quoted = -1
                     i = k
                 elif d == "$" or d == "`":
+                    env['"'] = 4
                     t, i = expand(line, i, env)
                     cur.append(mark(t))
                 else:
@@ -176,15 +182,24 @@ def parse(line, env, home):
             lit = False
             i = k
         elif c == "$" or c == "`":
+            env['"'] = 0 if isasg or pend is not None else 5
             t, i = expand(line, i, env)
+            t = t.replace("{", "\x14")      # (as mark(): no {a,b} out of a variable)
             lit = False
             if isasg or pend is not None:
                 cur.append(mark(t))
                 started = True
                 continue
             wild = True
-            parts = t.split()               # unquoted: spaces separate words
-            if parts and t[0] in " \t\n":
+            if "\x18" in t or env.get("IFS", " \t\n") != " \t\n":
+                from A84SX import fields
+                parts, tail = fields(t, env.get("IFS", " \t\n"), "" if started else None)
+                lead = False
+            else:
+                parts = t.split()           # unquoted: spaces separate words
+                lead = t[:1] in (" ", "\t", "\n")
+                tail = t[-1:] in (" ", "\t", "\n")
+            if parts and lead:
                 finish()
                 wild = True
             for k in range(len(parts)):
@@ -194,7 +209,7 @@ def parse(line, env, home):
                 cur.append(parts[k])
                 started = True
                 lit = False
-            if t != "" and t[-1] in " \t\n":
+            if tail:
                 finish()
         elif c == ">" or c == "<" or (c == "&" and line[i + 1:i + 2] == ">"):
             which = "0" if c == "<" else "1"

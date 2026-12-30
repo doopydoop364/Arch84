@@ -108,6 +108,28 @@ try {
     await button(pad("Backspace"));
     await until("Backspace", async () => !(await look()).includes("]$ 7"));
     ok("keys on the page");
+    if (process.env.PHONE) {
+        // screen and keys at once, on phones of different heights below the browser's bars
+        for (const [width, height] of [[390, 664], [393, 700], [430, 740], [360, 640]]) {
+            await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: true });
+            await nap(300);
+            const [top, bottom, wide, key] = await js(`(() => { scrollTo(0, 0); const r = document.querySelector(".device").getBoundingClientRect(); return [r.top, r.bottom, document.documentElement.scrollWidth, document.querySelector("#pad button").offsetHeight]; })()`);
+            if (top < 0 || bottom > height || wide > width || key < 32) throw new Error(`${width}x${height}: from ${top} to ${bottom}, ${wide} wide, keys ${key}`);
+        }
+        ok("screen and keys fit on a phone");
+    }
+    await line("clear; startx");
+    await see("the desktop", "Quit");
+    await keys(["s", "s", ENTER]);
+    await see("System", "Memory");
+    await keys(["s"]);
+    await see("saves", "synced", 10);
+    await see("System again, without a key", "Memory", 10);
+    await keys([ESC]);
+    await see("the desktop again", "Quit");
+    await keys([ESC]);
+    await prompt("the desktop left");
+    ok("the desktop comes back by itself");
     for (const [what, sign, leave] of [["neofetch", "TI-84"], ["ls -l /", "usr/"], ["edit hello.txt", "hello.txt 1:1", ["q", ENTER]], ["python -c \"print(2**100)\"", "1267650600228229401496703205376"],
         ["cas -s 'x^2-5x+6=0'", "x = 3"], ["startx", "Quit", []], ["sudo pacman -Sy --noconfirm snake", "installed snake"], ["man ls", "usage: ls"], ["selftest", "0 untested"], ["help", "xargs yes"]]) {
         await line("clear");

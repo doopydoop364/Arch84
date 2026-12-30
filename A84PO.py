@@ -63,7 +63,8 @@ def cmd_software(sh, args):
     v = sh.vfs
     ui.paint(["", "One moment: the list of packages"])
     all = packages(v)
-    i = 0
+    i = getattr(sh, "shop", 0)      # (back from pacman: where it was)
+    sh.shop = 0
     while True:
         have = v.listdir(DB) if v.isdir(DB) else []
         rows = [(p[0] + (" " * (18 - len(p[0])) + "installed" if p[0] in have else ""), "g" if p[0] in have else "w") for p in all]
@@ -74,6 +75,7 @@ def cmd_software(sh, args):
         cmd = about(ui, all[i], all[i][0] in have) if i < len(all) else "pacman -Sy" if i == len(all) else "pacman -Syu"
         if cmd:
             sh.then = cmd
+            sh.shop = i if i < len(all) else 0
             break
     ui.close()
     return 0

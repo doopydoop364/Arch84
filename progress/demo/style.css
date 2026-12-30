@@ -38,3 +38,16 @@ code { font: .95em ui-monospace, monospace; }
 a { color: var(--cyan); }
 footer { font-size: .85rem; border-top: 1px solid var(--line); padding-top: 12px; }
 @media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } .device { padding: 10px; border-radius: 16px; } body { padding: 16px 10px; } }
+/* a phone: the calculator first, and screen and keys fit without scrolling, also below the browser's bar (svh) */
+@media (max-width: 500px) {
+  body { display: flex; flex-direction: column; padding: 4px 6px 16px; }
+  main { display: contents; }
+  .device { padding: 6px; }
+  header { order: 1; margin-top: 24px; }
+  aside { order: 2; margin-top: 24px; }
+  footer { order: 3; margin-top: 24px; }
+  #pad { gap: 5px; margin-top: 6px; }
+  #pad button { min-height: 0; height: clamp(32px, (100svh - 75vw - 60px) / 10, 50px); padding-top: 13px; }
+  #pad .word { padding-top: 2px; }
+  #pad i { top: 1px; font-size: .7rem; }
+}

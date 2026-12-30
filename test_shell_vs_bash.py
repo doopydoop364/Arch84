@@ -123,6 +123,10 @@ X=v; echo ${X:-def} ${X:+alt} ${Y:+alt}
 echo ${Z:=set} $Z
 X=hello; echo ${#X} ${X:1} ${X:1:3} ${X: -2} ${X#h} ${X%o} ${X/l/L} ${X//l/L}
 X=a/b/c.txt; echo ${X##*/} ${X#*/} ${X%/*} ${X%%/*} ${X%.txt}
+X=abcabc; echo ${X/#a/X} ${X/%c/X} ${X/#b/X} ${X/%b/X} "${X/#a*/Z}" "${X/%b*/Z}" ${X/#/P} ${X/%/S} ${X//#a/X}; X=f.txt; echo ${X/%.txt/.md} ${X/#f}
+a=(ab ac ba); echo ${a[@]/#a/X} ${a[@]/%a/Y}; set -- ab cb; echo ${@/#?/-} ${*/%b/=}; X=; echo "[${X/#/P}]" "[${X/%/S}]" "[${X/#a/P}]"
+x=a/b/c; echo ${x/\//_} "${x//\//_}" ${x/#a\//_} ${x/%\/c/_} ${x//\/} ${x/\/*/} ${x//[\/b]/_} ${x////_} ${x/b/\/\/} "${x/b/x/y}" ${x/b//}; x='a\/b'; echo "${x/\\\//_}" "${x/\//_}"; x='a"/b'; echo "${x/\"\//_}"
+x=a/b/c; s=q/; echo ${x//"/"/_} "${x/'/'/_}" ${x/a"/"b/Z} ${x//$(echo /)/_} "${x//`echo /`/_}" ${x//${s/q/}/_} ${x//$s/_}; a=(a/b /c); echo ${a[@]/\//_} "${a[1]/#\//}"; set -- a/b c/d; echo ${@/\//_} ${*/\//$s}; for i in ${x//\// }; do echo "<$i>"; done
 X=abc; echo ${X^} ${X^^}; Y=ABC; echo ${Y,} ${Y,,}
 cat <<E|hi|there|E
 X=5; cat <<E|v $X $((X+1)) "q" \$X \\|E
@@ -273,6 +277,20 @@ trap 'echo E$?' ERR; f() { false; true; }; f; f() { return 4; }; f; f || :; x=$(
 set -e; trap 'echo X$?' EXIT; f() { (exit 4); echo no; }; for i in 1; do f; done; echo no
 f() { ! return 3; echo no; }; f; echo $?; for i in 1 2; do ! break; echo no; done; ! { false; echo a; } && echo no; echo $? ${PIPESTATUS[@]}; ! exit 4; echo no
 false; true | echo $?; false; echo a | { cat; echo $?; }; (exit 3); echo a | { echo $?; cat; } | { echo $?; cat; }; f() { echo $?; }; false; true | f; (exit 5); echo a | while read x; do echo $?; done; true; false | echo $?
+set -- echo "b  c"; x="$@"; echo "$x"; x="p${@}s" y="${@:2}"; echo "$x$y"; a=("$@"); x+="${a[@]/b/z}"; echo "$x"; a[1]="$@"; echo "${#a[@]}${a[1]}"; f() { local v="$@"; echo "$v"; }; f 1 "2 3"; export Y="$@"; echo "$Y"; set --; x="$@"; echo "[$x]"
+x='{"a":1,"b":[2,3]}'; echo $x; echo $x > f; cat f; x='{1..3}'; for i in $x; do echo "$i"; done; echo $(echo "{a,b}") p$x {1,2}$x; a=('{a,b}'); echo ${a[@]} ${y:-$x}; touch 1.t 2.t; x='{1,2}.t'; echo $x; case '{a,b}' in ${a[0]}) echo ok;; esac
+x=abc; echo ${x/b/[&]} ${x/b/\&} ${x/b/"&"} "${x/b/'&'}" "${x//?/<&>}" ${x/b/\\&} ${x/#a/&&} ${x/%c/&&} ${x/#/&P}; a=(ab b); echo ${a[@]/b/&-}; for r in '[&]' '\&' '\\&' 'a\b' '&\'; do echo "${x/b/$r}|${x/b/"$r"}|${x/b/$r&}"; done; x='a&b'; echo ${x/&/and} "${x//a&/&&}" "${x/a/$x}"
+x=hello; p='[lo]'; echo ${x^} ${x^^} ${x^^l} ${x^^[lo]} "${x^^$p}" ${x^^"$p"} ${x^h} ${x^e} ${x^^?} ${x^^[!l]}; x=HELLO; echo ${x,} ${x,,} ${x,,L} ${x,,[LO]} ${x,H} ${x,E}; a=(ab cd); echo ${a[@]^^[ac]} ${a[@]^b} "${a[1]^^d}"; set -- ab cd; echo ${@^^b}; x=; echo "[${x^^a}${x^}]"
+p() { printf '<%s>' "$@"; echo; }; x="a  b"; p ${y:-"a b" c} ${y:-$x} ${y:-"$x"}z ${y:-a\ b} ${y:-""} ${y:-${z:-'q r'}} ${y:-"*"}; a=("1 2" ""); p ${a+"${a[@]}"} ${b+"${b[@]}"}; set -- "a b" "" c; p ${1+"$@"} ${1+x"$@"y}; p ${v:="a  b"} "$v"; X=${y:-'a  b'}; p "$X"
+p() { printf '<%s>' "$@"; echo; }; x=5; p "${y:-'x'}" "${y:-\a}" "${x:+'$x' "a  b"}" "${y:-\$x\"\\\}}" "${y:-~}" "${y:-"q\w"}" ${y:-"q\w\$"} ${y:-\*}; y="${z:='q'}"; p "$z"; x='q\w'; p "${x#"q\w"}" ${x/"\w"/Z}; [[ ab == ${n:-"a*"} ]] || [[ ab == ${n:-a*} ]]; echo $?
+p() { printf '<%s>' "$@"; echo; }; x=$'a\nb\tc'; p "${x//$'\n'/ }" "${x/$'\n'*}" "${x#*$'\n'}" "${x/$'\t'/$'\n'}" ${n:-$'1\t2'} "${n:-$'1\t2'}"
+p() { printf '<%s>' "$@"; echo; }; IFS=":, "; for x in "a:b" "a::b" ":a" "a:" "a : b" " a" "a " " : a" "a :: b" ":" "::" "a: " "a , : b" " " "a b , c :"; do p $x; p q$x; p $x"q" "$x"; done
+p() { printf '<%s>' "$@"; echo; }; IFS=,; set -- 1 "2 3" 4,5; p "$*" "$@" "${*:2}" ${1+"$@"} ${1+"$*"}; p $*; p $@; x=$*; p "$x"; x=$@; p "$x"; x="$@"; p "$x"; a=(1 "2 3" 4,5); p "${a[*]}" "${a[*]/2/z}" "${a[@]}" "${!a[*]}"; p ${a[@]} ${y:-a,b} ${y:-"a,b"}
+p() { printf '<%s>' "$@"; echo; }; OLD=$IFS; IFS=$'\n'; for l in $(printf 'a b\nc  d\n\ne\n'); do p "$l"; done; IFS=:; p $(echo a:b) a:b; IFS=$OLD; x="a b"; p $x ${#IFS}; IFS=; p $x "$*"; unset IFS; p $x; j() { local IFS="$1"; shift; echo "$*"; }; j , a b c; j "" 1 2; j ", " 1 2
+IFS=.; ip=10.0.0.1; set -- $ip; echo $1 $4 "$*"; x=$(IFS=+; echo "$*"); unset IFS; echo $x; IFS=/; x=/usr/lib; for d in $x; do echo "[$d]"; done; a=($x); echo ${#a[@]}; case $x in /usr/lib) echo ok;; esac; cat <<< $x
+set -u; echo ${x:-a} ${x-b} ${x+c}e ${x:+d}e ${x:=f} $x ${x#f}e; y=; echo ${y#a}e ${#y} ${y:1}e ${#@} ${@#a}e; for c in '${q#a}' '${#q}' '${q/a/b}' '${q:1}' '${q: -1}' '${q^}' '${a[3]#z}'; do (eval "echo $c") 2> /dev/null || echo stopped; done; x=${#RANDOM}; [ $x -gt 0 ] && echo ok; echo ${q%b}; echo no
+x='*ab'; p='\*'; echo "${x#$p}" "${x#"$p"}"; [[ '*' == $p ]] && echo y; [[ x == $p ]] || echo n; for p in 'a\*' 'a\b' '\\' 'a\\b' '\a[*]'; do for x in 'a*' 'a\*' 'ab' 'a\b' '\'; do case $x in $p) echo "$x $p 1";; esac; case $x in "$p") echo "$x $p 2";; esac; case $x in $p*) echo "$x $p 3";; esac; done; done; x=a/b; s='\/'; echo ${x/$s/_} ${x/"$s"/_}
+printf -- '-x %s\n' a; printf -- '---\n'; printf -- '%s-%s\n' a b c; printf '%s\n' -- a; printf -- -- ; echo; printf -- 2> /dev/null; echo $?
 '''
 
 

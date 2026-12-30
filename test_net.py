@@ -801,6 +801,35 @@ class PackageTests(unittest.TestCase):
         self.assertIn("installed snake 1.4", self.rig.run("pacman -S --noconfirm snake"))
         self.assertFalse(vfs.exists(cached))
 
+    def test_a_full_archive_keeps_no_download(self):
+        # (B41: it took the room that the next try needs)
+        import A84PH
+        import A84PI
+        from A84PM import PkgError
+        self.rig.run("pacman -Sy")
+        sh = self.rig.sh
+        cached = "/var/cache/pacman/pkg/snake-1.4.ar84"
+        full = PkgError("No space left on device (rolled back)")
+        with mock.patch.object(A84PI, "install", side_effect=full):
+            out = self.rig.run("pacman -S --noconfirm snake")
+            self.assertIn("No space left on device (rolled back)\nMake room", out)
+            self.assertFalse(sh.vfs.exists(cached))
+            # as on the calculator: pkginst downloads, and the next one installs
+            uid, sh.vfs.uid = sh.vfs.uid, 0
+            left = ["=net:snake-1.4.ar84"]
+            with mock.patch.object(A84PH, "together"):
+                A84PH.download(sh, left)
+            self.assertEqual(left, ["=" + cached])
+            sh.vfs.write("/home/evo/my.ar84", sh.vfs.read(cached))
+            for p in (cached, "/home/evo/my.ar84"):
+                said = []
+                with mock.patch.object(sh, "err", said.append):
+                    self.assertEqual(A84PH.cmd_pkginst(sh, ["=" + p]), 1)
+                self.assertIn("(rolled back)\nMake room", said[0])
+            sh.vfs.uid = uid
+            self.assertFalse(sh.vfs.exists(cached))
+            self.assertTrue(sh.vfs.isfile("/home/evo/my.ar84"))         # (the user's own)
+
     def test_naming_an_installed_package_brings_its_newer_version(self):
         import mkrepo
         f = self.rig.server.files
@@ -863,10 +892,10 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(self.rig.run("pacman -F snake"), "snake 1.4\n    /usr/bin/snake\n")
         self.assertEqual(self.rig.run("pacman -F nosuch"), "")
         self.assertIn("installed snake 1.4", self.rig.run("pacman -S games"))
-        self.assertEqual(self.rig.run("pacman -Qe").split(), ["bricks", "1.0", "snake", "1.4"])
+        self.assertEqual(self.rig.run("pacman -Qe").split(), ["bricks", "1.0", "mines", "1.0", "snake", "1.4"])
         self.assertIn("pacman -Syu", self.rig.run("pacman -S arch84"))
         self.assertIn("the system itself", self.rig.run("pacman -R arch84"))
-        self.assertEqual(self.rig.run("pacman -Qm").split(), ["bricks", "1.0", "snake", "1.4"])       # (not listed as a package)
+        self.assertEqual(self.rig.run("pacman -Qm").split(), ["bricks", "1.0", "mines", "1.0", "snake", "1.4"])       # (not listed as a package)
 
     def test_a_package_for_a_newer_system_is_refused(self):
         f = self.rig.server.files

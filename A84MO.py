@@ -160,7 +160,7 @@ def each(sh, cmd, args, change):
     st = 0
     for a in args[2 if rec else 1:]:
         todo = [(sh.resolve(a), sh.vfs.get(sh.resolve(a)))]
-        if todo[0][1] is None:
+        if a == "" or todo[0][1] is None:
             sh.err(cmd + ": cannot access '" + a + "': No such file or directory")
             st = 1
             continue

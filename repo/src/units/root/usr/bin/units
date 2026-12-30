@@ -1,0 +1,165 @@
+#!/usr/bin/python
+# units EXPRESSION [UNIT]: calculates with units. units '60 km/h' m/s   units '2 kg 9.81 m/s^2' N   units J
+# Temperatures with another zero (C, F): convert. Constants start with _: man const
+B = "m kg s A K mol cd".split(" ")
+# name, value, powers of B
+U = "m 1 1|g .001 01|s 1 001|A 1 0001|K 1 00001|mol 1 000001|cd 1 0000001|rad 1 0|Hz 1 00-|N 1 11=|Pa 1 -1=|J 1 21=|W 1 21~|C 1 0011|V 1 21~-|ohm 1 21~=" \
+    "|F 1 =-42|T 1 01=-|Wb 1 21=-|H 1 21==|L .001 3|t 1000 01|bar 1e5 -1=|eV 1.602176634e-19 21=|cal 4.184 21=|Wh 3600 21=|u 1.6605390666e-27 01"
+# those without prefixes (kilo, milli...)
+V = "min 60 001|h 3600 001|d 86400 001|yr 31557600 001|deg .017453292519943295 0|turn 6.283185307179586 0|pi 3.141592653589793 0|ha 10000 2|au 149597870700 1|ly 9.4607304725808e15 1" \
+    "|in .0254 1|ft .3048 1|yd .9144 1|mi 1609.344 1|nmi 1852 1|lb .45359237 01|oz .028349523125 01|mph .44704 10-|kn .5144444444444445 10-|atm 101325 -1=|psi 6894.757293168361 -1=" \
+    "|mmHg 133.322387415 -1=|gal .003785411784 3|hp 745.6998715822702 21~|lbf 4.4482216152605 11=|percent .01 0"
+PRE = {"k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12, "h": 100, "da": 10, "d": .1, "c": .01, "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12}
+
+
+def die(why):
+    sh.err("units: " + why)
+    exit(1)
+
+
+def look(name, table):
+    i = ("|" + table).find("|" + name + " ")
+    if i < 0:
+        return None
+    f = table[i:].split("|")[0].split(" ")
+    p = [{"-": -1, "=": -2, "~": -3}.get(c) or int(c) for c in f[2]]
+    return float(f[1]), p + [0] * (7 - len(p))
+
+
+def unit(n):
+    if n[0] == "_":
+        for l in lines("/usr/share/units/const"):
+            f = l.split("|")
+            if f[0] == n:
+                return expr(Text(f[1]))
+    r = look(n, U) or look(n, V)
+    for p in PRE:
+        if not r and n[:len(p)] == p and len(n) > len(p):
+            r = look(n[len(p):], U)
+            r = r and (r[0] * PRE[p], r[1])
+    return r or die("unknown unit: " + n)
+
+
+def times(a, b, k):
+    # a * b^k
+    if k < 0 and not b[0]:
+        die("division by zero")
+    try:
+        return a[0] * b[0] ** k, [a[1][i] + b[1][i] * k for i in range(7)]
+    except (OverflowError, ValueError):
+        die("number too large")
+
+
+class Text:
+    def __init__(self, s):
+        self.s = s.replace("**", "^").replace("*", " * ").strip()
+        self.i = 0
+
+    def peek(self):
+        while self.s[self.i:self.i + 1] == " ":
+            self.i += 1
+        return self.s[self.i:self.i + 1]
+
+    def number(self, sign):
+        # -> float, or None
+        s = self.s
+        i = j = self.i
+        if sign and s[j:j + 1] in ("-", "+"):
+            j += 1
+        k = j
+        while s[j:j + 1].isdigit() or s[j:j + 1] == ".":
+            j += 1
+        if j == k:
+            return None
+        if s[j:j + 1] in ("e", "E"):
+            k = j + 2 if s[j + 1:j + 2] in ("-", "+") else j + 1
+            if s[k:k + 1].isdigit():
+                while s[k:k + 1].isdigit():
+                    k += 1
+                j = k
+        self.i = j
+        try:
+            return float(s[i:j])
+        except ValueError:
+            die("not a number: " + s[i:j])
+
+
+def power(t):
+    c = t.peek()
+    if c == "(":
+        t.i += 1
+        r = expr(t)
+        if t.peek() != ")":
+            die(") is missing")
+        t.i += 1
+    elif c.isdigit() or c == ".":
+        r = t.number(False), [0] * 7
+    else:
+        i = t.i
+        while t.s[t.i:t.i + 1].isalpha() or t.s[t.i:t.i + 1] == "_" or t.s[i:i + 1] == "_" and t.s[t.i:t.i + 1].isdigit():
+            t.i += 1
+        if t.i == i:
+            die("unexpected " + (c or "end"))
+        r = unit(t.s[i:t.i])
+        if t.s[t.i:t.i + 1].isdigit():          # m2
+            return times((1.0, [0] * 7), r, int(t.number(False)))
+    if t.peek() == "^":
+        t.i += 1
+        t.peek()
+        k = t.number(True)
+        if k is None:
+            die("a number is missing after ^")
+        r = times((1.0, [0] * 7), r, int(k) if k == int(k) else k)
+    return r
+
+
+def expr(t):
+    r = 1.0, [0] * 7
+    k = 1
+    if t.peek() == "-":
+        t.i += 1
+        r = -1.0, r[1]
+    while True:
+        r = times(r, power(t), k)
+        c = t.peek()
+        k = -1 if c == "/" else 1
+        if c in ("/", "*") and c:
+            t.i += 1
+        elif c == "" or c == ")":
+            return r
+
+
+def whole(s):
+    t = Text(s)
+    r = expr(t)
+    return r if t.peek() == "" else die("unexpected )")
+
+
+def base(p):
+    w = ["", ""]
+    for i in (1, 0, 2, 3, 4, 5, 6):         # (kg first, as in books)
+        k = p[i]
+        if abs(k) > 1e-9:
+            n = B[i] + ("" if abs(k) == 1 else "^%g" % abs(k))
+            w[k < 0] += " " + n if w[k < 0] else n
+    if w[1]:
+        w[1] = "/(" + w[1] + ")" if " " in w[1] else "/" + w[1]
+    return " " + (w[0] or "1") + w[1] if w[0] or w[1] else ""
+
+
+a = argv[1:]
+if len(a) > 1 and a[-2] in ("in", "to"):
+    a.pop(-2)
+if not a or len(a) > 2:
+    sh.err("usage: units '60 km/h' m/s   (quotes around what has spaces)")
+    exit(2)
+x, p = whole(a[0])
+if len(a) == 1:
+    print("%.8g" % x + base(p))
+    exit(0)
+y, q = whole(a[1])
+if [1 for i in range(7) if abs(p[i] - q[i]) > 1e-9]:
+    die("they do not fit:\n  " + a[0] + " is in" + (base(p) or " numbers") + "\n  " + a[1] + " is in" + (base(q) or " numbers"))
+if not y:
+    die("division by zero")
+print("%.8g " % (x / y) + a[1])

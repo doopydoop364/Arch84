@@ -11,8 +11,10 @@ Pack ('APK1', as the EVOKER loader wants it): u32 magic, u32 count, count x {nam
   "X.mpy" a function: uint code_len, uint n_obj, uint n_functions, code, u16 argument names, objects, functions
   object: 'q' u16 name | 's' or 'b' uint len, text, 0 | 'f' 8 bytes | 'i' uint len, digits | 'e'
 
-Usage: mk_xip.py qstrdefs.generated.h outdir A84FS.mpy ... [--first N] [--core "NAMES"]
+Usage: mk_xip.py qstrdefs.generated.h outdir A84FS.mpy ... [--first N] [--core "NAMES"] [--optional "C=NAMES;K=NAMES"]
 --first: the first N modules are the start-up ones; --core: these are never in the packs that may be missing
+--optional: these modules go into opt_C.bin, opt_K.bin, ... (MP?C, MP?K): Arch84 starts without them too. Their names are in the table of pack 0,
+  as one name must have one number everywhere. Their "#id" comes last: u32 sum of the names, u32 the letter, u32 CRC32 of all before the "#id"
 """
 import ast, importlib.util, os, re, struct, sys, zlib
 from pathlib import Path
@@ -20,6 +22,7 @@ from pathlib import Path
 LIMIT = int(os.environ.get("PACK_LIMIT", 64800))    # what stores and updates takes 65,000 (less: a test with more packs)
 LISTED = 8               # their last letters are P, Q, R...: a ninth would be X, the header (native/mploader/pick.h). So the header says 8 at most,
 MOST = 10                # and the interpreter finds MP?Y and MP?Z itself (port/pack.c). It starts without those two if it must
+OPTIONAL = "ABCDEFGHIJKLNO"  # the loader looks for none of these letters, nor does an older updater
 MP = Path(os.environ.get("MICROPYTHON", Path.home() / "arch84-mpflash" / "micropython"))
 sys.path[:0] = [str(MP / "py"), str(MP / "tools")]
 spec = importlib.util.spec_from_file_location("mpytool", MP / "tools" / "mpy-tool.py")
@@ -172,7 +175,7 @@ def pack(entries):
 def spread(qs, blobs):
     packs, room = [[("#qs", qs)]], [LIMIT - len(qs) - 100]
     for name, b in blobs:
-        need = len(b) + 40
+        need = 16 + len(name.encode()) + (len(b) + 3 & ~3)       # as pack() lays it out; the 100 are for its head and "#id"
         i = next((i for i, r in enumerate(room) if need <= r), len(packs))
         if i == len(packs):
             packs.append([])
@@ -182,8 +185,23 @@ def spread(qs, blobs):
     return packs, room
 
 
+def optional(build, letter, blobs):
+    body = pack(blobs + [("#id", bytes(12))])
+    data = body[:-12] + struct.pack("<III", build, ord(letter), zlib.crc32(body[:-12]))
+    assert len(data) < 65000, "optional pack %s: %d bytes" % (letter, len(data))
+    return data
+
+
 def main(argv):
     first = 0
+    extra = {}                                                  # module -> letter
+    if "--optional" in argv:
+        i = argv.index("--optional")
+        for part in argv[i + 1].split(";"):
+            letter, names = part.strip().split("=")
+            assert letter in OPTIONAL and letter not in extra.values(), part
+            extra.update((m + ".mpy", letter) for m in names.split())
+        del argv[i:i + 2]
     if "--first" in argv:
         i = argv.index("--first")
         first = int(argv[i + 1])
@@ -258,6 +276,10 @@ def main(argv):
     # would change every pack, and an update would have to download them all)
     build = zlib.crc32(qs, fsum)
 
+    assert not [m for m in extra if m not in dict(blobs) or m in core or m in [n for n, _ in mods[:first]]], "optional: not there, or needed"
+    apart = [(n, b) for n, b in blobs if n in extra]
+    blobs = [(n, b) for n, b in blobs if n not in extra]
+
     # Each into the first pack that has room, in this order: no gaps, and a change moves few modules to another pack.
     blobs += [("#c", code)] if code else []
     packs, room = spread(qs, blobs)
@@ -277,6 +299,10 @@ def main(argv):
         data = pack([("#id", struct.pack("<5I", build, i, len(packs), len(fw), fsum))] + e)
         assert len(data) < 65000
         (outdir / ("pack%d.bin" % i)).write_bytes(data)
+    for old in outdir.glob("opt_?.bin"):
+        old.unlink()
+    for letter in sorted(set(extra.values())):
+        (outdir / ("opt_%s.bin" % letter)).write_bytes(optional(build, letter, [e for e in apart if extra[e[0]] == letter]))
     if head:
         x = bytearray(Path(head[0]).read_bytes())
         x[64:72] = struct.pack("<II", int(head[2]), min(len(packs), LISTED))

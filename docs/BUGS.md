@@ -4,17 +4,16 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B43**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B91**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
-Nothing on this list right now.
 
 ## Open: small
 
@@ -44,15 +43,66 @@ Nothing on this list right now.
 
 - **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
 - **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
-- **B40** `pacman -S hello; fsck` (native). fsck reports `leftover file lists` and `1 problem found`, more after larger packages (103 after `cc`). They hold what the download used; the next save (`sync`) empties them, and then all is well. `A84FK.py`
-- **B41** `pacman -S` of a large package with little of the Archive free (native). It says `No space left on device (rolled back)` and keeps the download, so the next try has even less room. It should remove the download and say what helps (`pacman -Sc`, a restart that cleans up). `A84PG.py`
 - **B42** With EVOKER 1 a second job often does not start after other commands: `sleep 3 & sleep 3 &`, the second time: `ash: out of memory`, with 67 KB free, but not 20 KB in one piece. Then `$!` is still the first job, so `wait $!` waits for that one. Unloading the commands and collecting before a second try does not help (tried 2026-12-30): find what stays in the middle. EVOKER 2 has 330 KB free. `A84PJ.py`
+- **B44** `printf 'a\tb\r\x01\n' | cat -A`. Prints the tab and the others as they are, with only the `$`. Linux: `a^Ib^M^A$`: `-A` is `-vET`. (`-T` and `-v` alone are refused with a message.) `A84C8.py`
+- **B45** `printf '%u\n' -1`. Prints -1. Linux: 18446744073709551615 (and -5: 18446744073709551611). `A84SP.py`
+- **B46** `grep -r one .`. The names come without `./`: `y:one`, `d/x:one`. Linux: `./y:one`. With no folder (`grep -r one`) or `grep -r one d` both print the names as Arch84 does. `A84GP.py`
+- **B47** cc: `printf("%hhd %hd\n", 300, 70000)` prints `300 70000`; gcc: `44 4464` (the `h` is left out). Also: `0b11` is "invalid or too large number" (gcc takes it), and `int (*f)(const char *) = puts;` says `'puts' undeclared`: what the machine does itself (`SYS` in cc.py) can't be taken as a pointer. `native/mpflash/port/arch84_cvm.c`, `repo/cc/cc.py`
+- **B48** Timers: `OnCalendar=quarterly` and `semiannually` are "not a time I know"; systemd 255 knows them (`*-01,04,07,10-01 00:00:00`, `*-01,07-01 00:00:00`). And `OnCalendar=17:00 9:00` is taken as 9:00, where systemd refuses it. All else of `OnCalendar=` tried gave the same times as `systemd-analyze calendar` (27 forms). `A84TM.py`
+- **B55** `x=; echo ${x/*/T}`. Prints an empty line. Linux: T, a pattern that fits nothing at all fits an empty value. `A84SV.py`
+- **B56** `x=abcdef; echo ${x:1?2:3}`: `syntax error in expression`, Linux: `cdef` (a `:` of a `? :` doesn't end the start). And `${x:4:-3}` prints nothing, where Linux says `substring expression < 0`. `A84SV.py`
+- **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `"${y:-"$@"}"` is one word too (Linux: one for each argument); without the outer quotes it is right. `A84SV.py`, `A84SD.py`
+- **B58** `(echo ${y:?no}); echo $?`. Prints 2. Linux: 1. `A84SV.py`
+- **B61** `x=b,c; echo {a,$x}`. Prints `a b c`. Linux: `a b,c`, a comma out of a variable doesn't cut. (`{$a..$b}` counts here, on Linux it doesn't; that one may stay.) `A84PW.py`, `A84SG.py`
+- **B62** `x=a-c!b; echo ${x//[a\-c]/_} ${x//[\!a]/_}`. Prints `_-_!_ a____`. Linux: `___!b _-c_b`: with a `\` or in quotes, a `-` in `[ ]` is no range and a `!` no "not". Also in `case` and `[[ ]]`. `A84SX.py`
+- **B65** After Arch84 switched off by itself (or 2ND + ON), TI's home screen takes the first key as with 2ND (`set_second` in EVOKER's `runtime.S`). With the
+  bridge on a cable that does not charge that is its keepalive key, X: TI's LINK page opens. Better: the bridge presses only when Arch84 is on the screen.
+- **B74** `ln -s f l; sed -i 1d l`. Changes f, and l stays a link. Linux makes l a file of its own and leaves f alone (without `--follow-symlinks`). `A84CA.py`
+- **B75** `rm f/` removes the file f, and `touch x/` makes x. Linux: `Not a directory`, ends with 1. The same for `mv l/ x` with a link l. `A84CG.py`, `A84CD.py`
+- **B76** `split -l 1` with more than 676 pieces: after `zzz` comes `z{a`. Linux goes on with `zzaaa`. And `split -l 0 f` makes one piece; Linux: `invalid number of lines`. `repo/src/coreutils-extra`
+- **B77** `fold -w 0 f` never ends (hold CLEAR). Linux: `invalid number of columns`. `repo/src/coreutils-extra`
+- **B78** `mktemp x.XXXX`. Leaves the pattern out and makes `/tmp/tmp...`. Linux makes `x.` and four letters here. `repo/src/coreutils-extra`
+- **B79** `cp -v f x`, `mv -v f x`. Name the whole path (`'f' -> '/home/evo/x'`). Linux: `'f' -> 'x'`. `A84CG.py`
+- **B80** `expr a '|' 3 % 0`. "division by zero". Linux prints a: what stands after `|` doesn't count then. `A84C9.py`
+- **B81** `sort -k2,3b`. The `b` after the second number also skips the spaces at the start of the key. Linux: only at its end. `A84SO.py`
+- **B82** `find d -name k -quit`. Prints d/k. Linux prints nothing: `-quit` is an action, so there is no `-print` of its own. `A84FD.py`
+- **B83** `echo x | xargs nosuch`. Ends with 123, and with `-n1` tries again for each argument. Linux ends with 127 at the first one. `A84SP.py`
+- **B84** `[ '!' = x ]`. `unknown operator: =`, ends with 2. Linux: 1 (three words are a comparison first). `A84C9.py`
+- **B85** `printf 'a b\nb a\n' | tsort`. Only says that there is a loop. Linux prints a and b as well. `repo/src/coreutils-extra`
+- **B86** `rm -f ''` complains and ends with 1 (Linux: silent, 0), `mkdir -p ''` ends with 0 (Linux: 1), `realpath ''` prints the current folder (Linux: an error). `A84CG.py`, `repo/src/coreutils-extra`
+- **B87** `ls m d f`. Keeps the order as typed, with no empty line between two folders. Linux sorts the names and puts an empty line there (also with `-R`). `A84CD.py`, `A84MD.py`
+- **B88** `cp -r . m` with m in the current folder. Copies nothing and says so. Linux copies the rest, then says that m can't go into itself. `A84CG.py`
+- **B89** `echo b.b | grep -ow '\w\.*'`. Prints one b. Linux prints two: when the longest match is no whole word, it tries a shorter one from the same place. `A84GP.py`
+
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
 
 Newest first. "Before" is what Arch84 did.
 
+- [#126](https://github.com/doopydoop364/Arch84/pull/126) B73: `printf -- '-x\n'` printed `--` and left the rest out. The `--` ends the options now, as in bash.
+- [#125](https://github.com/doopydoop364/Arch84/pull/125) B71: `grep -vf p f` with an empty file p showed nothing. Without patterns nothing matches, so `-v` shows every line and `-L` lists the file.
+- [#124](https://github.com/doopydoop364/Arch84/pull/124) B70: `printf '"a b" c' | xargs -n1` gave `"a`, `b"` and `c`: quotes and `\` were plain text. And `xargs -r` ran the command once with no input. Both as on Linux now. A name like `it's` needs quotes, there too.
+- [#123](https://github.com/doopydoop364/Arch84/pull/123) B69: `cp -r d/. m` made `m/d`, and `cp -r . ../m` a folder with the name of the current one. Now what is in d goes into m. `mv d/. m` is refused, as on Linux.
+- [#121](https://github.com/doopydoop364/Arch84/pull/121) B68: `[ -d "$X" ]` was true with an empty X: an empty name was taken for the current folder, also by `ls`, `find`, `du`, `readlink -f` and `chmod`. Now it is no file.
+- [#120](https://github.com/doopydoop364/Arch84/pull/120) B72: `join -a1 -a2` left out the lines that only the first file has: only the last `-a` counted. The same for `-v1 -v2`. (coreutils-extra 1.6)
+- [#117](https://github.com/doopydoop364/Arch84/pull/117) B67: `truncate -s +3 f` cut f to 3 characters. `+ - < > / %` and K, M count now, and a wrong size is refused with a message. (coreutils-extra 1.5) **Lost text.**
+- [#115](https://github.com/doopydoop364/Arch84/pull/115) B66: `sort -o f nosuch` emptied f, and `sort f nosuch -o f` went on without the missing file. Now sort ends with 2 before it writes. **Lost text.**
+- [#111](https://github.com/doopydoop364/Arch84/pull/111) B90: (called B65 in the pull request; that number was taken) `mv a/x b/x dir` put the second x over the first one, which was then gone. Now the second is refused, as on Linux; the same for `cp`. **Lost text.**
+- [#108](https://github.com/doopydoop364/Arch84/pull/108) B54: `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]` and `${x#$p}` found nothing: the `\` was looked for in the text. Now it makes the next character a plain one, as in bash; in `"$p"` it is a `\`.
+- [#107](https://github.com/doopydoop364/Arch84/pull/107) B53: `set -u; echo ${x#a} ${#x} ${x/a/b} ${x:1}` with no x gave empty text and 0. Now the shell stops with `x: unbound variable`, as for `$x`. And `${RANDOM:0:1}`, `${#RANDOM}`, `${SECONDS%5}` were empty or 0; they work now.
+- [#105](https://github.com/doopydoop364/Arch84/pull/105) B49: `IFS=,; echo "$*"` and `"${a[*]}"` joined with a space, and `$x` and `$( )` were always cut at spaces, tabs and new lines, whatever IFS said: `x=a:b; IFS=:; for i in $x` went round once, and `IFS=$'\n'` didn't keep the lines of `$(cat f)` whole. Now both go by IFS, as in bash, and `$IFS` itself has its usual value from the start (for `OLD=$IFS`).
+- [#104](https://github.com/doopydoop364/Arch84/pull/104) B52: quotes inside `${X:-...}`. `for i in ${y:-"a b" c}` went round three times, and `${1+"$@"}` cut every argument at its spaces; now quoted text stays together, also an empty `""`. Inside `"${y:-'x'}"` the `'` and most `\` are plain, as in bash. And `$'\n'` works in there: `${x//$'\n'/ }` changed nothing.
+- [#101](https://github.com/doopydoop364/Arch84/pull/101) B51: `x=hello; echo ${x^^[lo]} ${x^e} ${x,,L}` left the pattern out and changed every letter (or the first). Now only what fits it, as in bash: `heLLO hello hello`.
+- [#99](https://github.com/doopydoop364/Arch84/pull/99) B50: `x=abc; echo ${x/b/[&]}` printed `a[&]c`. An `&` in the new text is now what was found: `a[b]c`. `\&` and `"&"` are a plain one, as in bash 5.2. So for a text from elsewhere write `"${x/b/"$new"}"`, there too.
+- [#97](https://github.com/doopydoop364/Arch84/pull/97) B59: `x='{"a":1,"b":2}'; echo $x` printed `"a":1 "b":2`, and `x='{1..3}'` counted. Braces out of a variable or `$( )` now stay as they are, as in bash.
+- [#96](https://github.com/doopydoop364/Arch84/pull/96) B60: `set -- a uname; x="$@"` ran `uname` with x set to `a`, and left x empty: only the first argument went into x, the next one was taken as a command. The same for `x="${a[@]}"`. Now x is all of them with a space between, as in bash.
+- [#103](https://github.com/doopydoop364/Arch84/pull/103) B64: `plot3d 'e^(-x^2-y^2)'` showed a hill without its top, cut at 0.2 of 1.
+- [#98](https://github.com/doopydoop364/Arch84/pull/98) B63: what `~/.profile` and `~/.ashrc` print was scrolled away by the greeting. And with a second user they ran as root.
+- [#93](https://github.com/doopydoop364/Arch84/pull/93) B41: `pacman -S` with a full Archive kept the download, so the next try had even less room, and did not say what helps.
+- [#92](https://github.com/doopydoop364/Arch84/pull/92) B43: `x=a/b/c; echo ${x/\//_} ${x//\//_}` printed `a/b/c a/b/c`: the first `/` ended the pattern, also after a `\`, in quotes and in `$( )` (there it was an error). Now `a_b/c a_b_c`, and `${x////_}` works too, as in bash.
+- [#91](https://github.com/doopydoop364/Arch84/pull/91) B40: `fsck` after `pacman -S` reported `leftover file lists`: what the download had used, which the next save empties by itself.
+- [#90](https://github.com/doopydoop364/Arch84/pull/90) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.
 - [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
 - [#62](https://github.com/doopydoop364/Arch84/pull/62) `false; true | echo $?` printed 0. `$?` in a later part of a pipe is the one from before the pipe: 1.

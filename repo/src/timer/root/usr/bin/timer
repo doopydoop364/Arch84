@@ -1,0 +1,203 @@
+#!/usr/bin/python
+# timer TIME: 10 (minutes), 1:30, 90s, 1h20m. ENTER stops and goes on, CLEAR ends (status 1). At the end the screen flashes until a key
+# timer -s: a stopwatch, timer -p [WORK [BREAK]]: pomodoro, in minutes
+import time
+from A84FS import now_ms, ms_since
+SEG = (119, 36, 93, 109, 46, 107, 123, 37, 127, 111)      # bits: top, left up, right up, middle, left down, right down, bottom
+GREEN, ORANGE, BLUE = (110, 220, 110), (240, 170, 60), (90, 170, 255)
+
+
+def seconds(s):
+    # '10' -> 600, '1:30' -> 90, '1h20m' -> 4800; ValueError
+    if ":" in s:
+        n = 0
+        for x in s.split(":"):
+            if not x.isdigit() or n and int(x) > 59:
+                raise ValueError
+            n = n * 60 + int(x)
+        return n
+    if s.isdigit():
+        return int(s) * 60
+    n = 0
+    d = ""
+    for c in s:
+        if c.isdigit():
+            d += c
+        else:
+            if c not in "hms":
+                raise ValueError
+            n += int(d) * (3600 if c == "h" else 60 if c == "m" else 1)
+            d = ""
+    if d:
+        raise ValueError
+    return n
+
+
+def words(ms, tenths=False):
+    s = ms // 1000
+    r = "%d:%02d" % (s // 60, s % 60) if s < 3600 else "%d:%02d:%02d" % (s // 3600, s // 60 % 60, s % 60)
+    return r + ("." + str(ms // 100 % 10) if tenths else "")
+
+
+class Face:
+    # the digits, and what of them is on the screen
+    def __init__(self):
+        self.was = ""
+        self.c = None
+
+    def clear(self, c):
+        td.set_color(*c)
+        td.fill_rect(0, 0, 320, 210)
+        self.was = ""
+
+    def show(self, s, c):
+        if len(s) != len(self.was) or c != self.c:
+            self.clear((0, 0, 0))
+            self.c = c
+        old = self.was or " " * len(s)
+        self.was = s
+        many = len([x for x in s if x.isdigit()])
+        w = min(56, (300 - 14 * (len(s) - many)) // many - 10)      # of a digit; it is twice as high
+        b = w // 5
+        x = (320 - many * (w + 10) - 14 * (len(s) - many)) // 2 + 5
+        y = 90 - w
+        for i in range(len(s)):
+            if not s[i].isdigit():
+                if s[i] != old[i]:
+                    td.set_color(*c)
+                    for j in (w // 2, w * 3 // 2) if s[i] == ":" else (2 * w - b,):
+                        td.fill_rect(x, y + j, b, b)
+                x += 14
+                continue
+            if s[i] == old[i]:
+                x += w + 10
+                continue
+            new = SEG[int(s[i])]
+            on = SEG[int(old[i])] if old[i].isdigit() else 0
+            # first what goes dark, then what lights up: they share their corners
+            for step in (0, 1):
+                for k in range(7):
+                    if (new if step else on & ~new) >> k & 1:
+                        td.set_color(*c if step else (0, 0, 0))
+                        if k in (0, 3, 6):
+                            td.fill_rect(x, y + (0, w - b // 2, 2 * w - b)[k // 3], w, b)
+                        else:
+                            td.fill_rect(x if k in (1, 4) else x + w - b, y + (0 if k < 3 else w), b, w)
+            x += w + 10
+
+
+def line(s, y=207):
+    td.set_color(0, 0, 0)
+    td.fill_rect(0, y - 17, 320, 20)
+    td.set_color(200, 200, 200)
+    td.draw_text(8, y, s)
+
+
+def flash(s):
+    # until a key, half a minute at most: nobody may be there. -> was it CLEAR?
+    for i in range(60):
+        face.clear((255, 255, 255) if i % 2 else (200, 60, 40))
+        td.set_color(*(0, 0, 0) if i % 2 else (255, 255, 255))
+        td.draw_text(8, 110, s)
+        for j in range(10):
+            k = ti.get_key(0)
+            if k and k != 32:
+                return k == 45
+            time.sleep(.05)
+    line("Any key")
+    return ti.get_key(1) == 45
+
+
+def count(ms, c, text):
+    # down to 0, or up when ms is None. -> False: CLEAR
+    ran = 0                 # before the last stop
+    t0 = now_ms()
+    going = True
+    shown = None
+    laps = []
+    hint = "ENTER stop  " + ("+ lap  " if ms is None else "") + "CLEAR end"
+    while True:
+        at = ran + (ms_since(t0) if going else 0)
+        if ms is not None and at >= ms:
+            return True
+        s = words(at, True) if ms is None else words(ms - at + 999)
+        if s != shown:
+            new = len(s) != len(face.was)
+            face.show(s, c)
+            if new:
+                line(hint)
+                if text:
+                    line(text, 180)
+            shown = s
+        k = ti.get_key(0)
+        if k == 45:
+            LAPS[:] = laps + [at]
+            return False
+        if k == 105:
+            if going:
+                ran = at
+            t0 = now_ms()
+            going = not going
+            hint = ("ENTER stop  " if going else "ENTER go on  ") + ("+ lap  " if ms is None else "") + "CLEAR end"
+            line(hint)
+        if k == 85 and ms is None and going:
+            laps.append(at)
+            text = "Lap " + str(len(laps)) + ": " + words(at - (laps[-2] if len(laps) > 1 else 0), True)
+            line(text, 180)
+        time.sleep(.03)
+
+
+def parse(a):
+    # -> None (a stopwatch), [work, break] or seconds; ValueError
+    if a == ["-s"]:
+        return
+    if a[:1] == ["-p"]:
+        n = [int(x) for x in a[1:]] + [25, 5][len(a) - 1:]
+        if len(n) != 2 or min(n) < 1 or max(n) > 600:
+            raise ValueError
+        return n
+    n = seconds(a[0]) if len(a) == 1 else 0
+    if not 0 < n < 360000:
+        raise ValueError
+    return n
+
+
+def run(n):
+    if n is None:
+        count(None, GREEN, "")
+        return 0
+    if isinstance(n, list):
+        i = 0
+        while True:
+            i += 1
+            if not count(n[0] * 60000, ORANGE, "Work " + str(i)) or flash("Break!"):
+                return 0
+            if not count(n[1] * (180000 if i % 4 == 0 else 60000), BLUE, "Break") or flash("Back to work!"):
+                return 0
+    if not count(n * 1000, GREEN, ""):
+        return 1
+    flash("Time is up: " + argv[1])
+    return 0
+
+
+td = getattr(sh.term, "td", None)
+ti = getattr(sh.term, "ti", None)
+LAPS = []
+st = 2
+if td is None or not hasattr(td, "fill_rect"):
+    sh.err("timer: needs the screen of the calculator")
+else:
+    face = Face()
+    try:
+        n = parse(argv[1:])
+    except ValueError:
+        sh.err("timer: 10 (minutes), 1:30, 90s or 1h20m; pomodoro WORK BREAK in minutes")
+        exit(2)
+    try:
+        st = run(n)
+    finally:
+        sh.term.reset()
+    for i in range(len(LAPS)):
+        if argv[1:] == ["-s"]:
+            print(("Lap " + str(i + 1) + "  " + words(LAPS[i] - (LAPS[i - 1] if i else 0), True) + "  at " if i < len(LAPS) - 1 else "Total ") + words(LAPS[i], True))
+exit(st)

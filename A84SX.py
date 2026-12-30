@@ -1,17 +1,17 @@
 # A84SX: the shell's harder expansions (Arch84 module, loaded the first time a line needs one):
 # $(command), subshells, one word, matching a pattern. Maths is in A84SM, ${...} in A84SV, files in A84SG.
 from A84FS import dtext
-from A84PE import expand, mark, unmark
+from A84PE import expand, mark, skip, unmark
 from A84CD import JOBS
 
 
 
-def subst(sh, text):
-    # what a `...`, $(...), $((...)) or ${...} stands for
+def subst(sh, text, how=0):
+    # what a `...`, $(...), $((...)) or ${...} stands for; how: the keep of word()
     if text[0] == "`":
         return capture(sh, text[1:-1].replace("\\`", "`").replace("\\$", "$").replace("\\\\", "\\"))
     if text[1] == "{":
-        return sh.helper("A84SV").braces(sh, text[2:-1])
+        return sh.helper("A84SV").braces(sh, text[2:-1], how)
     return capture(sh, text[2:-1])
 
 
@@ -57,8 +57,15 @@ def capture(sh, code):
 
 def word(sh, s, keep=False):
     # expand one word as inside ${X:-word}: no splitting. keep: quoted * ? [ stay marked (a pattern);
-    # keep = 2: quoted characters are made plain for a search pattern (=~)
+    # keep = 2: quoted characters are made plain for a search pattern (=~); 3: a quoted & or \ is marked (${x/a/<&>});
+    # the word of ${X:-word}: 4 inside "...", where a ' is plain, 5 outside: quoted text stays between two \x18 for fields()
     def lit(t):
+        if keep == 4:
+            return t
+        if keep == 5:
+            return "\x18" + mark(t) + "\x18"
+        if keep == 3:
+            return t.replace("&", "\x15").replace("\\", "\x16")
         if keep != 2:
             return mark(t)
         return "".join(["\\" + c if c in "\\.[]*^$+?{}()|" else c for c in t])
@@ -69,15 +76,41 @@ def word(sh, s, keep=False):
     while i < len(s):
         c = s[i]
         if c == "\\" and q != "'" and i + 1 < len(s):
-            out.append(lit(s[i + 1]))
+            c = s[i + 1]
+            if c != "\n":
+                # in "..." the \ stays before most characters (but not in "${X:-"..."}")
+                gone = (q == "") != (keep == 4) or c in '$`"\\' or (c == "}" and q == "")
+                out.append(lit(c if gone else "\\" + c))
             i += 2
-        elif (c == "'" or c == '"') and (q == "" or q == c):
+        elif (c == '"' or (c == "'" and keep != 4)) and (q == "" or q == c):
             q = "" if q else c
+            if keep == 5:
+                out.append(lit(""))
             i += 1
+        elif c == "$" and s[i + 1:i + 2] == "'" and q == "":      # $'...'
+            k = skip(s, i)
+            from A84SP import unescape
+            out.append(lit(unescape(s[i + 2:k - 1].replace("\\'", "'").replace('\\"', '"'))))
+            i = k
         elif (c == "$" or c == "`") and q != "'":
-            t, i = expand(s, i, env)
-            out.append(lit(t) if q else t)
-        elif c == "~" and i == 0 and s[1:2] in ("", "/"):
+            w = None
+            if keep == 5 and q and s[i + 1:i + 2] in ("@", "{"):        # "$@", "${a[@]}": one word each
+                k = i + 2 if s[i + 1] == "@" else skip(s, i)
+                if "@" in s[i:k]:
+                    w = sh.items(s[i + 2:k - 1] or "@")
+            if w is None:
+                env['"'] = 4 if q else keep
+                t, i = expand(s, i, env)
+                if keep == 1 and q == "" and "\\" in t:       # a \ out of a variable: the next character is plain
+                    k = t.find("\\")
+                    while 0 <= k < len(t) - 1:
+                        t = t[:k] + mark(t[k + 1]) + t[k + 2:]
+                        k = t.find("\\", k + 1)
+                out.append(lit(t) if q else t)
+            else:
+                out.append("\x19".join([lit(x) for x in w]))
+                i = k
+        elif c == "~" and i == 0 and s[1:2] in ("", "/") and keep != 4:
             out.append(env.get("HOME", ""))
             i += 1
         else:
@@ -85,6 +118,29 @@ def word(sh, s, keep=False):
             i += 1
     s = "".join(out)
     return s if keep else unmark(s)
+
+
+def fields(t, ifs, w):
+    # the words of an unquoted $X, cut at the characters of IFS: spaces, tabs and new lines count as one, of the others
+    # each ends a word. What is between two \x18 is quoted (word(..., 5)). w: "" when a word stands right before it, which
+    # the first one continues, or None. Also: does it end with a cut?
+    out = []
+    q = cut = False                 # (cut: the last thing was one of the others, or spaces after it)
+    for c in t:
+        if c == "\x18":
+            q = not q
+            w = w or ""
+        elif not q and (c == "\x19" or c in ifs):
+            soft = c in " \t\n\x19"
+            if w is not None or not soft and (cut or not out):
+                out.append(w or "")
+            cut = not soft or cut and w is None
+            w = None
+        else:
+            w = (w or "") + c
+    if w is not None:
+        out.append(w)
+    return out, w is None
 
 
 def inside(name, c):

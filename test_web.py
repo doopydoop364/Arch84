@@ -1,7 +1,9 @@
 """The version for a browser (progress/demo, native/web): what is on the page fits what it was made from, and it runs (with Node)."""
+import glob
 import hashlib
 import json
 import os
+import resource
 import shutil
 import subprocess
 import sys
@@ -54,6 +56,70 @@ class Page(unittest.TestCase):
         self.assertEqual(sorted(mk_font.G), [chr(c) for c in range(33, 127)])
         for at in range(0, len(ti) - 150, 50):      # (8 characters in a row: one alone, as E or H, can be the same in any font of this size)
             self.assertNotIn(ti[at:at + 150], wasm)
+
+    def test_no_old_copies(self):
+        # an iPhone went on showing the old style.css after an update: the service worker has to ask each time
+        with open(os.path.join(DEMO, "sw.js")) as f:
+            self.assertIn('cache: "no-cache"', f.read())
+
+    def test_small_frames(self):
+        # each local of a function takes room on the browser's own stack, at every call. With 2119 in the loop that runs Python, iPhones stopped
+        # with "Maximum call stack size exceeded" before the prompt
+        with open(os.path.join(DEMO, "arch84.wasm"), "rb") as f:
+            self.assertLess(max(locals_of(f.read())), 150)
+
+
+def locals_of(b):
+    """How many locals each function of a WebAssembly file has."""
+    def number(at):
+        n = shift = 0
+        while True:
+            n |= (b[at] & 127) << shift
+            shift += 7
+            at += 1
+            if b[at - 1] < 128:
+                return n, at
+    at, found = 8, []
+    while at < len(b):
+        kind = b[at]
+        size, at = number(at + 1)
+        if kind == 10:                              # (the code)
+            many, p = number(at)
+            for _ in range(many):
+                length, p = number(p)
+                groups, q = number(p)
+                total = 0
+                for _ in range(groups):
+                    n, q = number(q)
+                    total += n
+                    q += 1                          # (their type)
+                found.append(total)
+                p += length
+        at += size
+    return found
+
+
+JSC = next(iter(glob.glob("/usr/lib/webkitgtk-6.0/jsc") + glob.glob("/usr/lib/*/webkitgtk-6.0/jsc")), None)
+
+
+@unittest.skipUnless(JSC, "needs WebKitGTK 6")
+class Safari(unittest.TestCase):
+    """In the engine of Safari, with a stack as small as on an iPhone."""
+
+    def run_it(self, *lines, kb=512):
+        def small():
+            resource.setrlimit(resource.RLIMIT_STACK, (kb * 1024, resource.getrlimit(resource.RLIMIT_STACK)[1]))
+        r = subprocess.run([JSC, "-m", os.path.join(WEB, "test_jsc.mjs"), "--", DEMO] + list(lines), capture_output=True, text=True, timeout=120,
+                           preexec_fn=small, env=dict(os.environ, JSC_maxPerThreadStackUsage=str(kb * 1024)))
+        return r.stdout + r.stderr
+
+    def test_starts(self):
+        self.assertIn("status: waits for a key", self.run_it("ls", kb=300))
+
+    def test_endless_recursion(self):
+        # Python has to notice it first
+        out = self.run_it("echo 'def f(n): return f(n+1)' > r.py; echo 'f(0)' >> r.py; clear; python r.py")
+        self.assertIn("status: waits for a key", out)
 
 
 @unittest.skipUnless(node(), "needs Node 18")

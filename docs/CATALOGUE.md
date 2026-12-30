@@ -50,7 +50,8 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Exam mode check (new)** - Find out what TI's exam mode does to programs and saves, so a test day never wipes your work. Always follow the school's rules. `value 4 | S | PC side` Needs: a backup, then a try on the calculator together.
 - [ ] **Trash** - Deleted files go to a trash folder with undo (trash-put, trash-restore). `value 3 | S | package` Needs: nothing.
 - [ ] **fsck extras** - Find leftover file lists and check quickly after a bad exit. `value 3 | S | built in` Needs: nothing.
-- [ ] **What happens when it switches off?** - Test auto power-off with Arch84 open, then write it down and save before it. `value 3 | S | built in` Needs: calculator test. **2026-12-28:** the flash build stood at its prompt for hours and the battery ran down to 0, so it probably never switches off by itself. Wanted: darken the screen, then save and switch off after some minutes without a key (not during a download or a job). **2026-12-29:** 2ND + ON froze Arch84 (EVOKER then answers every key question with CLEAR, and a loop threw those away for ever). Now it saves and ends (tried in the emulator). With EVOKER 2 TI's home screen comes, and it is off after one more ON; EVOKER 1.2.1 leaves a frozen picture, from its own list too (fixed there in 02eb91c). Left: by itself. For that: the brightness is the register 0x40104000 (duty; +4 is the period), the battery level the comparator on the pins 5, 7, 12 and 11 (ti84evo-emu, `docs/hardware/lcdc.md` and `gpio.md`).
+- [x] **What happens when it switches off?** **DONE 2026-12-30 (EVOKER 2, emulated calculators):** after 5 minutes without a key on battery power Arch84 saves, ends, and closes EVOKER's list; TI's home screen then switches off (3 minutes). `/etc/systemd/logind.conf`, `IdleActionSec=`. Not while it charges, while a job of the user runs, or if the files cannot be saved. Not done: a darker screen; a game that only looks at the keys never ends. On the real one: does the charging bit follow the cable? - Test auto power-off with Arch84 open, then write it down and save before it. `value 3 | S | built in` Needs: calculator test. **2026-12-28:** the flash build stood at its prompt for hours and the battery ran down to 0, so it probably never switches off by itself. Wanted: darken the screen, then save and switch off after some minutes without a key (not during a download or a job). **2026-12-30, emulator, cable out, four minutes without a key:** TI's home screen is off after 180 s; Arch84's prompt and the list of EVOKER 2 stay on for ever (with the USB cable in, the home screen stays on as well). So Arch84 has to end AND leave EVOKER's list; on the cable it may stay on unless the battery is low, or nobody could reach it over USB. **2026-12-29:** 2ND + ON froze Arch84 (EVOKER then answers every key question with CLEAR, and a loop threw those away for ever). Now it saves and ends (tried in the emulator). With EVOKER 2 TI's home screen comes, and it is off after one more ON; EVOKER 1.2.1 leaves a frozen picture, from its own list too (fixed there in 02eb91c). Left: by itself. For that: the brightness is the register 0x40104000 (duty; +4 is the period), the battery level the comparator on the pins 5, 7, 12 and 11 (ti84evo-emu, `docs/hardware/lcdc.md` and `gpio.md`).
+- [ ] **Arch84's size in EVOKER's list** (the owner, 2026-12-30) - EVOKER 2 shows it for data files whose names start with the app's `FILE_PREFIX` (`launcher.c`, `owner`, `app_files`); ours do not count: it shows only the loader, 3.9 KB (the parts of Arch84 are the archive variables `mpim`, `mpix`, `mpip`..., sent by `store_mpvars.py`; what the user saves lies in lists). `value 2 | M | native` Needs: the packs (not what the user saves) as EVOKER files, or a change in its list. Careful: DEL there deletes every file that is counted.
 
 ## 3. Shell language
 
@@ -139,7 +140,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **bc, dc** _(plan)_ - Maths with decimals and big numbers in pipes. `value 4 | M | package` Needs: program packages; share code with calc.
 - [x] **awk** _(plan)_ - Columns, sums and patterns, a useful part only. `value 4 | L | package` Needs: search patterns; program packages; in parts.
 - [ ] **top, htop, ps** _(plan)_ - Live memory, loaded modules and uptime. There are no processes to show. `value 4 | M | package` Needs: app toolkit, program packages.
-- [ ] **tldr / cheat** - A few examples per command, offline. `value 4 | S | package` Needs: nothing, it is text.
+- [x] **tldr / cheat** - **DONE 2026-12-30: package `tldr`; its test runs every example.** A few examples per command, offline. `value 4 | S | package` Needs: nothing, it is text.
 - [ ] **dialog / whiptail** - Menus and yes/no boxes for shell scripts. `value 4 | M | package` Needs: app toolkit, shell language.
 - [ ] **Clipboard for everything** - Copy in one app or command, paste in another (wl-copy, wl-paste). `value 4 | S | built in` Needs: nothing.
 - [ ] **file** _(plan)_ - Guess what a file is. `value 3 | S | package` Needs: program packages.
@@ -235,23 +236,23 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **calc** _(plan)_ - Variables, fractions, roots, big numbers, powers, trig, history. `value 5 | M | package` Needs: program packages.
 - [x] **notes** _(plan)_ - Quick notes with titles, tags and search. `value 5 | S | package` Needs: nothing for a simple version.
 - [x] **todo** _(plan)_ - Tasks to add, tick and sort. `value 4 | S | package` Needs: shell language.
-- [ ] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` Needs: a set clock, program packages.
-- [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
+- [x] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` **Done (2026-12-30):** package `school`: `homework`, `timetable`. At login: `homework soon` in `~/.profile`.
+- [x] **units and const** _(plan)_ - package `units` (2026-12-30): `units '60 km/h' m/s`, `units '80 kg _g' N`, an error when the units do not fit; `const` has 24 constants. Simple conversions with menus: `convert`.
 - [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
 - [x] **CAS84, algebra without Arch84** (asked for Dec 24) - A program of its own in the Python App: equations, systems, inequalities, factoring, derivatives, integrals, limits, sums, matrices, graphs, with the steps and formulas as in a book. `value 5 | L | own program` **Done (Dec 24):** `cas84/`.
 - [ ] **`cas`: CAS84 from Arch84** (asked for Dec 24) - The same algebra beside the shell does not fit: loaded it takes 55 KB (the base and equations alone 36), Arch84 leaves 41. Instead a command that saves, closes Arch84, runs CAS84 and starts Arch84 again (not tried yet; CAS84 alone takes 80 s to start). `value 4 | S | package` Needs: CAS84. **2026-12-29:** native with EVOKER 2 has about 280 KB free, so it should fit beside the shell; not measured.
 - [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `stats`: all but the histogram.
 - [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.
-- [ ] **Timer, stopwatch, pomodoro** - Big digits and a flashing screen, because there is no sound. `value 4 | S | package` Needs: program packages; runs only while open.
-- [ ] **plot** _(plan)_ - Draw functions and data, zoom and trace. `value 4 | M | package` Needs: about a second per curve; program packages.
+- [x] **Timer, stopwatch, pomodoro** - **DONE 2026-12-30: package `timer`.** Big digits and a flashing screen, because there is no sound. `value 4 | S | package` Needs: program packages; runs only while open.
+- [x] **plot** _(plan)_ - Draw functions and data, zoom and trace. `value 4 | M | package` **Done (2026-12-30):** package `plot`: `plot 'sin(x)' x/2 -5 5`, `plot -d FILE`, points from a pipe.
 - [ ] **Calculator lists as files (tilist)** - L1-L6 to text and back, so data moves between TI's apps and Arch84. `value 4 | S | package` Needs: calculator test of list names.
 - [ ] **Function table** - x and y values, also in pipes. `value 3 | S | package` Needs: calc.
 - [ ] **Number tools** _(plan, factor)_ - factor, primes, gcd, lcm, binary and hex. `value 3 | S | package` Needs: shell language.
 - [ ] **Matrix tool** - Multiply, invert, row-reduce small tables. `value 3 | M | package` Needs: calc.
 - [ ] **Triangles, areas, volumes** - With a drawn figure. `value 3 | M | package` Needs: calc.
 - [ ] **Physics sandbox** - Throw, swing and spring with your own numbers. `value 3 | M | package` Needs: program packages.
-- [ ] **Grade average** - What do I need on the next one?. `value 3 | S | package` Needs: calc.
+- [x] **Grade average** - What do I need on the next one?. `value 3 | S | package` **Done (2026-12-30):** `grade 85 92:2 want 90`, in the package `school`.
 - [ ] **Small spreadsheet** - Simple formulas, small sheets only. `value 3 | L | package` Needs: table viewer; in parts.
 
 ## 11. Desktop (startx)
@@ -274,7 +275,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 - [ ] **Themes** _(plan)_ - Colour sets, light and high-contrast. Colours are fixed in the code now. `value 4 | S | built in` Needs: nothing.
 - [x] **cmatrix** _(plan)_ - Falling letters, a few moving at a time. `value 4 | S | package` Needs: program packages.
-- [ ] **QR code maker** - Turn text or a link into a code a phone can scan. `value 4 | M | package` Needs: program packages.
+- [x] **QR code maker** - **DONE 2026-12-30: package `qr`, up to 271 bytes.** Turn text or a link into a code a phone can scan. `value 4 | M | package` Needs: program packages.
 - [ ] **Fractals** - Rough blocks first, then finer. `value 4 | M | package` Needs: program packages.
 - [ ] **draw** _(plan)_ - Pixel painting, about 32x32, saved as text. `value 4 | M | package` Needs: program packages.
 - [ ] **neofetch / fastfetch settings** - Choose logo, colours and facts; every option is ignored now. `value 3 | S | built in` Needs: nothing.
@@ -296,7 +297,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Script games kit** - Commands to place text and read a key, so games can be written on the calculator. `value 4 | S | built in` Needs: shell language.
 - [x] **Learn-Linux quest** - Each level is solved with real commands. The best match for Arch84. `value 4 | M | package` Needs: shell language.
 - [x] **Snake** - Fast, only two or three draws per move. `value 4 | S | package` Needs: program packages; a good first test package.
-- [ ] **Mine-finding puzzle** - About 16x10 cells. `value 4 | S | package` Needs: program packages.
+- [x] **Mine-finding puzzle** - **DONE 2026-12-30: package `mines`**, in three sizes. `value 4 | S | package` Needs: program packages.
 - [ ] **Sudoku, nonogram, sliding puzzles** - Puzzles made on the PC. `value 4 | M | package` Needs: program packages.
 - [ ] **Roguelike dungeon** - Turn-based in text tiles. `value 4 | L | package` Needs: program packages; in parts.
 - [ ] **Text adventures** - Stories as text files that friends can write. `value 3 | M | package` Needs: shell language or program packages.
@@ -456,7 +457,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 - [ ] **git (small)** - init, add, commit, log, diff, checkout, branch, for a folder of notes or programs; the time travel of BIG_PLAN B10 gives the store. `value 4 | L | package` Needs: B10's snapshots.
 - [ ] **sqlite (small SQL)** - Tables with select, where, order by, insert, for marks, words, collections. `value 4 | L | package` Needs: nothing.
 - [ ] **lua** - The real thing: Lua 5.4 in C is about 200 KB, the only full language of Linux that fits beside Python. `value 4 | L | package` Needs: C packages that load from the Archive.
-- [ ] **gnuplot (small)** - `plot sin(x), "data"` from the shell, points from a file or a pipe. `value 4 | M | package` Needs: nothing.
+- [x] **gnuplot (small)** - `plot sin(x), "data"` from the shell, points from a file or a pipe. **Done:** `plot`, see above. `value 4 | M | package` Needs: nothing.
 - [ ] **numbat** - Numbers that carry their unit through a sum: `60 km / 45 min`. Beside the planned `units`. `value 4 | M | package` Needs: nothing.
 - [ ] **calcurse, taskwarrior, remind** - A diary and tasks with dates, reminders through `at`. `value 4 | M | package` Needs: atd (done).
 - [ ] **pass** - Passwords in encrypted files, one master password. `value 3 | M | package` Needs: F13 (encryption).

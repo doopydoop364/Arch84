@@ -60,14 +60,20 @@ def update(sh, sure, idle, left=None):
     ch = channel(sh.vfs)
     o = offer(sh.vfs, ch)
     if left is not None and native():
-        sh.err("error: in this Arch84 all parts are one piece: single ones cannot be added or removed")
-        return 1
+        from A84SF import OPT, change
+        return change(sh, A84FS.BUILD, [n for n, c in OPT if n not in left])
     if left is not None and not (o and newer(o[1])):
         o = A84FS.VERSION, A84FS.BUILD, 0           # the same version again, with other parts
         if not A84FS.BUILD:
             sh.err("error: this Arch84 was not made from a release: pacman -Syu first")
             return 1
     elif not o or not newer(o[1]):
+        if o and native() and A84FS.BUILD:
+            from A84SF import OPT, absent, change, there
+            more = absent(sh.vfs)
+            if more:                    # (after the update from a version that had them inside)
+                sh.out("Packages: " + " ".join(more) + "\n")
+                return change(sh, A84FS.BUILD, more + [n for n, c in OPT if there(n)])
         if o is not None:
             sh.out("Arch84 " + A84FS.VERSION + (" is up to date\n" if o else ": the " + ch + " channel has no release yet\n"))
         elif idle:

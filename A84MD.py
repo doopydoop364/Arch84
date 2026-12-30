@@ -128,7 +128,7 @@ def ls(sh, args):
     dirs = []
     for p in paths or ["."]:
         q = sh.resolve(p)
-        node = sh.vfs.get(q, False)
+        node = sh.vfs.get(q, False) if p else None
         if node is not None and node.m == LINK and "l" not in on:
             node = sh.vfs.get(q) or node
         if node is None:

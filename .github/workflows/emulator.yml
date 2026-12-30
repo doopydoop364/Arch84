@@ -112,6 +112,7 @@ jobs:
             ~/arch84-mpflash/image/mpim.bin
             ~/arch84-mpflash/image/mpix.bin
             ~/arch84-mpflash/image/pack?.bin
+            ~/arch84-mpflash/image/opt_?.bin
           if-no-files-found: error
       - name: From EVOKER 1 to 2 on a calculator in use
         if: matrix.evoker == '1 to 2'
