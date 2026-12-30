@@ -22,7 +22,13 @@ class Answers(unittest.TestCase):
 
             def type_(line, secs=1):
                 c.typed += "if " in line
-                c.now = "WAIT" if "echo WAIT" in line else shown[c.typed - 1]
+                c.now = "> " if c.stuck else "WAIT" if "echo WAIT" in line else shown[c.typed - 1]
+                c.stuck = c.now == "> "         # the shell waits for the rest of the line, whatever is typed, until CLEAR
+
+            def tool(*a):
+                if a[-2:] == ("--key", "15"):
+                    c.stuck = False
+            c.stuck, c.tool = False, tool
             c.type, c.word, c.at_prompt = type_, lambda: c.now, lambda: c.now != "busy"
             clock = iter(range(10 ** 6))
             with mock.patch.object(r.time, "sleep", lambda s: None), mock.patch.object(r.time, "time", lambda: next(clock)), \
@@ -39,6 +45,9 @@ class Answers(unittest.TestCase):
         self.assertEqual((got, n), (True, 2))
         self.assertIn("typed once more", said)
         self.assertEqual(self.ask("syntax error", "FAIL")[:2], (False, 2))
+
+    def test_a_line_that_was_left_open_is_ended_first(self):
+        self.assertEqual(self.ask("> ", "PASS")[:2], (True, 2))
 
     def test_only_once(self):
         self.assertEqual(self.ask("syntax error", "syntax error", "PASS")[:2], (None, 2))
