@@ -17,14 +17,14 @@ ENV = dict(PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="An
 HINTS = ["-c", "advice.statusHints=false", "-c", "init.defaultBranch=main", "-c", "advice.detachedHead=false", "-c", "diff.indentHeuristic=false"]
 
 
-SMALL = "/usr/bin/git /usr/lib/git/look /usr/lib/git/move".split()
+SMALL = "/usr/bin/git /usr/lib/git/look /usr/lib/git/move /usr/lib/git/join /usr/lib/git/other /usr/lib/git/net /usr/lib/git/key".split()
 PACKED = {}
 
 
 class GitTests(unittest.TestCase):
     def setUp(self):
         self.sh, self.t = mk()
-        install(self.sh, "git", "diffutils")
+        install(self.sh, "git", "git-http", "diffutils")
         for f in SMALL:             # (as it is shipped: with short names, in pieces)
             if f not in PACKED:
                 PACKED[f] = smaller(self.sh.vfs.read(f))
@@ -41,13 +41,20 @@ class GitTests(unittest.TestCase):
 
     def both(self, *cmds):
         # every line in both; a `git` line must say the same
-        with tempfile.TemporaryDirectory() as d:
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        os.makedirs(d + "/home/evo/p")
+        self.there = d, [1798600000]
+        self.both_go_on(*cmds)
+
+    def both_go_on(self, *cmds):
+            d, last = self.there
             home = d + "/home/evo"
-            os.makedirs(home + "/p")
             env = dict(ENV, HOME=home)
-            now = 1798600000
+            now = last[0]
             for c in cmds:
                 now += 60
+                last[0] = now
                 for k in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
                     env[k] = self.sh.k.env[k] = "%d -0500" % now
                 real = c.replace("git ", "git " + " ".join(HINTS) + " ") if shutil.which("git") else c
@@ -69,7 +76,7 @@ class GitTests(unittest.TestCase):
     def test_changes(self):
         self.both(*self.START + ("printf 'one\\n2\\nthree\\nfour\\n' > a; rm d/b; echo new > n", "git status", "git status -s", "git diff", "git diff --stat", "git diff a", "git add a n", "git status",
                   "git status -s", "git diff --staged", "git diff --cached --stat", "git commit -m second", "git status -s", "git add -A", "git commit -m third", "git log", "git log --oneline -2", "git show",
-                  "git show HEAD~1", "git diff HEAD~2 HEAD", "git diff HEAD~2..HEAD~1", "git show nosuch 2>&1 | head -n 0", "echo more >> a; echo z >> n", "git commit -am 'All of it'", "git log -1", "git diff HEAD^ -- n"))
+                  "git show HEAD~1", "git diff HEAD~2 HEAD", "git diff HEAD~2..HEAD~1", "git show nosuch > /dev/null 2>&1", "echo more >> a; echo z >> n", "git commit -am 'All of it'", "git log -1", "git diff HEAD^ -- n"))
 
     def test_the_end_of_a_file(self):
         self.both("git init", "printf 'a\\nb' > f; printf '' > e; printf 'def f():\\n  1\\n  2\\n  3\\n  4\\n  5\\n' > p", "git add f e p", "git commit -m 1", "printf 'a\\nb\\n' > f; echo x > e; printf 'def f():\\n  1\\n  2\\n  3\\n  4\\n  6\\n' > p",
@@ -89,7 +96,7 @@ class GitTests(unittest.TestCase):
 
     def test_back(self):
         self.both(*self.START + ("echo 2 > a", "git commit -am 2", "echo 3 > a", "git checkout a", "cat a", "echo 3 > a", "git add a", "git restore --staged a", "git status -s", "git restore a", "git checkout HEAD~1 -- a", "git status -s", "cat a",
-                  "git reset --hard", "cat a", "git reset --hard HEAD~1", "git log --oneline", "cat a", "git restore nosuch", "git rm a", "git status -s", "ls", "git commit -m gone", "ls d", "git rm d/b", "git reset --hard", "ls d", "git show --stat 2>&1 | head -n 0"))
+                  "git reset --hard", "cat a", "git reset --hard HEAD~1", "git log --oneline", "cat a", "git restore nosuch", "git rm a", "git status -s", "ls", "git commit -m gone", "ls d", "git rm d/b", "git reset --hard", "ls d", "git show --stat > /dev/null 2>&1"))
 
     def test_a_commit_by_its_number(self):
         self.both(*self.START + ("echo 2 > a", "git commit -am 2", "git checkout main~1", "git status", "git branch", "cat a", "git log --oneline", "git switch main", "cat a", "git commit --amend -m better", "git log"))
@@ -99,9 +106,99 @@ class GitTests(unittest.TestCase):
 
     def test_two_histories(self):
         self.both(*self.START + ("git switch -c new", "echo n > n", "git add n", "git commit -m n", "git switch main", "echo m > m", "git add m", "git commit -m m", "git diff main new", "git branch -d nosuch"))
-        self.assertIn("Not possible to fast-forward", self.ours("git merge new"))
-        self.assertIn("not fully merged", self.ours("git branch -d new"))
-        self.assertEqual(self.ours("ls -1"), "a\nd/\nm\n")
+        self.both_go_on("git merge new", "git log", "git log --oneline", "git show", "git log -1 --stat", "ls", "git branch -d new", "git merge new", "git merge-base HEAD HEAD~1")
+
+    def test_merging_the_same_file(self):
+        self.both("git init", "seq 30 > a; echo x > b", "git add .", "git commit -m base", "git switch -c new", "sed -i '3s/.*/three/; 20s/.*/twenty/; 30s/$/!/' a; rm b", "git commit -am new", "git switch main",
+                  "sed -i '10s/.*/ten/; 25d' a", "git commit -am main", "git merge new", "cat a; ls", "git log", "git status", "git diff HEAD~1", "git blame a", "git log --oneline -- b", "git log --oneline a")
+
+    def test_a_conflict(self):
+        self.both("git init", "seq 9 > a; echo k > k", "git add .", "git commit -m base", "git switch -c new", "sed -i '5s/.*/new/; 9s/$/x/' a; echo n > n; echo 1 > k", "git add n", "git commit -am new", "git switch main",
+                  "sed -i '5s/.*/main/' a; rm k", "git commit -am main", "git merge new", "cat a k n", "git status", "git status -s", "printf 'done\\n' > a", "git add a", "git status", "git rm --cached -f k > /dev/null 2>&1; rm k",
+                  "git add -A", "git status", "git commit -m merged", "git log --oneline", "cat a", "git status")
+        self.both_go_on("git reset --hard HEAD~1", "git merge new", "git merge --abort", "git status", "cat a")
+
+    def test_both_add_a_file(self):
+        self.both(*self.START + ("git switch -c new", "printf 'a\nb\nc\n' > f", "git add f", "git commit -m n", "git switch main", "printf 'a\nx\nc\n' > f", "git add f", "git commit -m m", "git merge new", "cat f", "git status -s"))
+
+    def test_no_fast_forward_and_messages(self):
+        self.both(*self.START + ("git switch -c new", "echo 1 > n", "git add n", "git commit -m n", "git switch main", "git merge --no-ff new", "git log", "git switch -c other HEAD~1", "echo o > o", "git add o", "git commit -m o", "git merge --ff-only new 2>&1 | tail -n 1",
+                  "git merge new", "git log --oneline", "git log --all --oneline"))
+
+    def test_cherry_pick_and_revert(self):
+        self.both("git init", "seq 9 > a", "git add .", "git commit -m base", "git switch -c new", "sed -i '2s/.*/two/' a", "git commit -am two", "sed -i '8s/.*/eight/' a", "git commit -am 'eight it is'", "git switch main", "echo 10 >> a", "git commit -am ten",
+                  "git cherry-pick new~1", "cat a", "git log", "git revert HEAD~1", "cat a", "git log -2", "git revert HEAD~2", "git status", "git cherry-pick new~1 > /dev/null 2>&1")
+
+    def test_rebase(self):
+        self.both("git init", "seq 9 > a", "git add .", "git commit -m base", "git switch -c new", "sed -i '2s/.*/two/' a", "git commit -am two", "echo n > n", "git add n", "git commit -m n", "git switch main", "sed -i '8s/.*/eight/' a", "git commit -am eight",
+                  "git switch new")
+        self.both_go_on("git rebase main > /dev/null 2>&1", "git log", "cat a n", "git status", "git rebase main")
+        self.ours("git switch -c clash HEAD~3; echo z > a; git commit -am z")
+        self.assertIn("Could not apply", self.ours("git rebase main"))
+        self.assertIn("rebasing branch 'clash'", self.ours("git status"))
+        self.ours("git rebase --abort")
+        self.assertIn("On branch clash\nnothing to commit", self.ours("git status"))
+        self.ours("git rebase main; echo both > a; git add a")
+        self.assertIn("Successfully rebased", self.ours("git rebase --continue"))
+        self.assertEqual(self.ours("cat a; git status -s; git log -1 --oneline | cut -d ' ' -f 2; git merge-base main HEAD > x; git rev-parse main | cmp - x"), "both\nz\n")
+
+    def test_stash(self):
+        self.both(*self.START + ("git stash", "echo 2 >> a; echo s > s", "git add s", "echo t > d/b", "git stash", "git status", "cat a", "ls", "git stash list", "git stash show", "git stash pop", "cat a d/b", "git stash list", "git stash -m 'my work'", "git stash list",
+                  "echo else > d/e/c", "git stash apply", "git status -s", "git stash drop", "git stash pop"))
+
+    def test_tags(self):
+        self.both(*self.START + ("git tag v1", "git tag -a v2 -m 'Second one'", "git tag", "git tag v1", "echo 2 > a", "git commit -am 2", "git diff --stat v2", "git log --oneline v1", "git rev-parse v1 HEAD", "git show v1", "git switch -c old v2", "git tag -d v1", "git tag -l 'v*'", "git show v2:a", "git rev-parse --short HEAD",
+                  "git rev-parse --abbrev-ref HEAD"))
+
+    def test_the_smaller_ones(self):
+        self.both(*self.START + ("git mv a b", "git status", "git mv b d", "git mv d/e x", "git status -s > /dev/null 2>&1", "git ls-files", "git commit -m moved > /dev/null 2>&1", "git log --oneline -- a", "echo u > u; mkdir w; echo w > w/w", "git clean", "git clean -n", "git clean -nd", "git clean -fd", "ls",
+                  "git grep o", "git grep -n x d", "git grep nosuch", "git mv nosuch y", "echo 1 >> d/b; echo q > q", "git add q", "git reset HEAD~1 > /dev/null 2>&1", "git log --oneline", "git log --grep=First --oneline", "git log --author=Bob"))
+
+    def test_blame(self):
+        self.both("git init", "printf 'a\\nb\\nc\\n' > f", "git add f", "git commit -m 1", "printf 'a\\nB\\nc\\nd\\n' > f", "git commit -am 2", "printf 'z\\na\\nB\\nd\\n' > f", "git commit -am 3", "git blame f", "git blame HEAD~1 f", "git blame nosuch > /dev/null 2>&1")
+
+    def test_random_merges_as_git_merge_file(self):
+        # clean where git is clean, with the same text; and a clash where git sees one
+        import random
+        rnd = random.Random(84)
+        self.ours("git init")
+        clashes = shy = 0
+        with tempfile.TemporaryDirectory() as d:
+            for n in range(300):
+                base = [rnd.choice("abcdef") for _ in range(rnd.randrange(0, 14))]
+                t = {}
+                for side in "oab":
+                    x = list(base)
+                    for _ in range(0 if side == "o" else rnd.randrange(0, 4)):
+                        k = rnd.randrange(len(x) + 1)
+                        x[k:k + rnd.randrange(0, 3)] = [rnd.choice("abcxyz") for _ in range(rnd.randrange(0, 3))]
+                    t[side] = "\n".join(x) + "\n" * (rnd.random() < .9 and bool(x))
+                    self.sh.vfs.write("/tmp/" + side, t[side])
+                    with open(d + "/" + side, "w") as f:
+                        f.write(t[side])
+                r = subprocess.run(["git", "merge-file", "-p", "-L", "HEAD", "-L", "o", "-L", "new", "a", "o", "b"], cwd=d, capture_output=True, text=True)
+                self.sh.vfs.write("/tmp/t", """#!/usr/bin/python
+import sys
+from A84A1 import parts
+G = T = ""
+s = [""]
+for f in "/usr/bin/git", "/usr/lib/git/look", "/usr/lib/git/join":
+    for code in parts(sh.lines(f)):
+        if "try:" not in code.split("\\n") or f[-1] != "t":
+            exec(code, globals())
+t, bad = three("/tmp/o", "/tmp/a", "/tmp/b", "HEAD", "new")
+sh.vfs.write("/tmp/out", t)
+print(bad)
+""")
+                self.assertIn(self.ours("python /tmp/t"), ("False\n", "True\n"), n)
+                bad = self.t.text == "True\n"
+                got = self.sh.vfs.read("/tmp/out")
+                clashes += bad
+                shy += bad and not r.returncode         # (lines that repeat can be matched in two ways: then it rather asks)
+                if not bad:
+                    self.assertEqual((0, got), (r.returncode, r.stdout), (n, t))
+        self.assertGreater(clashes, 20)
+        self.assertLess(shy, 12)
 
     def test_who_and_when(self):
         for k in list(self.sh.k.env):
@@ -118,7 +215,8 @@ class GitTests(unittest.TestCase):
             self.assertIn("fatal: diff failed for a", self.ours(c))
 
     def test_what_it_has_not(self):
-        self.assertIn("no network", self.ours("git clone x"))
+        self.assertIn("needs a newer Arch84", self.ours("git clone x"))
+        self.assertEqual(self.ours("ls -a | grep -v '^[.]'"), "")
         self.assertIn("is not a git command", self.ours("git blah"))
         self.assertIn("usage: git COMMAND", self.ours("git"))
 

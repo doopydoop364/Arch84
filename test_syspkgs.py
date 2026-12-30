@@ -291,9 +291,12 @@ class ArchiveTests(unittest.TestCase):
     def test_every_program_reads_back(self):
         import glob
         import A84A1
+        import bundle
         import mkrepo
         n = 0
         for path in glob.glob("repo/src/*/root/usr/bin/*"):
+            if path.split("/")[2] in bundle.NATIVE:
+                continue
             with open(path, encoding="utf-8", newline="") as f:
                 text = mkrepo.smaller(f.read())
             if len(text) >= 1000 and text.startswith("#!/usr/bin/python"):

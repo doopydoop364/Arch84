@@ -43,7 +43,7 @@ class BundleTests(unittest.TestCase):
 
     def test_packages_come_as_programs(self):
         folder = os.path.join(HERE, "repo", "pkgs")
-        files = sorted(n for n in os.listdir(folder) if n.endswith(".ar84") or n == "index2")
+        files = sorted(n for n in os.listdir(folder) if (n.endswith(".ar84") or n == "index2") and n[:n.rfind("-")] not in bundle.NATIVE)
         progs, where = bundle.shipped()
         got = {}
         for prog, text in progs:

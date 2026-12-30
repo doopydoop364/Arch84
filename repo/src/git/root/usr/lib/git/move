@@ -3,6 +3,8 @@
 def fetch(p, e):
     # a file as the entry says, or gone
     f = T + "/" + p
+    if e and not v.isfile(obj(e[1])):
+        return                      # (not on the calculator)
     if e is None:
         if v.isfile(f):
             v.remove(f)
@@ -67,17 +69,17 @@ def c_branch():
     else:
         if b is None:
             print("* (HEAD detached at " + head()[:7] + ")")
-        for n in sorted(v.listdir(G + "/refs/heads")):
+        for n in all_refs("heads"):
             print(("* " if n == b else "  ") + n)
 
 
 def new_branch(n, i):
     if v.isfile(G + "/refs/heads/" + n):
         die("fatal: a branch named '" + n + "' already exists")
-    if not n or n[0] in "-." or n == "HEAD" or [c for c in n if c in " ~^:?*[\\/"]:
+    if not n or n[0] in "-." or n == "HEAD" or [c for c in n if c in " ~^:?*[\\"]:
         die("fatal: '" + n + "' is not a valid branch name")
     if i:
-        v.write(G + "/refs/heads/" + n, i + "\n")
+        put_ref("heads/" + n, i)
 
 
 def older(a, b):
@@ -90,7 +92,7 @@ def older(a, b):
             return True
         if i and i not in seen:
             seen.add(i)
-            todo += commit_of(i)[1]
+            todo += parents(i)
             sh.poll()
     return False
 
@@ -179,38 +181,46 @@ def c_restore():
     back([x for x in A if x != "--staged" and x != "--"], st)
 
 
+def hard(i):
+    # everything as in that commit
+    t = tree_of(i)
+    ix = index()
+    ch = changed(ix)
+    for p in set(list(ix) + list(t)):
+        if ix.get(p) != t.get(p) or p in ch:
+            fetch(p, t.get(p))
+    put_index(t)
+    forget()
+
+
 def c_reset():
     x = [a for a in A if a[:1] != "-"]
-    if "--hard" in A or "--soft" in A:
+    soft = "--soft" in A
+    if "--hard" in A or soft or not x or "--" not in A and not v.exists(sh.resolve(x[0])) and path(x[0]) not in index():
         i = rev(x[0] if x else "HEAD")
+        h = head()
         if "--hard" in A:
-            t = tree_of(i)
-            ix = index()
-            for p in set(list(ix) + list(t)):
-                fetch(p, t.get(p))
-            put_index(t)
+            hard(i)
             print("HEAD is now at " + i[:7] + " " + commit_of(i)[3].split("\n")[0])
+        elif not soft:
+            put_index(tree_of(i))
+            forget()
         set_head(i)
+        if h != i:
+            v.write(G + "/ORIG_HEAD", h + "\n")
+        if not soft and "--hard" not in A:
+            loud()
     else:
-        back(x or ["."] if not x or T == "" else x, True) if x else put_index(tree_of(head()))
+        back(x, True)
+        loud()
 
 
-def c_merge():
-    if len(A) != 1:
-        die("usage: git merge BRANCH", 129)
-    i = rev(A[0])
-    h = head()
-    if older(i, h):
-        print("Already up to date.")
-        return
-    if h and not older(h, i):
-        die("fatal: Not possible to fast-forward, aborting. (Both branches have commits of their own; this git cannot put them together.)")
-    print("Updating " + h[:7] + ".." + i[:7] + "\nFast-forward")
-    t = tree_of(i)
-    old = move_to(t, "merge")
-    set_head(i)
-    show_diff(old, t, (), True)
-    modes(old, t)
+def loud():
+    ch = changed(index())
+    if ch:
+        print("Unstaged changes after reset:")
+        for p in sorted(ch):
+            print(ch[p] + "\t" + p)
 
 
 def c_rm():

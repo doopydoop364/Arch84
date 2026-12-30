@@ -457,6 +457,20 @@ static MP_DEFINE_CONST_FUN_OBJ_0(t_free_o, arch84_archive_free);
 mp_obj_t arch84_crypt(mp_obj_t), arch84_lists(mp_obj_t);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_lists_o, arch84_lists);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_crypt_o, arch84_crypt);
+/* inflate(buffer, position, size) -> (bytes, position behind it): one zlib stream (packs of git) */
+int arch84_inflate(const uint8_t *in, uint32_t n, uint32_t *at, uint8_t *out, uint32_t size);
+static mp_obj_t t_inflate(mp_obj_t buf, mp_obj_t pos, mp_obj_t size) {
+    mp_buffer_info_t b;
+    vstr_t v;
+    mp_get_buffer_raise(buf, &b, MP_BUFFER_READ);
+    uint32_t at = mp_obj_get_int(pos), n = mp_obj_get_int(size);
+    if (n > 2000000) mp_raise_ValueError(NULL);
+    vstr_init_len(&v, n);
+    if (!arch84_inflate(b.buf, b.len, &at, (uint8_t *)v.buf, n)) mp_raise_ValueError(NULL);
+    mp_obj_t r[2] = { mp_obj_new_str_from_vstr(&mp_type_bytes, &v), MP_OBJ_NEW_SMALL_INT(at) };
+    return mp_obj_new_tuple(2, r);
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(t_inflate_o, t_inflate);
 #endif
 mp_obj_t arch84_part(size_t, const mp_obj_t *);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_part_o, 0, 3, arch84_part);
@@ -481,6 +495,7 @@ static const mp_rom_map_elem_t t_tab[] = {
 #ifndef ARCH84_WEB
     { MP_ROM_QSTR(MP_QSTR_crypt), MP_ROM_PTR(&t_crypt_o) },
     { MP_ROM_QSTR(MP_QSTR_lists), MP_ROM_PTR(&t_lists_o) },
+    { MP_ROM_QSTR(MP_QSTR_inflate), MP_ROM_PTR(&t_inflate_o) },
 #endif
     { MP_ROM_QSTR(MP_QSTR_restart), MP_ROM_PTR(&t_restart_o) },
     { MP_ROM_QSTR(MP_QSTR_usb_frame), MP_ROM_PTR(&t_usb_o) },

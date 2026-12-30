@@ -144,3 +144,14 @@ A job (`COMMAND &`, a service) uses the network the fast way only. It draws the 
 once a second again, because a `clear` takes it away. It never asks for keys. The prompt or the program in front does, and that is when the calculator takes a message.
 Each message presses the key 0x28; `t_key` (arch84_gfx.c) swallows it when the message is new and gives the job its turn before the next one can come.
 Only one request at a time: `A84NT.request` waits while "net" is in `A84CD.BUSY`.
+
+## git
+`git` on the calculator speaks the protocol of git over HTTP itself (version 2 for reading, `lib/git/net` in the package `git-http`): it asks for the branches, for a pack with a depth and
+without large files (`filter blob:limit`), unpacks it (`ti_system.inflate`, deltas, `time.sha1`) and makes packs of its own for a push. The bridge is only the cable: operation 8
+(`op_http` in `tools/a84bridge.py`) takes a request in pieces of up to 459 bytes (`N`, `D`, `G`), sends it, and hands the answer back as it is.
+- Only to github.com, gitlab.com and codeberg.org (more: `git_hosts = HOST...` in `~/.config/arch84/bridge.conf`), only over https, only the paths and headers that git needs, no redirects.
+  It keeps nothing and writes neither the request nor the key into its log.
+- The key (a token) is in `~/.config/git-key` on the calculator, locked: PBKDF2-HMAC-SHA256 of the passphrase, a new salt each time, a check that notices changes. It passes through the
+  computer when it is used, because https begins there. With TLS on the calculator it would not.
+- `git login` is GitHub's device flow (RFC 8628). It needs the client id of an OAuth app, `CLIENT` in `lib/git/key`; until there is one: `git login --token`.
+- `test_git_net.py` runs all of it against the real `git-http-backend`.

@@ -25,7 +25,6 @@ Hidden FY
 INDEX IL
 INDEXOF BH
 KEPT DJ
-KINDS BK
 LAZY BL
 LEVELS MG
 LONG BM
@@ -33,6 +32,7 @@ LZ_HASH BN
 MAGIC BO
 MAXCHUNK BP
 MAXENTRIES BQ
+MAXFASTREQ EW
 MAXFILE BR
 MAXFRAME BT
 MAXID BU
@@ -48,7 +48,6 @@ MIRRORCONF CO
 MODS CQ
 Matcher CU
 NOTES MH
-NetError CV
 NoNet CX
 Node CZ
 Note MY
@@ -98,7 +97,6 @@ able MT
 add_blob ER
 add_history ES
 ansi DR
-apply EW
 arith EX
 arrays EY
 asdep EZ
@@ -138,7 +136,6 @@ elems GN
 encode_fs GQ
 ents GR
 errs GS
-explain GT
 factory_vfs GU
 feed GV
 fetch_file GW
@@ -194,11 +191,9 @@ nums IS
 offer IT
 ok_dep IU
 ok_path IW
-opened IY
 opts IZ
 outs JA
 parse_stamp JB
-passes JC
 pend JE
 pick_term JF
 prev JG
@@ -242,11 +237,9 @@ sink KR
 slices KS
 slot KT
 spec KU
-spin KV
 spin_msg MR
 split_dep KW
 states ML
-stop_spin KX
 store_for JZ
 subst KZ
 suggest LA

@@ -592,6 +592,7 @@ def build_id():
         return ""
 
 
+NATIVE = ("cc", "git", "git-http")       # packages that only the native build has the memory for: not sent along with the older one
 SLOTS = "0123456789ABCDEFGHIJKLM"        # A84K0... (A84KN is a module)
 
 
@@ -602,7 +603,7 @@ def shipped(folder=None, limit=8000):
     folder = folder or os.path.join(ROOT, "repo", "pkgs")
     slots = []
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
-        if not name.endswith(".ar84") and name != "index2":
+        if not name.endswith(".ar84") and name != "index2" or name[:name.rfind("-")] in NATIVE:
             continue
         with open(os.path.join(folder, name), encoding="utf-8", newline="") as f:
             text = f.read()

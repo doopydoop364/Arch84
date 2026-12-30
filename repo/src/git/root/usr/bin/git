@@ -168,6 +168,82 @@ def commit_of(i):
     return t, p, a, msg
 
 
+def parents(i):
+    # those that are here (a clone brings only the newest)
+    return [p for p in commit_of(i)[1] if v.isfile(obj(p))]
+
+
+def ctime(i):
+    # when it was committed, in seconds
+    t = v.read(obj(i))
+    k = t.find("\ncommitter ")
+    return int(t[k:t.find("\n", k + 1)].split(" ")[-2])
+
+
+def peel(i):
+    # a tag with a message -> its commit
+    while i and v.isfile(obj(i)) and v.read(obj(i))[:7] == "object ":
+        i = v.read(obj(i))[7:47]
+    return i
+
+
+def ref(n):
+    # a branch, a tag, a branch of the other side -> the id or ""
+    for d in "/refs/heads/", "/refs/tags/", "/refs/remotes/", "/refs/":
+        i = rd(d + n).strip()
+        if i:
+            return peel(i[:40])
+    i = (rd("/stash").split() + [""])[0] if n == "stash" else rd("/" + n).strip() if n in ("ORIG_HEAD", "MERGE_HEAD") else ""
+    return i
+
+
+def who(kind):
+    # "NAME <MAIL> SECONDS ZONE"
+    e = sh.k.env
+    n = e.get("GIT_" + kind + "_NAME") or config("user.name") or e.get("USER", "evo")
+    m = e.get("GIT_" + kind + "_EMAIL") or config("user.email") or e.get("USER", "evo") + "@" + sh.k.hostname()
+    d = e.get("GIT_" + kind + "_DATE") or cap("date '+%s %z' 2> /dev/null")
+    x = d.split(" ")
+    if len(x) != 2 or not x[0].isdigit() or len(x[1]) != 5:
+        d = "0 +0000"
+    return n + " <" + m + "> " + d
+
+
+def all_refs(d):
+    # the names below refs/d, those with a / too
+    out = []
+    if v.isdir(G + "/refs/" + d):
+        for n in v.listdir(G + "/refs/" + d):
+            if v.isdir(G + "/refs/" + d + "/" + n):
+                out += [n + "/" + x for x in all_refs(d + "/" + n)]
+            else:
+                out.append(n)
+    return sorted(out)
+
+
+def put_ref(n, i):
+    # heads/a/b
+    d = G + "/refs"
+    for x in n.split("/")[:-1]:
+        d += "/" + x
+        if not v.isdir(d):
+            v.mkdir(d)
+    v.write(G + "/refs/" + n, i + "\n")
+
+
+def make(t, par, a, msg, end="\n"):
+    # a commit of the entries t -> its id
+    return keep("commit", "tree " + put_tree(t) + "\n" + "".join(["parent " + p + "\n" for p in par]) + "author " + a
+                + "\ncommitter " + who("COMMITTER") + "\n\n" + msg + end)
+
+
+def forget():
+    # a merge has ended
+    for n in "MERGE_HEAD", "MERGE_MSG", "CHERRY_PICK_HEAD", "REVERT_HEAD", "CONFLICTS":
+        if v.isfile(G + "/" + n):
+            v.remove(G + "/" + n)
+
+
 def rev(s):
     # HEAD, HEAD~2, main^, 1a2b3c4 -> the id
     n = 0
@@ -182,12 +258,12 @@ def rev(s):
                 break
             n += int(b[k + 1:] or 1)
             b = b[:k]
-    i = head() if b in ("HEAD", "@") else rd("/refs/heads/" + b).strip() if b else ""
+    i = head() if b in ("HEAD", "@") else ref(b) if b else ""
     if not i and len(b) > 3:
-        x = [o for o in v.listdir(G + "/objects") if o.startswith(b) and v.read(obj(o))[:5] == "tree "]
-        i = x[0] if len(x) == 1 else ""
+        x = [o for o in v.listdir(G + "/objects") if o.startswith(b) and v.read(obj(o))[:5] in ("tree ", "objec")]
+        i = peel(x[0]) if len(x) == 1 else ""
     while i and n:
-        i = (commit_of(i)[1] or [""])[0]
+        i = (parents(i) or [""])[0]
         n -= 1
     if not i:
         die("fatal: bad revision '" + s + "'")
@@ -234,6 +310,8 @@ def changed(ix):
     # what is not as in the index -> {path: "M" or "D"}
     d = {}
     for p in ix:
+        if not v.isfile(obj(ix[p][1])):
+            continue                # (not on the calculator: too large, or no text)
         if not v.isfile(T + "/" + p):
             d[p] = "D"
         elif mode(T + "/" + p) != ix[p][0] or not same(p, ix[p][1]):
@@ -250,6 +328,26 @@ def between(a, b):
         elif a[p] != b[p]:
             d[p] = "M"
     return d
+
+
+def moved(a, b, ch):
+    # files that only have another name now -> {new: old}. In ch they become one "R"
+    gone = {}
+    for p in sorted(ch, reverse=True):
+        if ch[p] == "D":
+            gone.setdefault(a[p][1], []).append(p)
+    out = {}
+    for p in sorted(ch):
+        if ch[p] == "A" and gone.get(b[p][1]) and v.isfile(obj(b[p][1])) and v.size(obj(b[p][1])):
+            g = gone[b[p][1]]
+            n = [x for x in g if x.split("/")[-1] == p.split("/")[-1]]
+            x = (n or g)[-1]
+            g.remove(x)
+            out[p] = x
+    for p in out:
+        ch[p] = "R"
+        ch.pop(out[p])
+    return out
 
 
 def path(p):
@@ -285,7 +383,10 @@ def work_tree(ix, ids=True):
 
 def config(k, new=None):
     # user.name: of this folder, else of ~/.gitconfig
-    sec, s, name = k.partition(".")
+    sec = k[:k.find(".")]
+    name = k[k.rfind(".") + 1:]
+    if k.count(".") > 1:
+        sec += ' "' + k[len(sec) + 1:-len(name) - 1] + '"'
     for f in ([new[0]] if new else [G + "/config", sh.resolve("~/.gitconfig")] if G else [sh.resolve("~/.gitconfig")]):
         t = v.read(f).split("\n") if v.isfile(f) else []
         now = ""
@@ -329,6 +430,9 @@ def c_add():
             ix[p] = (mode(T + "/" + p), blob(T + "/" + p))
             sh.poll()
     put_index(ix)
+    bad = [x for x in rd("/CONFLICTS").split("\n") if x and not under(x[17:], want)]
+    if rd("/CONFLICTS"):
+        v.write(G + "/CONFLICTS", "".join([x + "\n" for x in bad]))
 
 
 def loose(ix):
@@ -353,33 +457,51 @@ def c_status(first="No commits yet"):
     ix = index()
     b = branch()
     h = head()
-    st = between(tree_of(h), ix)
+    old = tree_of(h)
+    st = between(old, ix)
+    mv = moved(old, ix, st)
     ch = changed(ix)
     un = loose(ix)
+    bad = [x for x in rd("/CONFLICTS").split("\n") if x]
+    for x in bad:
+        ch.pop(x[17:], None)
+        st.pop(x[17:], None)
     if "-s" in A or "--short" in A or "--porcelain" in A:
+        for x in bad:
+            print({"both m": "UU", "both a": "A" + "A"}.get(x[:6], "D" + "U" if "us:" in x[:17] else "UD") + " " + x[17:])
         for p in sorted(set(list(st) + list(ch))):
-            print(st.get(p, " ") + ch.get(p, " ") + " " + p)
+            print(st.get(p, " ") + ch.get(p, " ") + " " + (mv[p] + " -> " if p in mv else "") + p)
         for p in un:
             print("?? " + p)
         return
     print("On branch " + b if b is not None else "HEAD detached at " + h[:7])
+    if rd("/MERGE_HEAD"):
+        print("You have unmerged paths." if bad else "All conflicts fixed but you are still merging.")
+    for n, x in ("/CHERRY_PICK_HEAD", "cherry-picking"), ("/REVERT_HEAD", "reverting"):
+        if rd(n):
+            print("You are currently " + x + " commit " + rd(n)[:7] + ".")
+    if rd("/REBASE"):
+        print("You are currently rebasing branch '" + rd("/REBASE").split("\n")[0].split(" ")[1] + "'.")
     if not h:
         print("\n" + first)
-    names = {"A": "new file:   ", "M": "modified:   ", "D": "deleted:    "}
-    gap = "" if h else "\n"
-    for t, d in (("Changes to be committed:", st), ("Changes not staged for commit:", ch)):
-        if d:
+    names = {"A": "new file:   ", "M": "modified:   ", "D": "deleted:    ", "R": "renamed:    "}
+    gap = "\n" if not h or rd("/MERGE_HEAD") or rd("/CHERRY_PICK_HEAD") or rd("/REVERT_HEAD") or rd("/REBASE") else ""
+    for t, d in (("Changes to be committed:", st), (None, bad), ("Changes not staged for commit:", ch)):
+        if d and not t:
+            print(gap + "Unmerged paths:\n\t" + "\n\t".join(bad))
+            gap = "\n"
+        elif d:
             print(gap + t)
             gap = "\n"
             for p in sorted(d):
-                print("\t" + names[d[p]] + p)
+                print("\t" + names[d[p]] + (mv[p] + " -> " if d is st and p in mv else "") + p)
     if un:
         print(gap + "Untracked files:\n\t" + "\n\t".join(un))
         gap = "\n"
     if st:
         print()
         return
-    print(gap + ("no changes added to commit" if ch else "nothing added to commit but untracked files present" if un else
+    print(gap + ("no changes added to commit" if ch or bad else "nothing added to commit but untracked files present" if un else
                  "nothing to commit, working tree clean" if h else "nothing to commit"))
 
 
@@ -410,23 +532,22 @@ def c_config():
         config(x[0], (sh.resolve("~/.gitconfig") if gl else G + "/config", x[1]))
 
 
-# what each command needs: l is /usr/lib/git/look, m is /usr/lib/git/move
+# what each command needs: l, m, j, o, n are the files look, move, join, other, net in /usr/lib/git
 C = {"init": "", "add": "", "status": "", "config": "", "commit": "l", "log": "l", "show": "l", "diff": "l", "branch": "m", "switch": "m", "checkout": "m",
-     "restore": "m", "reset": "m", "rm": "m", "merge": "lm"}
+     "restore": "m", "reset": "m", "rm": "m", "merge": "lmj", "cherry-pick": "lmj", "revert": "lmj", "rebase": "lmj", "stash": "lmj", "tag": "lo", "blame": "lo",
+     "mv": "mo", "clean": "mo", "rev-parse": "o", "ls-files": "o", "grep": "o", "merge-base": "lmjo", "remote": "n", "clone": "mnk", "fetch": "mnk", "pull": "lmjnk", "push": "mjnk", "login": "nk", "logout": "k"}
 T = G = ""
 try:
     c = A.pop(0) if A else ""
     if c == "--version":
         print("git version 2 (Arch84, small)")
     elif c not in C:
-        if c in ("clone", "push", "pull", "fetch", "remote"):
-            die("git: no network here: '" + c + "' does not exist", 1)
         if c and c != "help" and c != "--help":
             sh.err("git: '" + c + "' is not a git command.")
         print("usage: git COMMAND\n " + "\n ".join(sorted(C)))
         exit(0 if c in ("help", "--help") else 1)
     else:
-        if c not in ("init", "config"):
+        if c not in ("init", "config", "clone", "login", "logout"):
             T = top()
             G = T + "/.git"
         elif c == "config":
@@ -435,11 +556,11 @@ try:
                 G = T + "/.git"
             except Bad:
                 pass
-        for x, f in ("l", "look"), ("m", "move"):
+        for x, f in ("l", "look"), ("m", "move"), ("j", "join"), ("o", "other"), ("n", "net"), ("k", "key"):
             if x in C[c]:
                 for code in parts(sh.lines("/usr/lib/git/" + f)):
                     exec(code, globals())
-        globals()["c_" + c]()
+        globals()["c_" + c.replace("-", "_")]()
 except Bad as e:
     sh.err(e.args[0])
     exit(e.args[1])

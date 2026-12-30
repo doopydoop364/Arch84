@@ -268,7 +268,8 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] Your own AUR, built with `makepkg`
   **Partly:** `makepkg` builds packages; there is no AUR.
 - [x] Mini `git` (2026-12-30, package `git`): init add commit status log show diff branch switch checkout restore reset rm merge (forward only) config. The same ids as the real
-  git (`test_git.py` runs both). No GitHub cloning
+  git (`test_git.py` runs both). The same day, the owner's wish: a real merge, rebase, stash, tag, blame ..., and `clone`, `fetch`, `pull`, `push`, `login` with GitHub (NETWORK.md, git)
+- [ ] TLS on the calculator, so that the computer on the cable never sees the key of git (with a network of its own)
 
 ## B5a. Arch84 as packages (the owner's wish, 2026-12-23: "almost everything is a package"), before `archinstall`
 - [x] The table `A84YS.py`: 15 packages (`arch84` is the core; `gawk`, `grep`, `sed`, `less`, `man-db`, `edit`, `desktop`, ...), what each needs;

@@ -324,7 +324,7 @@ coffee
     $ cd "$(ls -d */ | fzf)"      a folder
     $ fh                          a command from before: it runs at once
 
-**Versions of a folder: `git`** (`sudo pacman -S git`). It works like the real one, with the same numbers, but only on the calculator: no `clone` or `push`.
+**Versions of a folder: `git`** (`sudo pacman -S git`). It is git itself, written anew for the calculator: the same commands, the same numbers for the same commits.
 
     $ cd project
     $ git init
@@ -335,7 +335,22 @@ coffee
     $ git log --oneline
     $ git restore prog.c          back to the last version
     $ git switch -c idea          try something; git switch main goes back
-    $ git merge idea              take it over, if main has not moved on
+    $ git merge idea              take it over
+    $ git stash                   put changes aside; git stash pop brings them back
+
+If both sides changed the same lines, `merge` marks them with `<<<<<<<` and `>>>>>>>`: edit the file, `git add`, `git commit`. There are also `tag`, `blame`, `revert`,
+`cherry-pick`, `rebase`, `reset`, `mv`, `rm`, `clean` and `grep`; `git` alone lists all.
+
+**With GitHub.** The cable has to be in and `arch84-bridge` has to run on that computer (any one; nothing of yours is stored there).
+
+    $ git clone owner/name        the newest 20 versions; --depth 100 for more
+    $ git pull                    what is new there
+    $ git login                   once, for push and for what is private
+    $ git push
+
+`git login` shows a code and a QR code: scan it, sign in on the phone, type the code. The key then lies on the calculator, locked with a passphrase that the first `push` after
+a start asks for. `git logout` deletes it. While you push, that computer could see the key, so only use one you trust.
+Pictures and files over 60 KB stay on the server; `clone` names them. A repository has to fit into the memory: about 200 KB, compressed.
 
 ## 13. Your own programs
 
