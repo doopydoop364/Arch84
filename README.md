@@ -3,6 +3,8 @@
 A small system for the TI-84 Evo that looks and works like Arch Linux: a shell, a filesystem, `pacman`, users and passwords, and a
 desktop. Not Linux; it is written in Python and C, and copies how Arch works.
 
+**Try it in a browser, without a calculator:** https://doopydoop364.github.io/Arch84/demo/
+
 There are two builds of the same code:
 
 | | Native (use this one) | Older build |
@@ -35,7 +37,7 @@ Leaving: `exit` or `poweroff`. If it hangs, hold 2ND and CLEAR for a second: wha
 ## What is where
 
 * `ARCH84.py` the launcher, `A84*.py` the system in small modules, `repo/src` the extra packages (snake, notes, files ...), `cas84/` an algebra program.
-* `native/` the C side: `mpflash/` MicroPython, `mploader/` the app that starts it, `evoemu/` the emulator.
+* `native/` the C side: `mpflash/` MicroPython, `mploader/` the app that starts it, `evoemu/` the emulator, `web/` the version for a browser.
 * `test_*.py` tests on the PC (`bash tools/run_tests.sh` runs all), `emu/` the older build with little memory, `tools/evoemu.sh` a whole calculator on the
   PC. `selftest` checks Arch84 on the calculator.
 * `deploy.py` sends the older build.

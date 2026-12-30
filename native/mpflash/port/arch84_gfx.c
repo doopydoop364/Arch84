@@ -4,7 +4,12 @@
 #include <string.h>
 #include "py/runtime.h"
 #include "py/objmodule.h"
+#ifdef ARCH84_WEB
+#include "font.h"                       /* (its own: nothing of TI's goes on a web page) */
+#define ti_font arch84_font
+#else
 #include "ti_font.h"
+#endif
 
 #define W 320
 #define H 240
@@ -74,7 +79,11 @@ void arch84_gfx_init(void *a) {
 /* ti_system.bar(text): in place of ARCH84 in the bar at the top, if there is one now. bar(): the battery, 0 (full) to 7 (empty), and 8 more
  * while it charges. The system measures it now and then and keeps these two (OS 7.1.0.4421, read only): what USB's "battery" is made of. */
 static mp_obj_t t_bar(size_t n, const mp_obj_t *a) {
+#ifdef ARCH84_WEB
+    if (!n) return MP_OBJ_NEW_SMALL_INT(0);
+#else
     if (!n) return MP_OBJ_NEW_SMALL_INT((*(volatile uint8_t *)0x20013600 & 7) | (*(volatile uint8_t *)0x20014858 & 1) << 3);
+#endif
     volatile uint16_t *p = API(0);
     size_t l;
     /* bar(bytes): the network's strip, the last 12 lines, for a job (A84NU.show). Only where nothing else is: -> was it free? */
@@ -220,22 +229,35 @@ static mp_obj_t c_diff(mp_obj_t a, mp_obj_t b) {        /* right across the wrap
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(c_diff_o, c_diff);
 /* whole seconds, from the clock chip (seconds, minutes, hours, days). TI never sets it: a reboot starts it at 0. */
+#ifdef ARCH84_WEB                       /* native/web/web.c has what is the chip's here */
+uint32_t arch84_web_clock(void), arch84_web_mark(int);
+void arch84_web_random(void *, uint32_t);
+void arch84_web_sha(const void *, uint32_t, uint8_t *);
+#endif
 static mp_obj_t c_mono(void) {
+#ifdef ARCH84_WEB
+    return MP_OBJ_NEW_SMALL_INT(arch84_web_clock() & 0x3FFFFFFF);
+#else
     volatile uint32_t *r = (volatile uint32_t *)0x40102000;
     uint32_t s, t;
     do { s = r[0]; t = ((r[3] * 24 + r[2]) * 60 + r[1]) * 60 + s; } while (s != r[0]);
     return MP_OBJ_NEW_SMALL_INT(t & 0x3FFFFFFF);
+#endif
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(c_mono_o, c_mono);
 /* time.mark(n): remember 15 bits until the next reboot, in the chip's alarm (it is off, and an hour from 24 to 31 never comes);
  * time.mark(): that number, or -1 after a reboot. The chip has no other register to spare (+0x1C keeps nothing). */
 static mp_obj_t c_mark(size_t n, const mp_obj_t *a) {
+#ifdef ARCH84_WEB
+    return MP_OBJ_NEW_SMALL_INT((int)arch84_web_mark(n ? mp_obj_get_int(a[0]) : -1));
+#else
     volatile uint32_t *r = (volatile uint32_t *)0x40102010;
     if (n) {
         uint32_t v = mp_obj_get_int(a[0]);
         r[0] = v & 63; r[1] = v >> 6 & 63; r[2] = 24 | (v >> 12 & 7);
     }
     return MP_OBJ_NEW_SMALL_INT((r[2] & 24) == 24 ? (int)((r[2] & 7) << 12 | (r[1] & 63) << 6 | (r[0] & 63)) : -1);
+#endif
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_mark_o, 0, 1, c_mark);
 static mp_obj_t c_sleep(mp_obj_t s) {
@@ -266,17 +288,25 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_job_o, 1, 2, arch84_job_start);
 static mp_obj_t c_urandom(mp_obj_t n) {
     vstr_t v;
     vstr_init_len(&v, ((mp_obj_get_int(n) - 1) & 255) + 1);
+#ifdef ARCH84_WEB
+    arch84_web_random(v.buf, v.len);
+#else
     if (((int (*)(void *, uint32_t))0x162885u)(v.buf, v.len)) mp_raise_ValueError(NULL);
+#endif
     return mp_obj_new_str_from_vstr(&mp_type_bytes, &v);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(c_urandom_o, c_urandom);
 /* SHA-256 of n bytes at p, by the chip: the same service (psa_hash_compute, function 0x300). Its request is 56 bytes: the algorithm in the
  * second word, the function in the eleventh. */
+#ifdef ARCH84_WEB
+#define sha arch84_web_sha
+#else
 static void sha(const void *p, uint32_t n, uint8_t *to) {
     uint32_t rq[14] = {0, 0x02000009u}, in[4] = {(uint32_t)rq, 56, (uint32_t)p, n}, out[2] = {(uint32_t)to, 32};
     rq[10] = 0x300;
     if (((int (*)(uint32_t, uint32_t, void *, uint32_t, void *, uint32_t))0x16283Du)(0x40000100u, 0, in, 2, out, 1)) mp_raise_ValueError(NULL);
 }
+#endif
 
 /* time.kdf(password, salt, rounds): 32 bytes, PBKDF2-HMAC-SHA256 (test_passwords.py compares it with Python's). At most 64 and 28 bytes. */
 static mp_obj_t c_kdf(mp_obj_t pw, mp_obj_t salt, mp_obj_t rounds) {
@@ -305,8 +335,10 @@ extern const mp_obj_fun_builtin_fixed_t arch84_cards_o;
 mp_obj_t arch84_apps(size_t, const mp_obj_t *);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 2, arch84_apps);
 static const mp_rom_map_elem_t c_tab[] = {
+#ifndef ARCH84_WEB
     { MP_ROM_QSTR(MP_QSTR_front), MP_ROM_PTR(&arch84_front_o) },
     { MP_ROM_QSTR(MP_QSTR_cards), MP_ROM_PTR(&arch84_cards_o) },
+#endif
     { MP_ROM_QSTR(MP_QSTR_screen), MP_ROM_PTR(&arch84_screen_o) },
     { MP_ROM_QSTR(MP_QSTR_apps), MP_ROM_PTR(&c_apps_o) },
     { MP_ROM_QSTR(MP_QSTR_urandom), MP_ROM_PTR(&c_urandom_o) },
@@ -316,7 +348,9 @@ static const mp_rom_map_elem_t c_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_monotonic), MP_ROM_PTR(&c_mono_o) },
     { MP_ROM_QSTR(MP_QSTR_mark), MP_ROM_PTR(&c_mark_o) },
     { MP_ROM_QSTR(MP_QSTR_sleep), MP_ROM_PTR(&c_sleep_o) },
+#ifndef ARCH84_WEB
     { MP_ROM_QSTR(MP_QSTR_job), MP_ROM_PTR(&c_job_o) },
+#endif
 };
 static MP_DEFINE_CONST_DICT(c_dict, c_tab);
 const mp_obj_module_t arch84_time = { .base = { &mp_type_module }, .globals = (mp_obj_dict_t *)&c_dict };

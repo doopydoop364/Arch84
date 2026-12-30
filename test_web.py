@@ -1,0 +1,92 @@
+"""The version for a browser (progress/demo, native/web): what is on the page fits what it was made from, and it runs (with Node)."""
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+DEMO = os.path.join(ROOT, "progress", "demo")
+WEB = os.path.join(ROOT, "native", "web")
+sys.path[:0] = [WEB, os.path.join(ROOT, "tools")]
+import A84UI
+import mk_font
+from csc import GK2CSC
+
+
+def node():
+    exe = shutil.which("node")
+    if not exe:
+        return None
+    major = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.strip()[1:].split(".")[0]
+    return exe if int(major) >= 18 else None
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(DEMO, "info.json")) as f:
+            self.info = json.load(f)
+
+    def test_all_parts_are_there(self):
+        packs = [f for f in os.listdir(DEMO) if f.startswith("pack")]
+        self.assertEqual(len(packs), self.info["packs"])
+        with open(os.path.join(DEMO, "arch84.wasm"), "rb") as f:
+            self.assertEqual(f.read(4), b"\0asm")
+
+    def test_keys_are_those_of_the_shell(self):
+        for k, (code, plain, alpha, second) in self.info["pad"].items():
+            k = int(k)
+            self.assertEqual(code, GK2CSC[k])
+            self.assertEqual([plain, alpha, second], [d.get(k) or "" for d in (A84UI.NORM, A84UI.ALPHA, A84UI.SEC)])
+        self.assertEqual(sorted(self.info["keys"]), [chr(c) for c in range(32, 127)])
+
+    def test_no_font_of_ti(self):
+        with open(os.path.join(ROOT, "native", "mpflash", "port", "ti_font.h")) as f:
+            ti = bytes(int(x) for x in f.read().split("{")[1].split("}")[0].split(","))
+        with open(os.path.join(DEMO, "arch84.wasm"), "rb") as f:
+            wasm = f.read()
+        with open(os.path.join(WEB, "include", "font.h")) as f:
+            ours = bytes(int(x) for x in f.read().split("{")[1].split("}")[0].split(","))
+        self.assertIn(ours, wasm)
+        self.assertEqual(sorted(mk_font.G), [chr(c) for c in range(33, 127)])
+        for at in range(0, len(ti) - 150, 50):      # (8 characters in a row: one alone, as E or H, can be the same in any font of this size)
+            self.assertNotIn(ti[at:at + 150], wasm)
+
+
+@unittest.skipUnless(node(), "needs Node 18")
+class Runs(unittest.TestCase):
+    def run_it(self, *lines, **env):
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copy(os.path.join(DEMO, "first.json"), os.path.join(d, "lists.json"))
+            out = ""
+            for again in lines:                     # (each is a new start, with the files of the one before)
+                r = subprocess.run([node(), os.path.join(WEB, "test.mjs"), DEMO] + again, capture_output=True, text=True, timeout=300,
+                                   env=dict(os.environ, TO=d, **env))
+                self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+                out = r.stdout
+            files = {}
+            for name in os.listdir(d):
+                with open(os.path.join(d, name), "rb") as f:
+                    files[name] = f.read()
+            return out, files
+
+    def test_sha(self):
+        out, files = self.run_it(["true"], SHA="1")
+        self.assertEqual(json.loads(files["sha.json"]), [hashlib.sha256(b"a" * i).hexdigest() for i in range(201)])
+
+    def test_files_stay(self):
+        # the picture of the second start tells it: the same as when the text is only written
+        a = self.run_it(["echo 12 > a; sync"], ["clear", "cat a | wc -c; python -c 'print(6*7)'"])[1]["screen.ppm"]
+        b = self.run_it(["clear", "cat a | wc -c; python -c 'print(6*7)'"])[1]["screen.ppm"]
+        self.assertNotEqual(a, b)                   # (without the file there is an error)
+
+    def test_reboot_and_exit(self):
+        self.assertIn("status: 1 ", self.run_it(["reboot"])[0])
+        self.assertIn("status: 0 ", self.run_it(["exit"])[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

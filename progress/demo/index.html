@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arch84 in your browser</title>
+<meta name="description" content="Try Arch84, the Arch Linux inspired shell for the TI-84 Evo, without a calculator.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Arch84 <span>in your browser</span></h1>
+  <p>A shell, a filesystem, Python and a package manager for a calculator. This is the same C and Python code that runs on a TI-84 Evo, built for the web.</p>
+</header>
+<main>
+  <section class="device" aria-label="Calculator">
+    <div class="glass">
+      <canvas id="screen" width="320" height="240" tabindex="0" role="img" aria-label="Screen of Arch84. Type here; Shift and Tab leaves it."></canvas>
+      <div id="over" role="status"><p id="said">Starting…</p><button id="again" hidden>Start again</button></div>
+    </div>
+    <div id="pad"></div>
+  </section>
+  <aside>
+    <h2>Type a command</h2>
+    <p>Use your keyboard, or the keys. Esc is CLEAR and stops a program.</p>
+    <ul id="try"></ul>
+    <h2>Your files</h2>
+    <p>They stay in this browser, once saved. As on the calculator, that is what <code>sync</code> is for.</p>
+    <p><button id="save">Save files</button> <button id="wipe" class="quiet">Erase everything</button></p>
+    <p id="note" role="status"></p>
+    <h2>What is different</h2>
+    <ul class="plain">
+      <li>No packages from the internet, no updates and no background jobs.</li>
+      <li>Far faster than the calculator, with far more memory.</li>
+      <li>The font is our own.</li>
+    </ul>
+    <p><a href="https://github.com/doopydoop364/Arch84">Source and installation</a></p>
+  </aside>
+</main>
+<footer>Not made or endorsed by Texas Instruments or Arch Linux. Nothing of TI's is in it. <span id="build"></span></footer>
+</body>
+</html>
