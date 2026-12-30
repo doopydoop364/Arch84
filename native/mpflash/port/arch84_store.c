@@ -138,7 +138,7 @@ mp_obj_t arch84_store_list(mp_obj_t name, mp_obj_t list) {
     const uint8_t *was = old ? numbers(&n, side, old) : NULL;       /* (one that cannot be read is not replaced) */
     if (old && (side & 2) == base && old[3] == cnt && !memcmp(was, b + head, cnt * 5)) return mp_const_none;
     int to = base + (old && side == base);
-    uint32_t len = head + cnt * 5 + 4 + EXTRA(to);
+    uint32_t len = HEAD + cnt * 5 + 4 + EXTRA(to);
     b[0] = 'A'; b[1] = hide ? '9' : '8'; b[2] = old ? (uint8_t)(old[2] + 1) : 0; b[3] = (uint8_t)cnt;
     if (hide && !(arch84_random(b + HEAD, 12) && arch84_seal(n.tok, n.len - 2, b, HEAD9, cnt * 5)))
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("no encryption"));
