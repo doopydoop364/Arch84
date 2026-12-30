@@ -2,7 +2,7 @@
 # A program is a file in /usr/share/applications or ~/.local/share/applications, NAME.desktop, with Name=, Exec= and
 # Icon=: a colour, then five characters for each box drawn: a colour and x y width height, 0-9 a-z, in a square of 36.
 import gc
-from A84FS import VERSION, mono_s, ms_since, now_ms
+from A84FS import TI, VERSION, mono_s, ms_since, now_ms
 
 COL = {"w": (225, 225, 225), "g": (0, 200, 0), "r": (235, 60, 60), "y": (230, 200, 0), "b": (60, 120, 235),
        "d": (125, 125, 125), "m": (200, 80, 220), "n": (0, 190, 200), "k": (35, 38, 46), "o": (245, 140, 30)}
@@ -39,10 +39,15 @@ def apps(sh):
                     if a[1] and a[1] != "software":         # (a package once, now of the system)
                         out.append(a)
     own = [x.split("|") for x in SYSTEM.split("\n")]
-    return own[:1] + out + own[1:]
+    from A84SF import there
+    if not (hasattr(TI, "part") and there("cas")):
+        own.pop(1)
+    out.append(own[1]) if len(own) > 4 else None
+    return own[:1] + out + own[-3:]
 
 
 SYSTEM = """Console|terminal|kg5854gac54gfg54gak54g5o54wkqb3
+Algebra|cas|nw56i3w5933w8c33wbf34w8j33w5m33w5pi3ype3eyve3eysj34
 Store|software|bw4cskwb439wm439wb4e3ggf49gcmc3gfp63
 System|system|bw45sjk78mdg9h33gde36ghb39wfo63wbre3
 Quit|poweroff|rw8a3gwpa3gw8qk3w8a63wma63wh53c"""
@@ -59,7 +64,8 @@ def bar(sh, td):
     if v.clk is not None:
         td.draw_text(135, 19, ("0" + str(n // 60))[-2:] + ":" + ("0" + str(n % 60))[-2:])
     gc.collect()
-    td.draw_text(250, 19, ("* " if v.dirty else "  ") + (str(gc.mem_free() // 1024) if hasattr(gc, "mem_free") else "?") + "K")
+    m = gc.mem_free() // 1024 if hasattr(gc, "mem_free") else 0
+    td.draw_text(250, 19, ("* " if v.dirty else "  ") + (str(m) + "K" if m < 10000 else str(m // 1024) + "M"))     # (7 fit; much: in a browser)
     return n
 
 
@@ -110,9 +116,16 @@ def meter(td, y, name, part, all, text):
     box(td, "r" if part * 10 >= all * 9 else "y" if part * 4 >= all * 3 else "g", 10, y + 20, max(2, min(300, 300 * part // max(1, all))), 10)
 
 
+def battery():
+    # 0 (full) to 7, with 8 more while it is charging; None: only the flash build on a calculator knows
+    if hasattr(TI, "part"):
+        import ti_system
+        return ti_system.bar() if hasattr(ti_system, "bar") else None
+
+
 def system(sh):
     # the program "System": everything on one page, drawn here (as commands it took four programs to load)
-    # -> None, or the command to run: sync, reboot
+    # -> None, or the command to run: sync, reboot, pacman -Syu
     t = sh.term
     td = t.td
     v = sh.vfs
@@ -140,20 +153,23 @@ def system(sh):
         rows = (("Files", str(v.count()) + ("" if m is None else ", " + str(m[4]) + " bytes saved")),
                 ("Apps", str(len(v.listdir("/var/lib/pacman/local")) if v.isdir("/var/lib/pacman/local") else 0) + " packages"),
                 ("Saved", "no: press S" if v.dirty else "yes, everything"))
-        y = 118
+        b = battery()
+        if b is not None:
+            rows += ("Battery", "charging" if b > 7 else "about " + str((100, 80, 60, 40, 20, 10, 5, 0)[b]) + "%"),     # (A84D1.LEVELS)
+        y = 114
         for a, b in rows:
             td.set_color(125, 125, 125)
             td.draw_text(10, y + 19, a)
             c = COL["y" if b[:2] == "no" else "w"]
             td.set_color(c[0], c[1], c[2])
             td.draw_text(100, y + 19, b)
-            y += 22
+            y += 19
         td.set_color(125, 125, 125)
-        td.draw_text(4, 209, "S save  R restart  CLEAR back")
+        td.draw_text(4, 209, "S save  R restart  U update")
         a = t.translate(wait(sh, td, n)[0])
         if a == "clear" or a == "enter":
             return None
-        a = {"s": "sync", "r": "reboot"}.get(str(a).lower())
+        a = {"s": "sync", "r": "reboot", "u": "pacman -Syu"}.get(str(a).lower())
         if a:
             return a
 

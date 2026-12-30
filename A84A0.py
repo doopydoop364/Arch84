@@ -99,6 +99,10 @@ def loop(sh, t, i):
             if cmd is None:
                 continue
             again = "system"
+            if cmd[:6] == "pacman":     # (wants the memory: after the desktop, as from the Store)
+                sh.again = again
+                sh.then = cmd
+                break
         gc.collect()
         if hasattr(gc, "mem_free") and gc.mem_free() < ROOM:
             unload("", "A84A2")
