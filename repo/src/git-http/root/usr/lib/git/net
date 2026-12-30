@@ -27,6 +27,10 @@ def http(method, url, heads, body=b""):
         A84NT.request(sh, A84NT.OP_HTTP, b"G", got.extend, 90.0, label="git")
     except A84NT.NetError as e:
         die("fatal: unable to access '" + url + "': " + str(e))
+    except MemoryError:
+        got = None
+        gc.collect()
+        die("fatal: too much for the memory of the calculator: a smaller --depth, or another repository")
     if not got or got[0]:
         die("fatal: unable to access '" + url + "': " + (A84NT.explain(got[0], bytes(got[1:])) if got else "no answer"))
     k = 1
