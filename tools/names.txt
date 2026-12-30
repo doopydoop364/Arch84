@@ -66,6 +66,7 @@ SYNCDB DS
 Script DT
 SedError DU
 StorageError DV
+TEXT_DY MW
 Transaction DW
 USAGE DX
 VERSION_FILE DY

@@ -173,7 +173,7 @@ static mp_obj_t t_key(mp_obj_t wait) {
     int w = mp_obj_is_true(wait);
     flush();
     for (;;) {
-        if (w) arch84_front_turn(true);
+        if (w) { uint16_t c = color; arch84_front_turn(true); color = c; }
         unsigned k = raw_key(w);
         k = arch84_front_key(k < sizeof(gk) ? gk[k] : 0);
         if (k == 32 && arch84_job() && arch84_usb_new()) {      /* the key of a message from the bridge: no key, and the job that waits for it is next */
@@ -231,7 +231,9 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_mark_o, 0, 1, c_mark);
 static mp_obj_t c_sleep(mp_obj_t s) {
     mp_float_t t = mp_obj_get_float(s);
     flush();
+    uint16_t c = color;
     arch84_front_turn(false);
+    color = c;
     uint32_t n = t > 0 ? (uint32_t)(t * 1000) : 0, k = ticks();
     if (arch84_job()) do {          /* (sleep(0): only the others' turn) */
         arch84_wait(!n);

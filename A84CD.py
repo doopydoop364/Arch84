@@ -281,6 +281,7 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "GO getopts pushd popd dirs \n"
         "D2 snapshot \n"
         "E1 evoker \n"
+        "E2 openvt chvt \n"
         "D1 autosave notify-send acpi at atq atrm \n"
         "PJ jobs fg bg wait kill \n"
         "SP printf sleep yes time timeout xargs watch \n")

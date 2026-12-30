@@ -124,8 +124,8 @@ def own():
     return [j for j in JOBS if j.unit is None]
 
 
-def start(sh, fn, text, unit=None):
-    # fn(shell) in the background -> its Job, or None
+def start(sh, fn, text, unit=None, term=None, size=20):
+    # fn(shell) in the background -> its Job, or None. term, size: a prompt of its own (A84E2), KB for its stack
     global _on
     sh.status = 1
     if not hasattr(time, "job"):
@@ -134,14 +134,14 @@ def start(sh, fn, text, unit=None):
     n = 1
     for j in own():
         n = max(n, j.n + 1)
-    term = Quiet()
-    c = type(sh)(sh.k, term)
+    c = type(sh)(sh.k, term or Quiet())
+    term = c.term
     c.cwd = sh.cwd
     c.args = sh.args
     c.funcs = dict(sh.funcs)
     c.hidden = set(sh.hidden)
     c.opts = sh.opts
-    c._depth = 1                # (`exit` ends the job, not Arch84)
+    c._depth = int(unit != "session")       # (`exit` ends the job, not Arch84)
     if isinstance(sh._sink, str):
         c._sink = sh._sink
     j = Job(n, text, term)
@@ -171,7 +171,7 @@ def start(sh, fn, text, unit=None):
     JOBS.append(j)
     try:
         _on = 1
-        j.slot = time.job(run)
+        j.slot = time.job(run) if size == 20 else time.job(run, size)
     except MemoryError:
         pass
     if not j.slot:
@@ -215,6 +215,14 @@ def stop(jobs):
             break
         time.sleep(0.05)
     return live()
+
+
+def settle():
+    # 2nd + ON: the other prompts end by the CLEARs that everybody gets now, an editor can keep its text (5 s at most)
+    for i in range(100):
+        if not [j for j in JOBS if j.unit == "session" and j.status is None]:
+            break
+        time.sleep(0.05)
 
 
 def pick(sh, cmd, a):

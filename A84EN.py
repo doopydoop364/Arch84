@@ -51,6 +51,19 @@ def shutdown(self, kind):
     if self._starting or self._depth:
         self.err("ash: '" + kind + "' not allowed in " + ("startup files" if self._starting else "scripts"))
         return False
+    off = hasattr(t, "power") and t.power()
+    if not self.first:                  # (another prompt, A84E2: only that one ends)
+        if kind == "exit" or off:
+            self.running = False
+            return True
+        self.err(kind + ": only in the first prompt (2nd, mode)")
+        return False
+    if [j for j in JOBS if j.unit == "session" and j.status is None]:
+        if not off:
+            self.err(kind + ": other prompts are open (2nd, mode)")
+            return False
+        from A84PJ import settle
+        settle()
     ok = "[  OK  ] "
     errs = 0
     if JOBS:
