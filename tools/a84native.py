@@ -218,6 +218,7 @@ def put(evo, name, data):
     b += evo.cbor_text("name") + evo.cbor_bytes(tok) + b"\xff" + evo.cbor_text("version") + evo.cbor_uint(1)
     b += evo.cbor_text("size") + evo.cbor_uint(len(data)) + evo.cbor_text("data") + evo.cbor_bytes(data) + b"\xff"
     evo._put_request("hh01/xfr/" + evo.variable_resource_name(item(evo, name)) + "&memtarget=1&policy=1", b + evo.evo_checksum(b).to_bytes(2, "big"))
+    time.sleep(PAUSE)
     if read(evo, name) != data:
         raise ValueError("record " + name + " did not read back correctly: run restore again")
 
@@ -231,6 +232,7 @@ def replace(evo, new):
     for n, raw, my in old:
         if my:
             evo._put_request("hh01/del/" + evo.variable_resource_name(item(evo, n)), b"\x00")
+            time.sleep(PAUSE)
             if read(evo, n) is not None:
                 raise ValueError(n + " could not be deleted: run restore again")
     for n in sorted(new, key=lambda n: (n[:-1] == "A84", n[:3] == "A84", n)):
