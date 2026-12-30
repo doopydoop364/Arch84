@@ -261,14 +261,13 @@ class NetTests(unittest.TestCase):
                 return http_("POST", head.split()[1].decode(), [], body)
             return real(op, args)
         self.bridge.handle = handle
-        self.assertIn("not registered", self.ours("git login"))
         self.words[:] = ["pw", "other", "pw", "pw"]
-        out = self.ours("git config --global arch84.client Iv1.abc; git login")
+        out = self.ours("git login")
         self.assertIn("AB12-CD34", out)
         self.assertIn("Page: github.com/login/device", out)
         self.assertIn("They are not the same.", out)
         self.assertIn("Logged in", out)
-        self.assertEqual(asked[0], ("https://github.com/login/device/code", b"client_id=Iv1.abc&scope=repo"))
+        self.assertEqual(asked[0], ("https://github.com/login/device/code", b"client_id=Ov23li4Ejr01JMxcZ85H&scope=repo"))
         self.assertIn(b"device_code=DEV&grant_type=urn:ietf:params:oauth:grant-type:device_code", asked[1][1])
         self.assertEqual(len(asked), 4)
         self.assertEqual(self.sh.k.git_key, TOKEN)

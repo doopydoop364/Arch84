@@ -2,7 +2,7 @@
 # git: the key for the server (loaded by /usr/bin/git): login, logout. It is kept in ~/.config/git-key, locked with a passphrase:
 # "a84 1 ROUNDS SALT DATA CHECK". PBKDF2-HMAC-SHA256 of the passphrase opens it (time.kdf); each block of the data has a value of its own on it
 KEY = sh.resolve("~/.config/git-key")
-CLIENT = ""             # the id of Arch84 as an OAuth app on GitHub (public)
+CLIENT = "Ov23li4Ejr01JMxcZ85H"         # Arch84 as an OAuth app on GitHub, registered by the owner (an id, no secret)
 
 
 def h2(b):
@@ -122,8 +122,6 @@ def scan():
     # GitHub's device flow (RFC 8628): a code to type on a page that the phone opens
     import time
     client = config("arch84.client") or CLIENT
-    if not client:
-        die("git login: Arch84 is not registered with GitHub yet.\nWith a token from github.com/settings/tokens: git login --token", 1)
     H = ["Accept: application/json", "Content-Type: application/x-www-form-urlencoded"]
     code, kind, got, k = http("POST", "https://github.com/login/device/code", H, ("client_id=" + client + "&scope=repo").encode())
     s = bytes(got[k:]).decode()
@@ -136,7 +134,7 @@ def scan():
     if v.isfile("/usr/bin/qr"):
         if (sh.ask("ENTER shows the QR code. ")) is None:
             die("git: not logged in", 1)
-        sh.execute("qr " + quote(page))
+        sh.execute("qr -c " + quote("Code: " + word) + " " + quote(page))
         sh.flush_out()
         print("Code: " + word)
     body = ("client_id=" + client + "&device_code=" + dev + "&grant_type=urn:ietf:params:oauth:grant-type:device_code").encode()

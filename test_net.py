@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zlib
 from unittest import mock
 
 sys.path.insert(0, ".")
@@ -880,6 +881,40 @@ class PackageTests(unittest.TestCase):
         self.rig.bridge.body = lambda u: b"bad" if u.endswith(".sig") else b"index"
         for u in (url, url + "#1-1", url + "#" + a84bridge.text_sum(b"index")):
             self.assertEqual(self.rig.bridge.op_get(u.encode())[0], a84bridge.DENIED, u)
+
+    def test_a_package_is_the_one_in_the_signed_index(self):
+        import a84update
+        b = self.rig.bridge
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "repo/pkgs/hello-1.0.ar84"), "rb") as f:
+            good = f.read()
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "repo/pkgs/index2"), "rb") as f:
+            index = f.read()
+        # another text with the same length and the same Adler sum: +1 -1 -1 +1 at equal distances changes neither
+        bad = bytearray(good)
+        k = next(k for k in range(len(bad) - 3) if all(97 < c < 122 for c in bad[k:k + 4]))
+        for d, c in enumerate((1, -1, -1, 1)):
+            bad[k + d] += c
+        self.assertEqual((len(bad), zlib.adler32(bad)), (len(good), zlib.adler32(good)))
+        for folder in "pkgs", "pkgs-testing":
+            base = a84bridge.SITE_URL[:-4] + folder + "/"
+            files = {base + "index2": index, base + "index2.sig": b"sig", base + "hello-1.0.ar84": good, base + "extra-1.0.ar84": good}
+            b.cache.clear()
+            b.fetch_body = lambda u: files[u]
+            seen = []
+            with mock.patch.object(a84update, "verify", lambda data, sig, **kw: seen.append((data, sig))):
+                self.assertEqual(b.op_get((base + "hello-1.0.ar84").encode()), bytes((a84bridge.OK,)) + good)
+                self.assertEqual(seen, [(index, b"sig")])           # (the signature was looked at)
+                b.cache.clear()
+                files[base + "hello-1.0.ar84"] = bytes(bad)
+                for url in base + "hello-1.0.ar84", base + "extra-1.0.ar84":
+                    self.assertEqual(b.op_get(url.encode())[0], a84bridge.DENIED, url)
+                # an index from before the package, still in the cache
+                files[base + "hello-1.0.ar84"] = good
+                b.cache.clear()
+                b.cache[base + "index2"] = b.clock(), b"ARCH84-REPO 2\n"
+                self.assertEqual(b.op_get((base + "hello-1.0.ar84").encode())[0], a84bridge.OK)
+            b.cache.clear()
+            self.assertEqual(b.op_get((base + "hello-1.0.ar84").encode())[0], a84bridge.DENIED)      # (a wrong signature)
 
     def test_a_mirror_with_only_the_old_index(self):
         del self.rig.server.files["/pkgs/index2"]

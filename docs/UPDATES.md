@@ -16,7 +16,7 @@ calculator (each of those seems to slow every load). The PC bridge only download
 * `provides` / `conflicts` - left out until something needs them
 
 The index gets its final layout at the same time: `ARCH84-REPO 2`, tab separated: name, version, file, size, sum, depends, groups,
-needs, commands (what is in /usr/bin, for `pacman -F`), desc. Rows may get more fields at the end; readers ignore those. The old
+needs, commands (what is in /usr/bin, for `pacman -F`), desc, SHA-256 of the file (since 2026-12-30: the bridge refuses a package that is not the one named there). Rows may get more fields at the end; readers ignore those. The old
 index (`ARCH84-REPO 1`, 7 fields) stays published beside it for systems that do not know the new one.
 
 ## The system: `pacman -Syu` with the PC

@@ -62,6 +62,7 @@ MAXOUT = 1000000        # bytes of a request of git
 MAXIN = 1500000         # and of the answer
 INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs/index2"      # signed
 TEST_INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs-testing/index2"      # signed, by the testing key too
+SITE_URL = "https://doopydoop364.github.io/arch84/pkgs"             # packages: /pkgs/NAME and /pkgs-testing/NAME
 SYS_URL = "https://doopydoop364.github.io/arch84/sys/"             # .../BUILD/parts and the parts of Arch84 in flash
 OK, BAD_REQUEST, DENIED, FETCH_FAILED, HTTP_ERROR, TOO_BIG, UNKNOWN_OP = 0, 1, 2, 3, 4, 5, 6
 
@@ -300,6 +301,22 @@ class Bridge:
                 self.cache.pop(u, None)
             raise Denied("update: " + str(e))
 
+    def check_package(self, url, data):
+        # the signed index names the SHA-256 of each package. The sum that the calculator compares is easy to forge
+        folder, _, name = url.rpartition("/")
+        index = folder + "/index2"
+        for again in 0, 1:
+            text = self.body(index)
+            self.check_index(index, text)
+            for ln in text.decode().split("\n"):
+                f = ln.split("\t")
+                if len(f) > 10 and f[2] == name and f[10] == hashlib.sha256(data).hexdigest():
+                    return
+            self.cache.pop(index, None)         # (it may be from before the package was published)
+            self.cache.pop(index + ".sig", None)
+        self.cache.pop(url, None)
+        raise Denied("package: " + name + " is not the one in the signed index")
+
     # ------------------------------------------------------------------ ops
     def handle(self, op, args):
         """-> the answer: one status byte, then data."""
@@ -340,6 +357,8 @@ class Bridge:
                 self.check_index(url, data)
             elif url.startswith(SYS_URL):
                 self.check_part(url, data)
+            elif url.startswith(SITE_URL) and url.endswith(".ar84"):
+                self.check_package(url, data)
             diff = have[-1:] == "="                 # this calculator can put a changed index together
             have = have.rstrip("=")
             if have and have == text_sum(data):

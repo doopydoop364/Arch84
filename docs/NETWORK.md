@@ -153,5 +153,5 @@ without large files (`filter blob:limit`), unpacks it (`ti_system.inflate`, delt
   It keeps nothing and writes neither the request nor the key into its log.
 - The key (a token) is in `~/.config/git-key` on the calculator, locked: PBKDF2-HMAC-SHA256 of the passphrase, a new salt each time, a check that notices changes. It passes through the
   computer when it is used, because https begins there. With TLS on the calculator it would not.
-- `git login` is GitHub's device flow (RFC 8628). It needs the client id of an OAuth app, `CLIENT` in `lib/git/key`; until there is one: `git login --token`.
+- `git login` is GitHub's device flow (RFC 8628). The client id of the OAuth app Arch84 (registered by the owner, 2026-12-30) is in `lib/git/key`; it is public. With a token made by hand: `git login --token`.
 - `test_git_net.py` runs all of it against the real `git-http-backend`.
