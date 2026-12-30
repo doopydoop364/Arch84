@@ -1,0 +1,116 @@
+# A network of its own: the plan
+
+Written 2026-12-30 from a talk with the owner. **Nothing here is built or measured unless it says so.** It continues "A network of its own" (BIG_PLAN.md, B6)
+and changes one thing there: the calculator does TCP/IP itself, not the PC. How the bridge works today: NETWORK.md.
+
+## What the owner decided
+- The calculator does the networking; the PC is only its router.
+- Any public website, not a list of hosts.
+- A real ssh client on the calculator.
+- The firewall is on the calculator, not a list of rules on the PC.
+- No package checker: packages are signed already. A `clamscan` is welcome, just in case.
+
+Everything else here is a proposal and may be changed for a good reason.
+
+## The link today
+| Way | Room | Speed |
+|---|---|---|
+| PC to calculator | 1,200 bytes a frame, in a USB message | 65 KB/s (comment in `arch84_usb.c`) |
+| Calculator to PC | 12 lines of 40 bytes of dots = 480, 469 without the frame's own 11 | about 0.5 to 2 KB/s: an **estimate**, one screenshot takes about 0.2 s |
+
+A round trip takes 0.5 to 0.9 s (BIG_PLAN.md). The PC only learns that the calculator has something to say by taking a screenshot.
+Only the native build has this link. The frozen one (TI's Python App) is not part of this plan.
+
+## The layers
+```
+ssh, https, nc, curl, git, pacman      programs
+sockets for Python                     small C interface
+TCP, UDP, DNS (lwIP or similar)        C
+FIREWALL                               C, sees every packet
+SIGNED LINK                            C, the only way out
+------------------------------------   dots / USB messages
+bridge: checks the signature, NAT      PC
+```
+
+## 1. Signed link
+**Why:** a request is only dots on the screen. Any program that can draw could draw one and go around a firewall. So the PC must be able to tell who drew it.
+
+- Each frame carries a counter and an HMAC-SHA256 tag (it may be cut to 16 bytes). The PC drops frames with a wrong tag or an old counter.
+  The PC gives a new random number for each session, so that old frames are worthless after a restart too.
+- `arch84_crypt.c` has HMAC and ChaCha20 already, and its keys never become a Python object. Keep it so: no function that signs bytes a program chose.
+- **Pairing**, once for each PC: started on both sides, by a command on the PC and one on the calculator. X25519, then the same short code on both screens,
+  compared by the user. Do not send the key itself: Python can read USB frames (`usb_frame`), and it draws the dots.
+- The stored key must be in a record that Python's functions refuse to read, write or delete.
+- **The old ways must close.** Once a PC is paired, it refuses all unsigned requests: GET, UPDATE, UNINSTALL, and `OP_HTTP` of `claude/git2`. One that stays open
+  is a way around the firewall. An unpaired PC behaves as today.
+
+## 2. IP and router
+- Address 10.84.0.2, the PC is 10.84.0.1. `ip addr`, `ping`, DNS.
+- Proposed: lwIP. To be measured first: its size in code and memory.
+- PC side: NAT in user space (libslirp, passt or similar), so that the service needs no root. **Its shortcut to the PC's own localhost must be off**: with it, the
+  calculator would reach every program that listens only on the PC.
+- Several small packets go into one USB message. Upwards about 440 bytes are left after the tag. TCP's timers have to expect a round trip of a second.
+- Few ACKs: each one costs a screenshot.
+
+## 3. Firewall
+- In C, between IP and the signed link. It sees addresses, not names, so a name that changes its address (DNS rebinding) or a redirect does not get around it.
+- At first: out to public addresses yes; private, link-local and loopback addresses no, except those the user lists; in from outside no.
+- IPv6 either gets the same rules or stays off.
+- Example (`ufw` style): `sudo ufw allow out to 10.0.0.5 port 22`
+- Changing rules needs the password, **asked and checked in C**: C draws the question, reads the keys, and lets no other job run meanwhile. Python's `sudo` is not enough, because
+  a program in the same interpreter can replace its functions.
+- Rules are for addresses and ports, not for programs: all Python programs share one interpreter, so "which program is this" cannot be trusted.
+
+**What it does not stop**
+- Native programs (EVOKER apps): they can read all memory, the key too.
+- Bugs in the interpreter or our C. `MICROPY_PERSISTENT_CODE_LOAD` is on: check whether a program can load bytecode of its own, as made-up bytecode can break out.
+- A program that draws a false password question. An idea: a key combination that only C answers.
+- Sending data to a public address that is allowed.
+- Without a password (none is set by default) anybody at the keys can change the rules.
+
+Looked for and not found on 2026-12-30: `machine.mem32`, `uctypes`, native code from Python. Look again before relying on it.
+
+## 4. Signatures checked on the calculator
+Today **the PC** checks the Ed25519 signatures of the package index and of updates; the calculator compares only sizes and its own sums (UPDATES.md). When the PC is only a router,
+or somebody else's, nobody trustworthy checks. So before pacman uses the new network:
+- Ed25519 checking in C, with `repo/arch84.pub` built in. The files are in the format of `ssh-keygen -Y sign`.
+- The signed index has to lead to each package by SHA-256 (the chip can do it), not only by a checksum. Look at what `index2` carries.
+- The same for the parts of an update, before the new set is made whole.
+- `testing` keeps its own key.
+
+## 5. Programs
+- **`nc`** first: the test of everything below it.
+- **`ssh`**: curve25519-sha256, ssh-ed25519, chacha20-poly1305@openssh.com. There already: ChaCha20, SHA-256, random numbers. New: X25519, Ed25519 (with SHA-512), Poly1305.
+  `~/.ssh/known_hosts` with a question at the first connection and a refusal when a key changed. The private key is locked with a passphrase.
+  Type a line on the calculator and send it whole; a mode for single keys for full-screen programs, which will be slow. Password questions of the server must not be shown.
+- **HTTPS**: TLS on the calculator (BearSSL or similar), so the PC no longer sees the GitHub key. Needs a list of root certificates and a right clock. Without a check of the
+  certificate it is worth nothing: no quiet fallback.
+- Then `git`, `curl` and `pacman` move over. git's protocol is on the calculator already (`claude/git2`), only its transport changes.
+
+## 6. `clamscan` (a package, any time)
+- SHA-256 or SHA-1 of files against a list that comes with the package, so it is signed and updated like one.
+- Hints for scripts: `rm -rf /`, loops that start jobs without end, use of `~/.ssh` or `~/.config/git-key`. Say "suspicious", not "virus".
+- Installed files that differ from their package (as `pacman -Qk`). Edited settings are normal.
+- Finds the EICAR test file. Never deletes by itself.
+- It finds only what it knows. The help page should say so.
+
+## Order
+1. Measure: size and memory of lwIP, bytes per second upwards, screenshots per second
+2. Signed link and pairing, with the old requests closed for a paired PC
+3. IP, router and firewall together: no version with the first two and without the third
+4. Signatures on the calculator
+5. `nc`, `ssh`, HTTPS; then git, curl and pacman move over
+
+## Open questions
+- **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?
+- **More upwards:** several shades instead of black and nearly black would carry more in a picture. Does the screenshot keep them exactly?
+- **Full-screen programs** cover the strip; in a job the network then fails today (`A84NU.show`).
+- **Without a PC:** the bridge should also run on a small computer with a battery, such as a Raspberry Pi with USB host. Not tried. An argument for a small bridge without root.
+
+## Tests that must exist
+- Dots drawn by a Python program, a changed frame, and an old frame sent again: all refused by a paired PC
+- Every old request without a signature: refused by a paired PC
+- 127.0.0.1, 10.x, 172.16.x, 192.168.x, 169.254.x and the router's own address: refused, also through a name and a redirect
+- A Python program that replaces functions of `sudo` or the firewall command: the rules stay
+- A wrong signature on index, package and update part: nothing is installed
+- ssh: a changed host key is refused
