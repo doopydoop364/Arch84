@@ -4,17 +4,22 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B49**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B59**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
-- **B43** `x=a/b/c; echo ${x/\//_} ${x//\//_}`. Prints `a/b/c a/b/c`: the `\/` ends the pattern. Linux: `a_b/c a_b_c`, a `\/` is a slash in the pattern. `A84SV.py`
+- **B49** `IFS=,; echo "$*"`, `x=a:b; IFS=:; for i in $x; do echo $i; done`, `IFS=$'\n'; for l in $(cat f); ...`. IFS only counts for `read`: `"$*"` and `"${a[*]}"` always join with a space, and `$x` and `$( )` always split at spaces, tabs and new lines. No message. `A84PW.py`, `A84PE.py`, `A84SV.py`
+- **B50** `x=abc; echo ${x/b/[&]}`. Prints `a[&]c`. bash 5.2: `a[b]c`: an `&` in the new text is what was found, `\&` and `"&"` are a plain one. `A84SV.py`
+- **B51** `x=hello; echo ${x^^[lo]} ${x^e} ${x,,L}`. The pattern is ignored: `HELLO Hello hello`. Linux: `heLLO hello hello`: only what fits it changes. `A84SV.py`
+- **B52** Quotes inside `${X:-...}` and the like: `for i in ${y:-"a b" c}` goes round three times (Linux: `a b`, `c`), also `${1+"$@"}`; `echo "${y:-'x'}" "${y:-\a}"` prints `x a` (Linux: `'x' \a`); and `$'\n'` is taken as `$\n`, so `${x//$'\n'/ }` changes nothing. `A84SX.py`, `A84PW.py`
+- **B53** `set -u; echo ${x#a} ${#x} ${x/a/b} ${x:1}`. Empty text and 0. Linux stops: `x: unbound variable`, as it does for `$x`. `A84SV.py`
+- **B54** `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]`, `${x#$p}`. No match. Linux: a `\` that comes out of a variable makes the next sign a plain one. And `${x//[a\-c]/_}`, `[\!a]`: the `-` and the `!` still mean a range and "not". `A84SX.py`
 
 ## Open: small
 
@@ -52,12 +57,17 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B46** `grep -r one .`. The names come without `./`: `y:one`, `d/x:one`. Linux: `./y:one`. With no folder (`grep -r one`) or `grep -r one d` both print the names as Arch84 does. `A84GP.py`
 - **B47** cc: `printf("%hhd %hd\n", 300, 70000)` prints `300 70000`; gcc: `44 4464` (the `h` is left out). Also: `0b11` is "invalid or too large number" (gcc takes it), and `int (*f)(const char *) = puts;` says `'puts' undeclared`: what the machine does itself (`SYS` in cc.py) can't be taken as a pointer. `native/mpflash/port/arch84_cvm.c`, `repo/cc/cc.py`
 - **B48** Timers: `OnCalendar=quarterly` and `semiannually` are "not a time I know"; systemd 255 knows them (`*-01,04,07,10-01 00:00:00`, `*-01,07-01 00:00:00`). And `OnCalendar=17:00 9:00` is taken as 9:00, where systemd refuses it. All else of `OnCalendar=` tried gave the same times as `systemd-analyze calendar` (27 forms). `A84TM.py`
+- **B55** `x=; echo ${x/*/T}`. Prints an empty line. Linux: T, a pattern that fits nothing at all fits an empty value. `A84SV.py`
+- **B56** `x=abcdef; echo ${x:1?2:3}`: `syntax error in expression`, Linux: `cdef` (a `:` of a `? :` doesn't end the start). And `${x:4:-3}` prints nothing, where Linux says `substring expression < 0`. `A84SV.py`
+- **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `A84SV.py`, `A84SD.py`
+- **B58** `(echo ${y:?no}); echo $?`. Prints 2. Linux: 1. `A84SV.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
 
 Newest first. "Before" is what Arch84 did.
 
+- [#92](https://github.com/doopydoop364/Arch84/pull/92) B43: `x=a/b/c; echo ${x/\//_} ${x//\//_}` printed `a/b/c a/b/c`: the first `/` ended the pattern, also after a `\`, in quotes and in `$( )` (there it was an error). Now `a_b/c a_b_c`, and `${x////_}` works too, as in bash.
 - [#90](https://github.com/doopydoop364/Arch84/pull/90) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.
 - [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
