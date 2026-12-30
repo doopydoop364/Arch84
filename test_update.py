@@ -436,7 +436,7 @@ class CalculatorSideTests(Base):
     def test_arch84_in_flash_is_not_offered_releases_made_of_programs(self):
         from unittest import mock
         self.rig.run("echo channel = testing > /etc/pacman.conf")
-        with mock.patch.object(self.fs, "TI", type("TI", (), {"archive_free": 1, "part": lambda *a: None})):
+        with mock.patch.object(self.fs, "TI", type("TI", (), {"archive_free": 1, "part": lambda *a: None if a else "P"})):
             self.assertIn("the native-testing channel has no release yet", self.rig.run("pacman -Syu --noconfirm"))
             self.assertIn("sed is in the core, which is one piece", self.rig.run("pacman -R --noconfirm sed"))
         self.assertTrue(self.rig.sh.running)
