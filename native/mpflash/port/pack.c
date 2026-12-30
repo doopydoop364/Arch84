@@ -42,6 +42,7 @@ static const byte *find(const char *name) {
 
 /* The third part of the code lies in a pack, because the loader knows of two (tools/mk_mpimage2.py). Here it gets its place: whatever
  * in RAM points into it is put right. Nothing in it can be called before. */
+#ifndef ARCH84_WEB
 extern uint32_t arch84_third[];             /* its size and CRC32, in the RAM image (tools/mk_split.py) */
 
 static bool third(const uint32_t *c) {
@@ -58,6 +59,7 @@ static bool third(const uint32_t *c) {
     for (uint32_t i = 0; i < c[1]; i++) *(uint32_t *)((byte *)arch84_third + at[i]) += move;
     return true;
 }
+#endif
 
 const uint32_t *arch84_beside(const uint32_t *pack, char letter);   /* arch84_store.c */
 
@@ -85,7 +87,11 @@ bool arch84_set_packs(const uint32_t *list) {
         /* (else only the commands in it are missing: the loader did not see that, and nobody could type a repair if this stopped) */
     }
     arch84_qs = find("#qs");
+#ifdef ARCH84_WEB
+    return arch84_qs != NULL;               /* (its code is in one piece) */
+#else
     return arch84_qs != NULL && third((const uint32_t *)find("#c"));
+#endif
 }
 
 mp_import_stat_t mp_import_stat(const char *path) {
