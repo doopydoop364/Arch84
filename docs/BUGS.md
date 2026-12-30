@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B49**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B50**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -51,6 +51,7 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B46** `grep -r one .`. The names come without `./`: `y:one`, `d/x:one`. Linux: `./y:one`. With no folder (`grep -r one`) or `grep -r one d` both print the names as Arch84 does. `A84GP.py`
 - **B47** cc: `printf("%hhd %hd\n", 300, 70000)` prints `300 70000`; gcc: `44 4464` (the `h` is left out). Also: `0b11` is "invalid or too large number" (gcc takes it), and `int (*f)(const char *) = puts;` says `'puts' undeclared`: what the machine does itself (`SYS` in cc.py) can't be taken as a pointer. `native/mpflash/port/arch84_cvm.c`, `repo/cc/cc.py`
 - **B48** Timers: `OnCalendar=quarterly` and `semiannually` are "not a time I know"; systemd 255 knows them (`*-01,04,07,10-01 00:00:00`, `*-01,07-01 00:00:00`). And `OnCalendar=17:00 9:00` is taken as 9:00, where systemd refuses it. All else of `OnCalendar=` tried gave the same times as `systemd-analyze calendar` (27 forms). `A84TM.py`
+- **B49** `echo hello` in `~/.profile` or `~/.ashrc`: it runs at login, but nothing of it is to be seen: the greeting (`neofetch`) comes after it and wipes it. Linux shows it above the first prompt. With `~/.hushlogin` it can be seen. `A84BT.py` (starting: for Claude Code)
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
