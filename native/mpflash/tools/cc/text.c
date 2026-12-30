@@ -1,0 +1,31 @@
+int main() {
+    char b[100], c[100];
+    printf("%5d|%-5d|%05d|%+d|% d|%x|%X|%#x|%o|%#o|%u|%c|%%|%5s|%-5s|%.2s|\n", 42, 42, -42, 42, 42, 255, 255, 255, 8, 8, -1, 'A', "ab", "ab", "abcdef");
+    printf("%*d|%-*d|%.3d|%8.3d|%.0d|%.*s|\n", 6, 1, 6, 1, 5, 5, 0, 2, "xyz");
+    printf("%f|%.0f|%.1f|%10.3f|%-10.2f|%010.2f|%+.2f\n", 3.14159, 2.5, 0.25, 2.71828, 1.5, -1.5, 1.0);
+    printf("%e|%.2e|%g|%g|%g|%g|%G|%.3g|%#g\n", 12345.678, 0.00012, 100000.0, 1000000.0, 0.0001, 0.00001, 1e-10, 3.14159, 1.0);
+    printf("%f %g %f %g\n", 16777216.0, 1e30, 3.4e38, 1.17549435e-38);
+    printf("%f %f %f %.3f\n", 1.0 / 0.0, -1.0 / 0.0, 0.0, -0.0);
+    printf("%d\n", printf("four\n"));
+    printf("%d %s\n", sprintf(b, "<%d:%s>", 12, "mid"), b);
+    printf("%d %s\n", snprintf(c, 5, "%s", "too long"), c);
+    strcpy(b, "abc"); strcat(b, "def"); strncat(b, "ghijk", 2);
+    printf("%s %d %d %d\n", b, (int)strlen(b), strcmp("a", "b") < 0, strncmp("abcx", "abcy", 3));
+    printf("%s %s %s\n", strchr(b, 'd'), strrchr("a/b/c", '/'), strstr("hello world", "o w"));
+    memset(c, 'x', 5); c[5] = 0; memcpy(c + 1, "123", 3); printf("%s %d\n", c, memcmp("abc", "abd", 3) < 0);
+    memmove(b + 1, b, 4); printf("%s\n", b);
+    printf("%d %d %.3f %.3f\n", atoi("  -42x"), atoi("+7"), atof("3.5e2"), atof("-.25"));
+    printf("%d%d%d%d%d%d\n", !!isdigit('5'), !!isalpha('z'), !!isspace('\t'), !!isupper('a'), !!isalnum('_'), !!ispunct('!'));
+    printf("%c%c %c\n", toupper('q'), tolower('Q'), toupper('1'));
+    printf("%.4f %.4f %.4f %.4f\n", sqrt(2.0), sin(1.0), cos(1.0), tan(1.0));
+    printf("%.4f %.4f %.4f %.4f\n", exp(1.0), log(10.0), pow(2.0, 0.5), atan2(1.0, -1.0));
+    printf("%.1f %.1f %.1f %.1f %.4f %d\n", floor(-1.5), ceil(-1.5), fabs(-2.5), round(2.5), fmod(7.5, 2.0), abs(-3));
+    printf("%.4f %.4f %.4f\n", asin(0.5), acos(0.5), log10(1000.0));
+    puts("\x41\102\t\"q\"\\ \'" "joined");
+    printf("%d %d\n", 'a', '\n');
+    char *l = "a long text that does not fit into the two hundred characters that wait for the screen, so that it has to go out in pieces and go on where it was. ";
+    printf("%s%s%s%d\n", l, l, l, 5); puts(l); 
+    printf("%-300d|\n", 7);
+    unsigned h = 5381; for (char *p = l; *p; p++) h = h * 33 + *p; printf("%u %08x\n", h, h);
+    return 3;
+}

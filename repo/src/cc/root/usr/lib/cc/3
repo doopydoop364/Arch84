@@ -1,0 +1,482 @@
+def initial(t, at, items, e=None):
+ if t[0] == "a":
+  n = t[2]
+  if isinstance(tok, tuple) and tok[0] == "s" and t[1][0] in "cC" and e is None:
+   b = string()
+   if n is not None:
+    if len(b) - 1 > n:
+     bad("the string is too long for the array")
+    b = b[:n]
+   items.append((at, None, b))
+   return len(b)
+  brace = e is None and accept("{")
+  if not brace and n is None:
+   bad("invalid initializer")
+  if brace and isinstance(tok, tuple) and tok[0] == "s" and t[1][0] in "cC":
+   n = initial(t, at, items)
+   accept(",")
+   expect("}")
+   return n
+  i = high = 0
+  while tok != "}":
+   if brace and accept("["):
+    i = constant()
+    expect("]")
+    expect("=")
+   if n is not None and i >= n:
+    bad("too many initializers")
+   initial(t[1], at + i * size(t[1]), items, e)
+   e = None
+   i += 1
+   high = max(high, i)
+   if not brace and i == n:
+    return n
+   if not accept(","):
+    break
+  if brace:
+   expect("}")
+  return high
+ if t[0] == "t":
+  brace = e is None and accept("{")
+  if not brace:
+   if e is None:
+    e = assignment()
+   if e[1][0] == "t":
+    items.append((at, t, cast(e, t)))
+    return 1
+  order = t[1][4]
+  i = 0
+  while tok != "}" or e is not None:
+   if brace and accept("."):
+    n = ident()
+    if n not in t[1][2]:
+     bad("no member named '" + n + "'")
+    i = order.index(n) if n in order else len(order)
+    expect("=")
+   elif i >= len(order):
+    bad("too many initializers")
+   else:
+    n = order[i]
+   m = t[1][2][n]
+   initial(m[0], at + m[1], items, e)
+   e = None
+   i += 1
+   if not brace and i == len(order) or not accept(","):
+    break
+  if brace:
+   expect("}")
+  return 1
+ if e is None:
+  if accept("{"):
+   e = assignment()
+   accept(",")
+   expect("}")
+  else:
+   e = assignment()
+ items.append((at, t, cast(e, t)))
+ return 1
+
+def global_variable(name, t, store):
+ global top
+ old = scopes[0].get(name) if len(scopes) == 1 or store == "extern" else None
+ items = []
+ if accept("="):
+  n = initial(t, 0, items)
+  if t[0] == "a" and t[2] is None:
+   t = ("a", t[1], n)
+ elif store == "extern" and old is None and t[0] == "a" and t[2] is None:
+  bad("an array without a size")
+ if old is not None:
+  if old[0] != "g" or old[1] != t and not same(old[1], t):
+   bad("conflicting types for '" + name + "'")
+  at = old[2]
+  scopes[-1][name] = old
+ else:
+  a = max(align(t), 4 if t[0] in "at" else 1)
+  n = size(t)
+  top = (top + a - 1) & -a
+  at = top
+  top += n
+  if top > 0x700000:
+   bad("the program is too large")
+  scopes[-1][name] = ("g", t, at)
+  if store == "extern":
+   scopes[0][name] = scopes[-1][name]
+ if items:
+  b = bytearray(size(t))
+  for o, k, e in items:
+   if k is None:
+    b[o:o + len(e)] = e
+   elif e[0] == "fn":
+    b[o:o + 4] = (0x7F000000 + e[2]).to_bytes(4, "little")
+   elif e[0] != "n":
+    bad("initializer element is not constant")
+   else:
+    b[o:o + size(k)] = bytes(array("f", [e[2]])) if k == "f" else (e[2] & 0xFFFFFFFF).to_bytes(4, "little")[:size(k)]
+  data.append((at, b))
+
+def local_variable(name, t):
+ global frame, room
+ items = None
+ if t[0] != "a" or t[2] is not None:
+  frame = (frame + size(t) + 3) & -4
+  scopes[-1][name] = ("l", t, -frame)
+ if accept("="):
+  items = []
+  n = initial(t, 0, items)
+  if t[0] == "a" and t[2] is None:
+   t = ("a", t[1], n)
+   frame = (frame + size(t) + 3) & -4
+   scopes[-1][name] = ("l", t, -frame)
+ elif t[0] == "a" and t[2] is None:
+  bad("array size missing in '" + name + "'")
+ room = max(room, frame)
+ if items is None:
+  return
+ at = scopes[-1][name][2]
+ if t[0] in "at" and not (len(items) == 1 and items[0][1] is t):
+  effect(("call", "v", ("sys", "v", 9), [("ad", "I", ("l", "i", at)), ("n", "i", 0), ("n", "I", size(t))]))
+ for o, k, e in items:
+  if k is None:
+   k = ("a", "c", len(e))
+   gen_address(("l", k, at + o))
+   emit("PUSH")
+   number(new_data(e))
+   emit("COPY", len(e))
+  elif e[0] != "n" or e[2] or t[0] not in "at":
+   effect(("=", k, ("l", k, at + o), e))
+
+def declaration():
+ store, base = specifiers()
+ if accept(";"):
+  return
+ while True:
+  name, t = declarator(base)
+  if store == "typedef":
+   scopes[-1][name] = ("T", t)
+  elif t[0] == "F":
+   old = scopes[0].get(name)
+   if old is None or old[0] != "fn":
+    if old:
+     bad("conflicting types for '" + name + "'")
+    old = ("fn", t, func(name))
+   elif t[2] and old[1][2] and (len(t[2]) != len(old[1][2]) or not same(t[1], old[1][1])):
+    bad("conflicting types for '" + name + "'")
+   scopes[0][name] = ("fn", t if t[2] or not old[1][2] else old[1], old[2])
+   if tok == "{":
+    if len(scopes) > 1:
+     bad("a function inside of a function")
+    function(name, t, old[2])
+    return
+  elif t == "v":
+   bad("variable '" + name + "' declared void")
+  elif len(scopes) == 1 or store:
+   global_variable(name, t, store)
+  else:
+   if name in scopes[-1]:
+    bad("redefinition of '" + name + "'")
+   local_variable(name, t)
+  if not accept(","):
+   break
+ expect(";")
+
+returns = "v"
+breaks = []
+nexts = []
+labels = {}
+cases = []
+
+def function(name, t, i):
+ global returns, deep, most, frame, room, here
+ if funcs[i][1] is not None:
+  bad("redefinition of '" + name + "'")
+ funcs[i][1] = here = len(code)
+ returns = t[1]
+ deep = most = frame = room = 0
+ labels.clear()
+ own = {}
+ at = 0
+ for n, p in zip(names, t[2]):
+  if not n:
+   bad("parameter name omitted")
+  own[n] = ("l", p, at)
+  at += (size(p) + 3) & -4
+ scopes.append(own)
+ emit("ENTER")
+ code.append(0)
+ k = len(code)
+ advance()
+ block()
+ if name == "main":
+  emit("IMM", 0)
+ emit("RET")
+ scopes.pop()
+ for n in labels:
+  if labels[n][0] is None:
+   bad("label '" + n + "' used but not defined")
+ if room > 0x700000:
+  bad("the variables of '" + name + "' are too large")
+ code[k - 2] |= room << 8
+ code[k - 1] = room + most + 64
+
+def block():
+ global frame
+ f = frame
+ scopes.append({})
+ while not accept("}"):
+  if tok is None:
+   bad("expected '}' at end of file")
+  statement()
+ scopes.pop()
+ frame = f
+
+def loop_body(stop, again):
+ breaks.append(stop)
+ nexts.append(again)
+ statement()
+ breaks.pop()
+ nexts.pop()
+
+def statement():
+ global frame
+ t = tok
+ if not isinstance(t, str):
+  effect(value(expression()))
+  expect(";")
+  return
+ if t == "{":
+  advance()
+  block()
+ elif t == ";":
+  advance()
+ elif t == "if":
+  advance()
+  expect("(")
+  c = cond(expression())
+  expect(")")
+  no = label()
+  branch(c, no, False)
+  c = None
+  statement()
+  if accept("else"):
+   end = label()
+   jump("JMP", end)
+   place(no)
+   statement()
+   place(end)
+  else:
+   place(no)
+ elif t in ("while", "for", "do", "switch"):
+  advance()
+  loop(t)
+ elif t in ("break", "continue"):
+  advance()
+  where = breaks if t == "break" else nexts
+  if not where or where[-1] is None:
+   bad(t + " statement not within a loop")
+  jump("JMP", where[-1])
+  expect(";")
+ elif t == "return":
+  advance()
+  if tok != ";":
+   e = value(expression())
+   if returns == "v":
+    bad("'return' with a value, in a function returning void")
+   gen(cast(e, returns))
+  elif returns != "v":
+   bad("'return' with no value")
+  emit("RET")
+  expect(";")
+ elif t in ("case", "default"):
+  advance()
+  if not cases:
+   bad("'" + t + "' label not within a switch")
+  v = constant() if t == "case" else None
+  expect(":")
+  for c in cases[-1]:
+   if c[0] == v:
+    bad("duplicate case value")
+  place([None, []])
+  cases[-1].append((v, len(code)))
+  if tok != "}":
+   statement()
+ elif t == "goto":
+  advance()
+  jump("JMP", labels.setdefault(ident(), label()))
+  expect(";")
+ elif is_type():
+  declaration()
+ elif ahead and ahead[-1] == ":" and (t[0].isalpha() or t[0] == "_"):
+  advance()
+  advance()
+  lab = labels.setdefault(t, label())
+  if lab[0] is not None:
+   bad("duplicate label '" + t + "'")
+  place(lab)
+  if tok != "}":
+   statement()
+ else:
+  effect(value(expression()))
+  expect(";")
+
+def loop(kind):
+ global frame
+ stop = label()
+ again = label()
+ start = label()
+ if kind == "do":
+  place(start)
+  loop_body(stop, again)
+  place(again)
+  if tok != "while":
+   bad("expected 'while' before " + shown(tok))
+  advance()
+  expect("(")
+  c = cond(expression())
+  expect(")")
+  expect(";")
+  branch(c, start, True)
+  place(stop)
+  return
+ expect("(")
+ if kind == "switch":
+  e = promoted(expression())
+  if not isint(e[1]):
+   bad("switch quantity not an integer")
+  expect(")")
+  gen(e)
+  jump("JMP", start)
+  cases.append([])
+  loop_body(stop, nexts[-1] if nexts else None)
+  jump("JMP", stop)
+  place(start)
+  other = None
+  for v, at in cases.pop():
+   if v is None:
+    other = at
+   else:
+    emit("CASE", at)
+    code.append(v & 0xFFFFFFFF)
+  if other is not None:
+   emit("JMP", other)
+  place(stop)
+  return
+ step = None
+ if kind == "for":
+  f = frame
+  scopes.append({})
+  if is_type():
+   declaration()
+  else:
+   if tok != ";":
+    effect(value(expression()))
+   expect(";")
+  c = ("n", "i", 1) if tok == ";" else cond(expression())
+  expect(";")
+  if tok != ")":
+   step = value(expression())
+ else:
+  c = cond(expression())
+ expect(")")
+ branch(c, stop, False)
+ place(start)
+ loop_body(stop, again)
+ place(again)
+ if step:
+  effect(step)
+ branch(c, start, True)
+ place(stop)
+ if kind == "for":
+  scopes.pop()
+  frame = f
+
+def compiled(lines):
+ global source, infile, top
+ source = lines
+ for v in (0x314D5643, 0, 0, 0, OPS["CALL"], OPS["RET"]):
+  code.append(v)
+ advance()
+ while True:
+  while tok is not None:
+   if accept(";"):
+    continue
+   if tok == "}" or not is_type():
+    bad("expected a declaration before " + shown(tok))
+   declaration()
+  if ifs:
+   bad("unterminated #if")
+  if comment:
+   bad("unterminated comment")
+  need = [n for n, at in funcs if at is None and n in LIB]
+  if "get_" in [f[0] for f in funcs if f[1] is None]:
+   need.append("ungetc_")
+  if not need:
+   break
+  infile = False
+  macros.clear()
+  source = iter(LIB[need[0]][2].split("\n"))
+  advance()
+ for n, at in funcs:
+  if at is None:
+   bad("undefined reference to '" + n + "'")
+ if "main" not in [f[0] for f in funcs]:
+  bad("undefined reference to 'main'")
+ code[4] |= func("main") << 8
+ code[2] = len(funcs)
+ code[3] = len(code)
+ code[1] = (top + 7) & -8
+ for n, at in funcs:
+  code.append(at)
+
+def pieces():
+ b = bytes(code)
+ yield "#!/usr/bin/crun\ncvm1 " + str(len(b)) + "\n"
+ k = 0
+ for at, b in [(None, b)] + data:
+  if at is not None:
+   yield "> %x\n" % at
+  for i in range(0, len(b), 32):
+   p = b[i:i + 32]
+   for c in p:
+    k = (k * 33 + c) & 0xFFFFFFF
+   yield "".join(["%02x" % c for c in p]) + "\n"
+ yield "= %x\n" % k
+
+def cc(sh, args):
+ out = "a.out"
+ name = None
+ while args:
+  a = args.pop(0)
+  if a == "-o" and args:
+   out = args.pop(0)
+  elif a[:2] in ("-O", "-W", "-l", "-g") or a[:5] == "-std=":
+   pass
+  elif a[:1] == "-" or name:
+   name = None
+   break
+  else:
+   name = a
+ if not name:
+  sh.err("usage: cc [-o OUT] FILE.c")
+  return 1
+ if name[-2:] != ".c":
+  sh.err("cc: " + name + ": the name must end in .c")
+  return 1
+ try:
+  compiled(iter(sh.lines(name)))
+ except CError as e:
+  sh.err((name + ":" + str(lineno) if infile else "cc") + ": error: " + str(e))
+  return 1
+ except RuntimeError:
+  sh.err(name + ":" + str(lineno) + ": error: nested too deeply")
+  return 1
+ except MemoryError:
+  sh.err("cc: out of memory")
+  return 1
+ funcs.clear()
+ scopes[:] = [{}]
+ p = sh.resolve(out)
+ sh.vfs.write(p, "".join(pieces()))
+ sh.call(["chmod", "+x", out])
+ return 0
+

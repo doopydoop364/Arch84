@@ -1,0 +1,21 @@
+#!/usr/bin/python
+# cc: a C compiler. Its parts are in /usr/lib/cc; to read it: repo/cc/cc.py in the repository of Arch84
+import gc
+try:
+    import array
+except ImportError:
+    sh.err("cc: this Arch84 is too old for it, or not the native one (sudo pacman -Syu)")
+    raise SystemExit(1)
+
+from A84A1 import parts
+from A84CD import evict
+evict()
+if hasattr(gc, "mem_free") and gc.mem_free() < 140000:
+    sh.err("cc: needs 140 KB of free memory, here are " + str(gc.mem_free() // 1000) + " (with EVOKER 2 there is enough)")
+    raise SystemExit(1)
+
+for _f in "123":
+    for _p in parts(sh.lines("/usr/lib/cc/" + _f)):
+        exec(_p, globals())
+    gc.collect()
+raise SystemExit(cc(sh, argv[1:]))

@@ -42,7 +42,7 @@
  * RuntimeError instead. embed.c sets the limit (peak seen ~3.9 KB; tune to the
  * device OS stack before flashing). */
 #define MICROPY_STACK_CHECK         (1)
-#define MICROPY_PY_ARRAY            (0)
+#define MICROPY_PY_ARRAY            (1)
 #define MICROPY_PY_ARRAY_SLICE_ASSIGN (1)      /* b[i:j] = ...: network, swap, big files */
 #define MICROPY_PY_ATTRTUPLE        (0)
 #define MICROPY_PY_COLLECTIONS      (0)
@@ -97,11 +97,12 @@ typedef long mp_off_t;
     { MP_ROM_QSTR(MP_QSTR_open), MP_ROM_PTR(&mp_builtin_open_obj) },
 
 /* arch84_gfx.c: colour screen and keys under the names TI's Python uses */
-extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system, arch84_time;
+extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system, arch84_time, mp_module_uarray;
 #define MICROPY_PORT_BUILTIN_MODULES \
     { MP_ROM_QSTR(MP_QSTR_ti_graphics), MP_ROM_PTR(&arch84_ti_graphics) }, \
     { MP_ROM_QSTR(MP_QSTR_ti_system), MP_ROM_PTR(&arch84_ti_system) }, \
-    { MP_ROM_QSTR(MP_QSTR_time), MP_ROM_PTR(&arch84_time) },
+    { MP_ROM_QSTR(MP_QSTR_time), MP_ROM_PTR(&arch84_time) }, \
+    { MP_ROM_QSTR(MP_QSTR_array), MP_ROM_PTR(&mp_module_uarray) },
 
 /* 2ND and CLEAR held for a second leave Arch84, whatever Python is doing (embed.c) */
 #define ARCH84_JOBS 4                   /* in the background at the same time (arch84_job.c) */

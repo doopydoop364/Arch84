@@ -386,10 +386,16 @@ class Runner:
         if sp is None:
             return None
         for line in self.vfs.lines(sp):
-            if line[:2] == "#!" and "python" in line:
+            if line[:2] == "#!" and ("python" in line or "crun" in line):
                 def program(sh, args):
+                    args = [sp] + args
+                    if "python" not in line:            # what cc made: crun runs it
+                        args.insert(0, sh.script_path("crun"))
+                        if not args[0]:
+                            sh.err("ash: " + name + ": needs the package crun (pacman -S crun)")
+                            return 126
                     fn = sh.find_command("python")
-                    return sh.status if fn is None else fn(sh, [sp] + args)     # (None: too little memory, it said so)
+                    return sh.status if fn is None else fn(sh, args)        # (None: too little memory, it said so)
                 return program
             break
         return lambda sh, a: sh.run_script(sh.vfs.lines(sp), [name] + a)
