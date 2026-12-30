@@ -169,7 +169,7 @@ def pick(sh, n, sub):
     return element(t, key(sh, n, sub, t))
 
 
-def values(sh, s):
+def values(sh, s, how=0):
     # the inside of ${...} with [@] or @ -> its words, or None: it is one word
     if s[:1] == "#":
         return None
@@ -205,7 +205,7 @@ def values(sh, s):
         return [x[1] for x in t[a:a + number(sh, p[1]) if len(p) > 1 else len(t)]]
     if op[0] in ":-+=?":
         if (len(t) > 0) == ("+" in op[:2]):
-            return [sh.helper("A84SX").word(sh, op[2 if op[0] == ":" else 1:])]
+            return [sh.helper("A84SX").word(sh, op[2 if op[0] == ":" else 1:], how)]
         return [x[1] for x in t] if "+" not in op[:2] else []
     f = sh.helper("A84SV").change
     return [f(sh, x[1], op, s) for x in t]

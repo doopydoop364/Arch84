@@ -7,11 +7,11 @@ def arith(sh, s):
     return sh.helper("A84SM").arith(sh, s)
 
 
-def braces(sh, t):
-    # the inside of ${...}
+def braces(sh, t, how=0):
+    # the inside of ${...}; how: what A84SX.word does with the quotes in it
     env = sh.vars()
     if "@" in t or "*" in t:
-        w = sh.helper("A84SD").values(sh, t[1:] if t[0] == "#" and len(t) > 1 else t)
+        w = sh.helper("A84SD").values(sh, t[1:] if t[0] == "#" and len(t) > 1 else t, how)
         if w is not None:
             return str(len(w)) if t[0] == "#" and len(t) > 1 else " ".join(w)
     if t[:1] == "!" and len(t) > 1:             # ${!NAME}: the variable whose name is in NAME; ${!NA*}: names
@@ -67,17 +67,18 @@ def braces(sh, t):
     o = op[1:] if op[0] == ":" else op
     c = o[:1]
     if c == "-":
-        return word(sh, o[1:]) if empty else val
+        return word(sh, o[1:], how) if empty else val
     if c == "+":
-        return "" if empty else word(sh, o[1:])
+        return "" if empty else word(sh, o[1:], how)
+    how = 4 if how == 4 else 0
     if c == "=":
         if empty:
-            val = word(sh, o[1:])
+            val = word(sh, o[1:], how)
             sh.setvar(name, val)
         return val
     if c == "?":
         if empty:
-            raise ParseError(name + ": " + (word(sh, o[1:]) or "parameter not set"))
+            raise ParseError(name + ": " + (word(sh, o[1:], how) or "parameter not set"))
         return val
     return change(sh, val or "", op, t)
 

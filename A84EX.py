@@ -227,13 +227,13 @@ class Runner:
         if text[1:3] == "((" and text[-2:] == "))":
             t = str(self.helper("A84SM").arith(self, text[3:-2]))
         else:
-            t = self.helper("A84SX").subst(self, text)
+            t = self.helper("A84SX").subst(self, text, env.get('"', 0) if env else 0)
         if env:
             env["?"] = str(self.status)     # the command in $(...) sets it at once, for the rest of the line
         return t
 
     def items(self, text):
-        return self.helper("A84SD").values(self, text)
+        return self.helper("A84SD").values(self, text, 4)
 
     def globs(self, word):
         return self.helper("A84SG").globs(self, word)

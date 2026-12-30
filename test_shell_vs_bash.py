@@ -281,6 +281,9 @@ set -- echo "b  c"; x="$@"; echo "$x"; x="p${@}s" y="${@:2}"; echo "$x$y"; a=("$
 x='{"a":1,"b":[2,3]}'; echo $x; echo $x > f; cat f; x='{1..3}'; for i in $x; do echo "$i"; done; echo $(echo "{a,b}") p$x {1,2}$x; a=('{a,b}'); echo ${a[@]} ${y:-$x}; touch 1.t 2.t; x='{1,2}.t'; echo $x; case '{a,b}' in ${a[0]}) echo ok;; esac
 x=abc; echo ${x/b/[&]} ${x/b/\&} ${x/b/"&"} "${x/b/'&'}" "${x//?/<&>}" ${x/b/\\&} ${x/#a/&&} ${x/%c/&&} ${x/#/&P}; a=(ab b); echo ${a[@]/b/&-}; for r in '[&]' '\&' '\\&' 'a\b' '&\'; do echo "${x/b/$r}|${x/b/"$r"}|${x/b/$r&}"; done; x='a&b'; echo ${x/&/and} "${x//a&/&&}" "${x/a/$x}"
 x=hello; p='[lo]'; echo ${x^} ${x^^} ${x^^l} ${x^^[lo]} "${x^^$p}" ${x^^"$p"} ${x^h} ${x^e} ${x^^?} ${x^^[!l]}; x=HELLO; echo ${x,} ${x,,} ${x,,L} ${x,,[LO]} ${x,H} ${x,E}; a=(ab cd); echo ${a[@]^^[ac]} ${a[@]^b} "${a[1]^^d}"; set -- ab cd; echo ${@^^b}; x=; echo "[${x^^a}${x^}]"
+p() { printf '<%s>' "$@"; echo; }; x="a  b"; p ${y:-"a b" c} ${y:-$x} ${y:-"$x"}z ${y:-a\ b} ${y:-""} ${y:-${z:-'q r'}} ${y:-"*"}; a=("1 2" ""); p ${a+"${a[@]}"} ${b+"${b[@]}"}; set -- "a b" "" c; p ${1+"$@"} ${1+x"$@"y}; p ${v:="a  b"} "$v"; X=${y:-'a  b'}; p "$X"
+p() { printf '<%s>' "$@"; echo; }; x=5; p "${y:-'x'}" "${y:-\a}" "${x:+'$x' "a  b"}" "${y:-\$x\"\\\}}" "${y:-~}" "${y:-"q\w"}" ${y:-"q\w\$"} ${y:-\*}; y="${z:='q'}"; p "$z"; x='q\w'; p "${x#"q\w"}" ${x/"\w"/Z}; [[ ab == ${n:-"a*"} ]] || [[ ab == ${n:-a*} ]]; echo $?
+p() { printf '<%s>' "$@"; echo; }; x=$'a\nb\tc'; p "${x//$'\n'/ }" "${x/$'\n'*}" "${x#*$'\n'}" "${x/$'\t'/$'\n'}" ${n:-$'1\t2'} "${n:-$'1\t2'}"
 '''
 
 
