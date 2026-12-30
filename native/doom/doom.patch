@@ -38,7 +38,7 @@
  void G_DoCompleted (void) 
  { 
      int             i; 
-@@ -1196,6 +1205,20 @@
+@@ -1196,6 +1205,21 @@
  	} 
  	else 
  	    wminfo.next = gamemap;          // go to next level 
@@ -52,6 +52,7 @@
 +		wminfo.next++;
 +	    if (wminfo.next == 8)
 +	    {
++		gamemap = 8;            // the ending's text belongs to it
 +		gameaction = ga_victory;
 +		return;
 +	    }
@@ -59,6 +60,23 @@
      }
  		 
      wminfo.maxkills = totalkills; 
+--- a/apps/doom/src/p_saveg.c
++++ b/apps/doom/src/p_saveg.c
+@@ -1628,10 +1628,12 @@
+     {
+ 	next = currentthinker->next;
+ 	
++	// Arch84: P_RemoveMobj only marks it for P_RunThinkers, which never sees
++	// it: the list starts anew below. Without Z_Free all things of the level
++	// are in memory twice (60 KB more in E1M3).
+ 	if (currentthinker->function.acp1 == (actionf_p1)P_MobjThinker)
+ 	    P_RemoveMobj ((mobj_t *)currentthinker);
+-	else
+-	    Z_Free (currentthinker);
++	Z_Free (currentthinker);
+ 
+ 	currentthinker = next;
+     }
 --- a/apps/doom/Makefile
 +++ b/apps/doom/Makefile
 @@ -5,7 +5,7 @@

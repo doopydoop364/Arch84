@@ -56,7 +56,7 @@ PAGES.append(
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
     'env\tenv [-i] [-u NAME] [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
     'eval\teval WORD...\trun the words as a command line\n'
-    "evoker\tevoker [list | NAME]\trun another program of EVOKER 2 (games, tools) and come back here. The bare name works too: 2048. All files are saved first. Services and jobs stand still meanwhile. Scores are shared with EVOKER's own menu\n"
+    'evoker\tevoker [list | NAME]\trun another program of EVOKER 2 (games, tools) and come back here. The bare name works too: 2048. Files are saved first; jobs stand still. For a large one (doom) Arch84 closes and starts again afterwards\n'
     'exec\texec COMMAND [ARG...] | exec > FILE\tin a script: COMMAND instead of the rest of it. With only a redirection: everything from here on goes there; exec > /dev/tty ends it\n'
 )
 PAGES.append(
