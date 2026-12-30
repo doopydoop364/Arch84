@@ -337,6 +337,10 @@ def cmd_wait(sh, args):
     # like ended(), but what they print stays there for `fg`, and CLEAR ends only the waiting
     st = 0
     want = []
+    sh.flush_out()
+    f = getattr(sh.term, "busy", None)
+    if f is not None:
+        f()                         # what was printed before it shows now
     for a in args:
         j = pick(sh, "wait", a)
         if j is None:

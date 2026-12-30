@@ -195,6 +195,12 @@ class JobTests(unittest.TestCase):
         self.assertIn("too many jobs", self.r("sleep 100 &"))
         self.assertEqual(self.r("jobs").count("Running"), 4)
 
+    def test_wait_shows_what_was_printed_before_it(self):
+        seen = []
+        self.t.busy = lambda: seen.append(self.t.text)
+        self.r("sleep 0.1 & echo first; wait")
+        self.assertIn("first", seen[-1])
+
     def test_a_script_waits_for_its_jobs(self):
         self.r("printf 'sleep 0.03 &\\nsleep 0.01 &\\nwait\\necho all\\n' > s; chmod +x s")
         self.assertEqual(self.r("sh s"), "all\n")
