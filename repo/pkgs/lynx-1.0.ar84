@@ -10,7 +10,7 @@ D	/usr/lib
 D	/usr/lib/lynx
 D	/usr/share
 D	/usr/share/applications
-F	/usr/bin/lynx	6083	6d6d-4dfc
+F	/usr/bin/lynx	6063	a10f-49c9
 +	#!/usr/bin/python\nimport gc;from A84A1 import parts;from A84TK import App\nfor _p in parts(sh.lines('/usr/lib/lynx/html')):exec(_p,globals())\nv=sh.vfs;MARKS=sh.resolve('~/.lynx')\nHOME='<title>Lynx</title><h1>The web, as text</h1><p>g: an address, or words t
 +	o search for</p><ul><li><a href="https://en.wikipedia.org/wiki/Special:Search">Wikipedia</a>\\n<li><a href="https://lite.duckduckgo.com/lite/">Search (DuckDuckGo)</a><li><a href="https://doopydoop364.github.io/Arch84/">Arch84</a><li><a href="https://news.yc
 +	ombinator.com/">Hacker News</a>\\n<li><a href="https://wiki.archlinux.org/">ArchWiki</a><li><a href="https://text.npr.org/">News (NPR, text)</a></ul>'\n\nclass Trouble(Exception):pass\ndef quoted(b):\n c=''\n for a in b.encode():c+=chr(a)if 48<=a<58 or 65<=a<91 
@@ -25,16 +25,16 @@ F	/usr/bin/lynx	6083	6d6d-4dfc
 +	ror:e.cut=True;e.rows=e.rows[:len(e.rows)*3//4];gc.collect()\n finally:sh.k.stop_spin()\n if l[0]:raise Trouble('the bridge on the computer is too old'if l[0]==6 else A84NT.explain(l[0],l[1]))\n e.done()\n if e.cut:e.rows.append([('(the page goes on)','d',None
 +	)])\n return(e,l[3])\n\ndef dump(a):\n c,f=load(place(a),78 if sh._sink is not None else sh.term.cols)\n for d in c.rows:\n  print(''.join([e[0]+('['+str(e[2])+']'if e[2]is not None and(b+1==len(d)or d[b+1][2]!=e[2])else'')for b,e in enumerate(d)]))\n if c.links:
 +	\n  print('\\nLinks:')\n  for b,e in enumerate(c.links):print(str(b)+' '+(join(f,e)if isinstance(e,str)else'(form)'))\n\ndef show(h,b,g,f):\n e=[]\n for c in b.rows[g:g+h.h]:e.append([(d[0],'y'if d[2]is not None and d[2]==f else d[1])for d in c]or[('','w')])\n a=l
-+	en(b.rows);h.paint(e,('g a < >  'if a<=h.h else str(min(100,(g+h.h)*100//a))+'%  ')+(at_of(b,f)if f is not None else''))\ndef at_of(b,a):c=b.links[a];return c if isinstance(c,str)else'ENTER: type'\n\ndef where(c):\n a={}\n for b in range(len(c.rows)):\n  for d i
-+	n c.rows[b]:\n   if d[2]is not None and d[2]not in a:a[d[2]]=b\n return a\ndef browse(s):\n r=App(sh,'Lynx')\n if not r.ok():sh.err('lynx: needs the screen of the calculator (or -dump)');exit(1)\n g=sh.term;m=g.lines;p=[];page=None;q=0;go=s;j=None\n try:\n  while 
-+	True:\n   if go:\n    g.lines=[];r.reset();t=(page,s,q);page=None;gc.collect()\n    try:\n     page,s=load(go,r.w-1)\n     if j is None:\n      if t[0]is not None:p.append((t[1],t[2]))\n      q=0\n     else:q=j\n     r.title=page.title.strip().replace('\\n',' ')or s
-+	\n    except Trouble as c:\n     page,s,q=t;r.msg=str(c)\n     if page is None:page,s=load('lynx:',r.w-1);r.title='Lynx'\n    t=None;go=j=None;rows=where(page);o=sorted(rows,key=lambda d:(rows[d],d));k=None;g.lines=[];r.reset();g.mod='lock'\n   if k is None or 
-+	not q<=rows[k]<q+r.h:l=[d for d in o if q<=rows[d]<q+r.h];k=l[0]if l else None\n   show(r,page,q,k);a=r.key();n=max(0,len(page.rows)-r.h)\n   if a=='clear':return\n   if a=='down'or a=='up':\n    b=1 if a=='down'else-1;d=o.index(k)+b if k is not None else-1\n  
-+	  if k is not None and 0<=d<len(o)and(q<=rows[o[d]]<q+r.h):k=o[d]\n    else:\n     q=max(0,min(n,q+b*3))\n     if k is not None and 0<=d<len(o)and(q<=rows[o[d]]<q+r.h):k=o[d]\n   elif a=='pgdn'or a==' ':q=min(n,q+r.h-1)\n   elif a=='pgup':q=max(0,q-r.h+1)\n   el
-+	if a=='home':q=0\n   elif a=='end':q=n\n   elif a in('right','enter')and k is not None:\n    h=page.links[k]\n    if isinstance(h,str):go=join(s,h)\n    else:\n     f=r.ask('Search: 'if'search'in h[1]or h[1]=='q'else h[1]+': ')\n     if f is not None:\n      go=jo
-+	in(s,h[0]or s.split('?')[0]);go+=('&'if'?'in go else'?')+'&'.join([quoted(e)+'='+quoted(i)for e,i in h[2]+[(h[1],f)]])\n     g.mod='lock'\n   elif a=='left'and p:go,j=p.pop()\n   elif a=='g':\n    f=r.ask('Go to: ')\n    if f and f.strip():go=place(f)\n    g.mod
-+	='lock'\n   elif a=='a'and s!='lynx:':\n    v.append(MARKS,s+' '+r.title+'\\n')if v.isfile(MARKS)else v.write(MARKS,s+' '+r.title+'\\n');r.msg='remembered'\n   elif a=='h'and s!='lynx:':go='lynx:'\n finally:r.close();g.lines=m\n\na=argv[1:]\nif a[:1]==['-dump']:\n i
-+	f len(a)<2:sh.err('usage: lynx [-dump] [ADDRESS | WORDS]');exit(2)\n try:dump(' '.join(a[1:]))\n except Trouble as e:sh.err('lynx: '+str(e));exit(1)\nelse:browse(place(' '.join(a))if a else'lynx:')\n
++	en(b.rows);h.paint(e,(''if a<=h.h else str(g+1)+'/'+str(a)+' ')+(at_of(b,f)if f is not None else''))\ndef at_of(b,a):c=b.links[a];return c if isinstance(c,str)else'ENTER: type'\n\ndef where(c):\n a={}\n for b in range(len(c.rows)):\n  for d in c.rows[b]:\n   if d
++	[2]is not None and d[2]not in a:a[d[2]]=b\n return a\ndef browse(s):\n r=App(sh,'Lynx')\n if not r.ok():sh.err('lynx: needs the screen of the calculator (or -dump)');exit(1)\n g=sh.term;m=g.lines;p=[];page=None;q=0;go=s;j=None\n try:\n  while True:\n   if go:\n    
++	g.lines=[];r.reset();t=(page,s,q);page=None;gc.collect()\n    try:\n     page,s=load(go,r.w-1)\n     if j is None:\n      if t[0]is not None:p.append((t[1],t[2]))\n      q=0\n     else:q=j\n     r.title=page.title.strip().replace('\\n',' ')or s\n    except Trouble 
++	as c:\n     page,s,q=t;r.msg=str(c)\n     if page is None:page,s=load('lynx:',r.w-1);r.title='Lynx'\n    t=None;go=j=None;rows=where(page);o=sorted(rows,key=lambda d:(rows[d],d));k=None;g.lines=[];r.reset();g.mod='lock'\n   if k is None or not q<=rows[k]<q+r.h
++	:l=[d for d in o if q<=rows[d]<q+r.h];k=l[0]if l else None\n   show(r,page,q,k);a=r.key();n=max(0,len(page.rows)-r.h)\n   if a=='clear':return\n   if a=='down'or a=='up':\n    b=1 if a=='down'else-1;d=o.index(k)+b if k is not None else-1\n    if k is not None a
++	nd 0<=d<len(o)and(q<=rows[o[d]]<q+r.h):k=o[d]\n    else:\n     q=max(0,min(n,q+b*3))\n     if k is not None and 0<=d<len(o)and(q<=rows[o[d]]<q+r.h):k=o[d]\n   elif a=='pgdn'or a==' ':q=min(n,q+r.h-1)\n   elif a=='pgup':q=max(0,q-r.h+1)\n   elif a=='home':q=0\n   
++	elif a=='end':q=n\n   elif a in('right','enter')and k is not None:\n    h=page.links[k]\n    if isinstance(h,str):go=join(s,h)\n    else:\n     f=r.ask('Search: 'if'search'in h[1]or h[1]=='q'else h[1]+': ')\n     if f is not None:\n      go=join(s,h[0]or s.split(
++	'?')[0]);go+=('&'if'?'in go else'?')+'&'.join([quoted(e)+'='+quoted(i)for e,i in h[2]+[(h[1],f)]])\n     g.mod='lock'\n   elif a=='left'and p:go,j=p.pop()\n   elif a=='g':\n    f=r.ask('Go to: ')\n    if f and f.strip():go=place(f)\n    g.mod='lock'\n   elif a=='
++	a'and s!='lynx:':\n    v.append(MARKS,s+' '+r.title+'\\n')if v.isfile(MARKS)else v.write(MARKS,s+' '+r.title+'\\n');r.msg='remembered'\n   elif a=='h'and s!='lynx:':go='lynx:'\n finally:r.close();g.lines=m\n\na=argv[1:]\nif a[:1]==['-dump']:\n if len(a)<2:sh.err('u
++	sage: lynx [-dump] [ADDRESS | WORDS]');exit(2)\n try:dump(' '.join(a[1:]))\n except Trouble as e:sh.err('lynx: '+str(e));exit(1)\nelse:browse(place(' '.join(a))if a else'lynx:')\n
 F	/usr/lib/lynx/html	5920	23c1-cf86
 +	#!/usr/bin/python\nSKIP=('script','style','svg','template','noscript','iframe','select','head','math')\nBLOCK='p div section article header footer main nav aside ul ol dl dt dd table tr form fieldset figure figcaption blockquote address h1 h2 h3 h4 h5 h6 pre
 +	 hr li center title details summary'.split()\nROOM=('p','h1','h2','h3','h4','h5','h6','blockquote','pre','table','ul','ol','dl','hr')\n\nNAMES={'amp':'&','lt':'<','gt':'>','quot':'"','apos':"'",'nbsp':' ','copy':'(c)','reg':'(R)','trade':'TM','mdash':'-','nda
@@ -62,4 +62,4 @@ F	/usr/lib/lynx/html	5920	23c1-cf86
 +	nd(not a.rows[-1]):a.rows.pop()\n
 F	/usr/share/applications/lynx.desktop	76	ef46-194a
 +	Name=Web\nExec=lynx\nIcon=bwc2c2wcwc2w2c2cwwc2cwh22ww2hw2w7544w7r44wp544wpr44\n
-END	8	ee12-9d4e
+END	8	bd80-98b5

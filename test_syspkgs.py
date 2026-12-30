@@ -368,6 +368,21 @@ class ArchiveTests(unittest.TestCase):
         self.assertIn("dependency", self.r("pacman -Qi cowsay").lower())
         self.assertEqual([f for f in self.sh.vfs.listdir("/var/cache/pacman/pkg")], [])
 
+    def test_sudo_alone_on_the_line(self):
+        # the second half comes when sudo is over: "pkginst: pacman -S uses this", and nothing was installed
+        v = self.sh.vfs
+        v.write("/etc/passwd", "root:x:0:0::/root:/bin/ash\nevo:x:1000:1000::/home/evo:/bin/ash\n")
+        self.sh.k.env["USER"] = "evo"
+        self.r("sudo true")
+        self.assertEqual(v.uid, 1000)
+        ran, out = self.goes_on("sudo pacman -S --noconfirm hello calc")
+        self.assertIn("installed hello", out)
+        self.assertIn("installed calc", out)
+        self.assertTrue(ran[1].startswith(" sudo pkginst "), ran)
+        self.assertEqual(v.uid, 1000)
+        ran, out = self.goes_on("pacman -S --noconfirm cowsay")
+        self.assertNotIn("installed", out)
+
     def test_a_shortage_is_not_for_ever(self):
         from unittest import mock
         import A84PI

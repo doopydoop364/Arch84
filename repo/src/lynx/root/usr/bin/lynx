@@ -158,7 +158,7 @@ def show(ui, p, top, cur):
     for r in p.rows[top:top + ui.h]:
         body.append([(x[0], "y" if x[2] is not None and x[2] == cur else x[1]) for x in r] or [("", "w")])
     n = len(p.rows)
-    ui.paint(body, ("g a < >  " if n <= ui.h else str(min(100, (top + ui.h) * 100 // n)) + "%  ") + (at_of(p, cur) if cur is not None else ""))
+    ui.paint(body, ("" if n <= ui.h else str(top + 1) + "/" + str(n) + " ") + (at_of(p, cur) if cur is not None else ""))
 
 
 def at_of(p, k):

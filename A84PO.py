@@ -74,7 +74,7 @@ def cmd_software(sh, args):
             break
         cmd = about(ui, all[i], all[i][0] in have) if i < len(all) else "pacman -Sy" if i == len(all) else "pacman -Syu"
         if cmd:
-            sh.then = cmd
+            sh.then = ("sudo " if v.uid else "") + cmd      # (installing is for root)
             sh.shop = i if i < len(all) else 0
             break
     ui.close()

@@ -115,6 +115,7 @@ def cmd_pkginst(sh, args):
     sh.k.release_spare()
     last = sh.pactry = getattr(sh, "pactry", None)      # (file, tries) after a shortage: from then on one at a time
     left = list(args)
+    root = " sudo" if sh.k.env.get("SUDO_USER") else ""     # (as in A84PX.root)
     st = 0
     net = False
     try:
@@ -142,9 +143,9 @@ def cmd_pkginst(sh, args):
                     left = []
         if left and left[0][:3] == "-Su":       # the system after the packages (A84PX.transaction)
             sh.pactry = None
-            sh.then = " pacman -Su" + (" --noconfirm" if left[0][-1] == "!" else "")
+            sh.then = root + " pacman -Su" + (" --noconfirm" if left[0][-1] == "!" else "")
         elif left:
-            sh.then = " pkginst " + " ".join(left)
+            sh.then = root + " pkginst " + " ".join(left)
             if len(left) < len(args):
                 sh.out(str(len(left)) + " more to go\n")
         else:

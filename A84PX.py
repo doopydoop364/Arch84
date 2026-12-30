@@ -20,6 +20,11 @@ from A84PD import db_read, db_reason, mkdirs
 USAGE = ("usage: pacman -U FILE | -R[s] NAME | -S[yu] [NAME] | -Sc[c] | -Sl|-Ss|-Si | -Q[ilkopuedt] [ARG] | -F COMMAND")
 
 
+def root(sh):
+    # what the prompt does later has the rights of now: with sudo they are gone by then
+    return " sudo" if sh.k.env.get("SUDO_USER") else ""
+
+
 def mod(name, again=True):
     # a lazily loaded helper module; collecting first gives the compiler a clean heap
     from A84CD import HELPERS, scrub
@@ -176,7 +181,7 @@ def change(sh, op, mods, rest):
         if op == "S" and alone(sh) and " " not in "".join(files):
             # the prompt downloads and installs them, when all of this has left the memory (A84PH)
             names = [split_dep(n)[0] for n in named]
-            sh.then = " pkginst"
+            sh.then = root(sh) + " pkginst"
             for f in files:
                 n = f.split("/")[-1].split(":")[-1]
                 sh.then += " " + ("=" if n[:n.rfind("-")] in names else "+" if f in asdep else "") + (n if f[:4] == "net:" and slot(n) else f)
