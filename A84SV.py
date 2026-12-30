@@ -41,12 +41,12 @@ def braces(sh, t, how=0):
         val = glue(env, name).join(sh.args[1:])
     else:
         val = lookup(name, env) if name == "IFS" else env.get(name)
-        if val is None and op == "" and not size:
+        if val is None:
             if name == "RANDOM":
-                return str(rand())
-            if name == "SECONDS":
+                val = str(rand())
+            elif name == "SECONDS":
                 from A84FS import ms_since
-                return str((ms_since(sh.k.t0) or 0) // 1000)
+                val = str((ms_since(sh.k.t0) or 0) // 1000)
     if op[:1] == "[" or name in ("BASH_REMATCH", "PIPESTATUS") or (val or "")[:1] == "\x1c":
         from A84PW import bracket           # NAME[KEY]
         SD = sh.helper("A84SD")
@@ -56,10 +56,10 @@ def braces(sh, t, how=0):
         if k:
             name += "[" + sub + "]"
             op = op[k + 1:]
-        if val is None and op == "" and not size and "-u" in env:
-            raise ParseError(name + ": unbound variable")
     if name == "" or (size and op):
         raise ParseError("${" + t + "}: bad substitution")
+    if val is None and "-u" in env and op.lstrip(":")[:1] not in ("-", "+", "=", "?"):
+        raise ParseError(name + ": unbound variable")
     if size:
         return str(len(val or ""))
     if op == "":
