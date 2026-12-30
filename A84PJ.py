@@ -268,6 +268,13 @@ def pick(sh, cmd, a):
     return got
 
 
+def stopped(sh):
+    # what 2nd + mode left standing in another prompt: what Ctrl-Z does elsewhere
+    if getattr(sh.term, "job", False) or not [j for j in JOBS if j.unit == "session"]:
+        return []
+    return sh.helper("A84E2").stopped()
+
+
 def ended(sh, j):
     # wait for it, showing what it prints (fg); holding CLEAR ends it
     try:
@@ -298,9 +305,16 @@ def cmd_jobs(sh, args):
                 j.told = True
                 if not j.term.text:
                     JOBS.remove(j)
+    if not args or args[0] == "-l":
+        for n, t in stopped(sh):
+            sh.out("[p" + str(n) + "] Stopped  " + t + "\n")
 
 
 def cmd_fg(sh, args):
+    a = args[0].lstrip("%") if args else ""
+    for n, t in stopped(sh):
+        if a == "p" + str(n) or not args:
+            return sh.call(["chvt", str(n)])
     j = pick(sh, "fg", args[0] if args else "")
     if j is None:
         return 1
@@ -310,6 +324,9 @@ def cmd_fg(sh, args):
 
 
 def cmd_bg(sh, args):
+    if args and args[0].lstrip("%")[:1] == "p":
+        sh.err("bg: it goes on only in front: fg " + args[0])
+        return 1
     j = pick(sh, "bg", args[0] if args else "")
     if j is None:
         return 1

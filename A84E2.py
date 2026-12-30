@@ -91,6 +91,19 @@ def new(sh, main, pic=None):
     return True
 
 
+def stopped():
+    # the commands that stand still in the prompts behind this one: [(number of the prompt, line)] (jobs, fg)
+    live()
+    out = []
+    for i, n in enumerate(sorted(OPEN)):
+        t = getattr(OPEN[n], "line", "").strip()
+        if n != time.front() and t and t.split(" ")[0] not in ("openvt", "chvt", "fg"):
+            out.append((i + 1, t))
+            if n == LAST[0]:
+                out.insert(0, out.pop())        # (first: what `fg` alone means)
+    return out
+
+
 def rows(sh):
     # (what ENTER does, title, text) for each card
     out = []
