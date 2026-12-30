@@ -141,10 +141,29 @@ class MoreAppsTests(unittest.TestCase):
         self.assertIn("startx\n", sh.vfs.read("/home/evo/.ashrc"))
         sh, t = play("settings", UP, ENTER, ENTER, CLEAR)
         self.assertNotIn("startx", sh.vfs.read("/home/evo/.ashrc"))
-        sh, t = play("settings", DOWN, DOWN, ENTER, DOWN, ENTER, CLEAR)
+        sh, t = play("settings", *[DOWN] * 4, ENTER, DOWN, ENTER, CLEAR)
         self.assertEqual(sh.prompt(), "~ $ ")
-        sh, t = play("settings", DOWN, ENTER, "2026-12-24 18:30", ENTER, CLEAR)
+        sh, t = play("settings", DOWN, ENTER, DOWN, ENTER, "2026-12-24 18:30", ENTER, CLEAR)
         self.assertIsNotNone(sh.vfs.clk, t.frames[-1])
+        sh, t = play("settings", *[DOWN] * 3, ENTER, DOWN, ENTER, CLEAR)
+        self.assertEqual(sh.vfs.read("/etc/theme"), "dracula\n")
+        self.assertIn("Colours           dracula", t.frames[-1])
+        play("theme arch")
+
+    def test_settings_of_the_flash_build(self):
+        import test_editor
+        off = []
+        test_editor.FakeTI.power = lambda ti, *n: off.append(n) and None
+        self.addCleanup(delattr, test_editor.FakeTI, "power")
+        sh, t = play("settings", UP, UP, UP, ENTER, DOWN, ENTER, CLEAR)
+        self.assertEqual(sh.vfs.read("/etc/systemd/logind.conf"), "IdleActionSec=10min\n")
+        self.assertIn((10,), off)
+        self.assertIn("Switch off after  10 min", t.frames[-1])
+        sh, t = play("settings", *[UP] * 5, ENTER, CLEAR)
+        self.assertIn("Save by itself    yes", t.frames[-1])
+        self.assertIsNotNone(sh.vfs.get("/etc/systemd/system/multi-user.target.wants/autosave.service", False))
+        sh, t = play("settings", *[UP] * 5, ENTER, ENTER, CLEAR)
+        self.assertIn("Save by itself    no", t.frames[-1])
 
     def test_desktop_at_start(self):
         sh, t = play("echo ok")
@@ -405,12 +424,12 @@ class ScreenTests(unittest.TestCase):
 
 class TypedTests(unittest.TestCase):
     def test_stats_and_solve_ask(self):
-        t = play("stats", "1 2 3 4", ENTER, ENTER)[1]
-        self.assertIn("median  2.5", "\n".join(t.lines))
-        t = play("stats", "0,1 1,3", ENTER, "2,5", ENTER, ENTER)[1]
-        self.assertIn("y = 2 x + 1", "\n".join(t.lines))
-        t = play("solve", "2x+3=7", ENTER, ENTER)[1]
-        self.assertIn("x = 2", "\n".join(t.lines))
+        t = play("stats", ENTER, "1 2 3 4", ENTER, ENTER, CLEAR, CLEAR)[1]
+        self.assertIn("median  2.5", t.frames[-2])
+        t = play("stats", ENTER, "0,1 1,3", ENTER, UP, ENTER, "2,5", ENTER, ENTER, CLEAR, CLEAR)[1]
+        self.assertIn("y = 2 x + 1", t.frames[-2])
+        t = play("solve", ENTER, "2x+3=7", ENTER, ENTER, CLEAR, CLEAR)[1]
+        self.assertIn("x = 2", t.frames[-2])
 
 
 SUMS = r"""
@@ -467,9 +486,8 @@ class CalcTests(unittest.TestCase):
 
     def test_typed_and_piped(self):
         sh, t = play("calc", "1/4", ENTER, "+1", ENTER, CLEAR)
-        text = "\n".join(t.lines)
-        self.assertIn("1/4 = 0.25", text)
-        self.assertIn("5/4 = 1.25", text)
+        self.assertIn("1/4 = 0.25", t.frames[-1])
+        self.assertIn("5/4 = 1.25", t.frames[-1])
         self.assertEqual(sh.vfs.read("/home/evo/.calc"), "ans 5 4\n")
         sh, t = play("printf '1+1\\n2^10\\n' | calc | cat")
         self.assertIn("2\n1024", "\n".join(t.lines))

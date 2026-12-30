@@ -269,7 +269,62 @@ def solve(eqs):
         system(ps, xs)
 
 
+def rowed(rows, w):
+    # long lines in pieces
+    out = []
+    for r in rows:
+        while len(r) > w:
+            k = r.rfind(" ", 10, w + 1)
+            k = k if k > 0 else w
+            out.append(r[:k])
+            r = "  " + r[k:].strip()
+        out.append(r)
+    return out
+
+
+def app():
+    global print
+    if not hasattr(sh.term, "translate"):
+        return
+    from A84TK import App
+    ui = App(sh, "Solve")
+    if not ui.ok():
+        return
+    rows = []
+    print = lambda s="": rows.append(str(s))
+    eqs = []
+    i = 0
+    while True:
+        L = [("+ equation", "g")] + ([("= solve", "b")] if eqs else []) + eqs
+        k, i = ui.choose(L, i, "ENTER opens  < drop  CLEAR quit" if eqs else "like 2x+3=7 or x^2=9", "clear left")
+        n = i - 2
+        if k == "clear":
+            break
+        if k == "left":
+            if n >= 0:
+                eqs.pop(n)
+        elif i == 1:
+            rows[:] = []
+            try:
+                solve(eqs)
+            except Bad as e:
+                rows.append(str(e))
+            ui.choose(rowed(rows, ui.w - 2), len(rows) and 0, "CLEAR back", "clear left")
+        else:
+            ln = ui.ask("= ", eqs[n] if n >= 0 else "")
+            if ln and ln.strip():
+                if n >= 0:
+                    eqs[n] = ln.strip()
+                else:
+                    eqs += [x.strip() for x in ln.split(",") if x.strip()]
+                    i = 1
+    ui.close()
+    exit(0)
+
+
 eqs = [a for a in argv[1:] if a]
+if not eqs and sh.stdin is None:
+    app()
 if not eqs:
     if sh.stdin is not None:
         eqs = [ln for ln in lines() if ln.strip()]

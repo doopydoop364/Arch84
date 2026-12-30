@@ -2,6 +2,40 @@
 # pwgen [-s] [-y] [-0] [-A] [LENGTH [HOW_MANY]]: passwords, each letter by chance (as -s of the real one, which else makes them speakable)
 # -y: with a sign in it; -0: no digits; -A: no capitals
 from A84PF import rand
+
+
+def app():
+    if not hasattr(sh.term, "translate"):
+        return False
+    from A84SX import capture
+    from A84TK import App
+    ui = App(sh, "Password")
+    if not ui.ok():
+        return False
+    n = 12
+    on = [True, True, False]
+    s = ""
+    i = 0
+    while True:
+        if not s:
+            s = capture(sh, "pwgen -s" + ("" if on[0] else "A") + ("" if on[1] else "0") + ("y" if on[2] else "") + " " + str(n) + " 1 2>&1")
+        k, i = ui.choose([("another one", "g"), "length      < " + str(n) + " >"] + [("[x] " if on[j] else "[ ] ") + ("capitals", "digits", "signs")[j] for j in range(3)] +
+                         [""] + [(s[j:j + ui.w - 2], "y") for j in range(0, len(s), ui.w - 2)], i, "ENTER changes  CLEAR quit", "clear left right")
+        if k == "clear":
+            break
+        if i == 1 and k != "enter":
+            n = max(4, min(60, n + (1 if k == "right" else -1)))
+        elif 1 < i < 5:
+            on[i - 2] = not on[i - 2]
+        elif i:
+            continue
+        s = ""
+    ui.close()
+    return True
+
+
+if not argv[1:] and sh.stdin is None and app():
+    exit(0)
 o, r = options("sy0A")
 try:
     n = int(r[0]) if r else 8

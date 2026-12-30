@@ -592,6 +592,9 @@ def build_id():
         return ""
 
 
+SLOTS = "0123456789ABCDEFGHIJKLM"        # A84K0... (A84KN is a module)
+
+
 def shipped(folder=None, limit=8000):
     """the packages as programs, so that pacman does not have to download them (30 characters a second by key presses):
     [(program, text)] and which file is where, for A84PM. The same few names for every build: a program that is not
@@ -614,7 +617,7 @@ def shipped(folder=None, limit=8000):
         for r in text.splitlines()[1:]:
             f = r.split("\t")
             rows[f[2]] = " " + " ".join([f[3]] + f[5].split())
-    for ch, s in zip("0123456789ABCDEFGHIJ", slots):
+    for ch, s in zip(SLOTS, slots):
         out = "P={}\n"
         for name, text in s:
             where += name + " " + ch + rows.get(name, "") + "\n"
@@ -622,7 +625,7 @@ def shipped(folder=None, limit=8000):
                 out += "P[%r]%s=(\n" % (name, "+" if a else "") + "".join(
                     "%r,\n" % text[i:i + 200] for i in range(a, min(a + 1000, len(text)), 200)) + ")\n"
         progs.append(("A84K" + ch, out))
-    if len(slots) > 20:
+    if len(slots) > len(SLOTS):
         raise ValueError("too many packages for the A84K programs")
     return progs, where
 

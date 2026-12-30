@@ -13,17 +13,6 @@ elif len(a) == 1 and sh.vfs.isfile(sh.resolve(a[0])):
     a = [w for ln in lines(a[0]) for w in ln.split()]
 
 
-if not argv[1:] and sh.stdin is None:
-    print("Numbers, or points as X,Y. An empty line starts")
-    while True:
-        ln = sh.ask("+ ")
-        if not ln or not ln.strip():
-            break
-        a += ln.split()
-    if a and not [w for w in a if w.count(",") != 1]:
-        o["l"] = 1
-
-
 def show(name, x):
     print(name + " " * (8 - len(name)) + ("%.9g" % x))
 
@@ -41,8 +30,7 @@ def line(p):
     yy = sum([(y - my) ** 2 for x, y in p])
     xy = sum([(x - mx) * (y - my) for x, y in p])
     if n < 2 or xx == 0:
-        sh.err("stats: two points with different x at least")
-        exit(1)
+        raise ValueError("two points with different x at least")
     k = xy / xx
     b = my - k * mx
     print("y = %.7g x %s %.7g" % (k, "-" if b < 0 else "+", abs(b)))
@@ -76,14 +64,72 @@ def one(v):
     five(v, n)
 
 
+def read(a, l):
+    if l:
+        return [(float(x), float(y)) for x, y in [w.split(",") for w in a]]
+    return [float(w) for t in a for w in t.split(",") if w]
+
+
+def app():
+    global print
+    if not hasattr(sh.term, "translate"):
+        return
+    from A84TK import App
+    ui = App(sh, "Stats")
+    if not ui.ok():
+        return
+    rows = []
+    print = lambda s: rows.append(str(s))
+    a = []
+    i = 0
+    while True:
+        l = bool(a) and "," in a[0]
+        L = [("+ numbers, or points X,Y", "g")] + ([("= results of " + str(len(a)), "b")] if a else []) + a
+        k, i = ui.choose(L, i, "ENTER opens  < drop  CLEAR quit" if a else "several at once: 3 5 8.5", "clear left")
+        n = i - 2
+        if k == "clear":
+            break
+        if k == "left":
+            if n >= 0:
+                a.pop(n)
+        elif i == 1:
+            rows[:] = []
+            try:
+                (line if l else one)(read(a, l))
+            except ValueError as e:
+                rows.append(str(e))
+            ui.choose(rows, 0, "CLEAR back", "clear left")
+        else:
+            w = (ui.ask("+ ", a[n] if n >= 0 else "") or "").split()
+            try:
+                if [x for x in (a[:n] + a[n + 1:] if n >= 0 else a) + w if x.count(",") != w[0].count(",") or x.count(",") > 1]:
+                    ui.msg = "numbers or points, not both"
+                    continue
+                read(w, "," in w[0]) if w else 0
+            except ValueError:
+                ui.msg = "a number is wrong"
+                continue
+            if n >= 0:
+                a[n:n + 1] = w or [a[n]]
+            elif w:
+                a += w
+                i = 1
+    ui.close()
+    exit(0)
+
+
+if not argv[1:] and sh.stdin is None:
+    app()
+    print("Numbers, or points as X,Y. An empty line starts")
+    while True:
+        ln = sh.ask("+ ")
+        if not ln or not ln.strip():
+            break
+        a += ln.split()
+    if a and not [w for w in a if w.count(",") != 1]:
+        o["l"] = 1
 try:
-    if "l" in o:
-        v = []
-        for w in a:
-            x, y = w.split(",")
-            v.append((float(x), float(y)))
-    else:
-        v = [float(w) for t in a for w in t.split(",") if w]
+    v = read(a, "l" in o)
 except ValueError:
     sh.err("stats: not " + ("points X,Y" if "l" in o else "a number") + ": " + " ".join(a)[:40])
     exit(1)
@@ -92,4 +138,8 @@ if not v:
     sh.err("usage: stats NUMBER...   stats -l X,Y X,Y ...")
     exit(1)
 
-(line if "l" in o else one)(v)
+try:
+    (line if "l" in o else one)(v)
+except ValueError as e:
+    sh.err("stats: " + str(e))
+    exit(1)

@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = units: calculate with units, 60 km/h in m/s; const: constants of physics and chemistry
 needs = 14000
 depends = arch84>=0.0.8

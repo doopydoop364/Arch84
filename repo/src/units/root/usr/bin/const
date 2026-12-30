@@ -1,7 +1,21 @@
 #!/usr/bin/python
-# const [WORD]: the constants, or those with that name or WORD in the text. units knows them too: units '80 kg _g' N
+# const: an app (in a pipe: all). const WORD: those with that name or WORD in the text. units knows them too: units '80 kg _g' N
 w = " ".join(argv[1:])
 rows = [l.split("|") for l in lines("/usr/share/units/const")]
+if not w and sh.stdin is None and hasattr(sh.term, "translate"):
+    from A84TK import App
+    ui = App(sh, "Constants")
+    if ui.ok():
+        i = 0
+        while True:
+            k, i = ui.choose([r[2] for r in rows if len(r) == 3], i, "ENTER value  CLEAR quit")
+            if k == "clear":
+                break
+            r = [r for r in rows if len(r) == 3][i]
+            ui.paint(["", [(r[2], "y")], "", "= " + r[1], "", [("in Units: " + r[0], "d")]], "any key: back")
+            ui.key()
+        ui.close()
+        exit(0)
 has = [r for r in rows if len(r) == 3 and (w == r[0] or w == r[0][1:])] or \
     [r for r in rows if len(r) == 3 and w.lower() in r[2].lower()]
 for r in has:
