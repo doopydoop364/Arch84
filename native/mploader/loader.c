@@ -105,10 +105,17 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
         if (k == K_ENTER) {
 #if EVOKER2
             /* This code runs from the Archive: collecting would move it. EVOKER does it when an app has ended, if a file did not
-             * fit and would fit afterwards. So ask for one that is a bit too large (nothing is written), and end. */
-            u32 want = api->file_space() + ar_dead() / 2u;
-            if (want > 0xFFFFFu) want = 0xFFFFFu;
-            if (api->file_write("A84ROOM", &want, want) == -2) return 0;
+             * fit and would fit afterwards. So ask for one that is a bit too large (nothing is written), and end.
+             * No file may be larger than 1 MB: with more room than that, files of our own code use it up first. */
+            api->draw_text(16, 150, "Working... please wait.", C_BLUE, 1);
+            api->present();
+            set_t own;
+            pick(&own);
+            for (int n = 0; !own.why && n < 60 && (api->file_space() >= 0xF0000u || (why == 2 && !n)); n++)
+                if (api->file_write("A84ROOM", (void *)own.mpim, own.h->flash_size & ~3u)) break;
+            api->file_delete("A84ROOM");
+            u32 want = api->file_space() + (why == 1 ? ar_dead() / 2u : 4u);
+            if (want > api->file_space() && want <= 0xFFFFFu && api->file_write("A84ROOM", &want, want) == -2) return 0;
 #else
             api->draw_text(16, 150, "Working... please wait.", C_BLUE, 1);
             api->present();
