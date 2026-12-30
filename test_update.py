@@ -436,9 +436,9 @@ class CalculatorSideTests(Base):
     def test_arch84_in_flash_is_not_offered_releases_made_of_programs(self):
         from unittest import mock
         self.rig.run("echo channel = testing > /etc/pacman.conf")
-        with mock.patch.object(self.fs, "TI", type("TI", (), {"archive_free": 1})):
+        with mock.patch.object(self.fs, "TI", type("TI", (), {"archive_free": 1, "part": lambda *a: None})):
             self.assertIn("the native-testing channel has no release yet", self.rig.run("pacman -Syu --noconfirm"))
-            self.assertIn("all parts are one piece", self.rig.run("pacman -R --noconfirm selftest"))
+            self.assertIn("sed is in the core, which is one piece", self.rig.run("pacman -R --noconfirm sed"))
         self.assertTrue(self.rig.sh.running)
         self.assertEqual(self.calc.files, on_it(programs(B1)))
 
@@ -586,7 +586,7 @@ class InFlashTests(N.FastTests):
             assert name[:3] in ("MPI", "MQI")
             if at is None:
                 return self.d.get(name)
-            assert name[:3] == "MQI", "what runs is changed"
+            assert name[:3] == "MQI" or name[3] in "CHK", "what runs is changed"
             if b is None:
                 self.d.pop(name, None)
                 if at:
@@ -614,8 +614,9 @@ class InFlashTests(N.FastTests):
         new = self.parts(1700000002, 2)
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        size = a84nrelease.write(d.name, new, key="")
-        files = {"/sys/" + build + "/" + n: Path(d.name, n).read_bytes() for n in os.listdir(d.name)}
+        opt = {"MPI" + c: b"APK1" + c.encode() * 3000 for c in "CHK"}
+        size = a84nrelease.write(d.name, new, key="", opt=opt)
+        files = {"/sys/" + build + "/" + str(f.relative_to(d.name)): f.read_bytes() for f in Path(d.name).rglob("*") if f.is_file()}
         change(files)
         q = mock.patch.dict(sys.modules, {"A84NT": N.A84NT})        # (others load it anew: the one that the rig prepares)
         q.start()
@@ -624,6 +625,7 @@ class InFlashTests(N.FastTests):
             sys.modules.pop(m, None)
         r = self.rig(files)
         p = self.Parts(free)
+        p.opt = opt
         p.d.update(self.parts(1700000001, 1))
         r.ti.part, r.ti.archive_free = p.part, lambda: p.free
         r.ti.adler = lambda a, b, data: (zlib.adler32(bytes(data)) & 65535, zlib.adler32(bytes(data)) >> 16)
@@ -649,7 +651,7 @@ class InFlashTests(N.FastTests):
         return A84PU.update(r.sh, True, True), (r.sh.flush_out(), r.t.text)[1]
 
     def whole(self, p, new):
-        return {n: bytes(b) for n, b in p.d.items() if n[1] == "Q"} == {"MQ" + n[2:]: b for n, b in new.items()}
+        return {n: bytes(b) for n, b in p.d.items() if n[1] == "Q"} == {"MQ" + n[2:]: b for n, b in dict(new, **p.opt).items()}
 
     def starter(self):
         s = Path("native/mpflash/tools/build_flash.sh").read_text()
@@ -807,6 +809,67 @@ class InFlashTests(N.FastTests):
         self.assertTrue(self.whole(p, new))
         self.assertIn("updated already", self.update(r)[1])
 
+    def pacman(self, r, line, build="1700000002.bbbbbbb"):
+        # in the version of the release, with its parts as those that run
+        with mock.patch.object(sys.modules["A84FS"], "BUILD", build):
+            r.t.text, r.t.lines = "", []
+            r.sh.execute(line)
+            r.sh.flush_out()
+            p = r.sh.__dict__.get("prompt")         # (A84YS.later: at the next prompt)
+            if p:
+                with mock.patch.object(type(r.sh), "prompt", lambda sh: None):
+                    p()
+            r.sh.flush_out()
+            return r.t.text
+
+    def test_optional_parts_come_and_go(self):
+        r, p, new = self.update_rig()
+        p.d = {n: bytearray(b) for n, b in new.items()}
+        opt = lambda: "".join(sorted(n[3] for n in p.d if n[3] in "CHK"))
+        out = self.pacman(r, "pacman -S --noconfirm cas")
+        self.assertEqual((opt(), bytes(p.d.get("MPIC", b""))), ("C", p.opt["MPIC"]), out)
+        self.assertIn("cas", self.pacman(r, "pacman -Q"))
+        self.assertNotIn("man-db", self.pacman(r, "pacman -Q"))
+        self.pacman(r, "pacman -S --noconfirm selftest")        # (it needs the manual)
+        self.assertEqual(opt(), "CHK")
+        self.assertFalse(r.sh.vfs.exists("/var/lib/pacman/without"))
+        self.assertIn("required by selftest", self.pacman(r, "pacman -R --noconfirm man-db"))
+        self.pacman(r, "pacman -R --noconfirm cas")
+        self.assertEqual((opt(), r.sh.vfs.read("/var/lib/pacman/without")), ("HK", "cas\n"))
+        self.assertEqual({n: bytes(b) for n, b in p.d.items() if n in new}, new)
+
+    def test_what_was_removed_stays_away(self):
+        r, p, new = self.update_rig()
+        r.sh.vfs.write("/var/lib/pacman/without", "cas selftest\n")
+        p.d["MQIC"] = b"old"
+        self.assertEqual(self.update(r)[0], 0)
+        self.assertEqual({n for n in p.d if n[3] in "CHK"}, {"MQIH"})
+
+    def test_after_the_update_from_a_version_that_had_them_inside(self):
+        r, p, new = self.update_rig()
+        p.d = {n: bytearray(b) for n, b in new.items()}
+        r.sh.vfs.write("/var/lib/pacman/without", "man-db selftest\n")
+        with mock.patch.object(sys.modules["A84FS"], "BUILD", "1700000002.bbbbbbb"):
+            st, out = self.update(r)
+            self.assertEqual((st, out), (0, "Packages: cas\n"))
+            self.assertIn("up to date", self.update(r)[1])
+        self.assertEqual({n for n in p.d if n[3] in "CHK"}, {"MPIC"})
+
+    def test_an_optional_part_that_arrives_damaged(self):
+        def change(f):
+            n = next(x for x in f if x.endswith("MPIC"))
+            f[n] = f[n][:-1] + b"!"
+        r, p, new = self.update_rig(change)
+        self.assertEqual(self.update(r)[0], 1)
+        self.assertNotIn("MQIX", p.d)
+
+    def test_older_updaters_never_see_them(self):
+        import a84nrelease
+        with tempfile.TemporaryDirectory() as d:
+            a84nrelease.write(d, {"MPIM": b"x"}, key="", opt={"MPIC": b"APK1"})
+            self.assertEqual(sorted(str(f.relative_to(d)) for f in Path(d).rglob("*") if f.is_file()), ["MPIM", "opt/MPIC", "opt/parts", "parts"])
+            self.assertNotIn("MPIC", Path(d, "parts").read_text())
+
     def test_ten_packs(self):
         # Y and Z are packs as well: the header X is still the last, and all of them go again
         import A84SF
@@ -865,7 +928,7 @@ class InFlashTests(N.FastTests):
         real = r.bridge.fetch_body
         r.bridge.fetch_body = lambda u: (asked.append(u.rsplit("/", 1)[1]), real(u))[1]
         self.assertEqual(self.update(r)[0], 0)
-        self.assertEqual(sorted(asked), ["MPIM", "MPIQ", "MPIX", "parts"])
+        self.assertEqual(sorted(asked), ["MPIC", "MPIH", "MPIK", "MPIM", "MPIQ", "MPIX", "parts", "parts"])
         self.assertTrue(self.whole(p, new))
 
     def test_a_damaged_part_never_makes_a_whole_set(self):
@@ -973,6 +1036,9 @@ class TestingKeyTests(unittest.TestCase):
         self.index(self.B.INDEX_URL, "5.test", "main")
         for n in "parts", "MPIM":
             self.assertEqual(self.get(self.B.SYS_URL + "5.test/" + n), self.B.DENIED)
+
+        self.files.update({self.B.SYS_URL + "5.test/opt/" + k.rsplit("/", 1)[1]: v for k, v in list(self.files.items()) if "/5.test/" in k})
+        self.assertEqual(self.get(self.B.SYS_URL + "5.test/opt/MPIM"), self.B.DENIED)
 
     def test_the_folder(self):
         from A84PN import mirror

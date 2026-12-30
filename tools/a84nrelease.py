@@ -37,6 +37,14 @@ def parts(image=IMAGE):
     return out, word(16)
 
 
+def optional(image=IMAGE):
+    """-> {name: bytes} of the parts that Arch84 runs without (algebra, self-test, manual); they are in opt/, with a signed list of their own,
+    because older updaters refuse a list with names they do not know"""
+    out = {"MPI" + p.stem[-1]: p.read_bytes() for p in sorted(image.glob("opt_?.bin"))}
+    assert all(b[:4] == b"APK1" and len(b) <= 65000 for b in out.values())
+    return out
+
+
 def listing(p):
     def line(n, b):
         s = zlib.adler32(b)
@@ -44,7 +52,9 @@ def listing(p):
     return "".join(line(n, b) for n, b in sorted(p.items())).encode()
 
 
-def write(out, p, key=None):
+def write(out, p, key=None, opt=None):
+    if opt:
+        return write(out, p, key) + write(os.path.join(out, "opt"), opt, key)
     os.makedirs(out, exist_ok=True)
     text = listing(p)
     files = dict(p, parts=text)
@@ -76,8 +86,9 @@ def main():
         sys.exit("%d packs: an Arch84 that has not had the release before could not update to this one (--many-packs)" % (len(p) - 2))
     channel = "native" if a.channel == "stable" else "native-" + a.channel
     out = os.path.join(a84release.OUT, build)
-    size = write(out, p)
-    print("%s: %d parts, %d bytes, %s" % (build, len(p), size, channel))
+    opt = optional()
+    size = write(out, p, opt=opt)
+    print("%s: %d parts and %d optional ones, %d bytes, %s" % (build, len(p), len(opt), size, channel))
     if a.publish:
         import mkrepo
         mkrepo.publish(mkrepo.OUT, a.site, message="Arch84 %s (%s, %s)" % (VERSION, channel, build),

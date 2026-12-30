@@ -22,7 +22,8 @@
 #define OPTIONAL   "CKH"        /* MP?C, MP?K, MP?H: algebra, self-test, manual. Arch84 starts without them too (--optional in tools/mk_xip.py) */
 
 static const byte *packs[MAX_PACKS + sizeof(OPTIONAL) - 1];
-static uint32_t n_packs;
+static uint32_t n_packs, n_core;
+static const uint32_t *core;                /* the first pack */
 extern const qstr_pool_t mp_qstr_const_pool;
 const byte *arch84_qs;                      /* the table of names; NULL: none */
 
@@ -84,6 +85,21 @@ static bool whole(const byte *b, const uint32_t *first, char letter) {
     }
     return ~crc == id[2];
 }
+
+bool arch84_is_optional(uint32_t letter) {
+    for (const char *c = OPTIONAL; *c; c++) if ((byte)*c == letter) return true;
+    return false;
+}
+
+/* looks for them again: one came or went */
+void arch84_optional(void) {
+    const uint32_t *first = (const uint32_t *)find_in((const byte *)core, "#id", 3);
+    n_packs = n_core;
+    for (const char *c = OPTIONAL; *c; c++) {
+        const byte *b = (const byte *)arch84_beside(core, *c);
+        if (whole(b, first, *c)) packs[n_packs++] = b;
+    }
+}
 #endif
 
 /* list: 'APKL', count, addresses (from the loader). Before mp_init. False: not the packs of this interpreter, or not all. */
@@ -109,10 +125,9 @@ bool arch84_set_packs(const uint32_t *list) {
     return arch84_qs != NULL;               /* (its code is in one piece) */
 #else
     if (!arch84_qs || !third((const uint32_t *)find("#c"))) return false;
-    for (const char *c = OPTIONAL; *c; c++) {
-        const byte *b = (const byte *)arch84_beside((const uint32_t *)list[2], *c);
-        if (whole(b, first, *c)) packs[n_packs++] = b;
-    }
+    core = (const uint32_t *)list[2];
+    n_core = n_packs;
+    arch84_optional();
     return true;
 #endif
 }
