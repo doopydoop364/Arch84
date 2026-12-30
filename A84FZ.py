@@ -1,9 +1,24 @@
 # A84FZ: what might be meant (Arch84 module, loaded at the prompt by A84LE.LineEditor.look): old commands and files that have the
 # typed letters in this order, as fzf finds them (package fzf). Up to three, the best first
-from A84FS import VFSError
+import time
+from A84FS import VFSError, ms_since, now_ms
 
 ROWS = 3
+WAIT = 120          # ms without a key before it looks
 FILES = 300         # so many files at most are looked at
+
+
+def quiet(t):
+    # nothing typed for a moment? (A key that comes is kept: the prompt reads it next)
+    t0 = now_ms()
+    while True:
+        k = t.ti.get_key(0)
+        if k:
+            t.keys.append(k)
+            return False
+        if (ms_since(t0) or 0) >= WAIT:
+            return True
+        time.sleep(0.01)
 
 
 def points(s, p):
@@ -95,12 +110,10 @@ def look(sh, ed):
             seen.add(s)
             m = fits(words, s)
             if m:
-                out.append((-m[0], len(out), s, m[1]))
-    out.sort()
-    out = [(x[2], x[3]) for x in out[:ROWS]]
+                out.append((len(s) // 3 - m[0], len(out), s, m[1]))
     k = buf.rfind(" ") + 1
     w = buf[k:].lower()
-    if k and len(w) > 1 and w[0] not in "-'\"$~/." and len(out) < ROWS + 1:
+    if k and len(w) > 1 and w[0] not in "-'\"$~/.":
         # the last word is a file
         if ed.files is None:
             ed.files = []
@@ -108,16 +121,16 @@ def look(sh, ed):
                 below(sh.vfs, sh.cwd, "", ed.files)
             except VFSError:
                 pass
-        f = []
+        n = sum([points(buf.lower(), places(x, buf.lower())) for x in words[:-1]])      # (what is before it fits as it is)
         for p in ed.files:
             m = fits([w], p)
             if m and p.lower() != w:
-                f.append((-m[0], len(p), p, m[1]))
-        f.sort()
-        f = [(buf[:k] + quoted(x[2]), [k + i + (quoted(x[2]) != x[2]) for i in x[3]]) for x in f[:ROWS]]
-        f = [x for x in f if x[0] not in seen]
-        out = out[:max(1, ROWS - len(f))] + f
-    return out[:ROWS]
+                q = quoted(p)
+                s = buf[:k] + q
+                if s not in seen:
+                    out.append((len(s) // 3 - m[0] - n, len(p), s, [k + i + (q != p) for i in m[1]]))
+    out.sort()
+    return [(x[2], x[3]) for x in out[:ROWS]]
 
 
 def rows(ed, cols):

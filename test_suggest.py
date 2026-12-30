@@ -21,6 +21,21 @@ def keys(*a):
 
 
 class SuggestTests(unittest.TestCase):
+    def setUp(self):
+        q = mock.patch.object(A84FZ, "WAIT", 0)
+        q.start()
+        self.addCleanup(q.stop)
+
+    def test_not_while_typing_goes_on(self):
+        class Term:
+            keys = []
+
+            class ti:
+                get_key = staticmethod(lambda w, k=[0, 0, 7]: k.pop(0))
+        with mock.patch.object(A84FZ, "WAIT", 5000):
+            self.assertFalse(A84FZ.quiet(Term))
+        self.assertEqual(Term.keys, [7])
+
     def prompt(self, *a, setup=(), native=True, env=None):
         # -> what ENTER would run; every picture in self.pages, one after each key and one more when there are suggestions
         sh, t, ti = shell(keys(*a), True)
@@ -68,6 +83,8 @@ class SuggestTests(unittest.TestCase):
         setup = ["mkdir -p school/bio 'a b'; echo x > school/bio/cells.txt; echo x > 'a b/my cell'; echo x > .cell"]
         self.assertEqual(self.prompt("cat cel", DOWN, ENTER, setup=setup), "cat 'a b/my cell'")
         self.assertIn("  cat school/bio/cells.txt", self.pages[-3])
+        self.prompt("cat ma", ENTER, setup=["mkdir d; echo x > d/ma.c"])
+        self.assertIn("\n  cat d/ma.c\n", self.pages[-1])         # (shorter than the old command)
         self.assertEqual(self.prompt("cat bio", DOWN, ENTER, setup=setup), "cat school/bio/")
 
     def test_off(self):
