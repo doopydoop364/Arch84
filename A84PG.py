@@ -70,6 +70,11 @@ def shipped(sh, file):
     return path
 
 
+def full(e):
+    # what to add to the message when the Archive is full; a download is not kept then: it takes the room that the next try needs
+    return "\nMake room (rm, pacman -Sc), then reboot: only a restart frees it" if "No space left" in str(e) else ""
+
+
 def drop(vfs, path):
     if vfs.isfile(path):
         vfs.remove(path)
@@ -124,6 +129,13 @@ def install(sh, files, asdep, down):
             sh.k.stop_spin()
             show(sh, meta, old)
             sh.flush_out()
+    except Exception as e:
+        if not full(e):
+            raise
+        for k in range(len(paths)):
+            if files[k][:4] == "net:":
+                drop(vfs, paths[k])
+        raise type(e)(str(e) + full(e))
     finally:
         for k in range(len(paths)):
             if paths[k] in came:
