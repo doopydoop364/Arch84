@@ -55,15 +55,22 @@ PAGES.append(
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
     'env\tenv [-i] [-u NAME] [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
     'eval\teval WORD...\trun the words as a command line\n'
+    "evoker\tevoker [list | NAME]\trun another program of EVOKER 2 (games, tools) and come back here. The bare name works too: 2048. All files are saved first. Services and jobs stand still meanwhile. Scores are shared with EVOKER's own menu\n"
     'exec\texec COMMAND [ARG...] | exec > FILE\tin a script: COMMAND instead of the rest of it. With only a redirection: everything from here on goes there; exec > /dev/tty ends it\n'
-    'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
-    "export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them). PS1 is your prompt, also in ~/.ashrc: PS1='\\u@\\h:\\w\\$ ' with \\W folder, \\t time, \\e[32m green (31 red, 33 yellow, 34 blue, 35 pink, 36 cyan, 0 white)\n"
 )
 PAGES.append(
+    'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
+    "export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them). PS1 is your prompt, also in ~/.ashrc: PS1='\\u@\\h:\\w\\$ ' with \\W folder, \\t time, \\e[32m green (31 red, 33 yellow, 34 blue, 35 pink, 36 cyan, 0 white)\n"
     'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'
     'false\tfalse\tdo nothing, unsuccessfully\n'
     'fg\tfg [%JOB]\tshow what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended\n'
     'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
+)
+PAGES.append(
     'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
     'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
+    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
+    'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
+    'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
+    'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
 )

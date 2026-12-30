@@ -3,7 +3,7 @@
 from A84FS import ERR, HOME, VFSError, dappend
 from A84PE import Compound, More, ParseError, split_commands
 from A84PW import parse
-from A84CD import COMMANDS, JOBS, LAZY, evict, load_command, room, unknown
+from A84CD import COMMANDS, JOBS, LAZY, evict, load_command, program, room, unknown
 
 
 class Runner:
@@ -456,7 +456,7 @@ class Runner:
                 self.status = 127
                 return None
         if fn is None:
-            fn = self.script(name)
+            fn = self.script(name) or program(name)
         if fn is None:
             self.err(unknown(name))
             self.status = 127

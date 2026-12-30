@@ -1,7 +1,7 @@
 /* arch84_evapp.c: other programs of EVOKER 2 (.evapp), started from Arch84. As app_loader.c of EVOKER's SDK does it, but the memory is
  * a block of Python's own, and the program gets a copy of EVOKER's table of functions with a few of ours in it. Its code runs in the
  * Archive, where it lies. A program that crashes takes Arch84 along: A84E1 saves first.
- *   time.apps()    -> [(title, description)]
+ *   time.apps()    -> [(title, description)], None: this EVOKER is too old
  *   time.apps(i)   runs one -> what it returned */
 #include <string.h>
 #include "py/runtime.h"
@@ -84,12 +84,13 @@ __attribute__((naked, noinline)) static int enter(uint32_t top, const uint32_t *
 static int run(const package_t *p) {
     uint32_t *api = arch84_api(), table[38];
     uint32_t need = p->h.data + p->h.bss + p->h.heap + p->h.stack + 24, size = need + 0x10000;
-    uint8_t *m = m_malloc_maybe(size);
-    if (!m) m = m_malloc(size = need);              /* (MemoryError: it does not fit) */
     uint32_t screen = api[0], *words = p->h.flags & 1 ? NULL : screen_words(api);
     void *back = words ? m_malloc_maybe(SCREEN) : NULL;         /* the program draws there */
+    uint8_t *m = m_malloc_maybe(size);
+    if (!m) m = m_malloc_maybe(size = need);
+    if (!m) { m_free(back); back = NULL; m = m_malloc(need); }  /* (MemoryError: it does not fit) */
     memset(back ? back : (void *)screen, 0xFF, SCREEN);
-    if (back) { words[1] = 1; words[2] = api[0] = (uint32_t)back; }
+    if (back) { words[1] = 1; words[2] = api[0] = (uint32_t)back; }     /* (no handle: only run_app and uninstall look at it, ours below) */
     memcpy(table, api, sizeof(table));
     table[11] = (uint32_t)no_app;                   /* run_app */
     table[12] = 0;                                  /* app_count */
@@ -132,7 +133,7 @@ static int run(const package_t *p) {
 mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) {
     uint32_t *api = arch84_api(), end = ARCHIVE_END;
     mp_obj_t l = mp_obj_new_list(0, NULL);
-    if (api[26] < 6) return l;                      /* EVOKER 1 has another format, and we stand where its programs run */
+    if (api[26] < 6) return mp_const_none;                      /* EVOKER 1 has another format, and we stand where its programs run */
     int want = n ? mp_obj_get_int(a[0]) : -1;
     if (n && arch84_main_sp()) mp_raise_ValueError(MP_ERROR_TEXT("not in the background"));      /* (jobs stand still meanwhile) */
     for (const package_t *p; (p = next(&end)) != NULL; ) {
