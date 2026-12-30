@@ -3,9 +3,10 @@
 # a terminal of its own; the first is the main stack. The one in front runs, the others stand still where they waited.
 import time
 from A84CD import BUSY, COMMANDS, JOBS
-from A84GX import TEXT_DY
+from A84GX import TEXT_DY, mode_segs
 
 OPEN = {}           # slot -> its shell; 0 is the first prompt
+LAST = [0]          # the prompt that was in front before this one
 UNIT = "session"
 _on = 0             # 1: prompts are open, A84CD.evict must leave this module alone
 
@@ -27,8 +28,11 @@ def first(main):
 
 def fresh(t):
     # its next drawing starts from nothing, and the 2nd of 2nd + mode is used up
+    old = mode_segs(t.mod, t.up)
     t.mod = ""
     t.up = False
+    if t.prev and t.prev[-1] == old:
+        t.paint(t.prev[:-1] + [mode_segs("", False)])
     while t.keys and t.keys[-1] == 21:
         t.keys.pop()
 
@@ -38,11 +42,13 @@ def go(sh, n, pic=None):
     pj = sh.helper("A84PJ")
     me = time.front()
     pic = pic or time.screen()      # (first: when there is no memory for it, nothing has happened yet)
+    LAST[0] = me
     time.front(n)
     back(sh, pj, me, pic)
 
 
 def back(sh, pj, me, pic):
+    # in front again
     pj.ON[2] = sh.term
     sh.term.col = None              # (the colour is not what it set last)
     if time.front() == me:          # (else: 2nd + ON)
@@ -79,6 +85,7 @@ def new(sh, main, pic=None):
         return False
     if j.status is None:
         live()
+        LAST[0] = me
         time.front(j.slot)
     back(sh, pj, me, pic)
     return True
@@ -124,11 +131,13 @@ def cards(main):
         first(main)
     sh = OPEN[now]
     t = sh.term
-    fresh(t)
     if not hasattr(t, "td"):
         return
+    fresh(t)
     pic = time.screen()
-    at = sure = 0
+    sure = 0
+    at = [x[0] for x in rows(sh)]           # the one before, as Alt + Tab does; with one prompt: a new one
+    at = at.index(LAST[0] if LAST[0] in at and LAST[0] != now else 0 if now else at[1] if len(OPEN) > 1 else "new")
     msg = "wait: " + BUSY[0] + " is busy here" if BUSY else ""
     try:
         while True:
@@ -147,9 +156,9 @@ def cards(main):
             elif k == 23 and what == 0:
                 msg = "the first one: use exit"
             elif k == 23 and what != "new":
-                if isinstance(what, int) and sure is not r[at][1]:
+                if isinstance(what, int) and sure != r[at][1]:
                     sure = r[at][1]
-                    msg = "del again: its unsaved text goes"
+                    msg = "del again: ends it, unsaved too"
                     continue
                 msg = end(sh, now, what)
             elif k == 105:
