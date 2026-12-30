@@ -723,6 +723,7 @@ class InFlashTests(N.FastTests):
         r, p, new, st, did = self.archinstall([ent(6), ent(1), ent(8)])
         self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
         self.assertIn("Packages: core\n", r.t.text)
+        self.assertIn("Password: none\n", r.t.text)
         self.assertEqual({n for n in p.d if n[1] == "Q"}, {"MQ" + n[2:] for n in new})
         self.assertEqual(r.sh.vfs.read("/var/lib/pacman/without"), "cas man-db selftest\n")
 

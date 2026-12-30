@@ -255,7 +255,7 @@ def archinstall(sh):
             break
     ui.close()
     parts = needed(parts, extra)
-    sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
+    sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None and v.isfile("/etc/shadow") else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
            + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + (", " if parts == PARTS else ", up to ") + str(o[2] // 1024) + " KB\n" if live else "\n"))
     a = sh.ask("Install? [y/N] ")
     if a is None or a.strip().lower() not in ("y", "yes"):
