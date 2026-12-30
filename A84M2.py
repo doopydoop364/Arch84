@@ -2,13 +2,15 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
+    'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
     'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
     'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
     'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red\n'
-    'groups\tgroups [USER]\tthe groups of a user\n'
-    'head\thead [-qv] [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
 )
 PAGES.append(
+    'groups\tgroups [USER]\tthe groups of a user\n'
+    'head\thead [-qv] [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
     'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
     'history\thistory [N | -c | -d N | -w | -r FILE]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now, -r adds the lines of a file\n'
     'hostname\thostname [NAME]\tshow or set the host name (/etc/hostname)\n'

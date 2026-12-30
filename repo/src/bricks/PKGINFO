@@ -1,0 +1,5 @@
+version = 1.0
+desc = Bricks for chip8: 4 and 6 (or the arrows) move the paddle, CLEAR ends
+groups = games
+needs = 20000
+depends = arch84>=0.0.9

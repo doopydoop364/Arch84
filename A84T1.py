@@ -57,4 +57,5 @@ CASES = [
     'redirect err\x1fash: /nodir/x: No such file or directory\n\x1fecho hi > /nodir/x',
     'parse err\x1fash: unterminated quote\n\x1fecho "x',
     'unknown cmd\x1fash: command not found: nosuch\n\x1fnosuch',
+    "alias\x1f~.h\x1falias ll='ls -a'\x1ftouch .h\x1fll",
 ]

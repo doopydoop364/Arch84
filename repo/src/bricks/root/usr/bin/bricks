@@ -1,0 +1,3 @@
+#!/bin/sh
+# bricks: a CHIP-8 game (its source: repo/chip8/bricks.s)
+chip8 bricks

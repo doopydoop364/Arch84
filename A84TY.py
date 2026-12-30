@@ -93,6 +93,7 @@ CASES2 = [
     ("snapshot", ["snapshot diff x; echo $?"], "~usage: snapshot"),
     ("cas", ["cas -h; echo $?"], "~usage: cas"),
     ("plot3d", ["plot3d; echo $?"], "~usage: plot3d"),
+    ("chip8", ["chip8 -x; echo $?"], "~usage: chip8"),
     ("evoker", ["evoker -x; echo $?"], "~usage: evoker"),
     ("openvt chvt", ["chvt x; openvt 1; echo $?"], "~usage: openvt"),
     ("at atq atrm", ["at 1; atq; atrm 7"], "~jobid 7"),
