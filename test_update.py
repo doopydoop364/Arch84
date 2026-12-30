@@ -877,6 +877,23 @@ class InFlashTests(N.FastTests):
             r.sh.flush_out()
             return r.t.text
 
+    def test_too_little_room_makes_sure_that_the_next_start_cleans(self):
+        # the loader cleaned below 480 KB, an update needed 660: in between nothing ever happened
+        import A84SF
+        r, p, new = self.update_rig(free=500000)
+        with mock.patch.object(A84SF, "good", lambda *a: False):
+            out = []
+            r.sh.err = out.append
+            self.assertFalse(A84SF.room(r.sh, [("M", 600000, "", "")]))
+        self.assertIn("the Archive has 488 KB free, this needs 609: type reboot", out[0])
+        self.assertLess(p.free, A84SF.CLEANS)
+        self.assertGreater(p.free, A84SF.CLEANS - 61000)
+        self.assertFalse([n for n in p.d if n[3] == "J"])
+        n = p.free
+        self.assertFalse(A84SF.room(r.sh, [("M", 600000, "", "")]))
+        self.assertEqual(p.free, n)             # (once is enough)
+        self.assertTrue(A84SF.room(r.sh, [("M", 1000, "", "")]))
+
     def test_optional_parts_with_sudo(self):
         # they change at the next prompt, when sudo is over: that ended Arch84 with "Permission denied"
         r, p, new = self.update_rig()

@@ -41,7 +41,7 @@ static int ar_power(void) { return (AR_U32(0x20013600u) & 7u) <= (AR_U32(0x20014
 
 /* Little is left, and it is worth it: erasing wears flash out, so not at every start. */
 #ifndef CLEAN_BELOW
-#define CLEAN_BELOW 0x78000u      /* room for an update (A84SF) */
+#define CLEAN_BELOW 0xC0000u      /* room for an update, which took 660 KB in December 2026 (A84SF.room) */
 #endif
 static int ar_full(void) {              /* 2: not full, but ar_readable */
     if (AR_U32(0x380000u) != 0x96F3B83Du || AR_U32(0x380014u) != 0x107u || AR_U32(0x380018u) != 0x1145u ||

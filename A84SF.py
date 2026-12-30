@@ -5,6 +5,7 @@
 import gc
 from A84FS import TI, VFSError
 
+CLEANS = 0x78000
 PART = 2048         # written at a time
 OPT = (("cas", "C"), ("man-db", "H"), ("selftest", "K"))        # Arch84 runs without these (OPTIONAL in port/pack.c)
 WITHOUT = "/var/lib/pacman/without"     # those that are not wanted
@@ -152,7 +153,14 @@ def room(sh, todo):
     need = sum([p[1] + 64 for p in todo])
     if need + 24000 <= TI.archive_free():
         return True
-    sh.err("error: the Archive has " + str(TI.archive_free() // 1024) + " KB free, this needs " + str(need // 1024 + 24)
+    have = TI.archive_free()
+    try:
+        while TI.archive_free() >= CLEANS:      # (a loader from before 2026-12-31 only cleans below that: it would never come to it)
+            TI.part(other()[0] + "J", 60000)
+            TI.part(other()[0] + "J", 0)
+    except RuntimeError:
+        pass
+    sh.err("error: the Archive has " + str(have // 1024) + " KB free, this needs " + str(need // 1024 + 24)
            + ": type reboot, let it free the space of old saves, then try again")
     return False
 
