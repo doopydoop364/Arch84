@@ -334,9 +334,10 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [x] **App switcher** (2026-12-29, `A84E2`, `native/mpflash/port/arch84_front.c`; emulated calculators): 2ND, then MODE shows the open prompts, jobs and
   services as cards. Each prompt has its own folder, variables and screen; the program in a prompt that is not shown stands still. Also `openvt`, `chvt N`.
   A new prompt takes about 50 KB (EVOKER 1: 30 KB). Left: `tmux` panes, programs of EVOKER as cards
-- [ ] **Blank flash outside the Archive** (Eli, 2026-12-29): the chip has 16 MB, the Archive is the last 3. Study only: which blocks are blank in the dump of
-  7.1.0.4421, and does the OS ever write, erase or check them (updates, boot, Python's files)? Nothing is written there before the emulator has shown
-  all of that, and never on the only real calculator without a way back
+- [x] **Blank flash outside the Archive** (Eli's question, studied 2026-12-29, only by reading). **Decided: we do not use it.** Blank in all emulated chips:
+  0x18C000 to 0x380000 (2 MB) and 0x675000 to 0xD00000 (5.5 MB). The first is where an update of the OS is put (1 MB from 0x280000). In the second TI keeps
+  a place at 0xCF0000 that a restart reads and erases; the rest has no known use, but that is no proof, and only 0x675000 to 0x6FF000 was seen blank on the
+  real calculator. A mistake there could cost the calculator its OS. More room comes from smaller data instead
 - [x] **DOOM from the shell** (Eli's idea, 2026-12-29; emulated EVOKER 2): `doom`. `native/doom/README.md`: levels 1 to 3 in 1.44 MB, smaller tables,
   and Arch84 lends it all of Python's memory, then starts again. Left: more levels (textures take the most room), the real calculator
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
