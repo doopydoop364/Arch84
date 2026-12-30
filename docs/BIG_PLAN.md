@@ -343,8 +343,10 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen. Open since DOOM runs (2026-12-29): the owner
   is not sure that an engine of our own is still needed. Claude's suggestion: levels for DOOM's engine for games, here only fast lines and triangles for Python programs
-- [ ] **Native CAS**: CAS84 is Python. Compare: its slow parts in C, or a small CAS that exists in C (Eigenmath runs on other calculators; check licence and size).
-  The same questions to each, with time, memory and wrong answers. Then `cas` inside Arch84
+- [ ] **CAS inside Arch84** (`cas`). Measured 2026-12-29 on an emulated calculator with EVOKER 1: CAS84's algebra (`cas84/core.py`) as one of our modules, read in place
+  from the Archive, answers in 0.03 to 0.6 s (x^2-9: 30 ms, sin(x)=1/2: 592 ms; the emulator does not count the waiting for the Archive, so the real one is slower).
+  35 KB of the Archive. No single slow part, so **first as it is, in Python**, with no wait of 80 s for a start; C only if the real calculator is too slow.
+  Not compared: Eigenmath
 - [ ] **Smart notes**: `x = 5`, `area = x^2` in a note, answers appear while typing. Uses the CAS
 - [ ] **Emulators**: a speed test of a Game Boy core with free homebrew games, never with copyrighted ones. CHIP-8 as the easy start
 - [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
