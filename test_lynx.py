@@ -87,6 +87,11 @@ class LynxTests(unittest.TestCase):
         PAGES["https://a.org/w"] = ("200", "text/html", text)
         return self.dump("https://a.org/w")
 
+    def test_attributes_however_they_are_written(self):
+        text = """<a href="/1">a</a> <a class='x href="/no"' href="/2">b</a> <a title="see href=" href=/3>c</a> <A HREF = '/4'>d</A> <a data-href="/no" href="/5&amp;x">e</a> <a href="/6\u00fc">f</a><br/>g</ p >"""
+        self.assertEqual([x.split(" ", 1)[1] for x in self.dump_of(text).split("Links:\n")[1].split("\n")[:-1]],
+                         ["https://a.org/" + x for x in ("1", "2", "3", "4", "5&x", "6\u00fc")])
+
     def test_accents(self):
         self.assertEqual(self.dump_of("<p>Aragon\u00e9s \u0160koda \u65e5 \u00fcber"), "Aragones Skoda ? \u00fcber\n")
 

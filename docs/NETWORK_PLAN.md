@@ -109,7 +109,7 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 
 ## Measured (2026-12-30, emulated calculator)
 - **Room for C:** the third code part uses 31,484 of 64,000 bytes: about 32 KB free. The first has 600 bytes left, the second 10 KB. Python modules: about 200 KB, the limit on packs is gone.
-- **Upwards:** 440 bytes took 0.9 s of the calculator's time; 0.4 s since the bridge does not wait and photograph twice (2026-12-30). Six bits in a dot (2,860 bytes in a picture) are built, not measured yet.
+- **Upwards:** 440 bytes took 0.9 s of the calculator's time; 0.4 s since the bridge does not wait and photograph twice (2026-12-30). Six bits in a dot: 5 times 2,560 bytes in 2.6 s, so 4.9 KB/s.
 - **lwIP 2.2.1**, only IPv4, TCP, UDP, DNS, ICMP and its raw interface, built as our own code is (Cortex-M33, `-Os`, position independent): **19 KB of code**, 16 KB of RAM with four
   connections and a window of 4,640 bytes. Not run yet, only built.
 - **BearSSL 0.6** (TLS 1.2) as a client that checks certificates (RSA, ECDSA with P-256 and P-384, SHA-256 and SHA-384), X25519 and P-256 for the exchange: **41 KB** with only

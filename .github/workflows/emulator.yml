@@ -51,7 +51,7 @@ jobs:
       - name: EVOKER 2
         if: matrix.evoker != 1
         run: |
-          timeout 300 sudo apt-get install -qq gcc-arm-none-eabi >/dev/null || timeout 300 sudo apt-get install -qq gcc-arm-none-eabi >/dev/null
+          timeout 300 sudo apt-get install -qq gcc-arm-none-eabi >/dev/null || timeout 600 sudo apt-get -o DPkg::Lock::Timeout=300 install -qq gcc-arm-none-eabi >/dev/null
           git init -q ~/ti84evo-emu-src/evoker2 && cd ~/ti84evo-emu-src/evoker2
           { timeout 120 git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER2 || timeout 120 git fetch -q --depth 1 https://github.com/Adamkadaban/rEVOluTIon $EVOKER2; } && git checkout -q FETCH_HEAD
       - name: The build
