@@ -29,7 +29,9 @@ def http(method, url, heads, body=b""):
         die("fatal: unable to access '" + url + "': " + str(e))
     if not got or got[0]:
         die("fatal: unable to access '" + url + "': " + (A84NT.explain(got[0], bytes(got[1:])) if got else "no answer"))
-    k = got.find(b"\n")
+    k = 1
+    while got[k] != 10:             # (a bytearray has no find() there)
+        k += 1
     code, s, kind = bytes(got[1:k]).decode().partition(" ")
     return int(code), kind, got, k + 1
 

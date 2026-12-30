@@ -24,7 +24,7 @@ PACKED = {}
 class GitTests(unittest.TestCase):
     def setUp(self):
         self.sh, self.t = mk()
-        install(self.sh, "git", "diffutils")
+        install(self.sh, "git", "git-http", "diffutils")
         for f in SMALL:             # (as it is shipped: with short names, in pieces)
             if f not in PACKED:
                 PACKED[f] = smaller(self.sh.vfs.read(f))

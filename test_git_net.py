@@ -108,7 +108,7 @@ class NetTests(unittest.TestCase):
             q.start()
             self.addCleanup(q.stop)
         self.sh, self.t = mk()
-        install(self.sh, "git", "diffutils")
+        install(self.sh, "git", "git-http", "diffutils")
         for f in SMALL:             # (as it is shipped)
             if f not in PACKED:
                 PACKED[f] = smaller(self.sh.vfs.read(f))
@@ -174,7 +174,7 @@ class NetTests(unittest.TestCase):
         # and what is not here is still there after a push
         self.login()
         self.assertIn("main -> main", self.ours("echo z > z; git add .; git commit -m z; git push"))
-        self.assertEqual(self.real("cp pic /tmp/p1; git pull -q; cmp pic /tmp/p1; cat z; git fsck; git status -s; rm /tmp/p1"), "z\n")
+        self.assertEqual(self.real("cp pic ../p1; git pull -q; cmp pic ../p1; cat z; git fsck; git status -s"), "z\n")
 
     def test_push(self):
         self.clone()
@@ -227,7 +227,7 @@ class NetTests(unittest.TestCase):
         self.ours("git fetch")
         # somebody changed the file
         self.sh.k.git_key = None
-        self.sh.vfs.write("/home/evo/.config/git-key", f.replace(f.split()[4][:2], "00" if f.split()[4][:2] != "00" else "01", 1))
+        self.sh.vfs.write("/home/evo/.config/git-key", " ".join(w[:4] + ("00" if w[4:6] != "00" else "01") + w[6:] if k == 4 else w for k, w in enumerate(f.split())))
         self.words[:] = ["pass word"] * 3
         self.assertIn("stays locked", self.ours("git push"))
         self.assertIn("gone from the calculator", self.ours("git logout; ls ~/.config"))
