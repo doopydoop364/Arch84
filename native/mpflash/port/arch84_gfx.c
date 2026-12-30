@@ -295,7 +295,7 @@ static MP_DEFINE_CONST_FUN_OBJ_3(c_kdf_o, c_kdf);
 extern const mp_obj_fun_builtin_var_t arch84_front_o, arch84_screen_o;
 extern const mp_obj_fun_builtin_fixed_t arch84_cards_o;
 mp_obj_t arch84_apps(size_t, const mp_obj_t *);
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 1, arch84_apps);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 2, arch84_apps);
 static const mp_rom_map_elem_t c_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_front), MP_ROM_PTR(&arch84_front_o) },
     { MP_ROM_QSTR(MP_QSTR_cards), MP_ROM_PTR(&arch84_cards_o) },

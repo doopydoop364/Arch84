@@ -12,7 +12,15 @@ class Evoker(unittest.TestCase):
         self.ran = []
         self.fail = None
 
-        def apps(i=None):
+        self.lent = None
+        self.large = False
+
+        def apps(i=None, lend=0):
+            if lend:
+                if self.large:
+                    raise MemoryError()
+                self.lent = None if i < 0 else i
+                return
             if i is None:
                 return [("2048", "Slide and merge"), ("CONNECT 4", "Four in a row")]
             self.ran.append(i)
@@ -57,8 +65,31 @@ class Evoker(unittest.TestCase):
         self.assertIn("No space left", self.r("2048"))
         self.assertEqual((self.ran, self.sh.status), ([], 1))
 
+    def test_gets_all_the_memory(self):
+        self.fail = MemoryError()
+        self.sh.ask = lambda q: ""
+        self.r("echo new > note")
+        out = self.r("2048")
+        self.assertIn("Reached target Reboot", out)
+        self.assertEqual((self.ran, self.lent, self.sh.running, self.sh.reboot, self.sh.vfs.dirty), ([0], 0, False, True, False))
+
+    def test_not_when_the_user_says_no(self):
+        self.fail = MemoryError()
+        for answer in ("n", None):
+            self.sh.ask = lambda q: answer
+            self.r("2048")
+            self.assertEqual((self.lent, self.sh.running, self.sh.reboot, self.sh.status), (None, True, False, 1))
+
+    def test_not_when_saving_or_other_prompts_forbid_it(self):
+        self.fail = MemoryError()
+        self.sh.ask = lambda q: "y"
+        self.sh.shutdown = lambda kind: False
+        self.r("2048")
+        self.assertEqual((self.lent, self.sh.running, self.sh.status), (None, True, 1))
+
     def test_out_of_memory_runs_once(self):
         self.fail = MemoryError()
+        self.large = True
         self.assertIn("needs more memory", self.r("2048"))
         self.assertEqual((self.ran, self.sh.status), ([0], 1))
 
