@@ -37,6 +37,19 @@ def count(t):
     return t.count("+"), t.count("-")
 
 
+def short_move(a, b):
+    # d/{x => y}/f, as --stat writes it
+    x, y = a.split("/"), b.split("/")
+    i = j = 0
+    while i < min(len(x), len(y)) - 1 and x[i] == y[i]:
+        i += 1
+    while j < min(len(x), len(y)) - 1 - i and x[-1 - j] == y[-1 - j]:
+        j += 1
+    if not i and not j:
+        return a + " => " + b
+    return "".join([s + "/" for s in x[:i]]) + "{" + "/".join(x[i:len(x) - j]) + " => " + "/".join(y[i:len(y) - j]) + "}" + "".join(["/" + s for s in x[len(x) - j:]])
+
+
 def total(n, a, d):
     s = " " + str(n) + " file" + ("" if n == 1 else "s") + " changed"
     if a or not d:
@@ -50,8 +63,15 @@ def show_diff(a, b, want=(), stat=False, work=False):
     # two trees (work: the second one is the folder)
     ch = between(a, b)
     rows = []
+    mv = moved(a, b, ch)
     for p in sorted(ch):
-        if under(p, want):
+        if p in mv:
+            if under(p, want):
+                if stat:
+                    rows.append((short_move(mv[p], p), 0, 0))
+                else:
+                    paint(["diff --git a/" + mv[p] + " b/" + p, "similarity index 100%", "rename from " + mv[p], "rename to " + p])
+        elif under(p, want):
             t = one_diff(p, a.get(p), b.get(p), T + "/" + p if work else obj(b[p][1]) if p in b else "")
             if stat:
                 rows.append((p,) + count(t))
@@ -78,18 +98,6 @@ def paint(t):
         c = "36" if x[:2] == "@@" else "32" if body and x[:1] == "+" else "31" if body and x[:1] == "-" else "1" if not body else ""
         body = body or x[:2] == "@@"
         print("\x1b[" + c + "m" + x + "\x1b[0m" if c else x)
-
-
-def who(kind):
-    # "NAME <MAIL> SECONDS ZONE"
-    e = sh.k.env
-    n = e.get("GIT_" + kind + "_NAME") or config("user.name") or e.get("USER", "evo")
-    m = e.get("GIT_" + kind + "_EMAIL") or config("user.email") or e.get("USER", "evo") + "@" + sh.k.hostname()
-    d = e.get("GIT_" + kind + "_DATE") or cap("date '+%s %z' 2> /dev/null")
-    x = d.split(" ")
-    if len(x) != 2 or not x[0].isdigit() or len(x[1]) != 5:
-        d = "0 +0000"
-    return n + " <" + m + "> " + d
 
 
 def when(a):
@@ -133,47 +141,70 @@ def c_commit():
             else:
                 ix[p] = (mode(T + "/" + p), blob(T + "/" + p))
         put_index(ix)
+    if rd("/CONFLICTS"):
+        die("error: Committing is not possible because you have unmerged files.\nfatal: Exiting because of an unresolved conflict.")
+    two = rd("/MERGE_HEAD").strip()
+    one = rd("/CHERRY_PICK_HEAD").strip()
     par = commit_of(h)[1] if am else [h] if h else []
     old = tree_of(par[0] if par else "")
-    st = between(old, ix)
-    if not st and not ok and not am:
+    if two:
+        par.append(two)
+    if ix == old and not ok and not am and not two:
         A[:] = []
         c_status("Initial commit")
         exit(1)
-    m = "\n\n".join(msg).strip()
+    m = "\n\n".join(msg).strip() or rd("/MERGE_MSG").strip()
     if not m and am:
         m = commit_of(h)[3].strip()
     if not m:
         m = (sh.ask("Message: ") or "").strip() if sh.stdin is None else ""
     if not m:
         die("Aborting commit due to empty commit message.", 1)
-    a = commit_of(h)[2] if am else who("AUTHOR")
-    i = keep("commit", "tree " + put_tree(ix) + "\n" + "".join(["parent " + p + "\n" for p in par]) + "author " + a
-             + "\ncommitter " + who("COMMITTER") + "\n\n" + m + "\n")
+    a = commit_of(h)[2] if am else commit_of(one)[2] if one else who("AUTHOR")
+    i = make(ix, par, a, m)
     set_head(i)
+    forget()
+    said(i, None if two else old, a if am or one else "")
+
+
+def said(i, old, date=""):
+    # what git says about a new commit. old: the tree before it, None: it is a merge
     b = branch()
+    t, par, a, m = commit_of(i)
     print("[" + ("detached HEAD" if b is None else b) + (" (root-commit)" if not par else "") + " " + i[:7] + "] " + m.split("\n")[0])
-    if am:
-        print(" Date: " + when(a))
+    if date:
+        print(" Date: " + when(date))
+    if old is None:
+        return
+    new = tree_of(i)
+    st = between(old, new)
+    moved(old, new, st)
     x = y = 0
     for p in st:
-        if st[p] == "M":
-            n = count(one_diff(p, old[p], ix[p], obj(ix[p][1])))
-        else:                       # (all of its lines)
-            n = v.read(obj((ix if st[p] == "A" else old)[p][1]))
-            n = n.count("\n") + (n[-1:] not in ("", "\n"))
-            n = (n, 0) if st[p] == "A" else (0, n)
+        n = lines_of(st[p], old.get(p), new.get(p), p) if st[p] != "R" else (0, 0)
         x += n[0]
         y += n[1]
     if st:
         print(total(len(st), x, y))
-    modes(old, ix)
+    modes(old, new)
+
+
+def lines_of(k, a, b, p):
+    # lines added, lines removed
+    if k == "M":
+        return count(one_diff(p, a, b, obj(b[1])))
+    n = v.read(obj((b if k == "A" else a)[1]))      # (all of its lines)
+    n = n.count("\n") + (n[-1:] not in ("", "\n"))
+    return (n, 0) if k == "A" else (0, n)
 
 
 def modes(a, b):
     st = between(a, b)
+    mv = moved(a, b, st)
     for p in sorted(st):
-        if st[p] == "A":
+        if p in mv:
+            print(" rename " + short_move(mv[p], p) + " (100%)")
+        elif st[p] == "A":
             print(" create mode " + b[p][0] + " " + p)
         elif st[p] == "D":
             print(" delete mode " + a[p][0] + " " + p)
@@ -182,32 +213,71 @@ def modes(a, b):
 
 
 def names(i):
-    # " (HEAD -> main, other)"
+    # " (HEAD -> main, tag: v1, other)"
     b = branch()
-    x = ["HEAD"] if b is None and head() == i else []
-    if b is not None and head() == i:
-        x.append("HEAD -> " + b)
-    x += [n for n in sorted(v.listdir(G + "/refs/heads")) if n != b and rd("/refs/heads/" + n).strip() == i]
+    h = head() == i
+    x = ["HEAD" if b is None else "HEAD -> " + b] if h else []
+    for d, t in ("tags", "tag: "), ("remotes/origin", "origin/"), ("heads", ""):
+        d = "/refs/" + d
+        for n in sorted(v.listdir(G + d)) if v.isdir(G + d) else []:
+            if not (d == "/refs/heads" and n == b and h) and peel(rd(d + "/" + n).strip()) == i:
+                x.append(t + n)
     return " (" + ", ".join(x) + ")" if x else ""
+
+
+def screen():
+    return sh._sink is None and hasattr(sh.term, "translate")
 
 
 def one_log(i, short):
     t, p, a, m = commit_of(i)
+    n = names(i) if screen() else ""
+    y, z = ("\x1b[33m", "\x1b[0m") if screen() else ("", "")
     if short:
-        print(i[:7] + (names(i) if short == 2 else "") + " " + m.split("\n")[0])
+        print(y + i[:7] + n + z + " " + m.split("\n")[0])
         return
-    print("\x1b[33mcommit " + i + "\x1b[0m" if sh._sink is None and hasattr(sh.term, "translate") else "commit " + i)
+    print(y + "commit " + i + n + z)
     if len(p) > 1:
         print("Merge: " + " ".join([x[:7] for x in p]))
     print("Author: " + a[:a.rfind(">") + 1] + "\nDate:   " + when(a) + "\n")
     for ln in m.rstrip("\n").split("\n"):
-        print("    " + ln if ln else "")
+        print("    " + ln)
+
+
+def walk(todo, want=()):
+    # the commits before these, the newest first; want: only those that change these files
+    todo = [(ctime(i), -k, i) for k, i in enumerate(todo)]
+    seen = set([x[2] for x in todo])
+    n = 0
+    while todo:
+        x = max(todo)
+        todo.remove(x)
+        i = x[2]
+        par = parents(i)
+        if want:
+            t = {p: e for p, e in tree_of(i).items() if under(p, want)}
+            old = [{p: e for p, e in tree_of(q).items() if under(p, want)} for q in par] or [{}]
+            if t in old:
+                par = par[old.index(t):][:1]        # (nothing new here: only the side it comes from)
+            else:
+                yield i
+        else:
+            yield i
+        for q in par:
+            if q not in seen:
+                seen.add(q)
+                n += 1
+                todo.append((ctime(q), -len(seen), q))
+        sh.poll()
 
 
 def c_log():
     n = -1
-    short = 0
-    at = "HEAD"
+    short = al = 0
+    more = ""
+    at = []
+    want = []
+    has = {}
     k = 0
     while k < len(A):
         x = A[k]
@@ -218,31 +288,61 @@ def c_log():
             n = int(A[k])
         elif x[:1] == "-" and x[1:].isdigit():
             n = int(x[1:])
+        elif x in ("--stat", "-p"):
+            more = x
+        elif x == "--all":
+            al = 1
+        elif x[:7] == "--grep=" or x[:9] == "--author=":
+            has[x[2]] = x[x.find("=") + 1:]
+        elif x == "--":
+            want += [path(y) for y in A[k + 1:]]
+            break
         elif x[:1] == "-":
-            die("usage: git log [--oneline] [-N] [COMMIT]", 129)
+            die("usage: git log [--oneline] [--stat | -p] [--all] [--grep=TEXT] [--author=NAME] [-N] [COMMIT] [-- FILE...]", 129)
+        elif not ref(x) and v.exists(sh.resolve(x)):
+            want.append(path(x))
         else:
-            at = x
+            at.append(x)
         k += 1
-    if at == "HEAD" and not head():
+    if not at and not al and not head():
         die("fatal: your current branch '" + str(branch()) + "' does not have any commits yet")
-    i = rev(at)
+    if al:
+        at = ["HEAD"] + sorted(v.listdir(G + "/refs/heads"))
     first = True
-    while i and n:
+    for i in walk([rev(x) for x in at or ["HEAD"]] if not al else list(set([rev(x) for x in at])), want):
+        if not n:
+            break
+        if has:
+            c = commit_of(i)
+            if has.get("g", "") not in c[3] or has.get("a", "") not in c[2]:
+                continue
+        n -= 1
         if not first and not short:
             print()
         first = False
         one_log(i, short)
-        i = (commit_of(i)[1] or [""])[0]
-        n -= 1
-        sh.poll()
+        p = parents(i)
+        if more and len(commit_of(i)[1]) < 2:
+            if not short:
+                print()
+            show_diff(tree_of(p[0] if p else ""), tree_of(i), want, more == "--stat")
 
 
 def c_show():
-    i = rev(A[0] if A else "HEAD")
+    x = [a for a in A if a[:1] != "-"]
+    if x and ":" in x[0]:
+        a, s, b = x[0].partition(":")
+        e = tree_of(rev(a or "HEAD")).get(b)
+        if not e:
+            die("fatal: path '" + b + "' does not exist in '" + a + "'")
+        sh.out(v.read(obj(e[1])))
+        return
+    i = rev(x[0] if x else "HEAD")
     one_log(i, 0)
     print()
-    p = commit_of(i)[1]
-    show_diff(tree_of(p[0] if p else ""), tree_of(i))
+    p = parents(i)
+    if len(commit_of(i)[1]) < 2:
+        show_diff(tree_of(p[0] if p else ""), tree_of(i), (), "--stat" in A)
 
 
 def c_diff():
@@ -268,3 +368,33 @@ def c_diff():
         show_diff(tree_of(r[0] if r else head()), ix, want, st)
     else:
         show_diff(tree_of(r[0]) if r else ix, work_tree(ix), want, st, True)
+
+
+def cut(s):
+    # a text -> its lines, each with its end
+    a = s.split("\n")
+    z = a.pop()
+    a = [x + "\n" for x in a]
+    return a + [z] if z else a
+
+
+def hunks(x, y):
+    # what differs between two files: [(from, to, from, to)], counted from 0
+    out = []
+    for ln in cap("diff " + quote(x) + " " + quote(y)).split("\n"):
+        if ln[:1].isdigit():
+            for op in "acd":
+                if op in ln:
+                    break
+            r = []
+            for p in ln.split(op):
+                a, s, b = p.partition(",")
+                r += [int(a) - 1, int(b or a)]
+            if op == "a":
+                r[0] = r[1]
+            elif op == "d":
+                r[2] = r[3]
+            out.append(tuple(r))
+    if not out and v.read(x) != v.read(y):
+        die("fatal: diff failed (memory?)")
+    return out

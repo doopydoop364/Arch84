@@ -1,0 +1,382 @@
+#!/usr/bin/python
+# git: what puts two versions together (loaded by /usr/bin/git): merge, cherry-pick, revert, rebase, stash
+def side(h, lo, hi, t):
+    # what a side has in place of the lines lo to hi of the old text
+    if not h:
+        return None
+    return t[h[0][2] - (h[0][0] - lo):h[-1][3] + hi - h[-1][1]]
+
+
+def three(o, a, b, la, lb):
+    # old, ours, theirs (files) -> (text, did they clash?)
+    ha, hb = hunks(o, a), hunks(o, b)
+    O, X, Y = cut(v.read(o)), cut(v.read(a)), cut(v.read(b))
+    out = []
+    at = 0
+    bad = False
+    while ha or hb:
+        lo = min([h[0][0] for h in (ha, hb) if h])
+        hi = lo
+        ga = []
+        gb = []
+        more = True
+        while more:             # everything that touches
+            more = False
+            for h, g in (ha, ga), (hb, gb):
+                while h and h[0][0] <= hi:
+                    hi = max(hi, h[0][1])
+                    g.append(h.pop(0))
+                    more = True
+        out += O[at:lo]
+        at = hi
+        p, q = side(ga, lo, hi, X), side(gb, lo, hi, Y)
+        if q is None or p == q:
+            out += p
+        elif p is None:
+            out += q
+        else:
+            i = 0
+            while i < len(p) and i < len(q) and p[i] == q[i]:
+                i += 1
+            out += p[:i]
+            p, q = p[i:], q[i:]
+            i = 0
+            while i < len(p) and i < len(q) and p[-1 - i] == q[-1 - i]:
+                i += 1
+            end = p[len(p) - i:]
+            p, q = p[:len(p) - i], q[:len(q) - i]
+            for x in p, q:
+                if x and x[-1][-1:] != "\n":
+                    x[-1] += "\n"
+            out += ["<<<<<<< " + la + "\n"] + p + ["=======\n"] + q + [">>>>>>> " + lb + "\n"] + end
+            bad = True
+    return "".join(out + O[at:]), bad
+
+
+def base_of(a, b):
+    # the last commit that both have in their past
+    seen = past(a)
+    todo = [b]
+    best = ""
+    done = set()
+    while todo:
+        todo.sort(key=ctime)
+        i = todo.pop()
+        if i in seen:
+            return i
+        if i not in done:
+            done.add(i)
+            todo += parents(i)
+    return best
+
+
+def past(i):
+    todo = [i]
+    seen = set()
+    while todo:
+        i = todo.pop()
+        if i not in seen:
+            seen.add(i)
+            todo += parents(i)
+            sh.poll()
+    return seen
+
+
+def join(o, a, b, la, lb, name=""):
+    # trees: old, ours (which the files are), theirs -> (new tree, what clashed). Writes the files of what changes
+    new = dict(a)
+    bad = []
+    todo = []
+    ch = changed(index())
+    for p in sorted(set(list(o) + list(b) + list(a))):
+        x, y, z = o.get(p), a.get(p), b.get(p)
+        if y == z or x == z:
+            continue
+        if p in ch or y is None and v.exists(T + "/" + p):
+            die("error: Your local changes to the following files would be overwritten by merge:\n\t" + p + "\nPlease commit your changes or stash them before you merge.\nAborting", 1 if name != "merge" else 2)
+        if x == y:
+            todo.append((p, z, None))
+        elif y and z:
+            print("Auto-merging " + p)
+            if not v.isfile(G + "/empty"):
+                v.write(G + "/empty", "")
+            for e in (x, y, z):
+                if e and not v.isfile(obj(e[1])):
+                    die("error: " + p + " is not on the calculator (too large, or no text)", 1)
+            t, clash = three(obj(x[1]) if x else G + "/empty", obj(y[1]), obj(z[1]), la, lb)
+            todo.append((p, (y[0] if x and x[0] == z[0] else z[0], ""), t))
+            if clash:
+                print("CONFLICT (" + ("content" if x else "add/add") + "): Merge conflict in " + p)
+                bad.append(("both modified:   " if x else "both added:      ") + p)
+        else:
+            who = (la, lb) if y is None else (lb, la)
+            print("CONFLICT (modify/delete): " + p + " deleted in " + who[0] + " and modified in " + who[1] + ".  Version " + who[1] + " of " + p + " left in tree.")
+            bad.append(("deleted by us:   " if y is None else "deleted by them: ") + p)
+            if z:
+                todo.append((p, z, None))
+    names = [x[17:] for x in bad]
+    for p, e, t in todo:
+        if t is None:
+            fetch(p, e)
+        else:
+            v.write(T + "/" + p, t)
+            if p in names:
+                continue            # (the index keeps ours until it is added)
+            e = (e[0], blob(T + "/" + p))
+        if e is None:
+            new.pop(p, None)
+        else:
+            new[p] = e
+    put_index(new)
+    if bad:
+        v.write(G + "/CONFLICTS", "\n".join(bad) + "\n")
+    return new, bad
+
+
+def clean():
+    if changed(index()) or index() != tree_of(head()):
+        die("error: cannot do this: You have uncommitted changes.\nerror: Please commit or stash them.", 1)
+
+
+def c_merge():
+    if A == ["--abort"]:
+        if not rd("/MERGE_HEAD"):
+            die("fatal: There is no merge to abort (MERGE_HEAD missing).")
+        return hard(head())
+    ff = "--no-ff" not in A
+    only = "--ff-only" in A
+    msg = None
+    if "-m" in A[:-1]:
+        k = A.index("-m")
+        msg = A[k + 1]
+        del A[k:k + 2]
+    x = [a for a in A if a[:1] != "-"]
+    if rd("/MERGE_HEAD"):
+        die("fatal: You have not concluded your merge (MERGE_HEAD exists).\nPlease, commit your changes before you merge.")
+    if len(x) != 1:
+        die("usage: git merge [--no-ff] [--ff-only] [-m MESSAGE] BRANCH | --abort", 129)
+    n = x[0]
+    try:
+        i = rev(n)
+    except Bad:
+        die("merge: " + n + " - not something we can merge", 1)
+    h = head()
+    if older(i, h):
+        print("Already up to date.")
+        return
+    if not h or older(h, i) and ff:
+        print("Updating " + h[:7] + ".." + i[:7] + "\nFast-forward")
+        t = tree_of(i)
+        old = move_to(t, "merge")
+        set_head(i)
+        show_diff(old, t, (), True)
+        modes(old, t)
+        return
+    if only:
+        die("fatal: Not possible to fast-forward, aborting.")
+    b = base_of(h, i)
+    if not b:
+        die("fatal: refusing to merge unrelated histories")
+    old = tree_of(h)
+    if index() != old:
+        die("error: Your local changes to the following files would be overwritten by merge:\n  " + " ".join(sorted(between(old, index()))) + "\nMerge with strategy ort failed.", 2)
+    if msg is None:
+        what = "remote-tracking branch" if "/" in n else "branch" if v.isfile(G + "/refs/heads/" + n) else "tag" if v.isfile(G + "/refs/tags/" + n) else "commit"
+        msg = "Merge " + what + " '" + n + "'" + ("" if branch() in ("main", "master") else " into " + str(branch() or "HEAD"))
+    new, bad = join(tree_of(b), old, tree_of(i), "HEAD", n, "merge")
+    if bad:
+        v.write(G + "/MERGE_HEAD", i + "\n")
+        v.write(G + "/MERGE_MSG", msg + "\n")
+        print("Automatic merge failed; fix conflicts and then commit the result.")
+        exit(1)
+    set_head(make(new, [h, i], who("AUTHOR"), msg))
+    print("Merge made by the 'ort' strategy.")
+    show_diff(old, new, (), True)
+    modes(old, new)
+
+
+def subject(i):
+    return commit_of(i)[3].split("\n")[0]
+
+
+def pick(i, back=False):
+    # the change of one commit once more (back: undone) -> done?
+    par = parents(i)
+    if len(par) > 1:
+        die("error: commit " + i + " is a merge but no -m option was given.\nfatal: " + ("revert" if back else "cherry-pick") + " failed")
+    p = tree_of(par[0]) if par else {}
+    t = tree_of(i)
+    a = tree_of(head())
+    s = i[:7] + " (" + subject(i) + ")"
+    if back:
+        new, bad = join(t, a, p, "HEAD", "parent of " + s)
+        msg = "Revert \"" + subject(i) + "\"\n\nThis reverts commit " + i + "."
+    else:
+        new, bad = join(p, a, t, "HEAD", s)
+        msg = commit_of(i)[3].rstrip("\n")
+    if bad:
+        v.write(G + ("/REVERT_HEAD" if back else "/CHERRY_PICK_HEAD"), i + "\n")
+        v.write(G + "/MERGE_MSG", msg + "\n")
+        sh.err("error: could not " + ("revert " if back else "apply ") + i[:7] + "... " + subject(i))
+        return None
+    if new == a:
+        return ""
+    return make(new, [head()], who("AUTHOR") if back else commit_of(i)[2], msg)
+
+
+def each(back):
+    name = "revert" if back else "cherry-pick"
+    if A == ["--abort"]:
+        return hard(head())
+    clean()
+    x = [a for a in A if a[:1] != "-"]
+    if not x:
+        die("usage: git " + name + " COMMIT... | --abort", 129)
+    for a in x:
+        i = rev(a)
+        h = head()
+        n = pick(i, back)
+        if n is None:
+            sh.err("Resolve it, git add, then git commit (or git " + name + " --abort)")
+            exit(1)
+        if not n and back:
+            A[:] = []
+            c_status()
+            exit(1)
+        if not n:
+            die("The previous " + name + " is now empty, possibly due to conflict resolution.", 1)
+        set_head(n)
+        said(n, tree_of(h), commit_of(n)[2])
+
+
+def c_cherry_pick():
+    each(False)
+
+
+def c_revert():
+    each(True)
+
+
+def rebasing():
+    # the commits that are left: "ORIG-HEAD BRANCH", then one a line
+    todo = rd("/REBASE").split("\n")
+    first, b = todo[0].split(" ")
+    todo = [x for x in todo[1:] if x]
+    while todo:
+        i = todo[0]
+        n = pick(i)
+        v.write(G + "/REBASE", first + " " + b + "\n" + "".join([x + "\n" for x in todo[1:]]))
+        if n is None:
+            sh.err("Could not apply " + i[:7] + "... # " + subject(i) + "\nResolve it, git add, then git rebase --continue (or --abort)")
+            exit(1)
+        if n:
+            set_head(n)
+        todo.pop(0)
+        sh.poll()
+    n = head()
+    v.write(G + "/refs/heads/" + b, n + "\n")
+    v.write(G + "/HEAD", "ref: refs/heads/" + b + "\n")
+    v.remove(G + "/REBASE")
+    sh.err("Successfully rebased and updated refs/heads/" + b + ".")
+
+
+def c_rebase():
+    if A in (["--abort"], ["--continue"]):
+        if not rd("/REBASE"):
+            die("fatal: no rebase in progress")
+        first, b = rd("/REBASE").split("\n")[0].split(" ")
+        if A[0] == "--abort":
+            v.write(G + "/HEAD", "ref: refs/heads/" + b + "\n")
+            v.write(G + "/refs/heads/" + b, first + "\n")
+            v.remove(G + "/REBASE")
+            return hard(first)
+        if rd("/CONFLICTS"):
+            die("error: you still have unmerged files: git add them", 1)
+        i = rd("/CHERRY_PICK_HEAD").strip()
+        if i:
+            if index() != tree_of(head()):
+                set_head(make(index(), [head()], commit_of(i)[2], rd("/MERGE_MSG").strip()))
+            forget()
+        return rebasing()
+    if len(A) != 1 or A[0][:1] == "-":
+        die("usage: git rebase BRANCH | --continue | --abort", 129)
+    b = branch()
+    if b is None:
+        die("fatal: switch to a branch first")
+    clean()
+    h = head()
+    to = rev(A[0])
+    if older(to, h):
+        print("Current branch " + b + " is up to date.")
+        return
+    old = past(to)
+    todo = []
+    i = h
+    while i and i not in old:
+        if len(parents(i)) < 2:
+            todo.insert(0, i)
+        i = (parents(i) or [""])[0]
+    move_to(tree_of(to), "checkout")
+    v.write(G + "/REBASE", h + " " + b + "\n" + "".join([x + "\n" for x in todo]))
+    v.write(G + "/HEAD", to + "\n")
+    rebasing()
+
+
+def c_stash():
+    st = rd("/stash").split()
+    op = A[0] if A else "push"
+    n = 0
+    for a in A[1:]:
+        a = a.replace("stash@{", "").rstrip("}")
+        if a.isdigit():
+            n = int(a)
+    if op == "list":
+        for k in range(len(st)):
+            print("stash@{" + str(k) + "}: " + subject(st[k]))
+    elif op in ("push", "save", "-m"):
+        h = head()
+        if not h:
+            die("fatal: You do not have the initial commit yet", 1)
+        ix = index()
+        w = dict(ix)
+        ch = changed(ix)
+        for p in ch:
+            if ch[p] == "D":
+                w.pop(p)
+            else:
+                w[p] = (mode(T + "/" + p), blob(T + "/" + p))
+        if w == tree_of(h) and ix == w:
+            print("No local changes to save")
+            return
+        s = str(branch() or "(no branch)") + ": "
+        m = [a for a in A if a not in ("push", "save", "-m")]
+        s2 = "On " + s + m[0] if m else "WIP on " + s + h[:7] + " " + subject(h)
+        a = make(ix, [h], who("AUTHOR"), "index on " + s + h[:7] + " " + subject(h))
+        i = make(w, [h, a], who("AUTHOR"), s2, "")
+        v.write(G + "/stash", "\n".join([i] + st) + "\n")
+        hard(h)
+        print("Saved working directory and index state " + s2)
+    elif op in ("pop", "apply", "drop", "show"):
+        if n >= len(st):
+            die("No stash entries found." if not st else "error: stash@{" + str(n) + "} is not a valid reference", 1 if st else 128)
+        i = st[n]
+        o = tree_of(parents(i)[0])
+        if op == "show":
+            return show_diff(o, tree_of(i), (), "-p" not in A)
+        if op != "drop":
+            a = index()
+            new, bad = join(o, a, tree_of(i), "Updated upstream", "Stashed changes")
+            if bad:
+                sh.err("The stash entry is kept in case you need it again.")
+                exit(1)
+            put_index({p: a.get(p, new[p]) for p in new})       # (only new files are staged)
+            A[:] = []
+            c_status()
+        if op != "apply":
+            st.pop(n)
+            v.write(G + "/stash", "".join([x + "\n" for x in st]))
+            print("Dropped " + ("refs/" if op == "pop" or len(A) < 2 else "") + "stash@{" + str(n) + "} (" + i + ")")
+    elif op == "clear":
+        v.write(G + "/stash", "")
+    else:
+        die("usage: git stash [push [-m TEXT] | list | show | pop | apply | drop | clear]", 129)

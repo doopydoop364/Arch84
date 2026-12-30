@@ -1,0 +1,182 @@
+#!/usr/bin/python
+# git: the smaller commands (loaded by /usr/bin/git): tag, blame, mv, clean, grep, reflog ...
+def c_tag():
+    d = G + "/refs/tags"
+    x = [a for a in A if a[:1] != "-"]
+    if "-d" in A:
+        for n in x:
+            i = rd("/refs/tags/" + n).strip()
+            if not i:
+                die("error: tag '" + n + "' not found.", 1)
+            v.remove(d + "/" + n)
+            print("Deleted tag '" + n + "' (was " + i[:7] + ")")
+        return
+    if not x or "-l" in A:
+        for n in sorted(v.listdir(d)) if v.isdir(d) else []:
+            if not x or match(x[0], n):
+                print(n)
+        return
+    m = None
+    for f in "-m", "-am":
+        if f in A[:-1]:
+            m = A[A.index(f) + 1]
+            x.remove(m)
+    if "-a" in A and m is None:
+        m = sh.ask("Message: ") or die("fatal: no tag message?")
+    if not x:
+        die("usage: git tag [-a] [-m MESSAGE] NAME [COMMIT] | -d NAME | -l", 129)
+    n = x[0]
+    if v.isfile(d + "/" + n) and "-f" not in A:
+        die("fatal: tag '" + n + "' already exists")
+    if n[0] in "-." or [c for c in n if c in " ~^:?*[\\/"]:
+        die("fatal: '" + n + "' is not a valid tag name.")
+    i = rev(x[1] if len(x) > 1 else "HEAD")
+    if m is not None:
+        i = keep("tag", "object " + i + "\ntype commit\ntag " + n + "\ntagger " + who("COMMITTER") + "\n\n" + m.strip() + "\n")
+    if not v.isdir(d):
+        v.mkdir(d)
+    v.write(d + "/" + n, i + "\n")
+
+
+def day(a):
+    # as blame writes it
+    from A84C5 import civil_from_days
+    x = a.split(" ")
+    z = x[-1]
+    s = int(x[-2]) + (int(z[1:3]) * 60 + int(z[3:])) * (-60 if z[0] == "-" else 60)
+    y, m, d = civil_from_days(s // 86400)
+    s %= 86400
+    return "%d-%02d-%02d %02d:%02d:%02d " % (y, m, d, s // 3600, s // 60 % 60, s % 60) + z
+
+
+def c_blame():
+    x = [a for a in A if a[:1] != "-"]
+    if not x:
+        die("usage: git blame FILE", 129)
+    p = path(x[-1])
+    i = rev(x[0]) if len(x) > 1 else head()
+    e = tree_of(i).get(p) if i else None
+    if not e:
+        die("fatal: no such path '" + p + "' in HEAD")
+    text = cut(v.read(obj(e[1])))
+    by = {}
+    todo = {i: (e, {n: n for n in range(len(text))})}       # commit -> its file, {line in it: line now}
+    while todo:
+        i = max(todo, key=ctime)
+        e, left = todo.pop(i)
+        for q in parents(i):
+            f = tree_of(q).get(p)
+            if not f:
+                continue
+            hs = hunks(obj(f[1]), obj(e[1])) if f[1] != e[1] else []
+            new = todo.get(q, (f, {}))[1]
+            for n in list(left):
+                off = 0
+                for a, b, c, d in hs:
+                    if n >= d:
+                        off = b - d
+                    elif n >= c:
+                        off = None
+                        break
+                if off is not None:
+                    new[n + off] = left.pop(n)
+            if new:
+                todo[q] = f, new
+        for n in left:
+            by[left[n]] = i
+        sh.poll()
+    w = max([len(commit_of(i)[2].split(" <")[0]) for i in set(by.values())] or [0])
+    d = len(str(len(text)))
+    for n in range(len(text)):
+        i = by[n]
+        a = commit_of(i)[2]
+        who_ = a.split(" <")[0]
+        sh.out(("^" + i[:7] if not commit_of(i)[1] else i[:8]) + " (" + who_ + " " * (w - len(who_)) + " " + day(a) + " " + " " * (d - len(str(n + 1))) + str(n + 1) + ") " + text[n].rstrip("\n") + "\n")
+
+
+def c_mv():
+    x = [a for a in A if a[:1] != "-"]
+    if len(x) < 2:
+        die("usage: git mv FROM... TO", 129)
+    ix = index()
+    to = path(x.pop())
+    into = v.isdir(T + "/" + to) if to else True
+    if len(x) > 1 and not into:
+        die("fatal: destination '" + to + "' is not a directory")
+    for a in x:
+        p = path(a)
+        q = (to + "/" if to else "") + p.split("/")[-1] if into else to
+        hit = [f for f in ix if under(f, [p])]
+        if not v.exists(T + "/" + p):
+            die("fatal: bad source, source=" + p + ", destination=" + q)
+        if not hit:
+            die("fatal: not under version control, source=" + p + ", destination=" + q)
+        if v.exists(T + "/" + q) and "-f" not in A:
+            die("fatal: destination exists, source=" + p + ", destination=" + q)
+        t = cap("mv " + quote(T + "/" + p) + " " + quote(T + "/" + q) + " 2>&1")
+        if t:
+            die(t)
+        for f in hit:
+            ix[q + f[len(p):]] = ix.pop(f)
+    put_index(ix)
+
+
+def c_clean():
+    o = "".join([a[1:] for a in A if a[:1] == "-" and a[:2] != "--"])
+    if "f" not in o and "n" not in o:
+        die("fatal: clean.requireForce is true and -f not given: refusing to clean")
+    for p in loose(index()):
+        if p[-1:] == "/" and "d" not in o:
+            continue
+        print(("Would remove " if "n" in o else "Removing ") + p)
+        if "n" not in o:
+            cap("rm -r " + quote(T + "/" + p.rstrip("/")))
+
+
+def c_rev_parse():
+    s = "--short" in A
+    for a in A:
+        if a == "--show-toplevel":
+            print(T or "/")
+        elif a == "--abbrev-ref":
+            print(branch() or "HEAD")
+            return
+        elif a[:1] != "-":
+            i = rev(a)
+            print(i[:7] if s else i)
+
+
+def c_ls_files():
+    w = [path(a) for a in A if a[:1] != "-"]
+    for p in sorted(index()):
+        if under(p, w):
+            print(p)
+
+
+def c_grep():
+    o = [a for a in A if a[:1] == "-"]
+    x = [a for a in A if a[:1] != "-"]
+    if not x:
+        die("usage: git grep [-n] [-i] [-l] TEXT [FILE...]", 129)
+    w = [path(a) for a in x[1:]]
+    f = [p for p in sorted(index()) if under(p, w) and v.isfile(T + "/" + p)]
+    was = sh.cwd
+    hit = False
+    sh.cwd = T or "/"
+    try:
+        for k in range(0, len(f), 20):
+            t = cap("grep -H " + " ".join([quote(a) for a in o + [x[0]]]) + " -- " + " ".join([quote(p) for p in f[k:k + 20]]))
+            if t:
+                hit = True
+                print(t)
+    finally:
+        sh.cwd = was
+    if not hit:
+        exit(1)
+
+
+def c_merge_base():
+    i = base_of(rev(A[0]), rev(A[1])) if len(A) == 2 else die("usage: git merge-base A B", 129)
+    if not i:
+        exit(1)
+    print(i)

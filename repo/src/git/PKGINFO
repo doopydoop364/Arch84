@@ -1,5 +1,5 @@
-version = 1.0
-desc = git: versions of a folder; init add commit status log diff show branch switch merge (forward only), no network
+version = 2.0
+desc = git: versions of a folder, as the real one: commit log diff branch merge rebase stash tag blame ...
 groups = base-devel
 needs = 60000
 depends = arch84>=0.0.9 diffutils

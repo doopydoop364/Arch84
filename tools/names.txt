@@ -98,7 +98,6 @@ able MT
 add_blob ER
 add_history ES
 ansi DR
-apply EW
 arith EX
 arrays EY
 asdep EZ
