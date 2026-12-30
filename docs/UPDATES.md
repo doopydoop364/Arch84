@@ -47,6 +47,10 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
   without them if they are missing: then only their commands are. What starting and updating need is never in them (`mk_xip.py --core`).
   **An Arch84 from before 2026-12-30 refuses a list with Y or Z** and stays as it is. So first a release with 8 packs has to be stable and installed, which brings the new updater;
   until then `a84nrelease.py` refuses more than 8 (`--many-packs`). Every pack is 64 KB of the Archive, twice during an update.
+- **Optional parts** (`cas`, `man-db`, `selftest`): packs of their own, `MPIC`, `MPIH`, `MPIK`, whose code also runs where it lies. `pacman -S` and `-R` change them in the
+  running system, at the next prompt; no restart. Arch84 starts without them, and leaves out one that is damaged or of another version (`arch84_optional` in `port/pack.c`).
+  They are listed in `sys/BUILD/opt/parts`, signed on its own, because updaters before them refuse a list with names they do not know. So after an update by
+  such an older one they are missing: `pacman -Syu` once more brings them. `/var/lib/pacman/without` names those that are not wanted. Which modules: `OPT` in `build_flash.sh`.
 - There are two sets of names, `MPI?` and `MQI?`: the new
   version is written to the set that does not run, `?X` last, which makes it whole. A pulled cable leaves the running version as it was; `-Syu` again goes on.
 - A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code
@@ -60,7 +64,7 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 ## An empty calculator, Arch84 in flash: the live system
 1. `python3 native/mpflash/tools/install_evoker2.py --install` (EVOKER 2 and our app, once; with EVOKER 1.2.1: `install_loader.py --install`), then
    `IMAGE_DIR=~/arch84-mpflash/image/starter bash native/mpflash/tools/send_build.sh` (`build_flash.sh` makes it beside the whole system).
-2. At `root@archiso ~ #`: `archinstall`, or by hand `pacstrap /mnt base [PACKAGE...]`, `genfstab -U /mnt >> /mnt/etc/fstab`, `arch-chroot /mnt`
+2. At `root@archiso ~ #`: `archinstall` (Packages: Standard has the optional parts, Minimal only the core), or by hand `pacstrap /mnt base [PACKAGE...]` (`base` is the core), `genfstab -U /mnt >> /mnt/etc/fstab`, `arch-chroot /mnt`
    (host name, `theme`, `timedatectl set-timezone UTC-5`), `exit`, `reboot`.
 3. It downloads the newest release beside itself as `pacman -Syu` does. The live system is given up after the first good session of the new one.
 The files are the same in both, so `/mnt` is a link to `/`. The live system is one second older than the release built with it.

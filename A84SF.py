@@ -6,6 +6,8 @@ import gc
 from A84FS import TI
 
 PART = 2048         # written at a time
+OPT = (("cas", "C"), ("man-db", "H"), ("selftest", "K"))        # Arch84 runs without these (OPTIONAL in port/pack.c)
+WITHOUT = "/var/lib/pacman/without"     # those that are not wanted
 
 
 def built(p):
@@ -34,7 +36,7 @@ def tidy():
 
 def drop(o):
     TI.part(o + "X", 0)             # (first: without it the rest is nothing)
-    for c in "MPQRSTUVWYZ":
+    for c in "MPQRSTUVWYZCHK":
         if TI.part(o + c) is not None:
             TI.part(o + c, 0)
 
@@ -47,16 +49,54 @@ def good(name, n, s):
     return "%x-%x" % (b, a) == s
 
 
-def listed(lines):
+def mine(c):
+    # the part of the version that runs
+    return "M" + (TI.part() or "P") + "I" + c
+
+
+def there(name):
+    # is this optional part installed? None: it is none
+    for n, c in OPT:
+        if n == name:
+            if TI.part() is None:       # (in a browser: no set of parts, all is in one)
+                return True
+            p = TI.part(mine(c))        # (whole: its letter is in the last bytes, tools/mk_xip.py)
+            return p is not None and len(p) > 12 and p[len(p) - 8] == ord(c)
+
+
+def unwanted(vfs):
+    return vfs.read(WITHOUT).split() if vfs.isfile(WITHOUT) else []
+
+
+def want(vfs, names):
+    # from now on exactly these
+    no = [n for n, c in OPT if n not in names]
+    if no:
+        if not vfs.isdir("/var/lib/pacman"):
+            vfs.mkdir("/var/lib/pacman")
+        vfs.write(WITHOUT, " ".join(no) + "\n")
+    elif vfs.isfile(WITHOUT):
+        vfs.remove(WITHOUT)
+
+
+def absent(vfs):
+    # wanted, but not there: after the update from a version that had them inside
+    no = unwanted(vfs)
+    return [n for n, c in OPT if n not in no and not there(n)]
+
+
+def listed(lines, opt=False):
     # the list of parts, "NAME BYTES SUM ..." -> [(last letter, bytes, sum)], X at the end
     out = []
     for ln in lines:
         w = ln.split(" ")
-        if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in "MPQRSTUVWYZX" or not 0 < int(w[1]) <= 65000:
+        if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in ("CHK" if opt else "MPQRSTUVWYZX") or not 0 < int(w[1]) <= 65000:
             raise ValueError("list of parts")
         out.append((w[0][3], int(w[1]), w[2]))
     out.sort(key=lambda x: (x[0] == "X", x[0]))        # (Y and Z are packs too)
     have = [x[0] for x in out]
+    if opt:
+        return out
     if have[:2] != ["M", "P"] or have[-1] != "X" or len(set(have)) != len(have):
         raise ValueError("list of parts")
     return out
@@ -87,44 +127,96 @@ def load(sh, url, name, n):
         raise A84NT.NetError("wrong size")
 
 
-def install(sh, build):
-    # -> exit status
+def fetch(sh, url, o, todo):
+    # downloads these parts, or takes them from the version that runs when they did not change
+    import A84NT
+    for i in range(len(todo)):
+        c, n, s, at = todo[i]
+        gc.collect()
+        sh.k.spin("(" + str(i + 1) + "/" + str(len(todo)) + ") Arch84, " + str((n + 1023) // 1024) + " KB")
+        old = mine(c)
+        same = old != o + c and good(old, n, s)
+        TI.part(o + c, n)
+        if same:
+            p = TI.part(old)
+            for k in range(0, n, PART):
+                TI.part(o + c, k, bytearray(p[k:k + PART]))
+                sh.k.tick()
+        else:
+            load(sh, url + at + "MPI" + c, o + c, n)
+        if not good(o + c, n, s):
+            raise A84NT.NetError("a part arrived damaged")
+
+
+def room(sh, todo):
+    need = sum([p[1] + 64 for p in todo])
+    if need + 24000 <= TI.archive_free():
+        return True
+    sh.err("error: the Archive has " + str(TI.archive_free() // 1024) + " KB free, this needs " + str(need // 1024 + 24)
+           + ": type reboot, let it free the space of old saves, then try again")
+    return False
+
+
+def lists(sh, build, core, names):
+    # -> (where the parts are, [(last letter, bytes, sum, folder)]), X at the end
     import A84NT
     from A84PN import mirror
     m = mirror(sh.vfs)
     url = m[:m.rfind("/")] + "/sys/" + build + "/"
-    o = other()[0]
-    text = []
+    out = []
+    for at in ("opt/", "") if core and names else ("",) if core else ("opt/",):
+        text = []
+        A84NT.fetch_text(sh, url + at + "parts", text.append, 4000, "update")
+        for p in listed("".join(text).strip().split("\n"), at != ""):
+            if at == "" or p[0] in [c for n, c in OPT if n in names]:
+                out.append(p + (at,))
+    return url, out
+
+
+def change(sh, build, names):
+    # the optional parts shall be exactly these. They can be used at once. -> exit status
+    import A84NT
     try:
-        A84NT.fetch_text(sh, url + "parts", text.append, 4000, "update")
-        parts = listed("".join(text).strip().split("\n"))
+        todo = [c for n, c in OPT if n in names and not there(n)]
+        if todo:
+            url, parts = lists(sh, build, False, names)
+            todo = [p for p in parts if p[0] in todo]
+            if not room(sh, todo):
+                return 1
+            fetch(sh, url, mine(""), todo)
+        for n, c in OPT:
+            if n not in names and TI.part(mine(c)) is not None:
+                TI.part(mine(c), 0)
+        want(sh.vfs, names)
+    except (A84NT.NetError, ValueError, RuntimeError) as e:
+        sh.k.stop_spin()
+        for n, c in OPT:
+            if not there(n) and TI.part(mine(c)) is not None:
+                TI.part(mine(c), 0)     # (half of it)
+        sh.err("error: " + str(e))
+        return 1
+    sh.k.stop_spin()
+    return 0
+
+
+def install(sh, build):
+    # -> exit status
+    import A84NT
+    o = other()[0]
+    no = unwanted(sh.vfs)
+    try:
+        url, parts = lists(sh, build, True, [n for n, c in OPT if n not in no])
         todo = [p for p in parts if not good(o + p[0], p[1], p[2])]
         if todo and todo[-1][0] != "X":
             todo.append(parts[-1])      # (it says that all is there: again, after the rest)
-        need = sum([p[1] + 64 for p in todo])
-        if need + 24000 > TI.archive_free():
-            sh.err("error: the Archive has " + str(TI.archive_free() // 1024) + " KB free, this needs " + str(need // 1024 + 24)
-                   + ": type reboot, let it free the space of old saves, then try again")
+        if not room(sh, todo):
             return 1
         if todo:
             TI.part(o + "X", 0)
-        for i in range(len(todo)):
-            c, n, s = todo[i]
-            gc.collect()
-            sh.k.spin("(" + str(i + 1) + "/" + str(len(todo)) + ") Arch84, " + str((n + 1023) // 1024) + " KB")
-            mine = "MP" if o[1] == "Q" else "MQ"
-            mine = mine + "I" + c
-            same = good(mine, n, s)         # (this one did not change: from the version that runs)
-            TI.part(o + c, n)
-            if same:
-                p = TI.part(mine)
-                for at in range(0, n, PART):
-                    TI.part(o + c, at, bytearray(p[at:at + PART]))
-                    sh.k.tick()
-            else:
-                load(sh, url + "MPI" + c, o + c, n)
-            if not good(o + c, n, s):
-                raise A84NT.NetError("a part arrived damaged")
+        for n, c in OPT:
+            if n in no and TI.part(o + c) is not None:
+                TI.part(o + c, 0)
+        fetch(sh, url, o, todo)
     except (A84NT.NetError, ValueError, RuntimeError) as e:
         sh.k.stop_spin()
         sh.err("error: not updated, this version stays: " + str(e))

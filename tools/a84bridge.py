@@ -279,7 +279,7 @@ class Bridge:
         base, _, name = url.rpartition("/")
         try:
             text = data if name == "parts" else self.body(base + "/parts")
-            a84update.verify(text, self.body(base + "/parts.sig"), testing=not self.is_stable(base.rpartition("/")[2]))
+            a84update.verify(text, self.body(base + "/parts.sig"), testing=not self.is_stable((base[:-4] if base.endswith("/opt") else base).rpartition("/")[2]))
             rows = {r[0]: r for r in (ln.split() for ln in text.decode().splitlines()) if len(r) == 4}
             if name != "parts" and (name not in rows or rows[name][3] != hashlib.sha256(data).hexdigest()):
                 raise a84update.UpdateError(name + " is not the one that was signed")

@@ -300,7 +300,7 @@ Limits: Python on the calculator cannot write programs, so this step needs the c
 
 **Arch84 in flash (2026-12-27), done and tried on the calculator:** a live system of its own (5 parts, 292 KB; `root@archiso`), in it `archinstall` (host name, user
 name, time zone, theme, desktop or shell, extras) or by hand `pacstrap /mnt base`, `genfstab`, `arch-chroot`, `timedatectl`. About a minute from "y" to the new
-system. All parts of the system come together there, so the choices Minimal, Standard and Full are only for the older build.
+system. All parts of the system came together there until the optional ones (`cas`, `man-db`, `selftest`; see "A small core").
 - [ ] Still not asked: language, keyboard, more users, the mirror
 
 ## B6. Extras when plugged in
@@ -388,7 +388,8 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   The 8 packs are nearly full now (2.3 KB): before anything else goes into Arch84 itself, a release with PR 76 has to be stable and installed, then nine and ten are allowed.
 - [x] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it (`native/web`, `progress/demo`)
 - [x] ... with packages: `net.js` answers as the bridge does, from the update site on the same host
-- [ ] **A small core, the rest optional, also in flash** (the owner's idea, 2026-12-30). In flash all parts of the system come together; Minimal, Standard and Full are only for the older build.
+- [ ] **A small core, the rest optional, also in flash** (the owner's idea, 2026-12-30). **Built and tried on emulated calculators with EVOKER 1 and 2** (branch `claude/optional-packs`): the core
+  is 7 packs instead of 8. Left: the page in the browser, and the release after the real calculator is updated. How it works: docs/UPDATES.md. The plan was:
   First `cas` (about 38 KB), `selftest` (30 KB) and the man pages (21 KB): packages of the system that Standard includes and Minimal does not. Each is a pack with a name of its own, so the limit of 8
   does not count for it, and its code runs where it lies. They are built together with the system and use its one table of names: a name must have the same number everywhere. Other packages stay
   text at first, because their names would make that table larger and change most packs with every fix of a package (to be measured). Not in `main` before the real calculator runs 1798648368

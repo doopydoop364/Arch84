@@ -31,6 +31,9 @@ def find(name):
 def cmd_man(sh, args):
     try:
         return run(sh, args)
+    except ImportError:
+        sh.err("man is not installed: pacman -S man-db")
+        return 1
     finally:
         unload("man", "A84MN", *PARTS)
 
