@@ -96,6 +96,23 @@ static mp_obj_t t_bar(size_t n, const mp_obj_t *a) {
         flush();
         return mp_const_true;
     }
+    /* bar(bytearray): the same strip with 6 bits in each dot, 2 of each color, all nearly black; the first dot (MARK) says so. 2,879 bytes fit */
+    if (mp_obj_is_type(a[0], &mp_type_bytearray)) {
+        mp_buffer_info_t b;
+        mp_get_buffer_raise(a[0], &b, MP_BUFFER_READ);
+        const uint8_t *s = b.buf;
+        p += (H - 12) * W;
+        for (size_t i = 0; i < 12 * W; i++) if (p[i] & 0xE79C && p[i] != RGB(16, 20, 16)) return mp_const_false;
+        for (size_t i = 0; i < 12 * W; i++) {
+            size_t at = (i - 1) * 6, k = at >> 3;
+            uint32_t v = (k < b.len && i ? s[k] : 0) << 8 | (k + 1 < b.len && i ? s[k + 1] : 0);
+            v = v >> (10 - (at & 7)) & 63;
+            p[i] = i ? (v >> 4) << 11 | (v >> 2 & 3) << 5 | (v & 3) : 0x0841;
+        }
+        d0 = d0 < H - 12 ? d0 : H - 12; d1 = H;
+        flush();
+        return mp_const_true;
+    }
     if (*p == GREY) {
         const char *s = mp_obj_str_get_data(a[0], &l);
         bar(s, l);

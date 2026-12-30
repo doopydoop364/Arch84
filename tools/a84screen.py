@@ -10,6 +10,7 @@ Layout: the canvas starts 30 px below the top (status bar); text row r is at y =
 Row 0 of a frame is a banner, rows 1..10 carry the frame symbols in text columns 1..30.
 """
 import json
+import array
 import os
 import sys
 
@@ -95,11 +96,20 @@ def read_symbols(rgb, rows=range(1, A84NT.ROWS + 1), quick=False):
 STRIP_Y = CANVAS_Y + 198          # Arch84 in flash: dots below the last row of text (A84NU.show), 40 bytes to a line of pixels
 
 
+SIX = {(v >> 4) << 11 | (v >> 2 & 3) << 5 | v & 3: format(v, "06b") for v in range(64)}
+
+
 def read_strip(rgb):
     """The frame in the strip; False when the strip is black: this calculator asks nothing (any more), or in rows of text."""
     raw = rgb[STRIP_Y * W * 2:H * W * 2]
     if not any(raw):
         return False
+    px = array.array("H", raw)
+    if sys.byteorder != "little":
+        px.byteswap()
+    if px[0] == 0x0841:                 # six bits in each dot (arch84_gfx.c, t_bar)
+        bits = "".join(SIX[p] if p in SIX else "000000" for p in px[1:])
+        return A84NT.parse(int(bits[:len(bits) // 8 * 8], 2).to_bytes(len(bits) // 8, "big"))
     bits = int("".join("1" if raw[i] or raw[i + 1] else "0" for i in range(0, len(raw), 2)), 2)
     return A84NT.parse(bits.to_bytes(len(raw) // 16, "big"))
 

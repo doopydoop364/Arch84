@@ -20,6 +20,10 @@ def show(sh, ftype=None, seq=0, payload=b""):
         if not TI.bar(b"" if ftype is None else build(ftype, seq, payload)) and ftype is not None:
             raise NetError("the program on the screen covers the network's place")
         return
+    if len(payload) > 469:
+        if not TI.bar(bytearray(build(ftype, seq, payload))):
+            raise NetError("something covers the network's place")
+        return
     td = getattr(sh.term, "td", None)
     if td is None:
         raise NoNet("the network needs the color terminal")

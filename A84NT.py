@@ -15,7 +15,7 @@
 from A84FS import TI, ms_since, now_ms
 from A84CD import BUSY
 from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_FAST, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
-                   MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, OP_UNINSTALL, OP_HTTP, MAXFASTREQ, STATUS, NetError, NoNet,
+                   MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, OP_UNINSTALL, OP_HTTP, MAXFASTREQ, MAXDENSE, STATUS, NetError, NoNet,
                    to_symbols, from_symbols, checksum, build, parse, frame_symbols, frame_rows, utf8_split, show,
                    resync, reframe)
 
@@ -246,7 +246,8 @@ def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
 
 
 def ask(sh, op, args, sink, wait, idle, label):
-    if len(args) + 1 > (MAXFASTREQ if fast() else MAXPAYLOAD):
+    dense = fast() and len(args) + 1 > MAXFASTREQ
+    if len(args) + 1 > (MAXDENSE if dense else MAXFASTREQ if fast() else MAXPAYLOAD):
         raise NetError("request too long")
     bufs = buffers()            # before the bridge is asked: without them its answer would be typed into the prompt
     _n[0] += 1

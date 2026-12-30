@@ -389,7 +389,7 @@ class Bridge:
         what, data = args[:1], args[1:]
         if what == b"N":
             self.out = bytearray(data)
-            return bytes((OK,)) + b"ok"
+            return bytes((OK,)) + b"ok dense"       # (six bits in a dot: a84screen.read_strip)
         if what == b"D" and self.out is not None and data[:8].isdigit():
             at = int(data[:8])
             if at > len(self.out) or at + len(data) > MAXOUT:       # (the same piece twice does no harm)
