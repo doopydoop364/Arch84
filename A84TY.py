@@ -91,6 +91,7 @@ CASES2 = [
     ("jobs wait", ["jobs -x; wait 999; echo $?"], "~127"),
     ("autosave", ["autosave x; echo $?"], "~usage: autosave"),
     ("snapshot", ["snapshot diff x; echo $?"], "~usage: snapshot"),
+    ("cas", ["cas -h; echo $?"], "~usage: cas"),
     ("evoker", ["evoker -x; echo $?"], "~usage: evoker"),
     ("openvt chvt", ["chvt x; openvt 1; echo $?"], "~usage: openvt"),
     ("at atq atrm", ["at 1; atq; atrm 7"], "~jobid 7"),

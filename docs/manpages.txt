@@ -11,6 +11,7 @@ basename	basename PATH [SUFFIX] | basename -a [-s SUFFIX] PATH...	last part of a
 bc	bc [-l] [FILE...]	a calculator with any number of digits: scale=20; 1/3. + - * / % ^ sqrt(), names, a[i], if while for, define f(x) {return x^2}, ibase obase, last or . is the result before. -l: s c a l e (sine, cosine, atan, ln, e^x). quit or CLEAR leaves
 break	break [N]	leave the loop (N: that many loops)
 builtin	builtin NAME [ARG...]	run the command NAME of the shell, not a function of that name
+cas	cas [-s] [QUESTION]	algebra: cas 'x^2-9=0' solves, 'd(x^3)' 'int(x e^x)' 'lim(sin(x)/x,x,0)' 'x^2<4' 'x+y=3,x-y=1'. -s shows the steps. Without a question it asks: steps turns them on, ans is the last answer
 cat	cat [-nbsE] [FILE...]	print files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it
 cd	cd [DIR | -]	change directory (default: home; -: the one before)
 chmod	chmod [-R] MODE FILE...	change modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)

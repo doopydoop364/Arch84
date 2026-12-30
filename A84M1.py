@@ -26,9 +26,10 @@ PAGES.append(
     'bg\tbg [%JOB]\ta job started with & is in the background already\n'
     'break\tbreak [N]\tleave the loop (N: that many loops)\n'
     'builtin\tbuiltin NAME [ARG...]\trun the command NAME of the shell, not a function of that name\n'
-    'cat\tcat [-nbsE] [FILE...]\tprint files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
+    "cas\tcas [-s] [QUESTION]\talgebra: cas 'x^2-9=0' solves, 'd(x^3)' 'int(x e^x)' 'lim(sin(x)/x,x,0)' 'x^2<4' 'x+y=3,x-y=1'. -s shows the steps. Without a question it asks: steps turns them on, ans is the last answer\n"
 )
 PAGES.append(
+    'cat\tcat [-nbsE] [FILE...]\tprint files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
     'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
     'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)\n'
     'chown\tchown [-R] USER FILE...\tchange the owner (evo or root); -R for all below\n'
@@ -36,42 +37,40 @@ PAGES.append(
     'clear\tclear\tclear the screen and the scrollback\n'
     'command\tcommand [-v] NAME [ARG...]\trun NAME, not a function of that name; -v tells what NAME is\n'
     'continue\tcontinue [N]\tgo on with the next round of the loop\n'
-    'cp\tcp [-rinuvpT] SRC... DEST | cp -t DIR SRC...\tcopy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)\n'
 )
 PAGES.append(
+    'cp\tcp [-rinuvpT] SRC... DEST | cp -t DIR SRC...\tcopy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)\n'
     'curl\tcurl [-s] URL\tprint a web page through the PC bridge\n'
     'cut\tcut -d C -f LIST | -c LIST [-s] [--complement] [--output-delimiter=S] [FILE...]\tprint chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-; -s leaves out lines without C, --complement prints the others\n'
     "date\tdate [-s 'YYYY-MM-DD HH:MM[:SS]'] [-d DATE | -r FILE] [-I] [+FORMAT]\tshow or set the date; the calculator has no clock, so it is kept from the moment you set it. -d shows another one ('tomorrow', '2026-12-24 +2 weeks', '3 days ago', @SECONDS), -r that of a file. FORMAT: %F %T %Y %m %d %H %M %S %a %A %b %B %j %s\n"
-    'declare\tdeclare [-aAilurx] [-p] [NAME[=VALUE]...]\tvariables with a kind: -a array, -A array with names as keys, -i whole number, -l -u lower or upper case, -r cannot change, -x exported; -p shows them. A=(x y z), ${A[1]}, ${A[@]}, ${#A[@]}, A+=(w)\n'
 )
 PAGES.append(
+    'declare\tdeclare [-aAilurx] [-p] [NAME[=VALUE]...]\tvariables with a kind: -a array, -A array with names as keys, -i whole number, -l -u lower or upper case, -r cannot change, -x exported; -p shows them. A=(x y z), ${A[1]}, ${A[@]}, ${#A[@]}, A+=(w)\n'
     'df\tdf [-hk] [PATH]\traw and stored size of the filesystem, how many lists it uses, and (Arch84 in flash) the free Archive\n'
     'dirname\tdirname PATH...\teverything but the last part of a path\n'
     'dirs\tdirs [-c]\tthe remembered directories; -c forgets them\n'
     'du\tdu [-ashc] [-d N] [PATH...]\tcharacters used by files; -s only totals, -a files too, -h like 12K, -c a sum at the end, -d N at most N folders deep\n'
     'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
-    'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace (the first in a line; /g all)\n'
 )
 PAGES.append(
+    'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace (the first in a line; /g all)\n'
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
     'env\tenv [-i] [-u NAME] [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
     'eval\teval WORD...\trun the words as a command line\n'
     'evoker\tevoker [list | NAME]\trun another program of EVOKER 2 (games, tools) and come back here. The bare name works too: 2048. Files are saved first; jobs stand still. For a large one (doom) Arch84 closes and starts again afterwards\n'
-    'exec\texec COMMAND [ARG...] | exec > FILE\tin a script: COMMAND instead of the rest of it. With only a redirection: everything from here on goes there; exec > /dev/tty ends it\n'
 )
 PAGES.append(
+    'exec\texec COMMAND [ARG...] | exec > FILE\tin a script: COMMAND instead of the rest of it. With only a redirection: everything from here on goes there; exec > /dev/tty ends it\n'
     'exit\texit\tsave and leave Arch84; when saving fails you stay; a second exit ends the shell first to make room, saves and leaves\n'
     "export\texport [NAME[=VALUE]...]\tset environment variables (no arguments: list them). PS1 is your prompt, also in ~/.ashrc: PS1='\\u@\\h:\\w\\$ ' with \\W folder, \\t time, \\e[32m green (31 red, 33 yellow, 34 blue, 35 pink, 36 cyan, 0 white)\n"
     'expr\texpr EXPRESSION\tarithmetic + - * / %, comparisons < <= = != >= >, | and &, ( ), length S, index S CHARS, substr S POS LENGTH, S : PATTERN; each part is an argument of its own\n'
+)
+PAGES.append(
     'false\tfalse\tdo nothing, unsuccessfully\n'
     'fg\tfg [%JOB]\tshow what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended\n'
     'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
-)
-PAGES.append(
     'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
     'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
     'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
     'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
-    'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
-    'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
 )

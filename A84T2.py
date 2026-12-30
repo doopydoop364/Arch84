@@ -67,4 +67,5 @@ CASES = [
     'pipe wc\x1f2\n\x1fecho a > f\x1fecho b >> f\x1fcat f | wc -l',
     'stdin <\x1fxyz\n\x1fecho xyz > f\x1fgrep y < f',
     'pipe empty\x1f0\n\x1fecho -n | wc -c',
+    'uniq\x1fa\nb\n\x1fecho a > f\x1fecho a >> f\x1fecho b >> f\x1funiq f',
 ]

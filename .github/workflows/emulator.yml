@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - "A84*.py"
+      - "cas84/core.py"
       - "ARCH84.py"
       - "native/**"
       - "tools/evoemu.sh"

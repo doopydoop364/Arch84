@@ -67,6 +67,7 @@ for m in $PACK_MODS $ALL; do
   "$MPY" -s "$m.py" -o "$MPYOUT/$m.mpy" "$f"
   files="$files $MPYOUT/$m.mpy"
 done
+"$MPY" -s CAS84C.py -o "$MPYOUT/CAS84C.mpy" "$SRC/cas84/core.py"; files="$files $MPYOUT/CAS84C.mpy"       # the algebra of cas (A84ZA)
 
 echo ">> compile app C + link"
 python3 "$HERE/tools/mk_split.py" "${DK}ld" "$TMPD/split.ld"
