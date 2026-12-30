@@ -27,7 +27,7 @@ typedef struct {
 
 void *arch84_api(void);                 /* arch84_gfx.c */
 void arch84_gfx_init(void *);
-void *arch84_main_sp(void);              /* arch84_job.c: not NULL in a job */
+int arch84_slot(void), arch84_front_slot(void);
 
 static const package_t *next(uint32_t *end) {
     for (;;) {
@@ -135,7 +135,7 @@ mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) {
     mp_obj_t l = mp_obj_new_list(0, NULL);
     if (api[26] < 6) return mp_const_none;                      /* EVOKER 1 has another format, and we stand where its programs run */
     int want = n ? mp_obj_get_int(a[0]) : -1;
-    if (n && arch84_main_sp()) mp_raise_ValueError(MP_ERROR_TEXT("not in the background"));      /* (jobs stand still meanwhile) */
+    if (n && arch84_slot() != arch84_front_slot()) mp_raise_ValueError(MP_ERROR_TEXT("not in the background"));      /* (jobs stand still meanwhile) */
     for (const package_t *p; (p = next(&end)) != NULL; ) {
         if (n) {
             if (!want--) return mp_obj_new_int(run(p));

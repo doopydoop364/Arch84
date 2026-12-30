@@ -32,13 +32,14 @@ PAGES.append(
     'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
     'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)\n'
     'chown\tchown [-R] USER FILE...\tchange the owner (evo or root); -R for all below\n'
+    'chvt\tchvt N\tgo to prompt N (see openvt). 1 is the first\n'
     'clear\tclear\tclear the screen and the scrollback\n'
     'command\tcommand [-v] NAME [ARG...]\trun NAME, not a function of that name; -v tells what NAME is\n'
     'continue\tcontinue [N]\tgo on with the next round of the loop\n'
     'cp\tcp [-rinuvpT] SRC... DEST | cp -t DIR SRC...\tcopy files; -r copies directories, -i asks before it overwrites, -n never does, -u only when newer, -v tells, -p keeps the time (files share their text, so copies are cheap)\n'
-    'curl\tcurl [-s] URL\tprint a web page through the PC bridge\n'
 )
 PAGES.append(
+    'curl\tcurl [-s] URL\tprint a web page through the PC bridge\n'
     'cut\tcut -d C -f LIST | -c LIST [-s] [--complement] [--output-delimiter=S] [FILE...]\tprint chosen fields (-f) or characters (-c); LIST is like 1,3-5,7-; -s leaves out lines without C, --complement prints the others\n'
     "date\tdate [-s 'YYYY-MM-DD HH:MM[:SS]'] [-d DATE | -r FILE] [-I] [+FORMAT]\tshow or set the date; the calculator has no clock, so it is kept from the moment you set it. -d shows another one ('tomorrow', '2026-12-24 +2 weeks', '3 days ago', @SECONDS), -r that of a file. FORMAT: %F %T %Y %m %d %H %M %S %a %A %b %B %j %s\n"
     'declare\tdeclare [-aAilurx] [-p] [NAME[=VALUE]...]\tvariables with a kind: -a array, -A array with names as keys, -i whole number, -l -u lower or upper case, -r cannot change, -x exported; -p shows them. A=(x y z), ${A[1]}, ${A[@]}, ${#A[@]}, A+=(w)\n'

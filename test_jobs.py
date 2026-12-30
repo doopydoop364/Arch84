@@ -60,7 +60,7 @@ class Turns:
                 sleep(0.0005)
 
     def job(self, *a):
-        if len(a) == 2:
+        if len(a) == 2 and a[1] is None:
             self.hook = a[0]
             return 0
         if isinstance(a[0], int):

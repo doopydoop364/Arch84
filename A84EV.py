@@ -97,6 +97,13 @@ def cmd_edit(sh, args):
         try:
             paint(ed, term)
             k = term.read_key()
+            if k == 45 and term.power():        # 2nd + ON: only CLEARs from now on. The text stays, as with nano
+                if ed.dirty:
+                    try:
+                        save(sh, ed, path + ".save" if existed else path)
+                    except (VFSError, MemoryError):
+                        pass
+                break
             a = term.translate(k)
             if a is None:
                 continue

@@ -157,4 +157,6 @@ at	at TIME [COMMAND], at -l, at -r NUMBER	run COMMAND later: at 15:30 notify-sen
 atq	atq	list what at will run, the next one first
 atrm	atrm NUMBER...	take something from the list of at
 evoker	evoker [list | NAME]	run another program of EVOKER 2 (games, tools) and come back here. The bare name works too: 2048. All files are saved first. Services and jobs stand still meanwhile. Scores are shared with EVOKER's own menu
+openvt	openvt	another prompt beside this one; programs in the others stand still where they are. 2nd, then mode shows all as cards: enter opens, del ends. exit closes a prompt
+chvt	chvt N	go to prompt N (see openvt). 1 is the first
 snapshot	snapshot [list | create [TEXT] | diff N | show N FILE | restore N [FILE...] | delete N...]	time travel for all files. diff: what changed since then (+ new, - gone, c changed). restore without FILE: everything, and what is there now becomes a snapshot first. pacman makes one before each change

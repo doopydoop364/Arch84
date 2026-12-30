@@ -163,6 +163,9 @@ static unsigned raw_key(int w) {
     if (++power > 2000) arch84_way_out();
     return w || power & 1 ? RAW_CLEAR : 0;
 }
+bool arch84_powered(void) { return power; }
+unsigned arch84_front_key(unsigned);     /* arch84_front.c */
+unsigned arch84_front_turn(bool);
 static mp_obj_t t_power(void) { return mp_obj_new_bool(power); }
 static MP_DEFINE_CONST_FUN_OBJ_0(t_power_o, t_power);
 
@@ -170,8 +173,11 @@ static mp_obj_t t_key(mp_obj_t wait) {
     int w = mp_obj_is_true(wait);
     flush();
     for (;;) {
-        unsigned k = raw_key(w);
-        k = k < sizeof(gk) ? gk[k] : 0;
+        unsigned k = 0;
+        if (w) { uint16_t c = color; k = arch84_front_turn(true); color = c; }
+        if (k) return MP_OBJ_NEW_SMALL_INT(k);
+        k = raw_key(w);
+        k = arch84_front_key(k < sizeof(gk) ? gk[k] : 0);
         if (k == 32 && arch84_job() && arch84_usb_new()) {      /* the key of a message from the bridge: no key, and the job that waits for it is next */
             k = 0;
             arch84_wait(true);
@@ -227,6 +233,9 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_mark_o, 0, 1, c_mark);
 static mp_obj_t c_sleep(mp_obj_t s) {
     mp_float_t t = mp_obj_get_float(s);
     flush();
+    uint16_t c = color;
+    arch84_front_turn(false);
+    color = c;
     uint32_t n = t > 0 ? (uint32_t)(t * 1000) : 0, k = ticks();
     if (arch84_job()) do {          /* (sleep(0): only the others' turn) */
         arch84_wait(!n);
@@ -283,9 +292,14 @@ static mp_obj_t c_kdf(mp_obj_t pw, mp_obj_t salt, mp_obj_t rounds) {
     return mp_obj_new_bytes(h, 32);
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(c_kdf_o, c_kdf);
+extern const mp_obj_fun_builtin_var_t arch84_front_o, arch84_screen_o;
+extern const mp_obj_fun_builtin_fixed_t arch84_cards_o;
 mp_obj_t arch84_apps(size_t, const mp_obj_t *);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 1, arch84_apps);
 static const mp_rom_map_elem_t c_tab[] = {
+    { MP_ROM_QSTR(MP_QSTR_front), MP_ROM_PTR(&arch84_front_o) },
+    { MP_ROM_QSTR(MP_QSTR_cards), MP_ROM_PTR(&arch84_cards_o) },
+    { MP_ROM_QSTR(MP_QSTR_screen), MP_ROM_PTR(&arch84_screen_o) },
     { MP_ROM_QSTR(MP_QSTR_apps), MP_ROM_PTR(&c_apps_o) },
     { MP_ROM_QSTR(MP_QSTR_urandom), MP_ROM_PTR(&c_urandom_o) },
     { MP_ROM_QSTR(MP_QSTR_kdf), MP_ROM_PTR(&c_kdf_o) },

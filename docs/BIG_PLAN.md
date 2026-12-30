@@ -331,7 +331,15 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [x] **Other programs of EVOKER 2** from the shell: `evoker` lists them, `evoker NAME` or the bare name (`2048`) runs one and comes back
   (2026-12-29, `A84E1`, `native/mpflash/port/arch84_evapp.c`; emulated calculators). Memory comes from Python's heap, so about 300 KB at most: DOOM
   (390 KB) does not fit. A program that crashes takes Arch84 along, so everything is saved first. EVOKER 1 has another format: not there
-- [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
+- [x] **App switcher** (2026-12-29, `A84E2`, `native/mpflash/port/arch84_front.c`; emulated calculators): 2ND, then MODE shows the open prompts, jobs and
+  services as cards. Each prompt has its own folder, variables and screen; the program in a prompt that is not shown stands still. Also `openvt`, `chvt N`.
+  A new prompt takes about 50 KB (EVOKER 1: 30 KB). Left: `tmux` panes, programs of EVOKER as cards
+- [ ] **Blank flash outside the Archive** (Eli, 2026-12-29): the chip has 16 MB, the Archive is the last 3. Study only: which blocks are blank in the dump of
+  7.1.0.4421, and does the OS ever write, erase or check them (updates, boot, Python's files)? Nothing is written there before the emulator has shown
+  all of that, and never on the only real calculator without a way back
+- [ ] **DOOM from the shell** (Eli, 2026-12-29): EVOKER 2's port runs in place from the Archive, but wants 390 KB of memory (tables 215, heap 158, data 12, stack 6)
+  and there are about 330. Its picture alone (`I_VideoBuffer`, 320 x 200) is 64,000 bytes: draw at half the height, or straight to the screen. The game data
+  is the harder part: 2.6 MB in the Archive, and Arch84 leaves about 2.4, so only some of the nine levels (`mkwad.py`). Or Arch84 saves, ends, runs it with all the memory, and starts again
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen
 - [ ] **Native CAS**: CAS84 is Python. Compare: its slow parts in C, or a small CAS that exists in C (Eigenmath runs on other calculators; check licence and size).

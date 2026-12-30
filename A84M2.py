@@ -41,6 +41,7 @@ PAGES.append(
     'nl\tnl [-b a|t|n] [FILE...]\tnumber lines; empty ones only with -b a\n'
     'notify-send\tnotify-send TITLE [TEXT]\ta message in the bar at the top, and again before the next prompt. For background work: sleep 600 && notify-send Tea &\n'
     "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
+    'openvt\topenvt\tanother prompt beside this one; programs in the others stand still where they are. 2nd, then mode shows all as cards: enter opens, del ends. exit closes a prompt\n'
     "pacman\tpacman -U FILE | -S[yu] [NAME] | -R[scdd] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]\t.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Rc also what needs it, -Rdd anyway, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. --noconfirm. Quote 'a>=1'\n"
 )
 PAGES.append(

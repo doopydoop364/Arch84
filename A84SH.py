@@ -25,6 +25,7 @@ class Shell(Runner):
         self.cwd = HOME
         self.running = True
         self.reboot = False
+        self.first = True       # not one of several prompts (A84E2)
         self.then = ""          # a program: run this line next, when the program and the desktop have left the memory
         self.tight = 0          # 1: something ran out of memory, 2: a command could not be loaded (make_room)
         self.status = 0
@@ -194,11 +195,27 @@ class Shell(Runner):
         self.warn("^C\n")
         self.status = 130
 
-    def run(self):
+    def cards(self):
+        # 2nd + mode, wherever a key is waited for: what goes wrong here must not end the program that waits
+        # (KeyboardInterrupt goes through: that is how another prompt is ended)
+        try:
+            self.helper("A84E2").cards(self)
+        except Exception:               # (no memory; or a system without that part, as the one that installs)
+            pass
+
+    def run(self, login=True):
         t = self.term
-        import A84BT
-        redo = A84BT.login(self)
-        A84BT = None
+        redo = ""
+        if login:
+            import A84BT
+            redo = A84BT.login(self)
+            A84BT = None
+            import time
+            if hasattr(time, "cards"):          # (2nd + mode)
+                self.login = self.k.who, self.vfs.uid, dict(self.k.env)
+                time.cards(self.cards)
+        else:
+            self.first = False
         unload("", "A84BT", "A84CE")        # not needed any more; A84CE loads again for `alias`, `export` ...
         self.k.release_spare()              # allocated while they were there: move it down into their place
         self.k.hold_spare()
@@ -233,6 +250,7 @@ class Shell(Runner):
                 elif line:
                     self.then = ""
                 else:
+                    self.line = ""      # (what the cards of A84E2 show)
                     line = t.readline(prompt, self.new_editor())
             except EOFError:
                 # input ended; `exit` can fail (memory), so do not insist forever
@@ -307,5 +325,5 @@ class Shell(Runner):
                 make_room = None
                 self.tight = 0
                 unload("", "A84NM")
-        if not self.reboot:
+        if not self.reboot and self.first:
             t.close()
