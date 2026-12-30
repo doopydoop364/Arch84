@@ -1,13 +1,17 @@
 """Arch84 in flash, seen from the computer: its save records, its parts, and the way back to a screen where USB is safe.
 
 A list NAME of its save is one Archive record NAMEA or NAMEB (native/mpflash/port/arch84_store.c): 'A' '8' turn count, count x 5
-bytes, a sum. Here each becomes a list container as the calculator sends one, so a84backup and its backups need to know nothing
+bytes, a sum. After `cryptsetup encrypt` it is NAMEC or NAMED: 'A' '9' turn count, 12 random bytes, the hidden ones, 16 that only the
+key can make, the sum; A84E is the real A84 then, and A84K holds the key, locked with the passphrase (A84QD.py). Here each becomes a list container as the calculator sends one, so a84backup and its backups need to know nothing
 of this. Everything is asked for by exact name, after a fresh start of the calculator (never with EVOKER in memory)."""
+import hashlib
+import hmac
 import struct
 import time
 
 SIDES = ("A", "B")
-SAVES = ["A84", "A84Q", "ZTM"] + ["SHIS%d" % i for i in range(10)]
+HIDDEN = ("C", "D")                     # the same two of an encrypted list
+SAVES = ["A84", "A84E", "A84K", "A84C", "A84Q", "ZTM"] + ["SHIS%d" % i for i in range(10)]
 PARTS = [m + chr(c) for m in ("mpi", "mqi") for c in range(ord("a"), ord("z") + 1)]
 SLOTS = ["evp" + chr(c) for c in range(ord("a"), ord("p") + 1)]
 FILLER = "evpz"
@@ -29,24 +33,66 @@ def read(evo, name):
     return bytes(data) if isinstance(data, (bytes, bytearray)) else b""
 
 
-def body(raw):
-    """-> (turn, numbers) of a whole save record, else None"""
-    if raw is None or len(raw) < 8 or raw[:2] != b"A8" or raw[3] > 100 or len(raw) != 8 + raw[3] * 5:
-        return None
+def fnv(b):
     h = 2166136261
-    for c in raw[:-4]:
+    for c in b:
         h = (h ^ c) * 16777619 & 0xFFFFFFFF
-    if h != struct.unpack("<I", raw[-4:])[0]:
-        return None
-    return raw[2], [int.from_bytes(raw[4 + 5 * i:9 + 5 * i], "big") + 0.5 for i in range(raw[3])]
+    return struct.pack("<I", h)
+
+
+def whole(raw):
+    """is this a save record, encrypted or not, that was finished?"""
+    return (raw is not None and len(raw) >= 8 and raw[:2] in (b"A8", b"A9") and raw[3] <= 100
+            and len(raw) == 8 + raw[3] * 5 + (28 if raw[1:2] == b"9" else 0) and fnv(raw[:-4]) == raw[-4:])
+
+
+def unpack(b):
+    return [int.from_bytes(b[i:i + 5], "big") + 0.5 for i in range(0, len(b), 5)]
+
+
+def body(raw):
+    """-> (turn, numbers) of a whole save record that is not encrypted, else None"""
+    return (raw[2], unpack(raw[4:-4])) if whole(raw) and raw[1:2] == b"8" else None
 
 
 def record(nums, turn=0):
     b = bytes((0x41, 0x38, turn & 255, len(nums))) + b"".join(int(x).to_bytes(5, "big") for x in nums)
-    h = 2166136261
-    for c in b:
-        h = (h ^ c) * 16777619 & 0xFFFFFFFF
-    return b + struct.pack("<I", h)
+    return b + fnv(b)
+
+
+def chacha(key, nonce, data):
+    """ChaCha20 (RFC 8439), the first block is number 1"""
+    out = b""
+    for at in range(0, len(data), 64):
+        s = list(struct.unpack("<4I", b"expand 32-byte k") + struct.unpack("<8I", key) + (at // 64 + 1,) + struct.unpack("<3I", nonce))
+        w = s[:]
+        for _ in range(10):
+            for q in ((0, 4, 8, 12), (1, 5, 9, 13), (2, 6, 10, 14), (3, 7, 11, 15), (0, 5, 10, 15), (1, 6, 11, 12), (2, 7, 8, 13), (3, 4, 9, 14)):
+                a, b, c, d = q
+                for x, y, z, r in ((a, b, d, 16), (c, d, b, 12), (a, b, d, 8), (c, d, b, 7)):
+                    w[x] = w[x] + w[y] & 0xFFFFFFFF
+                    v = w[z] ^ w[x]
+                    w[z] = (v << r | v >> 32 - r) & 0xFFFFFFFF
+        out += bytes(a ^ b for a, b in zip(data[at:at + 64], struct.pack("<16I", *[(x + y) & 0xFFFFFFFF for x, y in zip(w, s)])))
+    return out
+
+
+def unlock(header, word):
+    """the key that A84K (its numbers) holds, or None: another passphrase"""
+    n = [int(x) for x in header]
+    if len(n) != 78 or n[0] != 8487 or max(n[2:]) > 255:
+        raise ValueError("the header of the encryption (A84K) is damaged")
+    b = bytes(n[2:])
+    key = bytes(x ^ y for x, y in zip(b[12:44], hashlib.pbkdf2_hmac("sha256", word.encode(), b[:12], n[1])))
+    return key if hmac.compare_digest(hashlib.pbkdf2_hmac("sha256", key, b[:12], 1), b[44:]) else None
+
+
+def reveal(evo, name, raw, key):
+    """the numbers in the encrypted record of the list NAME; ValueError: not what was stored under this name"""
+    sub = lambda what: hmac.new(key, what, "sha256").digest()
+    if not hmac.compare_digest(hmac.new(sub(b"arch84 mac"), evo.token_encode_name(name) + raw[:-20], "sha256").digest()[:16], raw[-20:-4]):
+        raise ValueError("list " + name + " is damaged")
+    return unpack(chacha(sub(b"arch84 cipher"), raw[4:16], raw[16:-20]))
 
 
 def container(evo, name, nums):
@@ -62,14 +108,28 @@ def container(evo, name, nums):
     return out + evo.cbor_text("size") + evo.cbor_uint(len(data)) + evo.cbor_text("data") + evo.cbor_bytes(data) + b"\xff"
 
 
-def get(evo, name):
-    """the list NAME of a save in flash (the later side, if both are whole) as a list container, or None"""
+def newest(evo, name, sides=SIDES):
+    """-> (name with its side, bytes) of the later one that is whole, or None"""
     best = None
-    for s in SIDES:
-        b = body(read(evo, name + s))
-        if b is not None and (best is None or 0 < (b[0] - best[0]) & 255 < 128):
-            best = b
-    return None if best is None else container(evo, name, best[1])
+    for s in sides:
+        raw = read(evo, name + s)
+        if whole(raw) and (best is None or 0 < (raw[2] - best[1][2]) & 255 < 128):
+            best = name + s, raw
+    return best
+
+
+def get(evo, name):
+    """the list NAME of a save in flash as a list container, or None"""
+    best = newest(evo, name)
+    b = best and body(best[1])
+    return container(evo, name, b[1]) if b else None
+
+
+def encrypted(evo):
+    """has `cryptsetup encrypt` run on this calculator? (A84QD.on)"""
+    best = newest(evo, "A84")
+    b = best and body(best[1])
+    return b is not None and len(b[1]) == 6 and int(b[1][1]) == 3
 
 
 def there(evo):
@@ -81,36 +141,96 @@ def title(raw):
     return raw[12:28].split(b"\0", 1)[0]
 
 
-def find(evo, say=lambda s: None):
-    """-> [(name, bytes, ours?)] of all that belongs to Arch84 in flash: first what makes the save live, the loader last"""
+def saves(evo, gap=40, sides=None):
+    """-> [(name, bytes, ours?)] of all saved lists, both sides, what makes the save live first. `gap`: so many file lists that are
+    missing in a row are the end of them; `sides`: these names, whether files were ever encrypted or not"""
     out = []
 
     def look(name):
         raw = read(evo, name)
         if raw is not None:
-            out.append((name, raw, body(raw) is not None or raw[:2] == b"A8"))      # (or one that was cut off)
+            out.append((name, raw, raw[:2] in (b"A8", b"A9")))      # (whole or cut off)
         return raw is not None
+
+    def both(name):
+        return any([look(name + s) for s in sides])
 
     def series(names, gap):
         miss = 0
         for n in names:
-            miss = 0 if look(n + "A") | look(n + "B") else miss + 1
+            miss = 0 if both(n) else miss + 1
             if miss >= gap:
                 return
-    say("saved files")
-    for n in SAVES:
-        look(n + "A")
-        look(n + "B")
+    every, sides = sides, SIDES + HIDDEN
+    for n in SAVES[:4]:
+        both(n)
+    if not every and not any(n[:4] in ("A84E", "A84K", "A84C") for n, raw, my in out):
+        sides = SIDES                       # (never encrypted: half as many questions)
+    for n in SAVES[4:]:
+        both(n)
     for p in "SQT":
         for slot in range(10):
             series(("%s%d%03d" % (p, slot, i) for i in range(1000)), 10)
-    series(("X%04d" % i for i in range(10000)), 40)
-    if any([look("VIX" + s) for s in SIDES] + [look("V010000" + s) for s in SIDES]):      # snapshots (A84D2)
+    series(("X%04d" % i for i in range(10000)), gap)
+    if any([both("VIX"), both("V010000")]):      # snapshots (A84D2)
         for n in range(1, 100):
             for name in ("VM%02d" % n, "VD%02d" % n):
                 series([name], 1)
             series(("VU%02d%02d" % (n, i) for i in range(100)), 1)
             series(("V%02d0%03d" % (n, i) for i in range(1000) if (n, i) != (1, 0)), 1 if n > 1 else 2)
+    return out
+
+
+def records(evo):
+    """-> {name: bytes} of an encrypted save as it is: of each list the side that counts, with all snapshots. Nobody can see without the
+    key whether a list behind a long gap is missing (a84backup.check with a key does)"""
+    best = {}
+    for n, raw, my in saves(evo, 200):
+        old = best.get(n[:-1])
+        if whole(raw) and (old is None or (n[-1] in HIDDEN) > (old[0][-1] in HIDDEN)
+                           or (n[-1] in HIDDEN) == (old[0][-1] in HIDDEN) and 0 < (raw[2] - old[1][2]) & 255 < 128):
+            best[n[:-1]] = n, raw
+    return dict(best.values())
+
+
+def native(evo):
+    """is Arch84 in flash on this calculator (with a save or without)?"""
+    return there(evo) or (read(evo, "mpix") or b"")[:3] == b"MPX"
+
+
+def put(evo, name, data):
+    """an Archive record, as the calculator itself keeps it"""
+    tok = evo.token_encode_name(name) + b"\0\0"
+    b = b"\xbf" + evo.cbor_text("metaData") + b"\xbf"
+    for k, v in (("type", 15), ("version", 1), ("flags", 0)):
+        b += evo.cbor_text(k) + evo.cbor_uint(v)
+    b += evo.cbor_text("name") + evo.cbor_bytes(tok) + b"\xff" + evo.cbor_text("version") + evo.cbor_uint(1)
+    b += evo.cbor_text("size") + evo.cbor_uint(len(data)) + evo.cbor_text("data") + evo.cbor_bytes(data) + b"\xff"
+    evo._put_request("hh01/xfr/" + evo.variable_resource_name(item(evo, name)) + "&memtarget=1&policy=1", b + evo.evo_checksum(b).to_bytes(2, "big"))
+    if read(evo, name) != data:
+        raise ValueError("record " + name + " did not read back correctly: run restore again")
+
+
+def replace(evo, new):
+    """{name: bytes} in place of the save that is there (and of its snapshots). Cut short, there is none: A84 goes first and comes last"""
+    old = saves(evo, sides=SIDES + HIDDEN)
+    for n, raw, my in old:
+        if n in new and not my:
+            raise ValueError(n + " belongs to another program")
+    for n, raw, my in old:
+        if my:
+            evo._put_request("hh01/del/" + evo.variable_resource_name(item(evo, n)), b"\x00")
+            if read(evo, n) is not None:
+                raise ValueError(n + " could not be deleted: run restore again")
+    for n in sorted(new, key=lambda n: (n[:-1] == "A84", n[:3] == "A84", n)):
+        put(evo, n, new[n])
+
+
+def find(evo, say=lambda s: None):
+    """-> [(name, bytes, ours?)] of all that belongs to Arch84 in flash: first what makes the save live, the loader last"""
+    say("saved files")
+    out = saves(evo)
+
     say("parts of the system")
     parts = {n: read(evo, n) for n in PARTS}
     known = {n for n, raw in parts.items() if raw is not None and (raw[:4] == b"APK1" or n[3] == "x" and raw[:3] == b"MPX")}

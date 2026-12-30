@@ -168,6 +168,12 @@ class CryptsetupTests(unittest.TestCase):
         self.same(st)
         self.assertEqual({k for k in chip.d if chip.d[k][0] is None}, {"A84", "A84K"})
 
+    def test_the_starter_can_open_it(self):
+        # a new installation over encrypted files: the starter asks for the passphrase as well (A84KN.boot_once)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "native/mpflash/tools/build_flash.sh")) as f:
+            starter = [ln for ln in f if ln.startswith("STARTER=")][0].strip().strip('"').split()
+        self.assertTrue({"A84QD", "A84LO"} <= set(starter))
+
     def test_another_passphrase(self):
         chip = Chip(FILES)
         st = self.start(chip)

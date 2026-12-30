@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import zlib
 from pathlib import Path
@@ -720,7 +721,7 @@ class InFlashTests(N.FastTests):
 
     def test_archinstall_minimal(self):
         ent = lambda i: ("enter", i)
-        r, p, new, st, did = self.archinstall([ent(6), ent(1), ent(8)])
+        r, p, new, st, did = self.archinstall([ent(6), ent(1), ent(9)])
         self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
         self.assertIn("Packages: core\n", r.t.text)
         self.assertIn("Password: none\n", r.t.text)
@@ -735,13 +736,13 @@ class InFlashTests(N.FastTests):
 
     def test_archinstall_changes_the_parts_of_a_whole_system(self):
         ent = lambda i: ("enter", i)
-        r, p, new, st, did = self.archinstall([ent(6), ent(0), ent(8)], live=False, build="1700000002.bbbbbbb")
+        r, p, new, st, did = self.archinstall([ent(6), ent(0), ent(9)], live=False, build="1700000002.bbbbbbb")
         self.assertEqual(st, 0, r.t.text)
         self.assertEqual({n for n in p.d if n[3] in "CHK"}, {"MPIC", "MPIH", "MPIK"})
 
     def test_archinstall_from_the_starter(self):
         ent = lambda i: ("enter", i)
-        r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(1), "eli", ent(3), "UTC+5:30", ent(4), ent(1), ent(5), ent(7), ("clear", 0), ent(8)])
+        r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(1), "eli", ent(3), "UTC+5:30", ent(4), ent(1), ent(5), ent(7), ("clear", 0), ent(9)])
         self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
         self.assertTrue(self.whole(p, new))
         v = r.sh.vfs
@@ -760,7 +761,7 @@ class InFlashTests(N.FastTests):
         ent = lambda i: ("enter", i)
         with mock.patch.object(time, "kdf", lambda p, s, n: hashlib.pbkdf2_hmac("sha256", p, s, n), create=True), \
                 mock.patch.object(time, "urandom", os.urandom, create=True):
-            r, p, new, st, did = self.archinstall([ent(2), "one", "two", ent(1), "eli", ent(2), "geheim", "geheim", ent(2), None, ent(8)])
+            r, p, new, st, did = self.archinstall([ent(2), "one", "two", ent(1), "eli", ent(2), "geheim", "geheim", ent(2), None, ent(9)])
             self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
             v = r.sh.vfs
             v.uid = 0
@@ -770,6 +771,37 @@ class InFlashTests(N.FastTests):
             self.assertNotIn("geheim", r.t.text)
             from A84LO import right
             self.assertTrue(right("geheim", v.read("/etc/shadow").split(":")[1]))
+
+    def test_archinstall_with_encryption(self):
+        import A84FS
+        import A84IA
+        ent = lambda i: ("enter", i)
+        r, p, new, st, did = self.archinstall([ent(8), ent(9)])         # (this Python cannot)
+        self.assertIn("Encryption: no\n", r.t.text)
+        self.assertNotIn("cryptsetup", r.sh.vfs.read("/etc/archinstall"))
+        with mock.patch.object(A84IA, "TI", types.SimpleNamespace(crypt=1)):
+            r, p, new, st, did = self.archinstall([ent(8), ent(9)])
+        self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
+        self.assertIn("Encryption: yes, the first start asks", r.t.text)
+        script = r.sh.vfs.read("/etc/archinstall").split("\n")
+        self.assertIn("sudo cryptsetup encrypt || ", script[0])         # before the script goes, and before the extras come
+        self.assertEqual(script[1], "sudo rm -f /etc/archinstall /mnt")
+        # the first start: a wrong try, then a good one; the next one finds it done
+        tries, says = [], ["The files are not encrypted."]
+        from A84CD import COMMANDS
+
+        def cryptsetup(sh, a):
+            if a == ["status"]:
+                sh.out(says[0] + "\n")
+                return 0
+            tries.append(sh.vfs.uid)
+            return 1 if len(tries) < 2 else 0
+        with mock.patch.dict(COMMANDS, cryptsetup=cryptsetup):
+            r.sh.execute(script[0])
+            self.assertEqual(len(tries), 2)
+            says[0] = "The files are encrypted (ChaCha20, HMAC-SHA256)."
+            r.sh.execute(script[0])
+        self.assertEqual(len(tries), 2)
 
     def test_by_hand_as_in_the_installation_guide(self):
         lines = ["genfstab -U /mnt", "arch-chroot /mnt", "timedatectl set-ntp true", "lsblk", "pacstrap -K /mnt base man-db notes", "genfstab -U /mnt >> /mnt/etc/fstab",
@@ -802,7 +834,7 @@ class InFlashTests(N.FastTests):
             files["/sys/1700000002.bbbbbbb/MPIP"] = b"x"
         ent = lambda i: ("enter", i)
         for kw in ({"answer": "n"}, {"change": cut}):
-            r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(8)], **kw)
+            r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(9)], **kw)
             self.assertEqual(st, 1)
             self.assertNotIn("reboot", did)
             self.assertFalse(r.sh.vfs.exists("/etc/theme"))
@@ -811,7 +843,7 @@ class InFlashTests(N.FastTests):
 
     def test_archinstall_in_a_whole_system_changes_settings(self):
         ent = lambda i: ("enter", i)
-        r, p, new, st, did = self.archinstall([ent(1), "Bad Name", ent(1), "sam", ent(3), "nowhere", ent(8)], live=False)
+        r, p, new, st, did = self.archinstall([ent(1), "Bad Name", ent(1), "sam", ent(3), "nowhere", ent(9)], live=False)
         self.assertEqual((st, did), (0, []), r.t.text)
         self.assertEqual(r.sh.k.env["USER"], "sam")
         self.assertFalse(self.whole(p, new))
