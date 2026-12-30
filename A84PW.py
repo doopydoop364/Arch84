@@ -191,12 +191,15 @@ def parse(line, env, home):
                 started = True
                 continue
             wild = True
-            if "\x18" in t:
+            if "\x18" in t or env.get("IFS", " \t\n") != " \t\n":
                 from A84SX import fields
-                parts = fields(t)
+                parts, tail = fields(t, env.get("IFS", " \t\n"), "" if started else None)
+                lead = False
             else:
                 parts = t.split()           # unquoted: spaces separate words
-            if parts and t[0] in " \t\n":
+                lead = t[:1] in (" ", "\t", "\n")
+                tail = t[-1:] in (" ", "\t", "\n")
+            if parts and lead:
                 finish()
                 wild = True
             for k in range(len(parts)):
@@ -206,7 +209,7 @@ def parse(line, env, home):
                 cur.append(parts[k])
                 started = True
                 lit = False
-            if t != "" and t[-1] in " \t\n":
+            if tail:
                 finish()
         elif c == ">" or c == "<" or (c == "&" and line[i + 1:i + 2] == ">"):
             which = "0" if c == "<" else "1"

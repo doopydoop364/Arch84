@@ -103,7 +103,7 @@ def word(sh, s, keep=False):
                 t, i = expand(s, i, env)
                 out.append(lit(t) if q else t)
             else:
-                out.append(" ".join([lit(x) for x in w]))
+                out.append("\x19".join([lit(x) for x in w]))
                 i = k
         elif c == "~" and i == 0 and s[1:2] in ("", "/") and keep != 4:
             out.append(env.get("HOME", ""))
@@ -115,24 +115,27 @@ def word(sh, s, keep=False):
     return s if keep else unmark(s)
 
 
-def fields(t):
-    # the words of an unquoted ${X:-...} with quotes in it (word(..., 5)): spaces between two \x18 don't split
+def fields(t, ifs, w):
+    # the words of an unquoted $X, cut at the characters of IFS: spaces, tabs and new lines count as one, of the others
+    # each ends a word. What is between two \x18 is quoted (word(..., 5)). w: "" when a word stands right before it, which
+    # the first one continues, or None. Also: does it end with a cut?
     out = []
-    w = None
-    q = False
+    q = cut = False                 # (cut: the last thing was one of the others, or spaces after it)
     for c in t:
         if c == "\x18":
             q = not q
             w = w or ""
-        elif not q and c in " \t\n":
-            if w is not None:
-                out.append(w)
+        elif not q and (c == "\x19" or c in ifs):
+            soft = c in " \t\n\x19"
+            if w is not None or not soft and (cut or not out):
+                out.append(w or "")
+            cut = not soft or cut and w is None
             w = None
         else:
             w = (w or "") + c
     if w is not None:
         out.append(w)
-    return out
+    return out, w is None
 
 
 def inside(name, c):

@@ -141,7 +141,7 @@ def expand(line, i, env):
     if c == "-" or c == "!":
         return env.get(c, ""), j + 1
     if c == "@" or c == "*":
-        return " ".join(env.get("@", ())), j + 1
+        return glue(env, c).join(env.get("@", ())), j + 1
     if c == "$":
         return "84", j + 1                      # (there is only one process)
     if "0" <= c <= "9":
@@ -154,11 +154,21 @@ def expand(line, i, env):
     return lookup(line[j:k], env), k
 
 
+def glue(env, c):
+    # what stands between the words of $* or $@ (c): the first character of IFS for "$*"; \x19 always splits
+    f = env.get("IFS")
+    if f is None:
+        return " "
+    return "\x19" if env.get('"') == 5 else f[:1] if c == "*" else " "
+
+
 def lookup(name, env):
     v = env.get(name)
     if v is None:
         v = ""
-        if name in ("RANDOM", "SECONDS") and "$()" in env:
+        if name == "IFS":
+            v = " \t\n"
+        elif name in ("RANDOM", "SECONDS") and "$()" in env:
             v = env["$()"]("${" + name + "}")
         elif "-u" in env:
             raise ParseError(name + ": unbound variable")
