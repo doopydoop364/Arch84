@@ -192,6 +192,21 @@ static int runs(void) {
     return 0;
 }
 
+/* Another part of the set that `pack` (MP?P) belongs to, NULL: none. For pack.c, before mp_init: raises nothing. */
+const uint32_t *arch84_beside(const uint32_t *pack, char letter) {
+    name_t n;
+    uint32_t len;
+    n.tok[0] = 0xE80C; n.tok[2] = 0xE808; n.len = 8;
+    for (int i = 0; i < 2; i++) {
+        n.tok[1] = 0xE80F + i;
+        n.tok[3] = 0xE80F;
+        if (where(&n, &len) != (uint32_t)pack) continue;
+        n.tok[3] = 0xE800 + letter - 'A';
+        return (const uint32_t *)where(&n, &len);
+    }
+    return NULL;
+}
+
 mp_obj_t arch84_part(size_t cnt, const mp_obj_t *a) {
     name_t n;
     uint32_t len = 0, p;

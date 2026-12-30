@@ -16,7 +16,8 @@
 #include "py/mperrno.h"
 
 #define PACK_MAGIC 0x314B5041u
-#define MAX_PACKS  8            /* (as MOST in tools/mk_xip.py) */
+#define LISTED     8            /* the loader finds these (their last letters are P to W; X is the header), */
+#define MAX_PACKS  10           /* the ninth and tenth, MP?Y and MP?Z, are found here (as MOST in tools/mk_xip.py) */
 
 static const byte *packs[MAX_PACKS];
 static uint32_t n_packs;
@@ -58,12 +59,19 @@ static bool third(const uint32_t *c) {
     return true;
 }
 
+const uint32_t *arch84_beside(const uint32_t *pack, char letter);   /* arch84_store.c */
+
+static bool belongs(const uint32_t *p, const uint32_t *first, uint32_t i) {
+    const uint32_t *id = p && !((uint32_t)p & 3) ? (const uint32_t *)find_in((const byte *)p, "#id", 3) : NULL;
+    return id && id[0] == first[0] && id[1] == i;
+}
+
 /* list: 'APKL', count, addresses (from the loader). Before mp_init. False: not the packs of this interpreter, or not all. */
 bool arch84_set_packs(const uint32_t *list) {
     n_packs = 0;
     arch84_qs = NULL;
     const uint32_t *first = list[1] ? (const uint32_t *)find_in((const byte *)list[2], "#id", 3) : NULL;
-    if (!first || first[2] > list[1] || first[2] > MAX_PACKS || first[3] != MP_QSTRnumber_of) return false;
+    if (!first || (first[2] > list[1] && list[1] < LISTED) || first[2] > MAX_PACKS || first[3] != MP_QSTRnumber_of) return false;
     uint32_t sum = 0;
     for (size_t q = 1; q < MP_QSTRnumber_of; q++) {
         const byte *s = mp_qstr_const_pool.qstrs[q];
@@ -71,11 +79,11 @@ bool arch84_set_packs(const uint32_t *list) {
     }
     if (sum != first[4]) return false;
     for (uint32_t i = 0; i < first[2]; i++) {
-        const uint32_t *id = (const uint32_t *)find_in((const byte *)list[2 + i], "#id", 3);
-        if (!id || id[0] != first[0] || id[1] != i) return false;
-        packs[i] = (const byte *)list[2 + i];
+        const uint32_t *p = i < list[1] ? (const uint32_t *)list[2 + i] : arch84_beside((const uint32_t *)list[2], 'Y' + i - LISTED);
+        if (belongs(p, first, i)) packs[n_packs++] = (const byte *)p;
+        else if (i < LISTED) return n_packs = 0;
+        /* (else only the commands in it are missing: the loader did not see that, and nobody could type a repair if this stopped) */
     }
-    n_packs = first[2];
     arch84_qs = find("#qs");
     return arch84_qs != NULL && third((const uint32_t *)find("#c"));
 }

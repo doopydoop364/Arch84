@@ -354,7 +354,8 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   Not compared: Eigenmath
 - [x] **Smart notes** (2026-12-29): `edit NAME.calc` or `edit -c FILE`: `x = 5`, `area = x^2`, `area/3 =` get their answers beside them while typing (`A84QA.py`), `cas -n FILE` prints them.
   Not in it: equations, `d()` and `int()`, powers above 60 (interest over 100 months)
-- [ ] **More room for modules**: 8 packs of 64 KB are the most, 15 KB are left (2026-12-29). The next larger thing needs a loader that takes more packs
+- [x] **More room for modules** (2026-12-30): packs 9 and 10 (`MPIY`, `MPIZ`), found by the interpreter, no new loader: 128 KB more. To be used only after a release with
+  8 packs has been stable and installed (`docs/UPDATES.md`). Emulators and the C compiler should rather be programs of their own, like DOOM: every pack takes its 64 KB twice in an update
 - [ ] **Emulators**: a speed test of a Game Boy core with free homebrew games, never with copyrighted ones. CHIP-8 as the easy start
 - [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
 - [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it

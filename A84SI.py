@@ -14,7 +14,7 @@ def cmd_lsblk(sh, args):
         sh.out("archive   " + ("    " + str(TI.archive_free() // 1024))[-4:] + "K disk (free)\n")
         for s in "PQ":
             n = 0
-            for c in "MXPQRSTUVW":
+            for c in "MXPQRSTUVWYZ":
                 p = TI.part("M" + s + "I" + c)
                 n += 0 if p is None else len(p)
             if n:

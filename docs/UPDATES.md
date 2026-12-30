@@ -41,8 +41,12 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 
 ## Arch84 in flash (the native build)
 `sudo pacman -Syu` downloads the new version while Arch84 goes on running, `reboot` starts it. Only Arch84 starts again, not the calculator.
-- Arch84 is 10 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive: two of code, one with only code in the last pack, the modules. **10 is the most**: the ninth
-  pack would get the letter X. About 66 KB are left in them for new code and modules together. More needs a new loader in EVOKER, which `pacman -Syu` does not bring.
+- Arch84 is 10 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive: two of code, one with only code in the last pack, the modules. 12 KB are left in
+  the 8 packs (2026-12-30).
+- **Packs 9 and 10** are `MPIY` and `MPIZ`. The loader does not know them (X, the ninth letter, is the header), so the interpreter finds them itself (`port/pack.c`), and starts
+  without them if they are missing: then only their commands are. What starting and updating need is never in them (`mk_xip.py --core`).
+  **An Arch84 from before 2026-12-30 refuses a list with Y or Z** and stays as it is. So first a release with 8 packs has to be stable and installed, which brings the new updater;
+  until then `a84nrelease.py` refuses more than 8 (`--many-packs`). Every pack is 64 KB of the Archive, twice during an update.
 - There are two sets of names, `MPI?` and `MQI?`: the new
   version is written to the set that does not run, `?X` last, which makes it whole. A pulled cable leaves the running version as it was; `-Syu` again goes on.
 - A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code

@@ -165,8 +165,8 @@ uc.reg_write(UC_ARM_REG_SP, SP_TOP)
 uc.reg_write(UC_ARM_REG_LR, MAGIC_RET | 1)
 hit = False
 try:
-    uc.emu_start(entry_addr | 1, MAGIC_RET | 1, timeout=60_000_000)      # (count= would be slower, and it ended long sessions silently)
-    if uc.query(UC_QUERY_TIMEOUT): stop["why"] = "STOPPED AFTER 60 s"
+    uc.emu_start(entry_addr | 1, MAGIC_RET | 1, timeout=180_000_000)     # (only against hanging: the stack test takes 47 s. count= would be slower, and it ended long sessions silently)
+    if uc.query(UC_QUERY_TIMEOUT): stop["why"] = "STOPPED AFTER 180 s"
 except UcError as e:
     pc = uc.reg_read(UC_ARM_REG_PC); lr = uc.reg_read(UC_ARM_REG_LR)
     if pc & ~1 == MAGIC_RET: hit = True
