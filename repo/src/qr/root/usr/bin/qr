@@ -198,7 +198,9 @@ def draw(td, q, n):
                 a = None
 
 
-s = " ".join(argv[1:])
+# -c TEXT: a line below the code
+low = argv[2] if argv[1:2] == ["-c"] and len(argv) > 3 else ""
+s = " ".join(argv[3 if low else 1:])
 if not s and sh.stdin is not None:
     s = "\n".join(lines()).rstrip("\n")
 td = getattr(sh.term, "td", None)
@@ -231,6 +233,8 @@ if r is None:
     sh.err("qr: " + str(len(b)) + " bytes, 271 fit")
     exit(1)
 draw(td, *r)
+if low:
+    td.draw_text((320 - 10 * len(low)) // 2, 208, low)
 while sh.term.ti.get_key(1) == 32:      # (the bridge's)
     pass
 sh.term.reset()

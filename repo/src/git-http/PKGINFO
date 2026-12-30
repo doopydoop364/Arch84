@@ -2,4 +2,4 @@ version = 1.0
 desc = git-http: clone, fetch, pull, push and login for git
 groups = base-devel
 needs = 100000
-depends = arch84>=0.0.9
+depends = arch84>=0.0.9 qr>=1.2

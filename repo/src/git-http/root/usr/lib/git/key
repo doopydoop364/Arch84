@@ -134,7 +134,7 @@ def scan():
     if v.isfile("/usr/bin/qr"):
         if (sh.ask("ENTER shows the QR code. ")) is None:
             die("git: not logged in", 1)
-        sh.execute("qr " + quote(page))
+        sh.execute("qr -c " + quote("Code: " + word) + " " + quote(page))
         sh.flush_out()
         print("Code: " + word)
     body = ("client_id=" + client + "&device_code=" + dev + "&grant_type=urn:ietf:params:oauth:grant-type:device_code").encode()
