@@ -2,7 +2,7 @@
 # build: its time.job runs a function beside the prompt (native/mpflash/port/arch84_job.c). Arch84's own modules lose their
 # turn only where they wait, so nothing here or in the file system needs a lock. Each job has a shell of its own.
 from A84FS import ERR, VFSError
-from A84CD import COMMANDS, DAEMONS, JOBS
+from A84CD import COMMANDS, DAEMONS, JOBS, NOTES
 
 try:
     import time
@@ -110,7 +110,9 @@ def switch(i):
 
 
 def mark():
-    # how many run, in the bar at the top
+    # how many run, in the bar at the top. A message there stays until the next prompt (A84D1.show_notes)
+    if NOTES:
+        return
     n = len([j for j in own() if j.status is None])
     try:
         import ti_system

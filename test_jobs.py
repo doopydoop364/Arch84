@@ -126,6 +126,17 @@ class JobTests(unittest.TestCase):
             self.r("sleep 0.5")
             self.assertEqual(bars[-1], "ARCH84")
 
+    def test_a_message_stays_in_the_bar_when_jobs_end(self):
+        bars = []
+        with mock.patch.dict(sys.modules, {"ti_system": mock.Mock(bar=lambda *a: bars.append(a[0]) if a else 0)}):
+            self.r("sleep 0.3 & (sleep 0.1; notify-send Tea ready) &")
+            n = len(JOBS)
+            while A84PJ.live():
+                time.sleep(0.05)
+            self.assertEqual((n, NOTES, bars[-1]), (2, ["Tea: ready"], "Tea: ready"))
+            self.sh.helper("A84D1").show_notes(self.sh)         # (before the next prompt)
+            self.assertEqual((NOTES, bars[-1]), ([], "ARCH84"))
+
     def test_output_waits_for_fg(self):
         self.assertEqual(self.r("{ sleep 0.05; echo late; } &"), "[1] 101\n")
         self.assertEqual(self.r("echo now"), "now\n")
