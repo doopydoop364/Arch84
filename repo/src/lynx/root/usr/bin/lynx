@@ -83,8 +83,7 @@ def load(url, w):
         return p, url
     if url[:7] != "http://" and url[:8] != "https://":
         raise Trouble("cannot open " + url[:60])
-    if not hasattr(A84NT, "OP_WEB"):
-        raise Trouble("this needs a newer Arch84: sudo pacman -Syu")
+    # 9 is A84NS.OP_WEB: Arch84 before 2027 does not have the name, and needs nothing else for this
     st = [None, b"", None, ""]          # status, bytes left over, type, address
 
     def sink(b):
@@ -125,7 +124,7 @@ def load(url, w):
         sh.k.tick()
     sh.k.spin(url.split("://")[1][:24])
     try:
-        A84NT.request(sh, A84NT.OP_WEB, clean(url).encode(), sink, 60.0, label="web")
+        A84NT.request(sh, 9, clean(url).encode(), sink, 60.0, label="web")
     except Enough:
         pass
     except A84NT.NetError as e:
