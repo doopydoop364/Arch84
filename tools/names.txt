@@ -119,7 +119,6 @@ child FM
 cmd_date FO
 cmd_declare LJ
 cmds FP
-complete AL
 completer FQ
 concat FR
 conn FU
@@ -172,7 +171,7 @@ isname HW
 isword HX
 iter_lines IV
 keep_in_lists DE
-key_of HJ
+key_of HT
 lastkey GJ
 lead HJ
 lighten HZ
@@ -259,7 +258,6 @@ traps LX
 truth LE
 unesc LG
 unescape LH
-unlock HT
 unmark LI
 unread ME
 upgrades LK

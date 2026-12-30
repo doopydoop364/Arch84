@@ -4,6 +4,10 @@
 Nothing that was saved is lost: programs and files are in the Archive. Run `EVOSETUP` in the Python App, leave that app, open EVOKER and choose ARCH84. If
 `EVOSETUP` is missing: `python3 native/mpflash/tools/restore_evosetup.py --store` on the PC.
 
+A backup on the PC, for the case that the Archive itself is lost: `exit` Arch84, restart the calculator, then on its home screen `python3 tools/a84backup.py`
+(a minute or two); `restore <folder>` puts it back. Encrypted files stay encrypted in it. `python3 tools/a84backup.py files <folder>` opens such a backup on the PC,
+with the passphrase. Snapshots are only in backups of encrypted files.
+
 ## Older build (in TI's Python App)
 
 The programs are in the Archive and survive. Your files, and the small launcher `ARCH84`, are in RAM and do not.

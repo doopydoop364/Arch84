@@ -21,14 +21,22 @@ def item(evo, name):
     return {"type": 15, "tokName": evo.token_encode_name(name), "name": name}
 
 
-def read(evo, name):
+PAUSE = 0.05
+
+
+def read(evo, name, again=True):
     """the bytes of an Archive record, or None"""
     try:
         raw = evo._get_request("hh01/get/hh01/xfr/" + evo.variable_resource_name(item(evo, name)))
+    except TimeoutError:
+        if not again:
+            raise
+        return read(evo, name, False)       # (a read changes nothing: once more)
     except RuntimeError as e:
         if "NF (" in str(e):
             return None
         raise
+    time.sleep(PAUSE)       # the last "received" is still on its way; the next request empties the line, and the calculator would wait for it
     data = evo.cbor_loads(raw).get("data")
     return bytes(data) if isinstance(data, (bytes, bytearray)) else b""
 
@@ -141,9 +149,10 @@ def title(raw):
     return raw[12:28].split(b"\0", 1)[0]
 
 
-def saves(evo, gap=40, sides=None):
+def saves(evo, gap=40, sides=None, live=False):
     """-> [(name, bytes, ours?)] of all saved lists, both sides, what makes the save live first. `gap`: so many file lists that are
-    missing in a row are the end of them; `sides`: these names, whether files were ever encrypted or not"""
+    missing in a row are the end of them; `sides`: these names, whether files were ever encrypted or not; `live`: only what a
+    backup of encrypted files needs, a question takes 0.05 to 0.1 s"""
     out = []
 
     def look(name):
@@ -166,11 +175,13 @@ def saves(evo, gap=40, sides=None):
         both(n)
     if not every and not any(n[:4] in ("A84E", "A84K", "A84C") for n, raw, my in out):
         sides = SIDES                       # (never encrypted: half as many questions)
+    if live and not any(n[:4] == "A84C" for n, raw, my in out):
+        sides = HIDDEN                      # (all are converted)
     for n in SAVES[4:]:
         both(n)
     for p in "SQT":
         for slot in range(10):
-            series(("%s%d%03d" % (p, slot, i) for i in range(1000)), 10)
+            series(("%s%d%03d" % (p, slot, i) for i in range(1000)), 1 if live else 10)
     series(("X%04d" % i for i in range(10000)), gap)
     if any([both("VIX"), both("V010000")]):      # snapshots (A84D2)
         for n in range(1, 100):
@@ -185,7 +196,7 @@ def records(evo):
     """-> {name: bytes} of an encrypted save as it is: of each list the side that counts, with all snapshots. Nobody can see without the
     key whether a list behind a long gap is missing (a84backup.check with a key does)"""
     best = {}
-    for n, raw, my in saves(evo, 200):
+    for n, raw, my in saves(evo, 200, live=True):
         old = best.get(n[:-1])
         if whole(raw) and (old is None or (n[-1] in HIDDEN) > (old[0][-1] in HIDDEN)
                            or (n[-1] in HIDDEN) == (old[0][-1] in HIDDEN) and 0 < (raw[2] - old[1][2]) & 255 < 128):

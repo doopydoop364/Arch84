@@ -128,11 +128,14 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       the right result. Not tried there: setting a password.
       It protects Arch84, not the calculator: the files are readable from outside until F13.
 - [ ] **F13. Encrypted files** (the owner, 2026-12-27; after F12): `cryptsetup encrypt|decrypt|passwd|status`, written 2026-12-30 (`A84QD.py`, `native/mpflash/port/arch84_crypt.c`,
-      `arch84_store.c`). WAITS: it needs a ninth pack, and the calculator must first run a release that takes nine (see `docs/UPDATES.md`).
+      `arch84_store.c`). It fits in the seven packs.
       - Each list is encrypted by C: ChaCha20, a fresh nonce in each record, HMAC-SHA256; under other letters than the clear ones, so that an older Arch84 leaves them alone.
       - Its own passphrase, asked before anything is read. It opens the random key in the list `A84K`; `passwd` changes only that. Forgotten = all files lost.
-      - Not done: the choice in `archinstall`; the PC's backup and rescue tools say nothing helpful about encrypted files yet; a search of the cleaned Archive for clear text; a real
-        calculator and its speed.
+      - `archinstall` offers it (the first start asks). `tools/a84backup.py` copies the encrypted records, restores into flash and opens a backup with the passphrase.
+      - The loader erases readable copies from before; it starts by itself with 60% in the battery (20% on the cable), as for a nearly full Archive.
+      - Tried on emulated calculators, 2026-12-30: installation, encrypting, an update, a power cut in the middle, the backup over USB; contents that could be found in the flash
+        before were gone after the erasing.
+      - Not done: a real calculator and its speed. Not into a stable release before the real one has run 1798656392.d973673.
 - [ ] **F8.** Physical keys on the calculator (all tests typed over USB).
 - [x] **F9.** **Wrong date after a reboot**: a mark in the clock chip's alarm registers is gone after a reboot (Dec 26, NATIVE_PLAN update 13).
 - [ ] **F10.** A full send takes 400 KB of the Archive, as every build changes all packs. Packs that did not change could stay.

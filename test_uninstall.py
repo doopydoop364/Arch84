@@ -15,6 +15,7 @@ import a84uninstall as U
 import evo_usb
 from test_a84backup import BackupTests, Evo, container
 
+N.PAUSE = 0         # (a real calculator needs one)
 THEIRS = {"BLGAME": b"import BLRUN", "A84ZZ": b"print('my own program')", "PYTHON1": b"# notes about A84"}
 
 
