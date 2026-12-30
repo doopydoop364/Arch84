@@ -52,6 +52,8 @@ def integer(s):
 
 
 def cmd_printf(sh, args):
+    if args[:1] == ["--"]:
+        args = args[1:]
     if not args:
         sh.err("usage: printf FORMAT [ARG...]")
         return 2
