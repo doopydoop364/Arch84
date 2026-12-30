@@ -115,11 +115,22 @@ def change(sh, val, op, t):
         return val
     if c == "/":
         every = op[1:2] == "/"
+        at = op[1:2] if op[1:2] in ("#", "%") else ""      # ${x/#a/b}: only at the start, ${x/%a/b}: only at the end
         k = op.find("/", 2)
         if k < 0:
             k = len(op)
-        pat = word(sh, op[2 if every else 1:k], True)
+        pat = word(sh, op[2 if every or at else 1:k], True)
         new = word(sh, op[k + 1:])
+        if at == "#":
+            for j in range(len(val), -1, -1):
+                if match(pat, val[:j]):
+                    return new + val[j:]
+            return val
+        if at:
+            for i in range(len(val) + 1):
+                if match(pat, val[i:]):
+                    return val[:i] + new
+            return val
         out = ""
         i = 0
         while i < len(val):
