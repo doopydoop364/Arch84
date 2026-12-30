@@ -4,7 +4,7 @@ import re, subprocess, sys
 # what Python itself rarely calls while a program runs: the compiler, big numbers, mathematics
 FILES = "parse parsenumbase compile scope emitbc emitcommon reader mpz arch84_job formatfloat builtinimport persistentcode".split()
 # what is put in its place by Arch84 itself (port/pack.c), not by the loader: nothing that runs before that
-THIRD = "libm_* modmath modurandom objset arch84_evapp".split()
+THIRD = "libm_* modmath modurandom objset arch84_evapp arch84_front".split()
 t = subprocess.run([sys.argv[1], "-shared", "--verbose"], capture_output=True, text=True, check=True).stdout
 t = t.split("=" * 50)[1]
 i = t.index("  .text           :")

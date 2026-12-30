@@ -128,4 +128,4 @@ extern unsigned arch84_loops;
 
 #define MICROPY_PORT_ROOT_POINTERS \
     const char *readline_hist[8]; \
-    void *arch84_job_stack[ARCH84_JOBS + 1];
+    void *arch84_job_stack[ARCH84_JOBS + 2]; /* [0]: told of each switch; the last: time.cards */
