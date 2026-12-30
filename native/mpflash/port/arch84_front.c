@@ -23,6 +23,7 @@ void arch84_check_keys(const void *);
 mp_obj_t arch84_lz(mp_obj_t), arch84_unlz(size_t, const mp_obj_t *);
 
 static uint8_t front, want, open, second;
+static uint8_t from[ARCH84_JOBS + 1];   /* who was in front before each */
 int arch84_front_slot(void) { return front; }
 
 /* a key that somebody read: 0 if it is not for them */
@@ -58,7 +59,13 @@ unsigned arch84_front_turn(bool key) {
     return 32;
 }
 
-void arch84_front_ended(int slot) { if (slot == front) { front = 0; open = 0; } }
+/* A job has ended. If it was in front: back to the one it was opened from. (Its number can be somebody else's soon, so nobody may keep it) */
+void arch84_front_ended(int slot) {
+    int to = from[slot] == slot ? 0 : from[slot];
+    from[slot] = 0;
+    for (int i = 1; i <= ARCH84_JOBS; i++) if (from[i] == slot) from[i] = to == i ? 0 : to;
+    if (slot == front) { front = to; open = 0; }
+}
 
 /* time.front(): who is in front. time.front(n): n is now, and this one waits until it is again (or 2ND + ON). time.front(-1): this one is, at once. */
 static mp_obj_t f_front(size_t n, const mp_obj_t *a) {
@@ -66,6 +73,7 @@ static mp_obj_t f_front(size_t n, const mp_obj_t *a) {
         int to = mp_obj_get_int(a[0]);
         if (to < 0) to = arch84_slot();
         if (to > ARCH84_JOBS || !arch84_slot_used(to)) mp_raise_ValueError(NULL);
+        if (to != front) from[to] = front;
         front = to;
         second = want = open = 0;
         park();

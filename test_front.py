@@ -19,6 +19,7 @@ class Calc:
     def __init__(self, turns):
         self.t = turns
         self.front_ = 0
+        self.from_ = {}
         self.hook = None
         self.open = self.want = self.second = self.off = self.odd = False
         self.script = []
@@ -30,6 +31,8 @@ class Calc:
             n = self.t.now if n < 0 else n
             if n not in self.t.on:
                 raise ValueError()
+            if n != self.front_:
+                self.from_[n] = self.front_
             self.front_ = n
             self.open = self.want = self.second = False
             self.park()
@@ -38,7 +41,7 @@ class Calc:
     def park(self):
         while self.t.now != self.front_ and not self.off:
             if self.front_ not in self.t.on:
-                self.front_ = 0         # (that one has ended)
+                self.front_ = self.from_.get(self.front_, 0)        # (that one has ended)
                 self.open = False
                 continue
             self.t.turn()
@@ -224,9 +227,19 @@ class Front(unittest.TestCase):
         self.assertEqual(self.read("/home/evo/note"), "kept\n")
         self.assertFalse(self.sh.vfs.dirty)
 
+    def test_power_off_keeps_the_text_of_an_editor_behind(self):
+        self.go("echo old > a\n", "edit a\n", "new ", CARDS, [ENTER], "edit b\n", "text", CARDS, [UP], [ENTER], "pwd > c\n",
+                lambda: setattr(self.c, "off", True))
+        self.assertFalse(self.sh.running)
+        self.assertEqual([self.read("/home/evo/" + f) for f in ("a", "a.save", "b", "c")], ["old\n", "new old\n", "text\n", "/home/evo\n"])
+        self.assertFalse(self.sh.vfs.dirty)
+
+    def test_exit_goes_back_to_the_one_before(self):
+        self.go("openvt\n", "openvt\n", "exit\n", lambda: self.assertEqual(self.c.front_, 1), "exit\n", "exit\n")
+
     def test_all_slots_full(self):
         self.go("openvt\n", "openvt\n", "openvt\n", "openvt\n", "openvt\n", lambda: self.assertIn("too many", self.lines(4)),
-                "exit\n", "chvt 4\n", "exit\n", "chvt 3\n", "exit\n", "chvt 2\n", "exit\n", "exit\n")
+                *["exit\n"] * 5)
         self.assertFalse(self.sh.running)
 
     def test_without_the_flash_build(self):

@@ -42,6 +42,16 @@ class PowerOff(unittest.TestCase):
         self.assertFalse(sh.vfs.dirty)
         self.assertEqual(Kernel(store).vfs.read("/home/evo/f"), "kept\n")
 
+    def test_an_editor_keeps_its_text(self):
+        store = MemStorage()
+        sh = Shell(Kernel(store), TiTerm(Calculator([82, 0, 92, 0])))
+        sh.execute("edit f")
+        self.assertEqual(sh.vfs.read("/home/evo/f"), "41\n")
+        sh.execute("echo old > g")
+        sh.term = TiTerm(Calculator([92, 0]))
+        sh.execute("edit g")
+        self.assertEqual((sh.vfs.read("/home/evo/g"), sh.vfs.read("/home/evo/g.save")), ("old\n", "1old\n"))
+
     def test_what_was_typed_is_not_run(self):
         ti = Calculator([82])
         self.assertEqual(TiTerm(ti).readline("$ ", LineEditor([], None)), "poweroff")
