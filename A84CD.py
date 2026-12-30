@@ -327,7 +327,7 @@ LAZY = Lazy()
 def program(name):
     # one of EVOKER 2's programs with this name (A84E1) -> the function that runs it, or None
     import time
-    if hasattr(time, "apps"):
+    if hasattr(time, "apps") and "evoker" in LAZY:
         for t, d in time.apps() or ():
             if t.lower().replace(" ", "") == name.lower():
                 return lambda sh, args: load_command("evoker")(sh, [name])

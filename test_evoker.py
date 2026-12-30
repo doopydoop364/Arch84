@@ -72,6 +72,14 @@ class Evoker(unittest.TestCase):
         self.assertIn("mine", self.r("2048"))
         self.assertEqual(self.ran, [])
 
+    def test_without_this_module(self):
+        import A84CD
+        mods = A84CD.MODS
+        self.addCleanup(setattr, A84CD, "MODS", mods)
+        A84CD.MODS = mods.replace("E1 evoker \n", "")
+        self.assertIn("command not found", self.r("2048"))
+        self.assertEqual(self.ran, [])
+
     def test_without_evoker_2(self):
         time.apps = lambda: None
         self.assertIn("needs EVOKER 2", self.r("evoker"))

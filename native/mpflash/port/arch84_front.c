@@ -53,7 +53,7 @@ unsigned arch84_front_turn(bool key) {
         nlr_pop();
         open = 0;
     } else {
-        open = 0;
+        if (arch84_slot() == front) open = 0;       /* (else: ended from the cards that are open now) */
         nlr_jump(nlr.ret_val);
     }
     return 32;

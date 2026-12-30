@@ -195,6 +195,14 @@ class Shell(Runner):
         self.warn("^C\n")
         self.status = 130
 
+    def cards(self):
+        # 2nd + mode, wherever a key is waited for: what goes wrong here must not end the program that waits
+        # (KeyboardInterrupt goes through: that is how another prompt is ended)
+        try:
+            self.helper("A84E2").cards(self)
+        except Exception:               # (no memory; or a system without that part, as the one that installs)
+            pass
+
     def run(self, login=True):
         t = self.term
         redo = ""
@@ -205,7 +213,7 @@ class Shell(Runner):
             import time
             if hasattr(time, "cards"):          # (2nd + mode)
                 self.login = self.k.who, self.vfs.uid, dict(self.k.env)
-                time.cards(lambda: self.helper("A84E2").cards(self))
+                time.cards(self.cards)
         else:
             self.first = False
         unload("", "A84BT", "A84CE")        # not needed any more; A84CE loads again for `alias`, `export` ...

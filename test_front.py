@@ -185,6 +185,23 @@ class Front(unittest.TestCase):
         self.assertIn(shown[0], shown[1][0])
         self.assertEqual(shown[1][1], A84GX.mode_segs("", False))
 
+    def test_trouble_with_the_cards_does_not_end_the_program(self):
+        def broken(*a):
+            raise MemoryError()
+
+        def runs():
+            self.assertEqual(self.sh.line, "seq 50 | less")
+
+        def no_memory():
+            time.screen = broken
+
+        def not_installed():
+            time.screen = self.c.screen
+            self.sh.helper = lambda name: broken() if name != "A84E2" else __import__("A84E2_is_not_here")
+        self.go("seq 50 | less\n", no_memory, CARDS, [DOWN], runs, not_installed, CARDS, [DOWN], runs,
+                lambda: delattr(self.sh, "helper"), [CLEAR], "echo $? > a\n", CARDS, self.see("New prompt"), [CLEAR], "exit\n")
+        self.assertEqual(self.read("/home/evo/a"), "0\n")
+
     def test_second_twice_is_no_second(self):
         self.go([SECOND, SECOND, MODE], self.see("New prompt", False), [CLEAR], "exit\n")
 

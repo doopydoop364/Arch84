@@ -49,7 +49,10 @@ def back(sh, pj, me, pic):
     pj.ON[2] = sh.term
     sh.term.col = None              # (the colour is not what it set last)
     if time.front() == me:          # (else: 2nd + ON)
-        time.screen(pic)
+        try:
+            time.screen(pic)
+        except MemoryError:
+            sh.term.stale = True    # (the next drawing starts anew)
     live()
 
 
@@ -182,7 +185,10 @@ def cards(main):
     finally:
         t.col = None
         if pic and time.front() == now:
-            time.screen(pic)
+            try:
+                time.screen(pic)
+            except MemoryError:
+                t.stale = True
 
 
 def end(sh, now, what):
