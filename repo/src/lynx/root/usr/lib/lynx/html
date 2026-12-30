@@ -10,6 +10,19 @@ SIGNS = {0x2018: "'", 0x2019: "'", 0x201c: '"', 0x201d: '"', 0x2013: "-", 0x2014
          0x2190: "<-", 0x2192: "->", 0xd7: "x", 0x20ac: "EUR", 0xab: "<<", 0xbb: ">>", 0x2212: "-", 0x2010: "-", 0x2011: "-", 0x2009: " ", 0xa9: "(c)", 0xae: "(R)", 0x2122: "TM"}
 
 
+KNOWN = "äöüÄÖÜß°"
+BASE = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy"       # from 0xc0 on: the letter without its accent
+
+
+def base(n):
+    # a letter that the font does not have
+    if 0xc0 <= n < 0x100:
+        return BASE[n - 0xc0]
+    if 0x100 <= n < 0x180:
+        return "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"[n - 0x100]
+    return "?"
+
+
 class Enough(Exception):
     pass
 
@@ -37,7 +50,7 @@ def plain(s):
         s = "".join(out)
     for c in s:
         if ord(c) > 127:
-            s = "".join([c if ord(c) < 128 else SIGNS.get(ord(c), c if ord(c) < 0x250 else "?") for c in s])
+            s = "".join([c if ord(c) < 128 else SIGNS.get(ord(c), c if c in KNOWN else base(ord(c))) for c in s])
             break
     return s
 
@@ -156,9 +169,26 @@ class Page:
             return
         if s[0] in " \n\t\r":
             self.gap = True
-        for x in w:
-            self.put(x)
+        self.put(w[0])
+        c = "b" if self.link is not None else "y" if self.head else "w"
+        n = self.n
+        more = ""
+        for x in w[1:]:                 # (most words: they fit, with a space before them)
+            k = len(x) + 1
+            if n + k <= self.w:
+                more += " " + x
+                n += k
+                continue
+            if more:
+                self.row[-1] = (self.row[-1][0] + more, c, self.link)
+                more = ""
+            self.n = n
             self.gap = True
+            self.put(x)
+            n = self.n
+        if more:
+            self.row[-1] = (self.row[-1][0] + more, c, self.link)
+        self.n = n
         self.gap = s[-1] in " \n\t\r"
 
     def tag(self, t):

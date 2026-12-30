@@ -95,7 +95,11 @@ def slim(s):
         if name == "div" and re.search(r"\srole=[\"']?main", rest):
             name = "main"
         return "<" + name + keep + ">"
-    s = TAG.sub(tag, GONE.sub("", s))
+    s = GONE.sub("", s)
+    s = re.sub(r'<div id="p-lang-btn".*?</ul>', "", s, flags=re.S)                        # Wikipedia: 120 languages before the article,
+    s = re.sub(r'<nav[^>]*class="vector-toc-landmark".*?</nav>', "", s, flags=re.S)         # its contents twice,
+    s = re.sub(r'<span class="mw-editsection">.*?</a>.*?</span></span>', "", s, flags=re.S)     # and [edit] behind each heading
+    s = TAG.sub(tag, s)
     parts = re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
     return "".join(p if p.startswith("<pre>") else re.sub(r"\s+", " ", p) for p in parts)
 

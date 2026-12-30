@@ -58,6 +58,44 @@ class LynxTests(unittest.TestCase):
         PAGES["https://a.org/m"] = ("200", "text/html", "<ul><li><a href=/home>Home</a></ul><main><h1>News</h1><p>It works<a href=/more>more</a></main><footer>End</footer>")
         self.assertEqual(self.dump("https://a.org/m").split("\nLinks")[0].rstrip(), "News\n\nIt worksmore[1]\nEnd\n\n-- Menu --\n* Home[0]")
 
+    def test_the_welcome_pages(self):
+        # as the manual and the packages are now; every link leads somewhere; the adventure can be won; and each can be read here
+        import re
+        sys.path.insert(1, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+        import mklynx
+        with mock.patch.object(sys, "argv", ["mklynx.py", "--check"]):
+            mklynx.main()
+        new = mklynx.pages()
+        for n in new:
+            for to in re.findall(r"<a href=([^'>]+)>", new[n]):
+                self.assertIn(to, new, n)
+        seen, todo = set(), ["start"]
+        while todo:
+            k = todo.pop()
+            if k not in seen:
+                seen.add(k)
+                todo += [to for w, to in mklynx.STORY[k][2]]
+        self.assertEqual(seen, set(mklynx.STORY))
+        for n in ("index.html", "manual.html", "m4.html", "m12.html", "packages.html", "play-start.html"):
+            PAGES["https://a.org/w"] = ("200", "text/html", new[n])
+            out = self.dump("https://a.org/w")
+            self.assertNotIn("<", out.replace("<<", "").split("Links:")[0] if n in ("index.html", "manual.html", "play-start.html") else "", n)
+            self.assertGreater(len(out), 150, n)
+        self.assertIn("* mkdir a, touch a: make a folder, an empty file", out if False else self.dump_of(new["m4.html"]))
+
+    def dump_of(self, text):
+        PAGES["https://a.org/w"] = ("200", "text/html", text)
+        return self.dump("https://a.org/w")
+
+    def test_accents(self):
+        self.assertEqual(self.dump_of("<p>Aragon\u00e9s \u0160koda \u65e5 \u00fcber"), "Aragones Skoda ? \u00fcber\n")
+
+    def test_the_first_screen_comes_early(self):
+        PAGES["https://a.org/long"] = ("200", "text/html", "<title>Long</title>" + "<p>word</p>" * 400)
+        self.walk("lynx a.org/long", CLEAR)
+        self.assertTrue(self.early[0].startswith("Long\nword\n"))
+        self.assertIn("1/799", self.pages[-1])
+
     def test_plain_text_and_trouble(self):
         self.assertEqual(self.dump("'https://a.org/x/y?q=1&r=2'"), "plain <b>\n\nit is\n")
         self.assertIn("lynx: denied: nowhere is not a public", self.dump("http://192.168.1.1/"))
@@ -68,13 +106,13 @@ class LynxTests(unittest.TestCase):
         install(sh, "lynx")
         for s in setup:
             sh.execute(s)
-        self.pages = []
+        self.pages, self.early = [], []
         real = t.paint
 
         def paint(rows):
             s = "\n".join("".join(x[0] for x in r).rstrip() for r in rows)
             if s[:1] != "[":            # (not the star that turns)
-                self.pages.append(s)
+                (self.early if "loading..." in s else self.pages).append(s)
             self.marked = "".join(x[0] for r in rows[1:] for x in r if x[1] == "y")
             return real(rows)
         t.paint = paint
@@ -104,7 +142,7 @@ class LynxTests(unittest.TestCase):
     def test_an_address_and_remembering(self):
         sh = self.walk("lynx", "g", *T("a.org/"), ENTER, "a", "h", CLEAR)
         self.assertEqual(sh.vfs.read("/home/evo/.lynx"), "https://a.org/ First & best\n")
-        self.assertIn("Wikipedia", self.pages[0])
+        self.assertIn("Welcome to Arch84", self.pages[0])
         self.assertIn("remembered", "".join(self.pages))
         self.walk("lynx", "g", *T("tea milk"), ENTER, CLEAR)
         self.assertEqual(self.asked[-1], "https://lite.duckduckgo.com/lite/?q=tea+milk")

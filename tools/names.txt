@@ -172,7 +172,6 @@ lead HJ
 lighten HZ
 literal LU
 load_command IB
-magic IC
 make_room ID
 mark_saved IE
 maxin IF

@@ -7,8 +7,9 @@ for _p in parts(sh.lines("/usr/lib/lynx/html")):
     exec(_p, globals())
 v = sh.vfs
 MARKS = sh.resolve("~/.lynx")
-HOME = """<title>Lynx</title><h1>The web, as text</h1><p>g: an address, or words to search for</p><ul><li><a href="https://en.wikipedia.org/wiki/Special:Search">Wikipedia</a>
-<li><a href="https://lite.duckduckgo.com/lite/">Search (DuckDuckGo)</a><li><a href="https://doopydoop364.github.io/Arch84/">Arch84</a><li><a href="https://news.ycombinator.com/">Hacker News</a>
+HOME = """<title>Lynx</title><h1>The web, as text</h1><p>g: an address, or words to search for</p><ul><li><a href="https://doopydoop364.github.io/Arch84/lynx/">Welcome to Arch84</a>
+<li><a href="https://en.wikipedia.org/wiki/Main_Page">Wikipedia</a>
+<li><a href="https://lite.duckduckgo.com/lite/">Search (DuckDuckGo)</a><li><a href="https://news.ycombinator.com/">Hacker News</a>
 <li><a href="https://wiki.archlinux.org/">ArchWiki</a><li><a href="https://text.npr.org/">News (NPR, text)</a></ul>"""
 
 
@@ -68,7 +69,7 @@ def place(s):
     return "https://" + s
 
 
-def load(url, w):
+def load(url, w, first=None):
     # -> (Page, address)
     import A84NT
     p = Page(w)
@@ -121,14 +122,21 @@ def load(url, w):
             p.text(s)
         else:
             p.feed(s)
-        sh.k.tick()
+        if first and (len(p.rows) >= 9 and not shown or p.menu and shown == [0]) and len(p.rows) >= 9:
+            shown[:] = [len(p.menu)]
+            first(p)                    # (the rest is still coming)
+        if not shown:
+            sh.k.tick()
+    shown = []
     sh.k.spin(url.split("://")[1][:24])
     try:
         A84NT.request(sh, 9, clean(url).encode(), sink, 60.0, label="web")
     except Enough:
         pass
     except A84NT.NetError as e:
-        raise Trouble(str(e))
+        if not p.rows:
+            raise Trouble(str(e))
+        p.cut = True                    # (CLEAR, or the cable: what came is there)
     except MemoryError:
         p.cut = True
         p.rows = p.rows[:len(p.rows) * 3 // 4]
@@ -159,6 +167,15 @@ def show(ui, p, top, cur):
         body.append([(x[0], "y" if x[2] is not None and x[2] == cur else x[1]) for x in r] or [("", "w")])
     n = len(p.rows)
     ui.paint(body, ("" if n <= ui.h else str(top + 1) + "/" + str(n) + " ") + (at_of(p, cur) if cur is not None else ""))
+
+
+def early(ui, p):
+    # the first screen, before all of it is here
+    sh.k.stop_spin()
+    ui.title = p.title.strip().replace("\n", " ") or "..."
+    ui.reset()
+    ui.msg = "loading... CLEAR: enough"
+    show(ui, p, 0, None)
 
 
 def at_of(p, k):
@@ -197,7 +214,7 @@ def browse(url):
                 page = None
                 gc.collect()
                 try:
-                    page, url = load(go, ui.w - 1)
+                    page, url = load(go, ui.w - 1, lambda p: early(ui, p))
                     if back is None:
                         if was[0] is not None:
                             past.append((was[1], was[2]))

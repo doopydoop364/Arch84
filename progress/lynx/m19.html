@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>19. When something goes wrong</title><body><h1>19. When something goes wrong</h1>
+<ul>
+<li>It does not react: Hold CLEAR. If that does not help, hold 2ND + CLEAR for a second
+<li><b>command not found</b>: A typing mistake, or not installed: <b>pacman -F NAME</b> tells which package has it
+<li><b>cas is not installed</b> (or <b>man</b>, <b>selftest</b>): <b>sudo pacman -S cas</b>. After an update from an older version: <b>sudo pacman -Syu</b> once more
+<li><b>Permission denied</b>: Put <b>sudo</b> in front
+<li><b>out of memory</b>: Leave other prompts and jobs, or <b>reboot</b>
+<li>Nothing comes from the internet: Cable in? <b>net</b> asks the bridge. On the computer: <b>systemctl --user status arch84-bridge</b>
+<li>"RAM Cleared": Saved files are still there. Run <b>EVOSETUP</b>, then open Arch84 as always (RAM_CLEAR.md)
+<li>Deleted or broken a file: <b>snapshot</b>, then <b>snapshot restore N FILE</b>
+<li>Something seems damaged: <b>fsck</b> looks, <b>sudo fsck -r</b> repairs. <b>selftest</b> tests all of Arch84; <b>reboot</b> before and after it
+</ul>
+<p>Found a bug? https://github.com/doopydoop364/Arch84/issues
+<p><a href=m20.html>Next: 20. All commands</a>
+<p><a href=manual.html>All chapters</a>
+<p><a href=index.html>Start page</a></body></html>

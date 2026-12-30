@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>6. Saving, and getting things back</title><body><h1>6. Saving, and getting things back</h1>
+<p>Files are in memory until they are saved. That happens when you type <b>sync</b>, and by itself with <b>exit</b>, <b>reboot</b> and the automatic switch-off. Saved files are in the Archive: clearing the RAM does not touch them.
+<p>To save by itself two minutes after each change *(calculator)*: <b>sudo systemctl enable --now autosave</b>.
+<p><b>Snapshots</b> are a way back. Make one before you try something:
+<pre>$ snapshot create before tidying up
+$ snapshot                    lists them, with their numbers
+$ snapshot diff 2             what has changed since number 2
+$ snapshot restore 2 a.txt    only this file as it was
+$ snapshot restore 2          everything as it was</pre>
+<p><b>pacman</b> makes one before each change, so you can undo an installation. They take space; <b>snapshot delete 2</b> removes one.
+<p><a href=m7.html>Next: 7. The desktop</a>
+<p><a href=manual.html>All chapters</a>
+<p><a href=index.html>Start page</a></body></html>

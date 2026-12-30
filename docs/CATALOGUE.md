@@ -482,7 +482,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 
 **Only with the computer on the cable** (the bridge does the work, the calculator shows it):
 
-- [ ] **lynx, w3m** - Web pages as text with links to follow. `value 4 | M | package` Needs: the bridge has to allow more hosts, which is the owner's decision.
+- [x] **lynx, w3m** **DONE 2026-12-30: package `lynx`**, with a start page of its own (`tools/mklynx.py`) - Web pages as text with links to follow. `value 4 | M | package` Needs: the bridge has to allow more hosts, which is the owner's decision.
 - [ ] **github-cli** - Issues and pull requests of a repository to read. `value 2 | M | package` Needs: more hosts.
 - [ ] **newsboat, weechat, irssi, mutt** - News, chat, mail to read. `value 2 | L | package` Needs: more hosts and a safe place for passwords (F13).
 - [ ] **openssh (client), mosh** - A shell on the PC from the calculator, through the bridge. Useful and dangerous: only with the owner's yes for each. `value 3 | L | package` Needs: own network (BIG_PLAN).
