@@ -356,7 +356,10 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   Not in it: equations, `d()` and `int()`, powers above 60 (interest over 100 months)
 - [x] **More room for modules** (2026-12-30): packs 9 and 10 (`MPIY`, `MPIZ`), found by the interpreter, no new loader: 128 KB more. To be used only after a release with
   8 packs has been stable and installed (`docs/UPDATES.md`). Emulators and the C compiler should rather be programs of their own, like DOOM: every pack takes its 64 KB twice in an update
-- [ ] **Emulators**: a speed test of a Game Boy core with free homebrew games, never with copyrighted ones. CHIP-8 as the easy start
+- [x] **CHIP-8** (2026-12-30): `chip8 GAME` (`A84QC.py`, the machine in C: `arch84_chip8.c`), our own game `bricks` as a package, an assembler for the PC (`tools/c8asm.py`).
+  Inside Arch84 and not a program of its own, so that games are files and packages, and EVOKER 1 has it too. 0.05 ms of the 16.7 ms of a frame on the emulator.
+  Not in it: the 128 x 64 dots of SUPER-CHIP, sound (a line shows it)
+- [ ] **Game Boy**: a speed test with free homebrew games, never with copyrighted ones. A program of its own, like DOOM
 - [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
 - [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it
 

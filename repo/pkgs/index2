@@ -1,5 +1,6 @@
 ARCH84-REPO 2
 ascii	1.0	ascii-1.0.ar84	439	452b-8293				ascii	The printable ASCII table: ascii
+bricks	1.0	bricks-1.0.ar84	1288	d70c-6688	arch84>=0.0.9	games	20000	bricks	Bricks for chip8: 4 and 6 (or the arrows) move the paddle, CLEAR ends
 calc	1.2	calc-1.2.ar84	6257	354d-af35	arch84>=0.0.8	apps	25000	calc	calc: exact fractions, variables, 2pi, 5!, sin 30
 calendar	1.0	calendar-1.0.ar84	2768	5650-558d	arch84>=0.0.9	apps	18000	calendar	calendar: a month on the screen, with your own dates
 cards	1.0	cards-1.0.ar84	2515	e81-1316	arch84>=0.0.8 edit	apps	20000	cards	cards: flashcards; the ones you got wrong come back
