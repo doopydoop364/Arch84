@@ -1,13 +1,16 @@
 #!/usr/bin/python
-# settings: the name of the calculator, the clock, the prompt, the desktop at start
+# settings: name, clock, colours, prompt, saving, switching off, updates, password. All of it are files and commands one can use as well
+from A84SX import capture
 from A84TK import App
 v = sh.vfs
 RC = sh.resolve("~/.ashrc")
+IDLE = "/etc/systemd/logind.conf"
 ui = App(sh, "Settings")
 if not ui.ok():
     sh.err("settings: needs the whole screen")
     exit(1)
 PROMPTS = (("[evo@arch84 ~]$", ""), ("~ $", "PS1='\\w \\$ '"), ("evo:~$ in green", "PS1='\\e[32m\\u:\\w\\$\\e[0m '"), ("12:30 ~ $", "PS1='\\t \\w \\$ '"))
+native = hasattr(getattr(sh.term, "ti", None), "power")     # services, a password and switching off: not in the older build
 
 
 def mine():
@@ -22,32 +25,109 @@ def put(start, line):
     v.write(RC, "".join([x + "\n" for x in out]))
 
 
-def now():
-    return "not set" if v.clk is None else "set"
+def first(f, other):
+    a = [x.strip() for x in v.lines(f) if x.strip()] if v.isfile(f) else []
+    return a[0] if a else other
+
+
+def minutes():
+    for x in v.lines(IDLE) if v.isfile(IDLE) else ():
+        x = x.strip()
+        if x[:14] == "IdleActionSec=":
+            x = x[14:].strip()
+            x = x[:-3] if x[-3:] == "min" else x
+            return int(x) if x.isdigit() else 5
+    return 5
+
+
+def on(unit):
+    return capture(sh, "systemctl is-enabled " + unit + " 2> /dev/null") == "enabled"
+
+
+def switch(unit):
+    ui.run("sudo systemctl " + ("disable" if on(unit) else "enable") + " --now " + unit + " > /dev/null")
+
+
+def name():
+    n = ui.ask("Name: ", sh.k.hostname())
+    if n and n.strip():
+        ui.run("sudo hostname " + n.strip().split(" ")[0])
+
+
+def clock():
+    k, i = ui.choose(["from the computer", "by hand"], 0, "ENTER choose  CLEAR back")
+    if k == "clear":
+        return
+    if i == 0:
+        ui.run("sudo ntpdate > /dev/null")
+        return
+    n = ui.ask("Like 2026-12-24 18:30\n: ")
+    if n and n.strip():
+        ui.run("sudo date -s '" + n.strip().replace("'", "") + "' > /dev/null")
+
+
+def zone():
+    n = ui.ask("Like UTC-5 or UTC+5:30, or\nlocal for the computer's: ", first("/etc/timezone", "local"))
+    if n and n.strip():
+        ui.run("sudo timedatectl set-timezone '" + n.strip().replace("'", "") + "' > /dev/null")
+
+
+def off():
+    M = (2, 5, 10, 30, 0)
+    n = minutes()
+    k, i = ui.choose([str(m) + " minutes" if m else "never" for m in M], M.index(n) if n in M else 1, "without a key, on battery")
+    if k == "enter" and ui.run("sudo mkdir -p /etc/systemd && echo IdleActionSec=" + str(M[i]) + "min | sudo tee " + IDLE + " > /dev/null") == 0:
+        sh.term.power(M[i])
+
+
+def colours():
+    a = [x[2:] for x in capture(sh, "theme").split("\n")]
+    now = first("/etc/theme", "arch")
+    k, i = ui.choose(a, a.index(now) if now in a else 0, "ENTER choose  CLEAR back")
+    if k == "enter":
+        ui.run("sudo theme " + a[i])
+
+
+def prompt():
+    k, j = ui.choose([x[0] for x in PROMPTS], 0, "ENTER choose  CLEAR back")
+    if k == "enter":
+        put("PS1=", PROMPTS[j][1])
+        sh.k.env.pop("PS1", None)
+        if j:
+            sh.execute(PROMPTS[j][1])
+        ui.msg = "done"
+
+
+def password():
+    k, i = ui.choose(["set or change it", "remove it"], 0, "ENTER choose  CLEAR back")
+    if k == "enter":
+        ui.run("sudo passwd -d " + sh.k.env.get("USER", "evo") if i else "passwd")
+
+
+def yes(x):
+    return "yes" if x else "no"
+
+
+def more():
+    # what needs the flash build
+    n = minutes()
+    return [("Save by itself", yes(on("autosave")), lambda: switch("autosave")), ("Battery warning", yes(on("battery")), lambda: switch("battery")),
+            ("Switch off after", str(n) + " min" if n else "never", off), ("Install updates", yes(on("pacman-update")), lambda: switch("pacman-update")),
+            ("Password", yes(v.isfile("/etc/shadow")), password)]
+
+
+def items():
+    desk = "startx" in mine()
+    return [("Name", sh.k.hostname(), name), ("Clock", "not set" if v.clk is None else "set", clock), ("Time zone", first("/etc/timezone", "computer's"), zone),
+            ("Colours", first("/etc/theme", "arch"), colours), ("Prompt", ">", prompt),
+            ("Desktop at start", yes(desk), lambda: put("startx", "" if desk else "startx"))] + (more() if native else [])
 
 
 i = 0
 while True:
-    desk = "startx" in mine()
-    k, i = ui.choose(["Name       " + sh.k.hostname(), "Clock      " + now(), "Prompt     >", "Desktop at start  " + ("yes" if desk else "no")], i, "ENTER change  CLEAR quit")
+    L = items()
+    k, i = ui.choose([x[0] + " " * (18 - len(x[0])) + x[1][:12] for x in L], i, "ENTER change  CLEAR quit")
     if k == "clear":
         break
-    if i == 0:
-        n = ui.ask("Name: ", sh.k.hostname())
-        if n and n.strip():
-            ui.run("hostname " + n.strip().split(" ")[0])
-    elif i == 1:
-        n = ui.ask("Like 2026-12-24 18:30\n: ")
-        if n and n.strip():
-            ui.run("date -s '" + n.strip().replace("'", "") + "' > /dev/null")
-    elif i == 2:
-        k, j = ui.choose([x[0] for x in PROMPTS], 0, "ENTER choose  CLEAR back")
-        if k == "enter":
-            put("PS1=", PROMPTS[j][1])
-            sh.k.env.pop("PS1", None)
-            if j:
-                sh.execute(PROMPTS[j][1])
-            ui.msg = "done"
-    else:
-        put("startx", "" if desk else "startx")
+    L[i][2]()
 ui.close()

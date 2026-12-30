@@ -39,6 +39,11 @@ ui.paint([[("red", "r"), (" white", "w")]], "last row"); k = ui.key()
 ui.close()
 ```
 
+A program that calculates something shows its own screen when it is started without anything (`if not argv[1:] and sh.stdin is None` and
+`ui.ok()`), and answers at the prompt otherwise: `solve`, `stats`, `units`. For the desktop it needs an icon,
+`root/usr/share/applications/NAME.desktop` (`Name=` up to 7 letters, `Exec=`, `Icon=`: see `A84A2.py`); `test_screens.py` asks for one
+in every package that is not only for the prompt.
+
 `sh.then = "pacman -S tree"` and `exit(0)`: the shell runs that line when the program has left the memory, and the desktop, if
 the program was started there, comes back afterwards (since 0.0.9; `software` does this).
 

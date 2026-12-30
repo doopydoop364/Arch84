@@ -1,5 +1,5 @@
 #!/usr/bin/python
-# calc [EXPRESSION]: exact fractions, variables, ans. Without an expression: type one after the other.
+# calc [EXPRESSION]: exact fractions, variables, ans. Without an expression: an app, type one after the other.
 # 1/3+1/6   2pi   3(4+5)   5!   2^-3   x=7   sqrt 2   sin(30)   deg   rad   50%
 import math
 v = sh.vfs
@@ -287,6 +287,45 @@ if sh.stdin is not None:
     for ln in lines():
         if ln.strip():
             _bad[0] = one(ln) or _bad[0]
+    exit(0)
+def screen(work, title, first):
+    # the app: what was typed with its answers, and a line to type
+    if not hasattr(sh.term, "translate"):
+        return False
+    from A84TK import App
+    ui = App(sh, title(""))
+    if not ui.ok():
+        return False
+    t = sh.term
+    rows = first
+    while True:
+        t.lines = []
+        t.write("\x1b[1;32m" + title("") + "\x1b[0m\n" + "".join([r + "\n" for r in rows[-ui.h + 2:]]))
+        ui.reset()
+        ln = sh.ask("> ")
+        if ln is None:
+            break
+        if not ln.strip():
+            continue
+        good, a = work(ln)
+        c = "\x1b[0m" if good else "\x1b[31m"
+        n = ui.w - len(ln) - len(a)
+        rows = (rows + (["\x1b[90m" + ln + c + " " * n + a] if n > 1 else ["\x1b[90m" + ln[:ui.w], c + " " * (ui.w - len(a)) + a[:ui.w]]))[-20:]
+    ui.close()
+    return True
+
+
+def work(ln):
+    ln = ln.strip()
+    try:
+        # an operator first goes on with the last answer
+        return True, answer("ans" + ln if ln[0] in "+*/^" else ln)
+    except Bad as e:
+        return False, str(e)
+
+
+if screen(work, lambda s: "Calc  " + ("degrees" if deg[0] else "radians"), ["\x1b[90m1/3+1/6  sqrt 2  x=7  deg  rad", "ans is the last answer\x1b[0m"]):
+    save()
     exit(0)
 print("calc: " + ("degrees" if deg[0] else "radians") + ", CLEAR on an empty line leaves")
 while True:

@@ -173,7 +173,7 @@ To save by itself two minutes after each change *(calculator)*: `sudo systemctl 
 `startx` shows your programs as icons. The arrows choose, ENTER opens, CLEAR leaves. A letter jumps to the next program that begins with it.
 
 - **Console** is the normal prompt; `exit` goes back to the desktop.
-- **Store** has all packages.
+- **Store** has all packages. Most of them put an icon here: Calc, Solve, Stats, Plot, Units, Const, School (homework, timetable, grades), Timer, QR, Passwd, games... Each of these opens a screen of its own; typed with something behind it (`units '60 km/h' m/s`) the same program answers at the prompt.
 - **System** shows memory, files and whether everything is saved; S saves, R restarts.
 
 After an installation, or after saving, you are back where you were by itself. An error stays until you press a key.
@@ -359,7 +359,7 @@ Programs that should always run are services, as on Linux: `systemctl list-units
 | `alias ll='ls -l'` | a short name for a command |
 | `edit ~/.ashrc` | commands that run at each start, for example your aliases |
 | `touch ~/.hushlogin` | no logo at the start |
-| `sudo pacman -S settings` | name, clock, prompt and desktop in a menu |
+| `sudo pacman -S settings` | a menu for all of this: name, clock, colours, saving by itself, switching off, updates, password |
 
 The minutes until it switches off are in `/etc/systemd/logind.conf`: `IdleActionSec=10min`; 0 is never.
 
