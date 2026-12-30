@@ -1106,5 +1106,14 @@ class HoldTests(unittest.TestCase):
         self.assertEqual(self.v.read("/home/evo/f"), "b" * 5000 + "c" + "d" * 3000)
 
 
+class WordTests(unittest.TestCase):
+    def test_block_in_flash_list_in_the_older_build(self):
+        import subprocess
+        code = ("import types, A84FS; A84FS.TI = types.SimpleNamespace(%s); import A84ST; print(A84ST.BLOCK)")
+        for has, word in (("archive_free=None", "block"), ("", "list")):
+            r = subprocess.run([sys.executable, "-c", code % has], capture_output=True, text=True)
+            self.assertEqual((r.stdout.strip(), r.stderr), (word, ""))
+
+
 if __name__ == "__main__":
     unittest.main()
