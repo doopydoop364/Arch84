@@ -1,7 +1,7 @@
 # A84D1: the services that come with Arch84 (Arch84 module, lazily loaded; their units: A84SY.BUILT): autosave, battery, atd, timesyncd, pacman-update.
 # They share one job, a step of each every second, so that they do not use up the jobs and 20 KB of memory each. A step must be short: what `at` runs gets a job.
 from A84FS import CLR, StorageError, VFSError, mono_s, ms_since, now_ms
-from A84CD import COMMANDS, DAEMONS, NOTES
+from A84CD import COMMANDS, DAEMONS, JOBS, NOTES
 
 QUIET = 5               # seconds without a key before it saves: a save stops everything for a moment
 SPOOL = "/var/spool/at/"
@@ -30,6 +30,8 @@ def show_notes(sh):
     while NOTES:
         sh.term.write(CLR + "y* " + NOTES.pop(0) + "\n")
     bar("ARCH84")
+    if JOBS:
+        sh.helper("A84PJ").mark()
 
 
 def autosave(sh, wait=120):

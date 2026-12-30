@@ -1,7 +1,7 @@
 # A84SY: systemctl (Arch84 module, lazily loaded). A unit is a file like on Arch:
 # /etc/systemd/system/NAME.service. A service is its commands, run once, at boot when it is enabled. With Type=simple in
 # it (flash build) it goes on running in the background as a job (A84PJ). What it prints goes to the journal (A84JR).
-from A84FS import LINK, VFSError
+from A84FS import LINK, VFSError, ms_since, now_ms
 from A84CD import COMMANDS, DAEMONS, JOBS, fail
 from A84JR import note, show, stamp
 
@@ -109,16 +109,39 @@ def live(sh, name, u):
         note(sh, "systemd", "Started " + BUILT[name[:-8]] + ".")
         return name[:-8] in DAEMONS
 
-    def body(c):
+    def once(c):
         st = 1
         try:
             for x in u["ExecStart"]:
                 st = c.run_script([x.lstrip("-@+!")], [name])
                 if st:
                     break
+        except Exception as e:
+            c.err(repr(e))
         finally:
             c.flush_out()
             note(c, name[:-8], "".join(c.term.text))
+            c.term.text = []
+        return st
+
+    def body(c):
+        st = 1
+        again = u.get("Restart", ("no",))[-1]
+        when = []
+        try:
+            while True:
+                when = when[-4:] + [now_ms()]        # (as sleep counts; the clock chip stands still in the emulator)
+                st = once(c)
+                # (130: ended by hand)
+                if known.get(name, ("",))[0] != "active (running)" or st == 130 or again != "always" and (again != "on-failure" or not st):
+                    break
+                if len(when) > 4 and (ms_since(when[0]) or 0) < 10000:
+                    note(c, "systemd", name + ": Start request repeated too quickly.")
+                    st = st or 1
+                    break
+                note(c, "systemd", name + ": Scheduled restart job.")
+                c.run_script(["sleep " + u.get("RestartSec", ("0.1",))[-1].rstrip("s")], [])
+        finally:
             if known.get(name, ("",))[0] == "active (running)":
                 known[name] = ("failed" if st else "inactive (dead)", st, stamp(c))
     known[name] = ("active (running)", 0, stamp(sh))

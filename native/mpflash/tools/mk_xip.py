@@ -263,6 +263,9 @@ def main(argv):
     packs, room = spread(qs, blobs)
     if len(packs) > LISTED:                 # the large one first, small ones fill the rest: that can save a pack
         packs, room = spread(qs, sorted(blobs, key=lambda x: x[0] != "#c"))
+    for small in (1000, 2000, 3000, 4000, 6000, 8000):     # or the small ones at the end, by size, into the gaps: as few as that takes
+        if len(packs) > LISTED:
+            packs, room = spread(qs, sorted(blobs, key=lambda x: (0, 0) if x[0] == "#c" else (1, 0) if len(x[1]) >= small else (2, -len(x[1]))))
     if len(packs) > LISTED:
         packs, room = spread(qs, sorted(blobs, key=lambda x: x[0] != "#c" and x[0] not in core))
         late = [n for p in packs[LISTED:] for n, _ in p if n == "#c" or n in core]

@@ -1,8 +1,10 @@
 # COMMAND &, jobs, fg, wait, kill. time.job is the flash build's (native/mpflash/port/arch84_job.c); here threads stand in for its stacks, only
 # one of them runs at a time, and the turn changes only where somebody sleeps: as for Arch84's own code on the calculator.
+import sys
 import threading
 import time
 import unittest
+from unittest import mock
 
 import A84C5
 import A84D1
@@ -10,6 +12,8 @@ import A84EN
 import A84FS
 import A84JR
 import A84PJ
+import A84SP
+import A84SY
 from A84CD import BUSY, COMMANDS, JOBS, NOTES
 from test_arch84 import mk, run
 
@@ -110,6 +114,16 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.r("echo here"), "here\n")
         self.assertEqual(self.r("wait; jobs"), "[1] Done  sleep 0.2\n")
         self.assertEqual(self.r("jobs"), "")
+
+    def test_the_bar_says_how_many(self):
+        bars = []
+        with mock.patch.dict(sys.modules, {"ti_system": mock.Mock(bar=bars.append)}):
+            self.r("sleep 0.1 &", "sleep 0.4 &")
+            self.assertEqual(bars[-1], "ARCH84  2 jobs")
+            self.r("sleep 0.2")
+            self.assertEqual(bars[-1], "ARCH84  1 job")
+            self.r("sleep 0.5")
+            self.assertEqual(bars[-1], "ARCH84")
 
     def test_output_waits_for_fg(self):
         self.assertEqual(self.r("{ sleep 0.05; echo late; } &"), "[1] 101\n")
@@ -289,9 +303,10 @@ class ServiceTests(JobTests):
             self.sh.vfs.dirty = False
         self.sh.k.sync = sync
         self.turns.clock = 0
-        self.real = A84D1.ms_since, A84D1.now_ms
-        A84D1.ms_since = lambda t: self.turns.clock * 1000 - t
-        A84D1.now_ms = lambda: self.turns.clock * 1000
+        now = lambda: round(self.turns.clock * 1000)
+        self.real = [mock.patch.multiple(m, now_ms=now, ms_since=lambda t: now() - t) for m in (A84D1, A84SP, A84SY)]
+        for m in self.real:
+            m.start()
         self.sh.vfs.dirty = False
         self.level = 0
         self.bars = []
@@ -305,7 +320,8 @@ class ServiceTests(JobTests):
         A84D1.bar = self.bar
         A84D1.mono_s, A84JR.mono_s = self.mono
         NOTES.clear()
-        A84D1.ms_since, A84D1.now_ms = self.real
+        for m in self.real:
+            m.stop()
         JobTests.tearDown(self)
 
     def test_autosave_saves_only_what_changed(self):
@@ -488,6 +504,47 @@ class ServiceTests(JobTests):
         self.assertIn(" a: up", self.r("journalctl -u a"))
         self.r("printf 'Type=simple\\nExecStart=false\\n' > /etc/systemd/system/b.service", "systemctl start b", "sleep 5")
         self.assertIn("b.service  failed", self.r("systemctl --failed"))
+
+    def service(self, *lines):
+        self.r("mkdir -p /etc/systemd/system", "printf 'Type=simple\\n" + "\\n".join(lines) + "\\n' > /etc/systemd/system/c.service", "systemctl start c")
+
+    def count(self):
+        return self.sh.vfs.read("/n").count("x")
+
+    def test_restart_on_failure(self):
+        self.service("ExecStart=echo x >> /n; sleep 0.3; false", "Restart=on-failure", "RestartSec=0.2")
+        self.r("sleep 1.2")                     # (half a second for a round)
+        self.assertEqual(self.count(), 3)
+        self.assertIn("c.service  active (running)", self.r("systemctl"))
+        self.assertIn("Scheduled restart", self.r("journalctl"))
+        self.r("systemctl stop c", "sleep 1")
+        self.assertEqual(self.count(), 3)
+        self.assertEqual(self.r("systemctl is-active c"), "inactive\n")
+
+    def test_no_restart_when_all_went_well(self):
+        self.service("ExecStart=echo x >> /n", "Restart=on-failure")
+        self.r("sleep 1")
+        self.assertEqual(self.count(), 1)
+        self.assertEqual(self.r("systemctl is-active c"), "inactive\n")
+
+    def test_restart_always_gives_up_when_it_ends_at_once(self):
+        self.service("ExecStart=echo x >> /n", "Restart=always")
+        self.r("sleep 3")
+        self.assertEqual(self.count(), 5)
+        self.assertEqual(self.r("systemctl is-active c"), "failed\n")
+        self.assertIn("repeated too quickly", self.r("journalctl"))
+
+    def test_a_slow_one_is_started_again_and_again(self):
+        self.service("ExecStart=echo x >> /n; false", "Restart=on-failure", "RestartSec=3")
+        self.r("sleep 25")
+        self.assertGreater(self.count(), 6)
+        self.assertEqual(self.r("systemctl is-active c"), "active\n")
+
+    def test_leaving_does_not_start_them_again(self):
+        self.service("ExecStart=echo x >> /n; sleep 100", "Restart=always")
+        self.r("sleep 1")
+        self.assertEqual(A84PJ.stop(JOBS), 0)
+        self.assertEqual(self.count(), 1)
 
 
 for n in dir(JobTests):         # (those run once, up there)
