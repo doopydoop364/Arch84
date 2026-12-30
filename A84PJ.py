@@ -111,12 +111,13 @@ def switch(i):
 
 def mark():
     # how many run, in the bar at the top. A message there stays until the next prompt (A84D1.show_notes)
-    if NOTES:
-        return
+    # (and while there are any, it does not switch off by itself)
     n = len([j for j in own() if j.status is None])
     try:
         import ti_system
-        ti_system.bar("ARCH84" + ("  " + str(n) + (" job" if n == 1 else " jobs") if n else ""))
+        ti_system.power(-1 if n else -2)
+        if not NOTES:
+            ti_system.bar("ARCH84" + ("  " + str(n) + (" job" if n == 1 else " jobs") if n else ""))
     except (ImportError, AttributeError):
         pass
 

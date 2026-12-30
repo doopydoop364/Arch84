@@ -32,7 +32,9 @@ After each restart of the calculator: run `EVOSETUP` in the Python App, leave th
 If it says that the Archive is nearly full, plug the calculator in and press ENTER; CLEAR goes on without cleaning. With EVOKER 2 you are back in
 its list afterwards and start ARCH84 again.
 
-Leaving: `exit` or `poweroff`. If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
+Leaving: `exit` or `poweroff`. With EVOKER 2 it leaves by itself after 5 minutes without a key on battery power, and saves first;
+`IdleActionSec=10min` in `/etc/systemd/logind.conf` changes that (0 is never), from the next start on.
+If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
 
 ## What is where
 

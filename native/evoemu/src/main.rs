@@ -100,13 +100,16 @@ fn plug(m: &mut Machine) -> Res<Usb> {
 
 fn open_flash(p: &str) -> Res<Machine> {
     let nv = NvState::read_file(Path::new(p)).map_err(|e| format!("{p}: {e}"))?;
-    Machine::from_nv(nv, &Layout::EVO_7_1).map_err(|e| format!("{p}: {e}"))
+    let mut m = Machine::from_nv(nv, &Layout::EVO_7_1).map_err(|e| format!("{p}: {e}"))?;
+    m.set_gpio_input(9, Some(false));
+    Ok(m)
 }
 
 fn load(flash: &str, state: &str) -> Res<Machine> {
     let mut m = open_flash(flash)?;
     let b = std::fs::read(state).map_err(|e| format!("{state}: {e}"))?;
     m.load_state(&b).map_err(|e| format!("{state}: {e}"))?;
+    m.set_gpio_input(9, Some(false)); // the cable gives power (`charger 0`: from the battery; then Arch84 switches off by itself)
     Ok(m)
 }
 
@@ -168,7 +171,7 @@ fn run() -> Res<()> {
                     m.set_key(k, *d == "1");
                     String::new()
                 }),
-                // battery 0 (empty) to 8 (full); charger 1: the cable gives power
+                // battery 0 (empty) to 8 (full); charger 1: the cable gives power (as it does at the start)
                 ["battery", n] => n.parse().map_err(|_| "0 to 8".to_string()).map(|n: u8| {
                     m.set_battery_cutoff(Some(n));
                     String::new()

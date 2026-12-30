@@ -290,12 +290,25 @@ def greet(self):
         pass
 
 
+def idle(self):
+    # after how many minutes without a key it ends by itself (arch84_gfx.c, no_key): as systemd-logind's IdleActionSec, 0 is never
+    for l in self.vfs.lines("/etc/systemd/logind.conf"):
+        if l.strip().startswith("IdleActionSec="):
+            n = l.split("=", 1)[1].strip()
+            try:
+                self.term.power(int(n[:-3] if n.endswith("min") else n))
+            except ValueError:
+                self.term.post("[ WARN ] logind.conf: IdleActionSec=5min, for example\n")
+
+
 def login(self):
     # from the loaded system to the first prompt. -> a line to run there: archinstall leaves a script for the first start
     t = self.term
     self.k.spin("Startup (hold CLEAR to skip)")
     skipped = t.safe_key(self.k.tick)
     asked = False
+    if self.vfs.isfile("/etc/systemd/logind.conf") and hasattr(t, "power"):
+        idle(self)
     if self.vfs.isfile("/etc/shadow") and not starter():        # (the starter asks nobody)
         load_environment(self)
         self.k.who = self.k.env["USER"]
