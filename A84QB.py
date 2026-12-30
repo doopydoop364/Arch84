@@ -22,17 +22,22 @@ def heights(C, a, n, lo, hi):
     return r
 
 
-def limits(z):
-    # lowest and highest to show. Next to a pole (1/x) the largest values would make all the rest flat: they are cut
+def limits(z, n):
+    # lowest and highest to show. Next to a pole (1/x) the largest values would make all the rest flat: they are cut. There
+    # the neighbours, to the sides or before and behind, are not half as large. A peak that is only narrow stays whole
     s = sorted([v for v in z if v is not None])
     if not s:
         return None
     a = s[len(s) // 4]
     b = s[len(s) * 3 // 4]
     lo, hi = s[0], s[-1]
-    if b > a:
-        lo = max(lo, a - 4 * (b - a))
-        hi = min(hi, b + 4 * (b - a))
+    if b - a > 1e-4 * (hi - lo):
+        for v in (lo, hi):
+            i = z.index(v)
+            for near in ((i - 1, i % n), (i + 1, (i + 1) % n)), ((i - n, i >= n), (i + n, i + n < n * n)):
+                near = [z[k] if v > 0 else -z[k] for k, ok in near if ok and z[k] is not None]
+                if near and max(near) < .55 * abs(v):
+                    return max(s[0], a - 4 * (b - a)), min(s[-1], b + 4 * (b - a))
     return lo, hi
 
 
@@ -132,7 +137,7 @@ def cmd_plot3d(sh, args):
     finally:
         C = None
         sys.modules.pop("CAS84C", None)
-    m = limits(z)
+    m = limits(z, n)
     if m is None:
         sh.err("plot3d: no values there")
         return 1
