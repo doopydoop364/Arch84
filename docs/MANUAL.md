@@ -314,6 +314,19 @@ coffee
 
 `a && b` runs b only if a worked, `a || b` only if it did not, `a; b` both. `*` stands for any part of a name: `ls *.txt`.
 
+**Versions of a folder: `git`** (`sudo pacman -S git`). It works like the real one, with the same numbers, but only on the calculator: no `clone` or `push`.
+
+    $ cd project
+    $ git init
+    $ git add .
+    $ git commit -m "It works"
+    $ git status                  what is different now
+    $ git diff                    and which lines
+    $ git log --oneline
+    $ git restore prog.c          back to the last version
+    $ git switch -c idea          try something; git switch main goes back
+    $ git merge idea              take it over, if main has not moved on
+
 ## 13. Your own programs
 
 **A script** is a file with commands. Make one with `edit greet`, or like this:

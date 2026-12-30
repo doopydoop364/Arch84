@@ -11,7 +11,7 @@ from test_packages import SRC, install
 
 NOW = "sudo date -s '2026-12-30 09:50:00'"      # a Wednesday
 # no icon: for the prompt, they work on what is typed after them or comes from a pipe
-PROMPT = "ascii cc coreutils-extra cowfortune cowsay crun diffutils fortune hashsums hello tldr tree util-linux-extra".split()
+PROMPT = "ascii cc coreutils-extra cowfortune cowsay crun diffutils fortune git hashsums hello tldr tree util-linux-extra".split()
 
 
 def run(pkg, line, *keys, setup=()):

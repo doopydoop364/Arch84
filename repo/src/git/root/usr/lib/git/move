@@ -1,0 +1,231 @@
+#!/usr/bin/python
+# git: what changes files and branches (loaded by /usr/bin/git)
+def fetch(p, e):
+    # a file as the entry says, or gone
+    f = T + "/" + p
+    if e is None:
+        if v.isfile(f):
+            v.remove(f)
+        while "/" in p:
+            p = p[:p.rfind("/")]
+            if v.isdir(T + "/" + p) and not v.listdir(T + "/" + p) and sh.cwd != T + "/" + p:
+                v.remove(T + "/" + p)
+        return
+    d = p.split("/")
+    for k in range(1, len(d)):
+        x = T + "/" + "/".join(d[:k])
+        if not v.isdir(x):
+            v.mkdir(x)
+    v.copyfile(obj(e[1]), f)
+    if mode(f) != e[0]:
+        cap("chmod " + ("+x " if e[0] == "100755" else "-x ") + quote(f))
+
+
+def move_to(new, what):
+    # the files from HEAD to the tree `new`. What was changed since then stays, or nothing happens
+    old = tree_of(head())
+    ix = index()
+    ch = changed(ix)
+    d = between(old, new)
+    bad = [p for p in sorted(d) if ix.get(p) != new.get(p) and (ix.get(p) != old.get(p) or p in ch)]
+    un = [p for p in sorted(d) if d[p] == "A" and p not in ix and v.exists(T + "/" + p) and not (v.isfile(T + "/" + p) and same(p, new[p][1]))]
+    bad = [p for p in bad if p not in un]
+    if bad:
+        die("error: Your local changes to the following files would be overwritten by " + what + ":\n\t" + "\n\t".join(bad)
+            + "\nPlease commit your changes or stash them before you " + ("merge." if what == "merge" else "switch branches.") + "\nAborting", 1)
+    if un:
+        die("error: The following untracked working tree files would be overwritten by " + what + ":\n\t" + "\n\t".join(un)
+            + "\nPlease move or remove them before you " + ("merge." if what == "merge" else "switch branches.") + "\nAborting", 1)
+    for p in d:
+        if ix.get(p) == new.get(p):
+            continue
+        fetch(p, new.get(p))
+        if p in new:
+            ix[p] = new[p]
+        else:
+            ix.pop(p, None)
+    put_index(ix)
+    return old
+
+
+def c_branch():
+    b = branch()
+    x = [a for a in A if a[:1] != "-"]
+    if "-d" in A or "-D" in A:
+        for n in x:
+            i = rd("/refs/heads/" + n).strip()
+            if n == b:
+                die("error: cannot delete branch '" + n + "' used by worktree at '" + (T or "/") + "'", 1)
+            if not i:
+                die("error: branch '" + n + "' not found", 1)
+            if "-d" in A and not older(i, head()):
+                die("error: the branch '" + n + "' is not fully merged", 1)
+            v.remove(G + "/refs/heads/" + n)
+            print("Deleted branch " + n + " (was " + i[:7] + ").")
+    elif x:
+        new_branch(x[0], rev(x[1] if len(x) > 1 else "HEAD"))
+    else:
+        if b is None:
+            print("* (HEAD detached at " + head()[:7] + ")")
+        for n in sorted(v.listdir(G + "/refs/heads")):
+            print(("* " if n == b else "  ") + n)
+
+
+def new_branch(n, i):
+    if v.isfile(G + "/refs/heads/" + n):
+        die("fatal: a branch named '" + n + "' already exists")
+    if not n or n[0] in "-." or n == "HEAD" or [c for c in n if c in " ~^:?*[\\/"]:
+        die("fatal: '" + n + "' is not a valid branch name")
+    if i:
+        v.write(G + "/refs/heads/" + n, i + "\n")
+
+
+def older(a, b):
+    # is a the same as b, or before it?
+    todo = [b]
+    seen = set()
+    while todo:
+        i = todo.pop()
+        if i == a:
+            return True
+        if i and i not in seen:
+            seen.add(i)
+            todo += commit_of(i)[1]
+            sh.poll()
+    return False
+
+
+def mine():
+    # what was changed and came along
+    ix = index()
+    st = between(tree_of(head()), ix)
+    st.update(changed(ix))
+    for p in sorted(st):
+        print(st[p] + "\t" + p)
+
+
+def go(n, new=False, at=None, det=False):
+    # to a branch or a commit
+    if new:
+        i = rev(at) if at else head()
+        if at:
+            move_to(tree_of(i), "checkout")
+        new_branch(n, i)
+        v.write(G + "/HEAD", "ref: refs/heads/" + n + "\n")
+        sh.err("Switched to a new branch '" + n + "'")
+        return
+    if n == branch():
+        sh.err("Already on '" + n + "'")
+        return
+    is_b = v.isfile(G + "/refs/heads/" + n)
+    was = head() if branch() is None else ""
+    if not is_b and not det:
+        die("fatal: invalid reference: " + n)
+    i = rev(n)
+    move_to(tree_of(i), "checkout")
+    v.write(G + "/HEAD", "ref: refs/heads/" + n + "\n" if is_b else i + "\n")
+    mine()
+    if was and was != i:
+        sh.err("Previous HEAD position was " + was[:7] + " " + commit_of(was)[3].split("\n")[0])
+    sh.err("Switched to branch '" + n + "'" if is_b else "HEAD is now at " + i[:7] + " " + commit_of(i)[3].split("\n")[0])
+
+
+def back(w, staged, src=None):
+    # files as in the index, or as in a commit; staged: only the index changes
+    ix = index()
+    t = tree_of(src or head()) if staged or src else ix
+    p = [path(x) for x in w]
+    hit = [f for f in set(list(t) + (list(ix) if staged else [])) if under(f, p)]
+    if not p or not hit:
+        die("error: pathspec '" + (w[0] if w else "") + "' did not match any file(s) known to git", 1)
+    for f in hit:
+        if not staged:
+            fetch(f, t[f])
+        if staged or src:
+            if f in t:
+                ix[f] = t[f]
+            else:
+                ix.pop(f, None)
+    put_index(ix)
+    return len(hit)
+
+
+def c_switch():
+    if A[:1] in (["-c"], ["--create"]) and len(A) > 1:
+        go(A[1], True, A[2] if len(A) > 2 else None)
+    elif len(A) == 1:
+        go(A[0])
+    else:
+        die("usage: git switch BRANCH | -c NEW [COMMIT]", 129)
+
+
+def c_checkout():
+    if A[:1] == ["-b"] and len(A) > 1:
+        go(A[1], True, A[2] if len(A) > 2 else None)
+    elif "--" in A:
+        k = A.index("--")
+        back(A[k + 1:], False, rev(A[0]) if k else None)
+    elif len(A) == 1 and not v.isfile(G + "/refs/heads/" + A[0]) and v.exists(sh.resolve(A[0])):
+        n = back(A, False)
+        sh.err("Updated " + str(n) + " path" + ("" if n == 1 else "s") + " from the index")
+    elif len(A) == 1:
+        go(A[0], det=True)
+    else:
+        die("usage: git checkout BRANCH | COMMIT | -b NEW | [COMMIT] -- FILE...", 129)
+
+
+def c_restore():
+    st = "--staged" in A
+    back([x for x in A if x != "--staged" and x != "--"], st)
+
+
+def c_reset():
+    x = [a for a in A if a[:1] != "-"]
+    if "--hard" in A or "--soft" in A:
+        i = rev(x[0] if x else "HEAD")
+        if "--hard" in A:
+            t = tree_of(i)
+            ix = index()
+            for p in set(list(ix) + list(t)):
+                fetch(p, t.get(p))
+            put_index(t)
+            print("HEAD is now at " + i[:7] + " " + commit_of(i)[3].split("\n")[0])
+        set_head(i)
+    else:
+        back(x or ["."] if not x or T == "" else x, True) if x else put_index(tree_of(head()))
+
+
+def c_merge():
+    if len(A) != 1:
+        die("usage: git merge BRANCH", 129)
+    i = rev(A[0])
+    h = head()
+    if older(i, h):
+        print("Already up to date.")
+        return
+    if h and not older(h, i):
+        die("fatal: Not possible to fast-forward, aborting. (Both branches have commits of their own; this git cannot put them together.)")
+    print("Updating " + h[:7] + ".." + i[:7] + "\nFast-forward")
+    t = tree_of(i)
+    old = move_to(t, "merge")
+    set_head(i)
+    show_diff(old, t, (), True)
+    modes(old, t)
+
+
+def c_rm():
+    ix = index()
+    cached = "--cached" in A
+    ch = changed(ix)
+    h = tree_of(head())
+    for x in [a for a in A if a[:1] != "-"]:
+        p = path(x)
+        if p not in ix:
+            die("fatal: pathspec '" + x + "' did not match any files")
+        if not cached and "-f" not in A and (ch.get(p) == "M" or h.get(p) != ix[p]):
+            die("error: '" + p + "' has local changes (use --cached to keep the file, or -f)", 1)
+        ix.pop(p)
+        if not cached:
+            fetch(p, None)
+        print("rm '" + p + "'")
+    put_index(ix)

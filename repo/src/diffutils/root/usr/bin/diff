@@ -42,7 +42,7 @@ def script(a, b):
     v = {1: 0}
     tr = []
     d = 0
-    while True:
+    while n and m:          # (one side has nothing left: no search, it kept 300 KB for 900 new lines)
         tr.append(dict(v))
         for k in range(-d, d + 1, 2):
             x = v[k + 1] if k == -d or k != d and v[k - 1] < v[k + 1] else v[k - 1] + 1
@@ -56,8 +56,8 @@ def script(a, b):
             sh.poll()
             continue
         break
-    gone = set()
-    new = set()
+    gone = set(range(p, p + n)) if not m else set()
+    new = set(range(p, p + m)) if not n else set()
     x, y = n, m
     while d:
         v = tr[d]

@@ -1,0 +1,442 @@
+#!/usr/bin/python
+# git COMMAND: versions of a folder. The ids are those of the real git: the same files, names and times give the same commit.
+# In .git: HEAD, index ("MODE ID PATH" lines), refs/heads/BRANCH, objects/ID (as they are, not packed as the real one does)
+from A84FS import VFSError
+from A84A1 import parts
+from A84SX import capture, match
+v = sh.vfs
+A = argv[1:]
+ZERO = "0" * 40
+
+
+class Bad(Exception):
+    pass
+
+
+def cap(line):
+    sh.flush_out()          # (Arch84 up to 1798656392 takes it for a part of the answer)
+    return capture(sh, line)
+
+
+def die(s, st=128):
+    raise Bad(s, st)
+
+
+def sha1(b):
+    import time
+    if hasattr(time, "sha1"):       # (newer versions of Arch84 have it in C: 3.5 KB took 6 s here)
+        return "".join(["%02x" % x for x in time.sha1(b)])
+    n = len(b)
+    b = b + b"\x80" + bytes((55 - n) % 64) + bytes([n * 8 >> s & 255 for s in range(56, -1, -8)])
+    M = 0xffffffff
+    h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0]
+    for p in range(0, len(b), 64):
+        w = [b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3] for i in range(p, p + 64, 4)]
+        for i in range(16, 80):
+            x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]
+            w.append((x << 1 | x >> 31) & M)
+        a, q, c, d, e = h
+        for i in range(80):
+            if i < 20:
+                f = (q & c | ~q & d) + 0x5a827999
+            elif i < 40:
+                f = (q ^ c ^ d) + 0x6ed9eba1
+            elif i < 60:
+                f = (q & c | q & d | c & d) + 0x8f1bbcdc
+            else:
+                f = (q ^ c ^ d) + 0xca62c1d6
+            a, q, c, d, e = ((a << 5 | a >> 27) + f + e + w[i]) & M, a, (q << 30 | q >> 2) & M, c, d
+        h = [(x + y) & M for x, y in zip(h, (a, q, c, d, e))]
+        if p % 1024 == 0:
+            sh.poll()
+    return "".join(["%08x" % x for x in h])
+
+
+def top():
+    # the folder above that has a .git
+    d = sh.cwd
+    while not v.isdir(d.rstrip("/") + "/.git"):
+        if d == "/":
+            die("fatal: not a git repository (or any of the parent directories): .git")
+        d = d[:d.rfind("/")] or "/"
+    return d.rstrip("/")
+
+
+def rd(p):
+    return v.read(G + p) if v.isfile(G + p) else ""
+
+
+def obj(i):
+    return G + "/objects/" + i
+
+
+def keep(kind, body, raw=None):
+    # -> the id; body is what lies in objects, raw what the real git counts
+    raw = body.encode() if raw is None else raw
+    i = sha1((kind + " " + str(len(raw))).encode() + b"\0" + raw)
+    if not v.isfile(obj(i)):
+        v.write(obj(i), body)
+    return i
+
+
+def blob(p):
+    raw = v.read(p).encode()
+    i = sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw)
+    if not v.isfile(obj(i)):
+        v.copyfile(p, obj(i))
+    return i
+
+
+def mode(p):
+    m = v.get(p).m
+    return "100755" if m is not None and m & 64 else "100644"
+
+
+def index():
+    d = {}
+    for ln in rd("/index").split("\n"):
+        if ln:
+            m, i, p = ln.split(" ", 2)
+            d[p] = (m, i)
+    return d
+
+
+def put_index(d):
+    v.write(G + "/index", "".join([d[p][0] + " " + d[p][1] + " " + p + "\n" for p in sorted(d)]))
+
+
+def put_tree(d):
+    # {path: (mode, id)} -> the id of the tree
+    here = []
+    below = {}
+    for p in d:
+        a, s, b = p.partition("/")
+        if s:
+            below.setdefault(a, {})[b] = d[p]
+        else:
+            here.append((p, d[p]))
+    here += [(a, ("40000", put_tree(below[a]))) for a in below]
+    here.sort(key=lambda x: (x[0] + ("/" if x[1][0] == "40000" else "")).encode())
+    raw = b"".join([(m + " " + n).encode() + b"\0" + bytes([int(i[k:k + 2], 16) for k in range(0, 40, 2)]) for n, (m, i) in here])
+    return keep("tree", "".join([m + " " + i + " " + n + "\n" for n, (m, i) in here]), raw)
+
+
+def tree(i, pre="", d=None):
+    # the id of a tree -> {path: (mode, id)}
+    d = {} if d is None else d
+    for ln in v.read(obj(i)).split("\n"):
+        if ln:
+            m, x, n = ln.split(" ", 2)
+            if m == "40000":
+                tree(x, pre + n + "/", d)
+            else:
+                d[pre + n] = (m, x)
+    return d
+
+
+def branch():
+    # the name of the branch, or None: HEAD is a commit
+    h = rd("/HEAD").strip()
+    return h[16:] if h[:16] == "ref: refs/heads/" else None
+
+
+def head():
+    b = branch()
+    return (rd("/HEAD") if b is None else rd("/refs/heads/" + b)).strip()
+
+
+def set_head(i):
+    b = branch()
+    v.write(G + ("/HEAD" if b is None else "/refs/heads/" + b), i + "\n")
+
+
+def commit_of(i):
+    # -> (tree, [parents], author line, message)
+    h, s, msg = v.read(obj(i)).partition("\n\n")
+    t = a = ""
+    p = []
+    for ln in h.split("\n"):
+        k, s, x = ln.partition(" ")
+        if k == "tree":
+            t = x
+        elif k == "parent":
+            p.append(x)
+        elif k == "author":
+            a = x
+    if not t:
+        die("fatal: not a commit: " + i)
+    return t, p, a, msg
+
+
+def rev(s):
+    # HEAD, HEAD~2, main^, 1a2b3c4 -> the id
+    n = 0
+    b = s
+    while b[-1:] == "^" or "~" in b:
+        if b[-1:] == "^":
+            b = b[:-1]
+            n += 1
+        else:
+            k = b.rfind("~")
+            if not (b[k + 1:] or "1").isdigit():
+                break
+            n += int(b[k + 1:] or 1)
+            b = b[:k]
+    i = head() if b in ("HEAD", "@") else rd("/refs/heads/" + b).strip() if b else ""
+    if not i and len(b) > 3:
+        x = [o for o in v.listdir(G + "/objects") if o.startswith(b) and v.read(obj(o))[:5] == "tree "]
+        i = x[0] if len(x) == 1 else ""
+    while i and n:
+        i = (commit_of(i)[1] or [""])[0]
+        n -= 1
+    if not i:
+        die("fatal: bad revision '" + s + "'")
+    return i
+
+
+def tree_of(i):
+    return tree(commit_of(i)[0]) if i else {}
+
+
+def ignored(p, pats):
+    n = p.rstrip("/")
+    for x in pats:
+        if x[-1:] == "/" and p[-1:] != "/":
+            continue
+        x = x.rstrip("/")
+        if match(x.lstrip("/"), n) if "/" in x else match(x, n[n.rfind("/") + 1:]):
+            return True
+    return False
+
+
+def files(d="", pats=None, out=None):
+    # all files of the folder, without what .gitignore names
+    if out is None:
+        out = []
+        pats = [x.strip() for x in (v.read(T + "/.gitignore") if v.isfile(T + "/.gitignore") else "").split("\n")]
+        pats = [x for x in pats if x and x[0] != "#"]
+    for n in v.listdir(T + "/" + d):
+        p = d + n
+        if v.isdir(T + "/" + p):
+            if n != ".git" and not ignored(p + "/", pats):
+                files(p + "/", pats, out)
+        elif not ignored(p, pats):
+            out.append(p)
+    return out
+
+
+def same(p, i):
+    # is the file as in the object?
+    return v.size(T + "/" + p) == v.size(obj(i)) and v.read(T + "/" + p) == v.read(obj(i))
+
+
+def changed(ix):
+    # what is not as in the index -> {path: "M" or "D"}
+    d = {}
+    for p in ix:
+        if not v.isfile(T + "/" + p):
+            d[p] = "D"
+        elif mode(T + "/" + p) != ix[p][0] or not same(p, ix[p][1]):
+            d[p] = "M"
+    return d
+
+
+def between(a, b):
+    # two trees -> {path: "A", "M" or "D"}
+    d = {p: "D" for p in a if p not in b}
+    for p in b:
+        if p not in a:
+            d[p] = "A"
+        elif a[p] != b[p]:
+            d[p] = "M"
+    return d
+
+
+def path(p):
+    # as typed -> as in the index
+    p = sh.resolve(p)
+    if p == (T or "/"):
+        return ""
+    if not p.startswith(T + "/"):
+        die("fatal: " + p + ": outside repository")
+    return p[len(T) + 1:]
+
+
+def under(p, want):
+    return not want or any([w == "" or p == w or p.startswith(w + "/") for w in want])
+
+
+def quote(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def work_tree(ix, ids=True):
+    # the entries of the files as they are now, of those in the index
+    ch = changed(ix)
+    b = dict(ix)
+    for p in ch:
+        if ch[p] == "D":
+            b.pop(p)
+        else:
+            raw = v.read(T + "/" + p).encode()
+            b[p] = (mode(T + "/" + p), sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw))
+    return b
+
+
+def config(k, new=None):
+    # user.name: of this folder, else of ~/.gitconfig
+    sec, s, name = k.partition(".")
+    for f in ([new[0]] if new else [G + "/config", sh.resolve("~/.gitconfig")] if G else [sh.resolve("~/.gitconfig")]):
+        t = v.read(f).split("\n") if v.isfile(f) else []
+        now = ""
+        at = None
+        for n in range(len(t)):
+            x = t[n].strip()
+            if x[:1] == "[":
+                now = x[1:-1]
+                if now == sec:
+                    at = n
+            elif now == sec and x.partition("=")[0].strip() == name:
+                if not new:
+                    return x.partition("=")[2].strip()
+                t[n] = "\t" + name + " = " + new[1]
+                at = -1
+                break
+        if new:
+            if at is None:
+                t = [x for x in t if x] + ["[" + sec + "]", "\t" + name + " = " + new[1]]
+            elif at >= 0:
+                t.insert(at + 1, "\t" + name + " = " + new[1])
+            v.write(f, "\n".join(t).rstrip("\n") + "\n")
+    return None
+
+
+def c_init():
+    d = sh.resolve(A[0] if A else ".")
+    for x in (d, d + "/.git", d + "/.git/objects", d + "/.git/refs", d + "/.git/refs/heads"):
+        if not v.isdir(x):
+            v.mkdir(x)
+    old = v.isfile(d + "/.git/HEAD")
+    if not old:
+        v.write(d + "/.git/HEAD", "ref: refs/heads/main\n")
+    print(("Reinitialized existing" if old else "Initialized empty") + " Git repository in " + d.rstrip("/") + "/.git/")
+
+
+def c_add():
+    if not A:
+        die("Nothing specified, nothing added.", 0)
+    want = [path(x) for x in A if x not in ("-A", "--all")] or [""]
+    ix = index()
+    have = files()
+    for w in want:
+        if w and not v.exists(T + "/" + w) and not [p for p in ix if under(p, [w])]:
+            die("fatal: pathspec '" + w + "' did not match any files")
+    ch = changed({p: ix[p] for p in ix if under(p, want)})
+    for p in ch:
+        if ch[p] == "D":
+            ix.pop(p)
+    for p in have:
+        if under(p, want) and (p in ch or p not in ix):
+            ix[p] = (mode(T + "/" + p), blob(T + "/" + p))
+            sh.poll()
+    put_index(ix)
+
+
+def c_status(first="No commits yet"):
+    ix = index()
+    b = branch()
+    h = head()
+    st = between(tree_of(h), ix)
+    ch = changed(ix)
+    un = []
+    for p in files():
+        if p not in ix:
+            # a folder with nothing of ours in it is one line
+            d = p.split("/")
+            for k in range(1, len(d)):
+                x = "/".join(d[:k]) + "/"
+                if not [q for q in ix if q.startswith(x)]:
+                    p = x
+                    break
+            if p not in un:
+                un.append(p)
+    un.sort()
+    if "-s" in A or "--short" in A or "--porcelain" in A:
+        for p in sorted(set(list(st) + list(ch))):
+            print(st.get(p, " ") + ch.get(p, " ") + " " + p)
+        for p in un:
+            print("?? " + p)
+        return
+    print("On branch " + b if b is not None else "HEAD detached at " + h[:7])
+    if not h:
+        print("\n" + first)
+    names = {"A": "new file:   ", "M": "modified:   ", "D": "deleted:    "}
+    gap = "" if h else "\n"
+    for t, d in (("Changes to be committed:", st), ("Changes not staged for commit:", ch)):
+        if d:
+            print(gap + t)
+            gap = "\n"
+            for p in sorted(d):
+                print("\t" + names[d[p]] + p)
+    if un:
+        print(gap + "Untracked files:\n\t" + "\n\t".join(un))
+        gap = "\n"
+    if st:
+        print()
+        return
+    print(gap + ("no changes added to commit" if ch else "nothing added to commit but untracked files present" if un else
+                 "nothing to commit, working tree clean" if h else "nothing to commit"))
+
+
+def c_config():
+    gl = "--global" in A
+    x = [a for a in A if a[:2] != "--"]
+    if not x or "." not in x[0]:
+        die("usage: git config [--global] NAME [VALUE]   (user.name, user.email)", 129)
+    if len(x) == 1:
+        s = config(x[0])
+        if s is None:
+            exit(1)
+        print(s)
+    else:
+        if not gl and not G:
+            die("fatal: not in a git directory")
+        config(x[0], (sh.resolve("~/.gitconfig") if gl else G + "/config", x[1]))
+
+
+# what each command needs: l is /usr/lib/git/look, m is /usr/lib/git/move
+C = {"init": "", "add": "", "status": "", "config": "", "commit": "l", "log": "l", "show": "l", "diff": "l", "branch": "m", "switch": "m", "checkout": "m",
+     "restore": "m", "reset": "m", "rm": "m", "merge": "lm"}
+T = G = ""
+try:
+    c = A.pop(0) if A else ""
+    if c == "--version":
+        print("git version 2 (Arch84, small)")
+    elif c not in C:
+        if c in ("clone", "push", "pull", "fetch", "remote"):
+            die("git: no network here: '" + c + "' does not exist", 1)
+        if c and c != "help" and c != "--help":
+            sh.err("git: '" + c + "' is not a git command.")
+        print("usage: git COMMAND\n " + "\n ".join(sorted(C)))
+        exit(0 if c in ("help", "--help") else 1)
+    else:
+        if c not in ("init", "config"):
+            T = top()
+            G = T + "/.git"
+        elif c == "config":
+            try:
+                T = top()
+                G = T + "/.git"
+            except Bad:
+                pass
+        for x, f in ("l", "look"), ("m", "move"):
+            if x in C[c]:
+                for code in parts(sh.lines("/usr/lib/git/" + f)):
+                    exec(code, globals())
+        globals()["c_" + c]()
+except Bad as e:
+    sh.err(e.args[0])
+    exit(e.args[1])
+except VFSError as e:
+    sh.err("fatal: " + str(e))
+    exit(128)

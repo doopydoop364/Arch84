@@ -410,12 +410,24 @@ static mp_obj_t c_kdf(mp_obj_t pw, mp_obj_t salt, mp_obj_t rounds) {
     return mp_obj_new_bytes(h, 32);
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(c_kdf_o, c_kdf);
+#ifndef ARCH84_WEB
+/* time.sha1(bytes): 20 bytes */
+static mp_obj_t c_sha1(mp_obj_t b) {
+    mp_buffer_info_t k;
+    uint8_t h[20];
+    mp_get_buffer_raise(b, &k, MP_BUFFER_READ);
+    arch84_sha1(k.buf, k.len, h);
+    return mp_obj_new_bytes(h, 20);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(c_sha1_o, c_sha1);
+#endif
 extern const mp_obj_fun_builtin_var_t arch84_front_o, arch84_screen_o;
 extern const mp_obj_fun_builtin_fixed_t arch84_cards_o;
 mp_obj_t arch84_apps(size_t, const mp_obj_t *);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 2, arch84_apps);
 static const mp_rom_map_elem_t c_tab[] = {
 #ifndef ARCH84_WEB
+    { MP_ROM_QSTR(MP_QSTR_sha1), MP_ROM_PTR(&c_sha1_o) },
     { MP_ROM_QSTR(MP_QSTR_front), MP_ROM_PTR(&arch84_front_o) },
     { MP_ROM_QSTR(MP_QSTR_cards), MP_ROM_PTR(&arch84_cards_o) },
 #endif

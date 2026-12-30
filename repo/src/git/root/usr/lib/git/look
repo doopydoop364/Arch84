@@ -1,0 +1,265 @@
+#!/usr/bin/python
+# git: what compares and shows (loaded by /usr/bin/git)
+def one_diff(p, a, b, fb):
+    # the difference of one file. a, b: entries or None; fb: where the new one is
+    if not v.isfile(G + "/empty"):
+        v.write(G + "/empty", "")
+    fa = obj(a[1]) if a else G + "/empty"
+    t = cap("diff -u " + quote(fa) + " " + quote(fb if b else G + "/empty")).split("\n")
+    if len(t) < 3 and (a and a[1]) != (b and b[1]) and v.size(fa) + v.size(fb if b else G + "/empty"):
+        die("fatal: diff failed for " + p + " (memory?)")
+    out = ["diff --git a/" + p + " b/" + p]
+    if not a:
+        out.append("new file mode " + b[0])
+    elif not b:
+        out.append("deleted file mode " + a[0])
+    elif a[0] != b[0]:
+        out += ["old mode " + a[0], "new mode " + b[0]]
+    if (a and a[1]) != (b and b[1]):
+        out.append("index " + (a[1] if a else ZERO)[:7] + ".." + (b[1] if b else ZERO)[:7] + (" " + a[0] if a and b and a[0] == b[0] else ""))
+    if len(t) > 2:
+        out += ["--- " + ("a/" + p if a else "/dev/null"), "+++ " + ("b/" + p if b else "/dev/null")]
+        old = v.read(fa).split("\n")
+        for ln in t[2:]:
+            if ln[:4] == "@@ -":
+                n = int(ln[4:].split(" ")[0].split(",")[0]) - 2
+                while n >= 0 and not (old[n][:1].isalpha() or old[n][:1] in ("_", "$")):
+                    n -= 1
+                if n >= 0:
+                    ln += " " + old[n][:80].rstrip()
+            out.append(ln)
+    return out
+
+
+def count(t):
+    # -> lines added, lines removed
+    t = [x[:1] for x in t[t.index([x for x in t if x[:3] == "+++"][0]) + 1:]] if [x for x in t if x[:3] == "+++"] else []
+    return t.count("+"), t.count("-")
+
+
+def total(n, a, d):
+    s = " " + str(n) + " file" + ("" if n == 1 else "s") + " changed"
+    if a or not d:
+        s += ", " + str(a) + " insertion" + ("" if a == 1 else "s") + "(+)"
+    if d or not a:
+        s += ", " + str(d) + " deletion" + ("" if d == 1 else "s") + "(-)"
+    return s
+
+
+def show_diff(a, b, want=(), stat=False, work=False):
+    # two trees (work: the second one is the folder)
+    ch = between(a, b)
+    rows = []
+    for p in sorted(ch):
+        if under(p, want):
+            t = one_diff(p, a.get(p), b.get(p), T + "/" + p if work else obj(b[p][1]) if p in b else "")
+            if stat:
+                rows.append((p,) + count(t))
+            else:
+                paint(t)
+            sh.poll()
+    if rows:
+        w = max([len(r[0]) for r in rows])
+        for p, x, y in rows:
+            n = x + y
+            k = min(1, 12 / n) if n else 0
+            print(" " + p + " " * (w - len(p)) + " | " + str(n) + (" " if n else "") + "+" * int(x * k + 0.99) + "-" * int(y * k + 0.99))
+        print(total(len(rows), sum([r[1] for r in rows]), sum([r[2] for r in rows])))
+
+
+def paint(t):
+    # with colours, when it goes to the screen
+    if sh._sink is not None or not hasattr(sh.term, "translate"):
+        for x in t:
+            print(x)
+        return
+    body = False
+    for x in t:
+        c = "36" if x[:2] == "@@" else "32" if body and x[:1] == "+" else "31" if body and x[:1] == "-" else "1" if not body else ""
+        body = body or x[:2] == "@@"
+        print("\x1b[" + c + "m" + x + "\x1b[0m" if c else x)
+
+
+def who(kind):
+    # "NAME <MAIL> SECONDS ZONE"
+    e = sh.k.env
+    n = e.get("GIT_" + kind + "_NAME") or config("user.name") or e.get("USER", "evo")
+    m = e.get("GIT_" + kind + "_EMAIL") or config("user.email") or e.get("USER", "evo") + "@" + sh.k.hostname()
+    d = e.get("GIT_" + kind + "_DATE") or cap("date '+%s %z' 2> /dev/null")
+    x = d.split(" ")
+    if len(x) != 2 or not x[0].isdigit() or len(x[1]) != 5:
+        d = "0 +0000"
+    return n + " <" + m + "> " + d
+
+
+def when(a):
+    from A84C5 import DAYS, MONTHS, civil_from_days
+    x = a.split(" ")
+    z = x[-1]
+    s = int(x[-2]) + (int(z[1:3]) * 60 + int(z[3:])) * (-60 if z[0] == "-" else 60)
+    y, m, d = civil_from_days(s // 86400)
+    s, k = s % 86400, s // 86400
+    return DAYS[(k + 4) % 7] + " " + MONTHS[m - 1] + " %d %02d:%02d:%02d %d " % (d, s // 3600, s // 60 % 60, s % 60, y) + z
+
+
+def c_commit():
+    msg = []
+    al = am = ok = False
+    i = 0
+    while i < len(A):
+        x = A[i]
+        if x in ("-m", "-am", "--message") and i + 1 < len(A):
+            i += 1
+            msg.append(A[i])
+            al = al or x == "-am"
+        elif x in ("-a", "--all"):
+            al = True
+        elif x == "--amend":
+            am = True
+        elif x == "--allow-empty":
+            ok = True
+        elif x != "--no-edit":
+            die("usage: git commit [-a] [--amend] -m MESSAGE", 129)
+        i += 1
+    h = head()
+    ix = index()
+    if am and not h:
+        die("fatal: You have nothing yet to amend.")
+    if al:
+        ch = changed(ix)
+        for p in ch:
+            if ch[p] == "D":
+                ix.pop(p)
+            else:
+                ix[p] = (mode(T + "/" + p), blob(T + "/" + p))
+        put_index(ix)
+    par = commit_of(h)[1] if am else [h] if h else []
+    old = tree_of(par[0] if par else "")
+    st = between(old, ix)
+    if not st and not ok and not am:
+        A[:] = []
+        c_status("Initial commit")
+        exit(1)
+    m = "\n\n".join(msg).strip()
+    if not m and am:
+        m = commit_of(h)[3].strip()
+    if not m:
+        m = (sh.ask("Message: ") or "").strip() if sh.stdin is None else ""
+    if not m:
+        die("Aborting commit due to empty commit message.", 1)
+    a = commit_of(h)[2] if am else who("AUTHOR")
+    i = keep("commit", "tree " + put_tree(ix) + "\n" + "".join(["parent " + p + "\n" for p in par]) + "author " + a
+             + "\ncommitter " + who("COMMITTER") + "\n\n" + m + "\n")
+    set_head(i)
+    b = branch()
+    print("[" + ("detached HEAD" if b is None else b) + (" (root-commit)" if not par else "") + " " + i[:7] + "] " + m.split("\n")[0])
+    if am:
+        print(" Date: " + when(a))
+    x = y = 0
+    for p in st:
+        n = count(one_diff(p, old.get(p), ix.get(p), obj(ix[p][1]) if p in ix else ""))
+        x += n[0]
+        y += n[1]
+    if st:
+        print(total(len(st), x, y))
+    modes(old, ix)
+
+
+def modes(a, b):
+    st = between(a, b)
+    for p in sorted(st):
+        if st[p] == "A":
+            print(" create mode " + b[p][0] + " " + p)
+        elif st[p] == "D":
+            print(" delete mode " + a[p][0] + " " + p)
+        elif a[p][0] != b[p][0]:
+            print(" mode change " + a[p][0] + " => " + b[p][0] + " " + p)
+
+
+def names(i):
+    # " (HEAD -> main, other)"
+    b = branch()
+    x = ["HEAD"] if b is None and head() == i else []
+    if b is not None and head() == i:
+        x.append("HEAD -> " + b)
+    x += [n for n in sorted(v.listdir(G + "/refs/heads")) if n != b and rd("/refs/heads/" + n).strip() == i]
+    return " (" + ", ".join(x) + ")" if x else ""
+
+
+def one_log(i, short):
+    t, p, a, m = commit_of(i)
+    if short:
+        print(i[:7] + (names(i) if short == 2 else "") + " " + m.split("\n")[0])
+        return
+    print("\x1b[33mcommit " + i + "\x1b[0m" if sh._sink is None and hasattr(sh.term, "translate") else "commit " + i)
+    if len(p) > 1:
+        print("Merge: " + " ".join([x[:7] for x in p]))
+    print("Author: " + a[:a.rfind(">") + 1] + "\nDate:   " + when(a) + "\n")
+    for ln in m.rstrip("\n").split("\n"):
+        print("    " + ln if ln else "")
+
+
+def c_log():
+    n = -1
+    short = 0
+    at = "HEAD"
+    k = 0
+    while k < len(A):
+        x = A[k]
+        if x == "--oneline":
+            short = 1
+        elif x == "-n" and k + 1 < len(A) and A[k + 1].isdigit():
+            k += 1
+            n = int(A[k])
+        elif x[:1] == "-" and x[1:].isdigit():
+            n = int(x[1:])
+        elif x[:1] == "-":
+            die("usage: git log [--oneline] [-N] [COMMIT]", 129)
+        else:
+            at = x
+        k += 1
+    if at == "HEAD" and not head():
+        die("fatal: your current branch '" + str(branch()) + "' does not have any commits yet")
+    i = rev(at)
+    first = True
+    while i and n:
+        if not first and not short:
+            print()
+        first = False
+        one_log(i, short)
+        i = (commit_of(i)[1] or [""])[0]
+        n -= 1
+        sh.poll()
+
+
+def c_show():
+    i = rev(A[0] if A else "HEAD")
+    one_log(i, 0)
+    print()
+    p = commit_of(i)[1]
+    show_diff(tree_of(p[0] if p else ""), tree_of(i))
+
+
+def c_diff():
+    st = "--stat" in A
+    ca = "--staged" in A or "--cached" in A
+    r = []
+    want = []
+    rest = False
+    for x in A:
+        if x == "--":
+            rest = True
+        elif x[:1] == "-" and not rest:
+            if x not in ("--stat", "--staged", "--cached"):
+                die("usage: git diff [--stat] [--staged] [COMMIT [COMMIT]] [--] [FILE...]", 129)
+        elif rest or v.exists(sh.resolve(x)):
+            want.append(path(x))
+        else:
+            r += [rev(y or "HEAD") for y in x.split("..")] if ".." in x else [rev(x)]
+    ix = index()
+    if len(r) > 1:
+        show_diff(tree_of(r[0]), tree_of(r[1]), want, st)
+    elif ca:
+        show_diff(tree_of(r[0] if r else head()), ix, want, st)
+    else:
+        show_diff(tree_of(r[0]) if r else ix, work_tree(ix), want, st, True)

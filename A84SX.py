@@ -40,6 +40,7 @@ def apart(sh, fn, arg):
 def capture(sh, code):
     if code.strip()[:1] == "<":
         code = "cat " + code
+    sh.flush_out()          # (what a program printed before this is not part of the answer)
     sink = sh._sink
     opts = sh.opts
     sh.opts = opts.replace("e", "")         # (as in bash: set -e goes into ( ), not into $( ))

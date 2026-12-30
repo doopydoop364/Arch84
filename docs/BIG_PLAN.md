@@ -248,15 +248,14 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] `todo` (in the package `notes`), `homework`, `timetable`, `grade` (package `school`, 2026-12-30)
 - [x] `solve`, `stats`, `chem`
 - [x] CAS84: algebra as a program of its own, without Arch84 (`cas84/`)
-- [ ] `cas`: CAS84 inside Arch84. In the older build it did not fit (55 KB, 41 free); with EVOKER 2 there should be room, not measured
+- [x] `cas`: CAS84 inside Arch84 (native; an optional part of the system)
   **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do
 - [x] `plot`: functions and data files (package `plot`, 2026-12-30)
-- [ ] Themes and prompt styles
+- [x] Themes (`theme`) and prompt styles (`PS1`)
 - [ ] Screensavers, `draw`
-- [ ] Original small games
-  **Partly:** snake.
+- [x] Original small games: snake, mines, bricks
 - [ ] Shell tabs (riskiest for memory)
 
 ## B5. A real system
@@ -267,7 +266,8 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] Users and permissions: chmod chown su sudo (mostly for the feel)
 - [ ] Your own AUR, built with `makepkg`
   **Partly:** `makepkg` builds packages; there is no AUR.
-- [ ] Mini `git`: init add commit log diff checkout. No GitHub cloning
+- [x] Mini `git` (2026-12-30, package `git`): init add commit status log show diff branch switch checkout restore reset rm merge (forward only) config. The same ids as the real
+  git (`test_git.py` runs both). No GitHub cloning
 
 ## B5a. Arch84 as packages (the owner's wish, 2026-12-23: "almost everything is a package"), before `archinstall`
 - [x] The table `A84YS.py`: 15 packages (`arch84` is the core; `gawk`, `grep`, `sed`, `less`, `man-db`, `edit`, `desktop`, ...), what each needs;
@@ -312,7 +312,7 @@ system. All parts of the system came together there until the optional ones (`ca
 - [ ] `ask`: a question to Claude over the bridge (uses your account, so set up together)
 
 ## B7. Later
-- [ ] `cards`: flashcards with decks from the PC
+- [x] `cards`: flashcards (package). A deck is a text file in `~/cards`; from the PC it comes like any file
 
 ## B8. Desktop
 - [x] `startx`: a simple desktop as a package: launcher, file manager, settings, terminal, small apps. Loaded only when started, and

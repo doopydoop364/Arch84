@@ -312,7 +312,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **A test that compares with real Linux (new)** - Runs the same lines in Arch84 and in bash on the PC and lists the differences, so the broken list never grows back. `value 5 | S | PC side` Needs: nothing; run it in a safe folder.
 - [x] **python prompt** _(plan)_ - Type Python inside Arch84. `value 4 | S | package` Needs: calculator test: do exec() and eval() work.
 - [ ] **App starter kit** - Example app, short guide and a PC window that shows the calculator screen. `value 4 | M | PC side` Needs: app toolkit.
-- [ ] **git (small)** _(plan)_ - init add commit log diff status checkout, on the calculator only. `value 3 | L | package` Needs: diff, program packages; in parts.
+- [x] **git (small)** **DONE 2026-12-30: package `git`.** _(plan)_ - init add commit log diff status checkout, on the calculator only. `value 3 | L | package` Needs: diff, program packages; in parts.
 - [ ] **Script checker** - sh -n, tracing and a small shellcheck. `value 3 | S | built in` Needs: parser.
 - [ ] **What did that command cost?** - Modules loaded, memory and lists used. `value 3 | S | built in` Needs: nothing.
 - [ ] **Bug report command** - One file with version, memory and last errors, without your private files. `value 3 | S | built in` Needs: crash notes.
@@ -454,7 +454,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 
 **First, because they are useful every day or without a computer** (from the lists above, `qrencode` as "QR code maker" and `units` belong here too):
 
-- [ ] **git (small)** - init, add, commit, log, diff, checkout, branch, for a folder of notes or programs; the time travel of BIG_PLAN B10 gives the store. `value 4 | L | package` Needs: B10's snapshots.
+- [x] **git (small)** **DONE 2026-12-30: package `git`.** - init, add, commit, log, diff, checkout, branch, for a folder of notes or programs; the time travel of BIG_PLAN B10 gives the store. `value 4 | L | package` Needs: B10's snapshots.
 - [ ] **sqlite (small SQL)** - Tables with select, where, order by, insert, for marks, words, collections. `value 4 | L | package` Needs: nothing.
 - [ ] **lua** - The real thing: Lua 5.4 in C is about 200 KB, the only full language of Linux that fits beside Python. `value 4 | L | package` Needs: C packages that load from the Archive.
 - [x] **gnuplot (small)** - `plot sin(x), "data"` from the shell, points from a file or a pipe. **Done:** `plot`, see above. `value 4 | M | package` Needs: nothing.

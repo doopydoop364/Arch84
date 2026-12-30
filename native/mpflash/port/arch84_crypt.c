@@ -59,3 +59,23 @@ int arch84_open(const void *id, uint32_t idn, const uint8_t *b, uint32_t clear, 
     arch84_chacha(out, n, key.cipher, b + clear - 12, 1);
     return 1;
 }
+
+/* SHA-1 (RFC 3174): not for secrets, but it is what git numbers things with (package git) */
+void arch84_sha1(const uint8_t *p, uint32_t n, uint8_t *to) {
+    static const uint32_t K[4] = {0x5A827999, 0x6ED9EBA1, 0x8F1BBCDC, 0xCA62C1D6};
+    uint32_t h[5] = {0x67452301, 0xEFCDAB89, 0x98BADCFE, 0x10325476, 0xC3D2E1F0}, w[16], v[5];
+    for (uint32_t at = 0; at < n + 9; at += 64) {           /* (the end: 0x80, zeros, 8 bytes of length) */
+        for (uint32_t i = 0; i < 16; i++) w[i] = 0;
+        for (uint32_t i = 0; i < 64 && at + i <= n; i++) w[i >> 2] |= (uint32_t)(at + i < n ? p[at + i] : 0x80) << (24 - 8 * (i & 3));
+        if (at + 64 >= n + 9) { w[14] = n >> 29; w[15] = n << 3; }
+        memcpy(v, h, 20);
+        for (uint32_t i = 0; i < 80; i++) {
+            if (i > 15) { uint32_t x = w[(i + 13) & 15] ^ w[(i + 8) & 15] ^ w[(i + 2) & 15] ^ w[i & 15]; w[i & 15] = x << 1 | x >> 31; }
+            uint32_t b = v[1], c = v[2], d = v[3], q = i / 20;
+            uint32_t t = (v[0] << 5 | v[0] >> 27) + (q == 0 ? (b & c) | (~b & d) : q == 2 ? (b & c) | (b & d) | (c & d) : b ^ c ^ d) + v[4] + K[q] + w[i & 15];
+            v[4] = d; v[3] = c; v[2] = b << 30 | b >> 2; v[1] = v[0]; v[0] = t;
+        }
+        for (uint32_t i = 0; i < 5; i++) h[i] += v[i];
+    }
+    for (uint32_t i = 0; i < 20; i++) to[i] = h[i >> 2] >> (24 - 8 * (i & 3));
+}
