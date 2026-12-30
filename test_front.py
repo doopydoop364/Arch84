@@ -50,6 +50,7 @@ class Calc:
                 self.hook()
             finally:
                 self.open = False
+            return 32
 
     def screen(self, pic=None):
         if pic is None:
@@ -63,7 +64,8 @@ class Calc:
             return CLEAR if self.off and self.odd else 0
         while True:
             self.park()
-            self.turn()
+            if self.turn():
+                return 32
             if self.off:
                 return CLEAR
             if not self.script:

@@ -165,7 +165,7 @@ static unsigned raw_key(int w) {
 }
 bool arch84_powered(void) { return power; }
 unsigned arch84_front_key(unsigned);     /* arch84_front.c */
-void arch84_front_turn(bool);
+unsigned arch84_front_turn(bool);
 static mp_obj_t t_power(void) { return mp_obj_new_bool(power); }
 static MP_DEFINE_CONST_FUN_OBJ_0(t_power_o, t_power);
 
@@ -173,8 +173,10 @@ static mp_obj_t t_key(mp_obj_t wait) {
     int w = mp_obj_is_true(wait);
     flush();
     for (;;) {
-        if (w) { uint16_t c = color; arch84_front_turn(true); color = c; }
-        unsigned k = raw_key(w);
+        unsigned k = 0;
+        if (w) { uint16_t c = color; k = arch84_front_turn(true); color = c; }
+        if (k) return MP_OBJ_NEW_SMALL_INT(k);
+        k = raw_key(w);
         k = arch84_front_key(k < sizeof(gk) ? gk[k] : 0);
         if (k == 32 && arch84_job() && arch84_usb_new()) {      /* the key of a message from the bridge: no key, and the job that waits for it is next */
             k = 0;

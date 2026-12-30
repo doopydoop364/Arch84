@@ -40,10 +40,10 @@ static void park(void) {
     }
 }
 
-/* the one that runs may be left here */
-void arch84_front_turn(bool key) {
+/* the one that runs may be left here. -> the key for it: 32 (which nobody uses) after the cards, so that it draws its "2ND" anew */
+unsigned arch84_front_turn(bool key) {
     if (key) park();                    /* (never two that wait for keys) */
-    if (!want || open || arch84_slot() != front) return;
+    if (!want || open || arch84_slot() != front) return 0;
     want = 0;
     open = 1;
     nlr_buf_t nlr;
@@ -55,6 +55,7 @@ void arch84_front_turn(bool key) {
         open = 0;
         nlr_jump(nlr.ret_val);
     }
+    return 32;
 }
 
 void arch84_front_ended(int slot) { if (slot == front) { front = 0; open = 0; } }

@@ -3,7 +3,7 @@
 # a terminal of its own; the first is the main stack. The one in front runs, the others stand still where they waited.
 import time
 from A84CD import BUSY, COMMANDS, JOBS
-from A84GX import TEXT_DY, mode_segs
+from A84GX import TEXT_DY
 
 OPEN = {}           # slot -> its shell; 0 is the first prompt
 LAST = [0]          # the prompt that was in front before this one
@@ -27,12 +27,9 @@ def first(main):
 
 
 def fresh(t):
-    # its next drawing starts from nothing, and the 2nd of 2nd + mode is used up
-    old = mode_segs(t.mod, t.up)
+    # the 2nd of 2nd + mode is used up
     t.mod = ""
     t.up = False
-    if t.prev and t.prev[-1] == old:
-        t.paint(t.prev[:-1] + [mode_segs("", False)])
     while t.keys and t.keys[-1] == 21:
         t.keys.pop()
 
@@ -94,10 +91,11 @@ def new(sh, main, pic=None):
 def rows(sh):
     # (what ENTER does, title, text) for each card
     out = []
-    for n in [0] + sorted(live()):
+    live()
+    for n in sorted(OPEN):
         c = OPEN[n]
         doing = getattr(c, "line", "")
-        out.append((n, "Prompt " + str(n + 1), doing.strip() or "at the prompt, " + c.cwd))
+        out.append((n, "Prompt " + str(len(out) + 1), doing.strip() or "at the prompt, " + c.cwd))
     for j in JOBS:
         if j.unit is None:
             out.append((j, "Job " + str(j.n), j.show().split("] ", 1)[1]))
@@ -227,10 +225,11 @@ def cmd_chvt(sh, args):
         return 2
     if not ready(sh, "chvt"):
         return 1
-    n = int(args[0]) - 1
-    if n not in OPEN:
+    n = int(args[0])
+    if not 0 < n <= len(OPEN):
         sh.err("chvt: no prompt " + args[0] + " (openvt)")
         return 1
+    n = sorted(OPEN)[n - 1]
     if n != time.front():
         go(sh, n)
 
