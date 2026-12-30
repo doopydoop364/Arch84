@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B66**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B91**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -57,12 +57,38 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B62** `x=a-c!b; echo ${x//[a\-c]/_} ${x//[\!a]/_}`. Prints `_-_!_ a____`. Linux: `___!b _-c_b`: with a `\` or in quotes, a `-` in `[ ]` is no range and a `!` no "not". Also in `case` and `[[ ]]`. `A84SX.py`
 - **B65** After Arch84 switched off by itself (or 2ND + ON), TI's home screen takes the first key as with 2ND (`set_second` in EVOKER's `runtime.S`). With the
   bridge on a cable that does not charge that is its keepalive key, X: TI's LINK page opens. Better: the bridge presses only when Arch84 is on the screen.
+- **B74** `ln -s f l; sed -i 1d l`. Changes f, and l stays a link. Linux makes l a file of its own and leaves f alone (without `--follow-symlinks`). `A84CA.py`
+- **B75** `rm f/` removes the file f, and `touch x/` makes x. Linux: `Not a directory`, ends with 1. The same for `mv l/ x` with a link l. `A84CG.py`, `A84CD.py`
+- **B76** `split -l 1` with more than 676 pieces: after `zzz` comes `z{a`. Linux goes on with `zzaaa`. And `split -l 0 f` makes one piece; Linux: `invalid number of lines`. `repo/src/coreutils-extra`
+- **B77** `fold -w 0 f` never ends (hold CLEAR). Linux: `invalid number of columns`. `repo/src/coreutils-extra`
+- **B78** `mktemp x.XXXX`. Leaves the pattern out and makes `/tmp/tmp...`. Linux makes `x.` and four letters here. `repo/src/coreutils-extra`
+- **B79** `cp -v f x`, `mv -v f x`. Name the whole path (`'f' -> '/home/evo/x'`). Linux: `'f' -> 'x'`. `A84CG.py`
+- **B80** `expr a '|' 3 % 0`. "division by zero". Linux prints a: what stands after `|` doesn't count then. `A84C9.py`
+- **B81** `sort -k2,3b`. The `b` after the second number also skips the spaces at the start of the key. Linux: only at its end. `A84SO.py`
+- **B82** `find d -name k -quit`. Prints d/k. Linux prints nothing: `-quit` is an action, so there is no `-print` of its own. `A84FD.py`
+- **B83** `echo x | xargs nosuch`. Ends with 123, and with `-n1` tries again for each argument. Linux ends with 127 at the first one. `A84SP.py`
+- **B84** `[ '!' = x ]`. `unknown operator: =`, ends with 2. Linux: 1 (three words are a comparison first). `A84C9.py`
+- **B85** `printf 'a b\nb a\n' | tsort`. Only says that there is a loop. Linux prints a and b as well. `repo/src/coreutils-extra`
+- **B86** `rm -f ''` complains and ends with 1 (Linux: silent, 0), `mkdir -p ''` ends with 0 (Linux: 1), `realpath ''` prints the current folder (Linux: an error). `A84CG.py`, `repo/src/coreutils-extra`
+- **B87** `ls m d f`. Keeps the order as typed, with no empty line between two folders. Linux sorts the names and puts an empty line there (also with `-R`). `A84CD.py`, `A84MD.py`
+- **B88** `cp -r . m` with m in the current folder. Copies nothing and says so. Linux copies the rest, then says that m can't go into itself. `A84CG.py`
+- **B89** `echo b.b | grep -ow '\w\.*'`. Prints one b. Linux prints two: when the longest match is no whole word, it tries a shorter one from the same place. `A84GP.py`
+
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
 
 Newest first. "Before" is what Arch84 did.
 
+- [#126](https://github.com/doopydoop364/Arch84/pull/126) B73: `printf -- '-x\n'` printed `--` and left the rest out. The `--` ends the options now, as in bash.
+- [#125](https://github.com/doopydoop364/Arch84/pull/125) B71: `grep -vf p f` with an empty file p showed nothing. Without patterns nothing matches, so `-v` shows every line and `-L` lists the file.
+- [#124](https://github.com/doopydoop364/Arch84/pull/124) B70: `printf '"a b" c' | xargs -n1` gave `"a`, `b"` and `c`: quotes and `\` were plain text. And `xargs -r` ran the command once with no input. Both as on Linux now. A name like `it's` needs quotes, there too.
+- [#123](https://github.com/doopydoop364/Arch84/pull/123) B69: `cp -r d/. m` made `m/d`, and `cp -r . ../m` a folder with the name of the current one. Now what is in d goes into m. `mv d/. m` is refused, as on Linux.
+- [#121](https://github.com/doopydoop364/Arch84/pull/121) B68: `[ -d "$X" ]` was true with an empty X: an empty name was taken for the current folder, also by `ls`, `find`, `du`, `readlink -f` and `chmod`. Now it is no file.
+- [#120](https://github.com/doopydoop364/Arch84/pull/120) B72: `join -a1 -a2` left out the lines that only the first file has: only the last `-a` counted. The same for `-v1 -v2`. (coreutils-extra 1.6)
+- [#117](https://github.com/doopydoop364/Arch84/pull/117) B67: `truncate -s +3 f` cut f to 3 characters. `+ - < > / %` and K, M count now, and a wrong size is refused with a message. (coreutils-extra 1.5) **Lost text.**
+- [#115](https://github.com/doopydoop364/Arch84/pull/115) B66: `sort -o f nosuch` emptied f, and `sort f nosuch -o f` went on without the missing file. Now sort ends with 2 before it writes. **Lost text.**
+- [#111](https://github.com/doopydoop364/Arch84/pull/111) B90: (called B65 in the pull request; that number was taken) `mv a/x b/x dir` put the second x over the first one, which was then gone. Now the second is refused, as on Linux; the same for `cp`. **Lost text.**
 - [#108](https://github.com/doopydoop364/Arch84/pull/108) B54: `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]` and `${x#$p}` found nothing: the `\` was looked for in the text. Now it makes the next character a plain one, as in bash; in `"$p"` it is a `\`.
 - [#107](https://github.com/doopydoop364/Arch84/pull/107) B53: `set -u; echo ${x#a} ${#x} ${x/a/b} ${x:1}` with no x gave empty text and 0. Now the shell stops with `x: unbound variable`, as for `$x`. And `${RANDOM:0:1}`, `${#RANDOM}`, `${SECONDS%5}` were empty or 0; they work now.
 - [#105](https://github.com/doopydoop364/Arch84/pull/105) B49: `IFS=,; echo "$*"` and `"${a[*]}"` joined with a space, and `$x` and `$( )` were always cut at spaces, tabs and new lines, whatever IFS said: `x=a:b; IFS=:; for i in $x` went round once, and `IFS=$'\n'` didn't keep the lines of `$(cat f)` whole. Now both go by IFS, as in bash, and `$IFS` itself has its usual value from the start (for `OLD=$IFS`).
