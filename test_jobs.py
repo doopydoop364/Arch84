@@ -159,6 +159,21 @@ class JobTests(unittest.TestCase):
         self.assertEqual(self.r("echo x 2>&1; echo 'a & b' a\\&b \"&\""), "x\na & b a&b &\n")
         self.assertIn("syntax error near &", self.r("& echo a"))
 
+    def test_into_a_pipe_or_a_command_substitution(self):
+        # what bash 5.2 prints: the job writes into the pipe or $( ), which waits for it. They were the
+        # pipe's own jobs: no "[1] 101" for them, and `jobs` doesn't show them afterwards
+        for line, out in (('x=$(echo q & wait); echo "[$x]"', "[q]\n"),
+                          ('x=$( (sleep 0.02; echo late) & ); echo "[$x]"', "[late]\n"),
+                          ("{ (sleep 0.02; echo late) & } | cat", "late\n"),
+                          ("{ echo a & echo b; wait; } | sort", "a\nb\n"),
+                          ("for i in 1 2 3; do echo $i & done | sort", "1\n2\n3\n"),
+                          ("seq 3 | while read l; do echo $l & done | sort", "1\n2\n3\n"),
+                          ("{ ls nosuch & wait; } 2>&1 | wc -l", "1\n"),
+                          ("x=$(ls nosuch 2>&1 & wait); echo ${#x}", "53\n")):
+            self.assertEqual(self.r(line), out, line)
+        self.assertEqual(self.r("jobs"), "")
+        self.assertEqual(self.r("{ ls nosuch & wait; } 2> /tmp/e; wc -l < /tmp/e"), "[1] 101\n1\n")    # (a file, as before)
+
     def test_five_are_too_many(self):
         for i in range(4):
             self.r("sleep 100 &")
