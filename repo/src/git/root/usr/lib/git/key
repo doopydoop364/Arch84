@@ -1,0 +1,168 @@
+#!/usr/bin/python
+# git: the key for the server (loaded by /usr/bin/git): login, logout. It is kept in ~/.config/git-key, locked with a passphrase:
+# "a84 1 ROUNDS SALT DATA CHECK". PBKDF2-HMAC-SHA256 of the passphrase opens it (time.kdf); each block of the data has a value of its own on it
+KEY = sh.resolve("~/.config/git-key")
+CLIENT = ""             # the id of Arch84 as an OAuth app on GitHub (public)
+
+
+def h2(b):
+    return "".join(["%02x" % c for c in b])
+
+
+def b2(s):
+    return bytes([int(s[k:k + 2], 16) for k in range(0, len(s), 2)])
+
+
+def mix(m, salt, d):
+    # the same way locks and opens
+    import time
+    out = bytearray()
+    for k in range(0, len(d), 32):
+        s = time.kdf(m, salt + b"S" + bytes([k // 32]), 1)
+        out += bytes([a ^ b for a, b in zip(d[k:k + 32], s)])
+    return bytes(out)
+
+
+def seal(m, salt, d):
+    # notices every change
+    import time
+    t = time.kdf(m, salt + b"T" + bytes([len(d) >> 8, len(d) & 255]), 1)
+    for k in range(0, len(d), 12):
+        t = time.kdf(m, t[:14] + b"C" + d[k:k + 12], 1)
+    return t[:16]
+
+
+def lock(key, word):
+    import time
+    from A84FS import ms_since, now_ms
+    salt = time.urandom(12)
+    t = now_ms()
+    time.kdf(b"x", b"salt", 1000)
+    n = min(max(500000 // max(ms_since(t), 1), 2000), 200000)       # (half a second for each guess)
+    m = time.kdf(word.encode(), salt, n)
+    d = mix(m, salt, key.encode())
+    if not v.isdir(sh.resolve("~/.config")):
+        v.mkdir(sh.resolve("~/.config"))
+    v.write(KEY, " ".join(("a84", "1", str(n), h2(salt), h2(d), h2(seal(m, salt, d)))) + "\n")
+    cap("chmod 600 " + quote(KEY))
+
+
+def opened(word):
+    # -> the key or None
+    import time
+    f = v.read(KEY).split()
+    if len(f) != 6 or f[:2] != ["a84", "1"]:
+        die("fatal: ~/.config/git-key is damaged: git login")
+    salt, d = b2(f[3]), b2(f[4])
+    m = time.kdf(word.encode(), salt, int(f[2]))
+    return mix(m, salt, d).decode() if seal(m, salt, d) == b2(f[5]) else None
+
+
+def unlock():
+    # the key of this session; asks for the passphrase once. None: there is no key
+    k = getattr(sh.k, "git_key", None)
+    if k or not v.isfile(KEY):
+        return k
+    from A84LO import ask as hidden
+    for i in range(3):
+        w = hidden(sh, "Passphrase for the git key: ")
+        if not w:
+            break
+        k = opened(w)
+        if k:
+            sh.k.git_key = k
+            return k
+        sh.err("Wrong passphrase.")
+    die("fatal: the key stays locked")
+
+
+def new_word():
+    from A84LO import ask as hidden
+    print("A passphrase keeps the key safe on\nthe calculator. push asks for it.")
+    while True:
+        w = hidden(sh, "New passphrase: ")
+        if not w:
+            die("git: not logged in", 1)
+        if len(w.encode()) > 64:
+            sh.err("At most 64 characters")
+        elif hidden(sh, "Once more: ") == w:
+            return w
+        else:
+            sh.err("They are not the same.")
+
+
+def field(s, n):
+    # a field of a small JSON answer
+    k = s.find('"' + n + '"')
+    if k < 0:
+        return ""
+    s = s[k + len(n) + 2:].lstrip(" :")
+    if s[:1] == '"':
+        return s[1:s.find('"', 1)].replace("\\/", "/")
+    k = 0
+    while k < len(s) and (s[k].isdigit() or s[k].isalpha()):
+        k += 1
+    return s[:k]
+
+
+def c_login():
+    if "--token" in A:
+        from A84LO import ask as hidden
+        key = (hidden(sh, "Token: ") or "").strip()
+        if not key:
+            die("git: not logged in", 1)
+    else:
+        key = scan()
+    lock(key, new_word())
+    sh.k.git_key = key
+    print("Logged in. The key is on this\ncalculator, locked: ~/.config/git-key")
+
+
+def scan():
+    # GitHub's device flow (RFC 8628): a code to type on a page that the phone opens
+    import time
+    client = config("arch84.client") or CLIENT
+    if not client:
+        die("git login: Arch84 is not registered with GitHub yet.\nWith a token from github.com/settings/tokens: git login --token", 1)
+    H = ["Accept: application/json", "Content-Type: application/x-www-form-urlencoded"]
+    code, kind, got, k = http("POST", "https://github.com/login/device/code", H, ("client_id=" + client + "&scope=repo").encode())
+    s = bytes(got[k:]).decode()
+    word, dev, page = field(s, "user_code"), field(s, "device_code"), field(s, "verification_uri") or "https://github.com/login/device"
+    if code != 200 or not word or not dev:
+        die("git login: GitHub said: " + (field(s, "error_description") or str(code)), 1)
+    wait = int(field(s, "interval") or 5)
+    print("Scan the code, type there:\n\n    " + word + "\n\nPage: " + page.replace("https://", ""))
+    sh.flush_out()
+    if v.isfile("/usr/bin/qr"):
+        if (sh.ask("ENTER shows the QR code. ")) is None:
+            die("git: not logged in", 1)
+        sh.execute("qr " + quote(page))
+        sh.flush_out()
+        print("Code: " + word)
+    body = ("client_id=" + client + "&device_code=" + dev + "&grant_type=urn:ietf:params:oauth:grant-type:device_code").encode()
+    sh.k.spin("Waiting for " + word)
+    try:
+        while True:
+            for k in range(wait * 10):
+                time.sleep(.1)
+                sh.k.tick()
+                sh.poll(True)
+            code, kind, got, k = http("POST", "https://github.com/login/oauth/access_token", H, body)
+            s = bytes(got[k:]).decode()
+            e = field(s, "error")
+            if e == "slow_down":
+                wait += 5
+            elif field(s, "access_token"):
+                return field(s, "access_token")
+            elif e != "authorization_pending":
+                die("git login: " + (field(s, "error_description") or e or str(code)), 1)
+    finally:
+        sh.k.stop_spin()
+
+
+def c_logout():
+    sh.k.git_key = None
+    if v.isfile(KEY):
+        v.write(KEY, "")
+        v.remove(KEY)
+    print("The key is gone from the calculator.\nEnd it for good: github.com, Settings,\nApplications, Authorized OAuth Apps")

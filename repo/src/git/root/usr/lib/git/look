@@ -218,9 +218,8 @@ def names(i):
     h = head() == i
     x = ["HEAD" if b is None else "HEAD -> " + b] if h else []
     for d, t in ("tags", "tag: "), ("remotes/origin", "origin/"), ("heads", ""):
-        d = "/refs/" + d
-        for n in sorted(v.listdir(G + d)) if v.isdir(G + d) else []:
-            if not (d == "/refs/heads" and n == b and h) and peel(rd(d + "/" + n).strip()) == i:
+        for n in all_refs(d):
+            if not (d == "heads" and n == b and h) and peel(rd("/refs/" + d + "/" + n).strip()) == i:
                 x.append(t + n)
     return " (" + ", ".join(x) + ")" if x else ""
 
@@ -307,7 +306,7 @@ def c_log():
     if not at and not al and not head():
         die("fatal: your current branch '" + str(branch()) + "' does not have any commits yet")
     if al:
-        at = ["HEAD"] + sorted(v.listdir(G + "/refs/heads"))
+        at = ["HEAD"] + all_refs("heads")
     first = True
     for i in walk([rev(x) for x in at or ["HEAD"]] if not al else list(set([rev(x) for x in at])), want):
         if not n:
@@ -338,6 +337,11 @@ def c_show():
         sh.out(v.read(obj(e[1])))
         return
     i = rev(x[0] if x else "HEAD")
+    a = rd("/refs/tags/" + x[0]).strip() if x else ""
+    if a and a != i:
+        h, s, m = v.read(obj(a)).partition("\n\n")
+        a = h[h.find("\ntagger ") + 8:]
+        print("tag " + x[0] + "\nTagger: " + a[:a.rfind(">") + 1] + "\nDate:   " + when(a) + "\n\n" + m)
     one_log(i, 0)
     print()
     p = parents(i)

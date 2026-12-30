@@ -12,7 +12,7 @@ def c_tag():
             print("Deleted tag '" + n + "' (was " + i[:7] + ")")
         return
     if not x or "-l" in A:
-        for n in sorted(v.listdir(d)) if v.isdir(d) else []:
+        for n in all_refs("tags"):
             if not x or match(x[0], n):
                 print(n)
         return
@@ -28,14 +28,12 @@ def c_tag():
     n = x[0]
     if v.isfile(d + "/" + n) and "-f" not in A:
         die("fatal: tag '" + n + "' already exists")
-    if n[0] in "-." or [c for c in n if c in " ~^:?*[\\/"]:
+    if n[0] in "-." or [c for c in n if c in " ~^:?*[\\"]:
         die("fatal: '" + n + "' is not a valid tag name.")
     i = rev(x[1] if len(x) > 1 else "HEAD")
     if m is not None:
         i = keep("tag", "object " + i + "\ntype commit\ntag " + n + "\ntagger " + who("COMMITTER") + "\n\n" + m.strip() + "\n")
-    if not v.isdir(d):
-        v.mkdir(d)
-    v.write(d + "/" + n, i + "\n")
+    put_ref("tags/" + n, i)
 
 
 def day(a):
@@ -142,7 +140,7 @@ def c_rev_parse():
             print(branch() or "HEAD")
             return
         elif a[:1] != "-":
-            i = rev(a)
+            i = rd("/refs/tags/" + a).strip() or rev(a)
             print(i[:7] if s else i)
 
 

@@ -17,7 +17,7 @@ ENV = dict(PATH=os.environ["PATH"], GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="An
 HINTS = ["-c", "advice.statusHints=false", "-c", "init.defaultBranch=main", "-c", "advice.detachedHead=false", "-c", "diff.indentHeuristic=false"]
 
 
-SMALL = "/usr/bin/git /usr/lib/git/look /usr/lib/git/move /usr/lib/git/join /usr/lib/git/other".split()
+SMALL = "/usr/bin/git /usr/lib/git/look /usr/lib/git/move /usr/lib/git/join /usr/lib/git/other /usr/lib/git/net /usr/lib/git/key".split()
 PACKED = {}
 
 
@@ -215,7 +215,8 @@ print(bad)
             self.assertIn("fatal: diff failed for a", self.ours(c))
 
     def test_what_it_has_not(self):
-        self.assertIn("no network", self.ours("git clone x"))
+        self.assertIn("needs a newer Arch84", self.ours("git clone x"))
+        self.assertEqual(self.ours("ls -a | grep -v '^[.]'"), "")
         self.assertIn("is not a git command", self.ours("git blah"))
         self.assertIn("usage: git COMMAND", self.ours("git"))
 

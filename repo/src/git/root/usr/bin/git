@@ -209,6 +209,28 @@ def who(kind):
     return n + " <" + m + "> " + d
 
 
+def all_refs(d):
+    # the names below refs/d, those with a / too
+    out = []
+    if v.isdir(G + "/refs/" + d):
+        for n in v.listdir(G + "/refs/" + d):
+            if v.isdir(G + "/refs/" + d + "/" + n):
+                out += [n + "/" + x for x in all_refs(d + "/" + n)]
+            else:
+                out.append(n)
+    return sorted(out)
+
+
+def put_ref(n, i):
+    # heads/a/b
+    d = G + "/refs"
+    for x in n.split("/")[:-1]:
+        d += "/" + x
+        if not v.isdir(d):
+            v.mkdir(d)
+    v.write(G + "/refs/" + n, i + "\n")
+
+
 def make(t, par, a, msg, end="\n"):
     # a commit of the entries t -> its id
     return keep("commit", "tree " + put_tree(t) + "\n" + "".join(["parent " + p + "\n" for p in par]) + "author " + a
@@ -361,7 +383,10 @@ def work_tree(ix, ids=True):
 
 def config(k, new=None):
     # user.name: of this folder, else of ~/.gitconfig
-    sec, s, name = k.partition(".")
+    sec = k[:k.find(".")]
+    name = k[k.rfind(".") + 1:]
+    if k.count(".") > 1:
+        sec += ' "' + k[len(sec) + 1:-len(name) - 1] + '"'
     for f in ([new[0]] if new else [G + "/config", sh.resolve("~/.gitconfig")] if G else [sh.resolve("~/.gitconfig")]):
         t = v.read(f).split("\n") if v.isfile(f) else []
         now = ""
@@ -510,21 +535,19 @@ def c_config():
 # what each command needs: l, m, j, o, n are the files look, move, join, other, net in /usr/lib/git
 C = {"init": "", "add": "", "status": "", "config": "", "commit": "l", "log": "l", "show": "l", "diff": "l", "branch": "m", "switch": "m", "checkout": "m",
      "restore": "m", "reset": "m", "rm": "m", "merge": "lmj", "cherry-pick": "lmj", "revert": "lmj", "rebase": "lmj", "stash": "lmj", "tag": "lo", "blame": "lo",
-     "mv": "mo", "clean": "mo", "rev-parse": "o", "ls-files": "o", "grep": "o", "merge-base": "lmjo"}
+     "mv": "mo", "clean": "mo", "rev-parse": "o", "ls-files": "o", "grep": "o", "merge-base": "lmjo", "remote": "n", "clone": "mnk", "fetch": "mnk", "pull": "lmjnk", "push": "mjnk", "login": "nk", "logout": "k"}
 T = G = ""
 try:
     c = A.pop(0) if A else ""
     if c == "--version":
         print("git version 2 (Arch84, small)")
     elif c not in C:
-        if c in ("clone", "push", "pull", "fetch", "remote"):
-            die("git: no network here: '" + c + "' does not exist", 1)
         if c and c != "help" and c != "--help":
             sh.err("git: '" + c + "' is not a git command.")
         print("usage: git COMMAND\n " + "\n ".join(sorted(C)))
         exit(0 if c in ("help", "--help") else 1)
     else:
-        if c not in ("init", "config"):
+        if c not in ("init", "config", "clone", "login", "logout"):
             T = top()
             G = T + "/.git"
         elif c == "config":
@@ -533,7 +556,7 @@ try:
                 G = T + "/.git"
             except Bad:
                 pass
-        for x, f in ("l", "look"), ("m", "move"), ("j", "join"), ("o", "other"), ("n", "net"):
+        for x, f in ("l", "look"), ("m", "move"), ("j", "join"), ("o", "other"), ("n", "net"), ("k", "key"):
             if x in C[c]:
                 for code in parts(sh.lines("/usr/lib/git/" + f)):
                     exec(code, globals())

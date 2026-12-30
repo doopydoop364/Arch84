@@ -56,6 +56,10 @@ BATCH = 64                  # frames before the calculator is asked what it has
 MAXBODY = 2 * 1024 * 1024
 MAXRELEASE = 4000000
 DEFAULT_HOSTS = ("doopydoop364.github.io",)
+GIT_HOSTS = ("github.com", "gitlab.com", "codeberg.org")        # only for what git asks (GIT_PATH); more: `git_hosts =` in the settings
+GIT_PATH = re.compile(r"(/[\w.~-]+){2,6}/(info/refs|git-upload-pack|git-receive-pack)|/login/device/code|/login/oauth/access_token")
+MAXOUT = 1000000        # bytes of a request of git
+MAXIN = 1500000         # and of the answer
 INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs/index2"      # signed
 TEST_INDEX_URL = "https://doopydoop364.github.io/arch84/pkgs-testing/index2"      # signed, by the testing key too
 SYS_URL = "https://doopydoop364.github.io/arch84/sys/"             # .../BUILD/parts and the parts of Arch84 in flash
@@ -66,6 +70,11 @@ log = logging.getLogger("a84bridge")
 
 class Denied(Exception):
     pass
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **kw):
+        return None                 # (the key must not follow to another place)
 
 
 class _CheckedRedirects(urllib.request.HTTPRedirectHandler):
@@ -218,6 +227,9 @@ class Bridge:
         self.screen = screen        # .frame() -> (type, seq, payload) or None
         self.keys = keys            # .send(symbols)
         self.hosts = set(hosts)
+        self.git_hosts = set(GIT_HOSTS)
+        self.plain = False          # http without s: only for tests
+        self.out = None             # the request of git that is being put together
         self.clock = clock
         self.fetch_body = fetch or self.http_get
         self.ttl = ttl
@@ -306,6 +318,8 @@ class Bridge:
             return self.op_get(args)
         if op == A84NT.OP_UPDATE:
             return self.op_update(args)
+        if op == A84NT.OP_HTTP:
+            return self.op_http(args)
         if op == A84NT.OP_UNINSTALL and self.uninstaller is not None:
             if args not in (b"all", b"native"):
                 return bytes((BAD_REQUEST,))
@@ -347,6 +361,56 @@ class Bridge:
             return bytes((TOO_BIG,)) + str(e).encode()[:120]
         except (urllib.error.URLError, OSError, ValueError) as e:
             return bytes((FETCH_FAILED,)) + str(e).encode("utf-8", "replace")[:120]
+
+    def op_http(self, args):
+        """What git on the calculator says to its server. This is only the cable: nothing is stored here, and the key in the header is not
+        looked at, kept or logged. args: a letter, then data. N TEXT: a new request ("METHOD URL", header lines, an empty line, the first bytes
+        of the body); D NNNNNNNN DATA: more of the body, from that byte on; G: send it. Answer to G: "CODE TYPE\n", then the body."""
+        what, data = args[:1], args[1:]
+        if what == b"N":
+            self.out = bytearray(data)
+            return bytes((OK,)) + b"ok"
+        if what == b"D" and self.out is not None and data[:8].isdigit():
+            at = int(data[:8])
+            if at > len(self.out) or at + len(data) > MAXOUT:       # (the same piece twice does no harm)
+                return bytes((BAD_REQUEST,)) + b"out of order, or too large"
+            self.out[at:] = data[8:]
+            return bytes((OK,)) + b"ok"
+        if what != b"G" or self.out is None:
+            return bytes((BAD_REQUEST,))
+        out, self.out = bytes(self.out), None
+        try:
+            head, _, body = out.partition(b"\n\n")
+            first, *rest = head.decode("ascii").split("\n")
+            method, _, url = first.partition(" ")
+            u = urllib.parse.urlsplit(url)
+            if u.scheme != "https" and not self.plain or u.netloc not in self.git_hosts:
+                raise Denied("no git server that this computer allows: " + u.netloc)
+            if method not in ("GET", "POST") or not GIT_PATH.fullmatch(u.path):
+                raise Denied("not a request of git")
+            heads = {"User-Agent": "git/2.0 (Arch84-bridge/" + VERSION + ")"}
+            for ln in rest:
+                k, _, v = ln.partition(": ")
+                if k.lower() not in ("accept", "content-type", "git-protocol", "authorization"):
+                    raise Denied("header " + k[:30])
+                heads[k] = v
+            req = urllib.request.Request(url, headers=heads, method=method, data=body if method == "POST" else None)
+            try:
+                r = urllib.request.build_opener(_NoRedirects()).open(req, timeout=60)
+            except urllib.error.HTTPError as e:
+                r = e
+            with r:
+                got = r.read(MAXIN + 1)
+                if len(got) > MAXIN:
+                    raise OverflowError("answer larger than %d KB" % (MAXIN // 1024))
+                where = r.headers.get("Location", "") if 300 <= r.status < 400 else ""
+                return bytes((OK,)) + ("%d %s\n" % (r.status, where or r.headers.get("Content-Type", ""))).encode() + got
+        except Denied as e:
+            return bytes((DENIED,)) + str(e).encode()[:120]
+        except OverflowError as e:
+            return bytes((TOO_BIG,)) + str(e).encode()[:120]
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            return bytes((FETCH_FAILED,)) + type(e).__name__.encode()       # (never the request itself: the key is in it)
 
     def op_update(self, args):
         # `pacman -Syu`: everything is downloaded and checked before the calculator hears "ok"
@@ -719,6 +783,19 @@ def press_keys():
         evo_usb.send_scancodes([key], delay=0.0)
 
 
+def settings(name):
+    """the words of "NAME = ..." in the settings"""
+    conf = os.path.expanduser("~/.config/arch84/bridge.conf")
+    out = []
+    if os.path.isfile(conf):
+        with open(conf) as f:
+            for line in f:
+                k, _, x = line.split("#")[0].partition("=")
+                if k.strip() == name:
+                    out += x.split()
+    return out
+
+
 def load_hosts(extra):
     hosts = list(DEFAULT_HOSTS)
     conf = os.path.expanduser("~/.config/arch84/bridge.conf")
@@ -743,6 +820,7 @@ def main(argv=None):
     from a84update import Updater
     bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
     bridge.uninstaller = uninstall
+    bridge.git_hosts.update(settings("git_hosts"))
     log.info("arch84-bridge %s, hosts: %s", VERSION, " ".join(sorted(bridge.hosts)))
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *x: stop.set())
@@ -770,7 +848,7 @@ def main(argv=None):
             stop.wait(min(30.0, 1.0 * failures))
             continue
         quiet = 0 if busy else quiet + 1
-        stop.wait(a.interval if quiet < 30 else 1.5)    # idle for a while: look less often
+        stop.wait(0.02 if quiet < 4 and bridge.out is not None else a.interval if quiet < 30 else 1.5)    # idle for a while: look less often
     log.info("stopped")
     return 0
 

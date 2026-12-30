@@ -1,0 +1,693 @@
+#!/usr/bin/python
+# git: the other side (loaded by /usr/bin/git): remote, clone, fetch, pull, push. The protocol of git over HTTP, version 2, is spoken here; the
+# computer on the cable only passes requests on (tools/a84bridge.py, op_http)
+import gc
+from A84FS import TI
+KINDS = ("", "commit", "tree", "blob", "tag")
+PIECE = 440
+
+
+def http(method, url, heads, body=b""):
+    # -> (code, content type or new place, the answer: a bytearray)
+    import A84NT
+    if not hasattr(TI, "inflate"):
+        die("git: this needs a newer Arch84: sudo pacman -Syu, then reboot")
+    out = (method + " " + url + "\n" + "".join([h + "\n" for h in heads]) + "\n").encode() + body
+    got = bytearray()
+    try:
+        for k in range(0, len(out), PIECE):
+            st, x = A84NT.call(sh, A84NT.OP_HTTP, (b"D%08d" % k if k else b"N") + out[k:k + PIECE])
+            if st == 6:
+                die("fatal: the program on the computer (arch84-bridge) is too old for git: install it again there")
+            if st:
+                die("fatal: " + A84NT.explain(st, x))
+            sh.poll()
+        out = None
+        gc.collect()
+        A84NT.request(sh, A84NT.OP_HTTP, b"G", got.extend, 90.0, label="git")
+    except A84NT.NetError as e:
+        die("fatal: unable to access '" + url + "': " + str(e))
+    if not got or got[0]:
+        die("fatal: unable to access '" + url + "': " + (A84NT.explain(got[0], bytes(got[1:])) if got else "no answer"))
+    k = got.find(b"\n")
+    code, s, kind = bytes(got[1:k]).decode().partition(" ")
+    return int(code), kind, got, k + 1
+
+
+def ask(url, what, body, get=False):
+    # one question to the server; with the key when it does not answer without -> (buffer, where the answer begins)
+    s = "git-upload-pack" if what == "fetch" else "git-receive-pack"
+    if get:
+        u = url + "/info/refs?service=" + s
+        h = []
+    else:
+        u = url + "/" + s
+        h = ["Content-Type: application/x-" + s + "-request", "Accept: application/x-" + s + "-result"]
+    if what == "fetch":
+        h.append("Git-Protocol: version=2")
+    key = getattr(sh.k, "git_key", None)
+    if key is None and what == "push":
+        key = unlock()
+    for again in 0, 1:
+        code, kind, got, k = http("GET" if get else "POST", u, h + (["Authorization: Basic " + b64(key)] if key else []), body)
+        if code in (401, 403, 404) and not key and not again:
+            key = unlock()
+            if key:
+                continue
+        break
+    if code == 401 or code == 403:
+        die("remote: Permission to " + url + " denied" + ("." if key else ": git login first") + "\nfatal: Authentication failed for '" + url + "'")
+    if code == 404:
+        die("remote: Repository not found.\nfatal: repository '" + url + "' not found" + ("" if key else " (private? git login)"))
+    if 300 <= code < 400:
+        die("fatal: the repository has moved: " + kind.split("/info/")[0])
+    if code != 200:
+        die("fatal: unable to access '" + url + "': The requested URL returned error: " + str(code))
+    return got, k
+
+
+def b64(s):
+    c = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    s = ("x-access-token:" + s).encode()
+    out = ""
+    for k in range(0, len(s), 3):
+        b = s[k:k + 3]
+        n = len(b)
+        b = b + bytes(3 - n)
+        x = b[0] << 16 | b[1] << 8 | b[2]
+        out += (c[x >> 18] + c[x >> 12 & 63] + c[x >> 6 & 63] + c[x & 63])[:n + 1] + "=" * (3 - n)
+    return out
+
+
+def pkt(s):
+    s = s if isinstance(s, bytes) else s.encode()
+    return b"%04x" % (len(s) + 4) + s
+
+
+def pkts(b, k):
+    # the lines of an answer: (from, to), or a number for 0000, 0001, 0002
+    while k + 4 <= len(b):
+        try:
+            n = int(bytes(b[k:k + 4]).decode(), 16)
+        except ValueError:
+            die("fatal: protocol error: bad line length")
+        if n < 4:
+            yield n
+            k += 4
+        else:
+            if k + n > len(b):
+                die("fatal: the answer is not complete")
+            yield k + 4, k + n
+            k += n
+
+
+def text(b, x):
+    return bytes(b[x[0]:x[1]]).decode().rstrip("\n")
+
+
+def refs_of(url):
+    # -> {name: id}, the branch that HEAD is
+    b, k = ask(url, "fetch", pkt("command=ls-refs\n") + b"0001" + pkt("symrefs\n") + pkt("ref-prefix HEAD\n") + pkt("ref-prefix refs/heads/\n") + pkt("ref-prefix refs/tags/\n") + b"0000")
+    out = {}
+    main = None
+    for x in pkts(b, k):
+        if not isinstance(x, int):
+            f = text(b, x).split(" ")
+            if len(f) < 2 or len(f[0]) != 40:
+                die("fatal: protocol error: " + " ".join(f)[:60])
+            out[f[1]] = f[0]
+            for a in f[2:]:
+                if f[1] == "HEAD" and a[:14] == "symref-target:":
+                    main = a[14:]
+    return out, main
+
+
+def load(url, want, have, depth):
+    # gets these commits and what belongs to them -> (objects, how many of them are not text)
+    body = pkt("command=fetch") + b"0001" + pkt("no-progress") + pkt("ofs-delta") + pkt("include-tag") + pkt("filter blob:limit=60k")
+    for i in rd("/shallow").split():
+        body += pkt("shallow " + i)
+    if depth:
+        body += pkt("deepen " + str(depth))
+    for i in want:
+        body += pkt("want " + i)
+    for i in have:
+        body += pkt("have " + i)
+    b, k = ask(url, "fetch", body + pkt("done") + b"0000")
+    part = ""
+    end = 0
+    sh_ = set(rd("/shallow").split())
+    for x in pkts(b, k):
+        if isinstance(x, int):
+            if x != 1:
+                part = ""
+        elif part == "packfile":
+            c = b[x[0]]
+            if c == 1:                  # moved to the front of the same memory
+                n = x[1] - x[0] - 1
+                b[end:end + n] = b[x[0] + 1:x[1]]
+                end += n
+            elif c == 3:
+                die("remote: " + bytes(b[x[0] + 1:x[1]]).decode())
+        else:
+            s = text(b, x)
+            if s in ("packfile", "shallow-info", "acknowledgments"):
+                part = s
+            elif s[:8] == "shallow ":
+                sh_.add(s[8:])
+            elif s[:10] == "unshallow ":
+                sh_.discard(s[10:])
+            elif s[:4] == "ERR ":
+                die("fatal: remote error: " + s[4:])
+    if not end:
+        die("fatal: the server sent no objects")
+    r = unpack(b, end)
+    if sh_ or rd("/shallow"):
+        v.write(G + "/shallow", "".join([i + "\n" for i in sorted(sh_)]))
+    return r
+
+
+def raw_of(kind, i):
+    # an object as the real git counts it
+    s = v.read(obj(i))
+    if kind != "tree":
+        return s.encode()
+    out = b""
+    for ln in s.split("\n"):
+        if ln:
+            m, x, n = ln.split(" ", 2)
+            out += (m + " " + n).encode() + b"\0" + unhex(x)
+    return out
+
+
+def unhex(x):
+    return bytes([int(x[k:k + 2], 16) for k in range(0, 40, 2)])
+
+
+def tohex(b):
+    return "".join(["%02x" % c for c in b])
+
+
+def store(kind, raw):
+    # -> (id, is it here now?)
+    if kind == "tree":
+        out = []
+        k = 0
+        while k < len(raw):
+            e = raw.find(b"\0", k)
+            m, s, n = bytes(raw[k:e]).decode().partition(" ")
+            out.append(m + " " + tohex(raw[e + 1:e + 21]) + " " + n + "\n")
+            k = e + 21
+        return keep(kind, "".join(out), raw), True
+    try:
+        s = raw.decode()
+        ok = "\0" not in s
+    except (ValueError, UnicodeError):
+        ok = False
+    if ok:
+        return keep(kind, s, raw), True
+    if kind != "blob":
+        return keep(kind, "".join([chr(c) if c < 128 else "?" for c in raw]), raw), True
+    return sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw), False
+
+
+def patch(base, d):
+    # a delta: pieces of the old one, and new ones
+    def size(k):
+        n = s = 0
+        while True:
+            c = d[k]
+            k += 1
+            n |= (c & 127) << s
+            s += 7
+            if c < 128:
+                return n, k
+    n, k = size(0)
+    if n != len(base):
+        die("fatal: a delta does not fit")
+    n, k = size(k)
+    out = bytearray()
+    while k < len(d):
+        c = d[k]
+        k += 1
+        if c & 128:
+            o = z = 0
+            for i in range(4):
+                if c >> i & 1:
+                    o |= d[k] << 8 * i
+                    k += 1
+            for i in range(3):
+                if c >> 4 + i & 1:
+                    z |= d[k] << 8 * i
+                    k += 1
+            out += base[o:o + (z or 65536)]
+        else:
+            out += d[k:k + c]
+            k += c
+    if len(out) != n:
+        die("fatal: a delta does not fit")
+    return bytes(out)
+
+
+def unpack(b, end):
+    # a pack in b[:end]: every object into .git/objects
+    import time
+    if bytes(b[:4]) != b"PACK" or b[7] != 2 or time.sha1(memoryview(b)[:end - 20]) != bytes(b[end - 20:end]):
+        die("fatal: the pack is damaged")
+    many = b[8] << 24 | b[9] << 16 | b[10] << 8 | b[11]
+    k = 12
+    at = {}             # where it began -> (kind, id, here?)
+    away = 0
+    sh.k.spin("Unpacking")
+    for n in range(many):
+        p = k
+        c = b[k]
+        k += 1
+        t = c >> 4 & 7
+        size = c & 15
+        s = 4
+        while c & 128:
+            c = b[k]
+            k += 1
+            size |= (c & 127) << s
+            s += 7
+        base = None
+        if t == 6:
+            c = b[k]
+            k += 1
+            o = c & 127
+            while c & 128:
+                c = b[k]
+                k += 1
+                o = o + 1 << 7 | c & 127
+            base = at.get(p - o)
+        elif t == 7:
+            i = tohex(b[k:k + 20])
+            k += 20
+            base = [x for x in at.values() if x[1] == i]
+            base = base[0] if base else (kind_of(i), i, v.isfile(obj(i)))
+        try:
+            raw, k = TI.inflate(b, k, size)
+        except ValueError:
+            die("fatal: the pack is damaged (object " + str(n) + ")")
+        if t < 5:
+            kind = KINDS[t]
+        elif base is None or not base[2]:
+            away += 1                   # (made from one that is not text)
+            at[p] = ("blob", "", False)
+            continue
+        else:
+            kind = base[0]
+            raw = patch(raw_of(kind, base[1]), raw)
+        i, here = store(kind, raw)
+        at[p] = (kind, i, here)
+        away += not here
+        raw = None
+        if n % 16 == 15:
+            gc.collect()
+        sh.k.tick()
+        sh.poll()
+    sh.k.stop_spin()
+    return many, away
+
+
+def kind_of(i):
+    s = v.read(obj(i))[:7] if v.isfile(obj(i)) else ""
+    return "commit" if s[:5] == "tree " else "tag" if s == "object " else "tree" if s[:3] in ("100", "400", "120", "160") and s[5:7] != "" and len(s) > 6 else "blob"
+
+
+def place(s):
+    # owner/name is on GitHub
+    if "://" not in s:
+        if s[:4] == "git@":
+            s = s[4:].replace(":", "/", 1)
+        s = "https://" + (s if s.count("/") > 1 else "github.com/" + s)
+    return s.rstrip("/")
+
+
+def server(n):
+    u = config("remote." + n + ".url")
+    if not u:
+        die("fatal: '" + n + "' does not appear to be a git repository\nfatal: Could not read from remote repository.")
+    return place(u)
+
+
+def get(n, depth=0, quiet=False):
+    # fetches all branches of the remote n -> (its refs, main branch)
+    url = server(n)
+    refs, main = refs_of(url)
+    heads = {r[11:]: refs[r] for r in refs if r[:11] == "refs/heads/"}
+    want = []
+    for i in heads.values():
+        if (depth or not v.isfile(obj(i))) and i not in want:
+            want.append(i)
+    r = None
+    if want:
+        have = []
+        for d in "heads", "remotes/" + n:
+            for x in all_refs(d):
+                i = rd("/refs/" + d + "/" + x).strip()
+                if i not in have and v.isfile(obj(i)):
+                    have.append(i)
+        r = load(url, want, have[:32], depth)
+    told = []
+    for x in sorted(heads):
+        old = rd("/refs/remotes/" + n + "/" + x).strip()
+        new = heads[x]
+        if old != new and v.isfile(obj(new)):
+            put_ref("remotes/" + n + "/" + x, new)
+            w = " " * max(0, 10 - len(x))
+            told.append(" * [new branch]      " + x + w + " -> " + n + "/" + x if not old else ("   " + old[:7] + ".." if older(old, new) else " + " + old[:7] + "...") + new[:7] + "  "
+                        + x + w + " -> " + n + "/" + x + ("" if older(old, new) else "  (forced update)"))
+    for x in sorted(refs):
+        if x[:10] == "refs/tags/" and not rd("/" + x) and v.isfile(obj(refs[x])):
+            put_ref(x[5:], refs[x])
+            told.append(" * [new tag]         " + x[10:] + " " * max(0, 10 - len(x[10:])) + " -> " + x[10:])
+    if told and not quiet:
+        sh.err("From " + (url[:-4] if url[-4:] == ".git" else url) + "\n" + "\n".join(told))
+    return heads, main, r
+
+
+def number(o):
+    # takes "--depth N" or "--depth=N" out of the words
+    for k in range(len(A)):
+        if A[k][:len(o)] == o:
+            x = A[k][len(o) + 1:] if "=" in A[k] else A[k + 1] if k + 1 < len(A) else ""
+            if not x.isdigit() or not int(x):
+                die("fatal: depth " + x + " is not a positive number")
+            del A[k:k + (1 if "=" in A[k] else 2)]
+            return int(x)
+    return 0
+
+
+def c_clone():
+    global T, G
+    depth = number("--depth") or 20
+    b = None
+    if "-b" in A[:-1]:
+        k = A.index("-b")
+        b = A[k + 1]
+        del A[k:k + 2]
+    if not A or A[0][:1] == "-" or len(A) > 2:
+        die("usage: git clone [--depth N] [-b BRANCH] URL | OWNER/NAME [FOLDER]", 129)
+    url = place(A[0])
+    n = A[1] if len(A) > 1 else url.split("/")[-1]
+    n = n[:-4] if n[-4:] == ".git" and len(A) < 2 else n
+    T = sh.resolve(n)
+    if v.exists(T) and (not v.isdir(T) or v.listdir(T)):
+        T = ""
+        die("fatal: destination path '" + n + "' already exists and is not an empty directory.")
+    new = not v.isdir(T)
+    sh.err("Cloning into '" + n + "'...")
+    A[:] = [n]
+    was = sh._sink
+    sh.flush_out()
+    sh._sink = ""
+    try:
+        c_init()
+        sh.flush_out()
+    finally:
+        sh._sink = was
+    G = T + "/.git"
+    done = False
+    try:
+        config("remote.origin.url", (G + "/config", url))
+        config("remote.origin.fetch", (G + "/config", "+refs/heads/*:refs/remotes/origin/*"))
+        heads, main, r = get("origin", depth, True)
+        if b and b not in heads:
+            die("fatal: Remote branch " + b + " not found in upstream origin")
+        b = b or (main or "refs/heads/main")[11:]
+        if not heads:
+            sh.err("warning: You appear to have cloned an empty repository.")
+        elif b in heads:
+            put_ref("heads/" + b, heads[b])
+            follow(b, "origin")
+            t = tree_of(heads[b])
+            for p in t:
+                fetch(p, t[p])
+                sh.poll()
+            put_index(t)
+            gone = [p for p in sorted(t) if not v.isfile(obj(t[p][1]))]
+            sh.err(str(len(t) - len(gone)) + " files" + ("" if not rd("/shallow") else ", the newest " + str(depth) + " versions (git fetch --depth N: more)"))
+            if gone:
+                sh.err("Not here (no text, or over 60 KB): " + ", ".join(gone[:6]) + (" and " + str(len(gone) - 6) + " more" if len(gone) > 6 else ""))
+        v.write(G + "/HEAD", "ref: refs/heads/" + b + "\n")
+        done = True
+    finally:
+        if not done:
+            cap("rm -r " + quote(T if new else G))
+
+
+def follow(b, n):
+    config("branch." + b + ".remote", (G + "/config", n))
+    config("branch." + b + ".merge", (G + "/config", "refs/heads/" + b))
+
+
+def c_fetch():
+    d = number("--depth")
+    x = [a for a in A if a[:1] != "-"]
+    get(x[0] if x else config("branch." + str(branch()) + ".remote") or "origin", d)
+
+
+def c_pull():
+    b = branch()
+    if b is None:
+        die("You are not currently on a branch.", 1)
+    x = [a for a in A if a[:1] != "-"]
+    n = x[0] if x else config("branch." + b + ".remote") or "origin"
+    r = x[1] if len(x) > 1 else (config("branch." + b + ".merge") or "refs/heads/" + b)[11:]
+    get(n)
+    if not rd("/refs/remotes/" + n + "/" + r):
+        die("fatal: couldn't find remote ref " + r, 1)
+    if "--rebase" in A:
+        A[:] = [n + "/" + r]
+        return c_rebase()
+    A[:] = ["-m", "Merge branch '" + r + "' of " + server(n) + ("" if b in ("main", "master") else " into " + b), n + "/" + r] + (["--ff-only"] if "--ff-only" in A else [])
+    c_merge()
+
+
+def trees(i, out):
+    # everything below a tree: {id: kind}
+    if i in out or not v.isfile(obj(i)):
+        return
+    out[i] = "tree"
+    for ln in v.read(obj(i)).split("\n"):
+        if ln:
+            m, x, n = ln.split(" ", 2)
+            if m == "40000":
+                trees(x, out)
+            elif m != "160000":
+                out[x] = "blob"
+
+
+def packed(new, there):
+    # what the other side does not have: a pack
+    old = {}
+    done = set()
+    for i in there:
+        done |= past(i)
+    todo = [new]
+    send = {}
+    seen = set()
+    while todo:
+        i = todo.pop()
+        if i in seen:
+            continue
+        seen.add(i)
+        if i in done:
+            trees(commit_of(i)[0], old)
+            continue
+        if kind_of(i) == "tag":
+            send[i] = "tag"
+            todo.append(peel(i))
+            continue
+        send[i] = "commit"
+        for p in commit_of(i)[1]:
+            if not v.isfile(obj(p)):
+                die("error: the versions before " + i[:7] + " are not on the calculator: git fetch --depth 100", 1)
+            todo.append(p)
+        sh.poll()
+    for i in list(send):
+        if send[i] == "commit":
+            t = {}
+            trees(commit_of(i)[0], t)
+            for x in t:
+                if x not in old and v.isfile(obj(x)):
+                    send[x] = t[x]
+    out = bytearray(b"PACK\0\0\0\2" + bytes([len(send) >> s & 255 for s in (24, 16, 8, 0)]))
+    for i in send:
+        raw = raw_of(send[i], i)
+        n = len(raw)
+        c = KINDS.index(send[i]) << 4 | n & 15
+        n >>= 4
+        while n:
+            out.append(c | 128)
+            c = n & 127
+            n >>= 7
+        out.append(c)
+        out += b"\x78\x01"              # (not compressed: that may be said too)
+        for k in range(0, len(raw) or 1, 65535):
+            x = raw[k:k + 65535]
+            m = len(x)
+            out += bytes((k + 65535 >= len(raw), m & 255, m >> 8, m & 255 ^ 255, m >> 8 ^ 255)) + x
+        a, b = TI.adler(1, 0, raw) if hasattr(TI, "adler") else die("git: too old")
+        out += bytes((b >> 8, b & 255, a >> 8, a & 255))
+        gc.collect()
+        sh.poll()
+    import time
+    out += time.sha1(out)
+    return len(send), bytes(out)
+
+
+def c_push():
+    force = "-f" in A or "--force" in A
+    gone = "-d" in A or "--delete" in A
+    x = [a for a in A if a[:1] != "-"]
+    b = branch()
+    n = x[0] if x else config("branch." + str(b) + ".remote") or "origin"
+    url = server(n)
+    what = x[1:]
+    if "--tags" in A:
+        what += ["refs/tags/" + t for t in all_refs("tags")]
+    if not what:
+        if b is None:
+            die("fatal: You are not currently on a branch.")
+        what = [b]
+    got, k = ask(url, "push", b"", True)
+    there = {}
+    for y in pkts(got, k):
+        if not isinstance(y, int):
+            s = text(got, y).split("\0")[0]
+            i, sp, r = s.partition(" ")
+            if len(i) == 40 and r[:5] == "refs/":
+                there[r] = i
+    todo = []
+    lines = []
+    bad = False
+    for w in what:
+        f = force or w[:1] == "+"
+        a, s, c = w.lstrip("+").partition(":")
+        c = c or a
+        if gone:
+            a, c = "", a
+        r = c if c[:5] == "refs/" else ("refs/tags/" if not gone and not s and rd("/refs/tags/" + a) and not rd("/refs/heads/" + a) else "refs/heads/") + c
+        old = there.get(r, ZERO)
+        c = r[r.find("/", 5) + 1:]
+        if not a:
+            if old == ZERO:
+                die("error: unable to delete '" + c + "': remote ref does not exist", 1)
+            todo.append((old, ZERO, r))
+            lines.append((r, " - [deleted]         " + c))
+            continue
+        i = rd("/refs/tags/" + a[10:] if a[:10] == "refs/tags/" else "/refs/tags/" + a).strip() if r[:10] == "refs/tags/" else ref(a) or (head() if a == "HEAD" else "")
+        if not i:
+            die("error: src refspec " + a + " does not match any", 1)
+        a = a[10:] if a[:10] == "refs/tags/" else a
+        if i == old:
+            continue
+        to = a + " -> " + c
+        if old != ZERO and not f and (not v.isfile(obj(old)) or not older(old, i)):
+            lines.append((r, " ! [rejected]        " + to + (" (fetch first)" if not v.isfile(obj(old)) else " (non-fast-forward)")))
+            bad = True
+            continue
+        todo.append((old, i, r))
+        lines.append((r, " * [new " + ("tag" if r[:10] == "refs/tags/" else "branch") + "]" + " " * (9 if r[:10] == "refs/tags/" else 6) + to if old == ZERO else
+                      ("   " + old[:7] + ".." if v.isfile(obj(old)) and older(old, i) else " + " + old[:7] + "...") + i[:7] + "  " + to + ("" if v.isfile(obj(old)) and older(old, i) else " (forced update)")))
+    if not todo and not bad:
+        sh.err("Everything up-to-date")
+        return
+    said = {}
+    if todo:
+        body = b""
+        for old, i, r in todo:
+            body += pkt(old + " " + i + " " + r + ("" if body else "\0 report-status agent=arch84"))
+        body += b"0000"
+        know = [peel(i) for i in set(there.values()) if v.isfile(obj(i))]
+        if [1 for t in todo if t[1] != ZERO]:
+            new = [t[1] for t in todo if t[1] != ZERO]
+            m = 0
+            if len(new) > 1:            # (one pack for all: the ids of a second tip come from the same walk)
+                pack = many(new, know)
+            else:
+                m, pack = packed(new[0], know)
+            body += pack
+        sh.k.spin("Sending " + str(len(body) // 1024 + 1) + " KB")
+        try:
+            got, k = ask(url, "push", body)
+        finally:
+            sh.k.stop_spin()
+        for y in pkts(got, k):
+            if not isinstance(y, int):
+                s = text(got, y)
+                if s[:7] == "unpack " and s != "unpack ok":
+                    die("error: remote unpack failed: " + s[7:], 1)
+                f = s.split(" ", 2)
+                if f[0] in ("ok", "ng"):
+                    said[f[1]] = f[2] if f[0] == "ng" else ""
+    sh.err("To " + url)
+    for r, s in lines:
+        why = said.get(r)
+        if why:
+            s = " ! [remote rejected] " + s.split("  ")[-1].strip() + " (" + why + ")"
+            bad = True
+        sh.err(s)
+    for old, i, r in todo:
+        if said.get(r) == "" and r[:11] == "refs/heads/":
+            y = "refs/remotes/" + n + "/" + r[11:]
+            if i != ZERO:
+                put_ref(y[5:], i)
+                if "-u" in A or "--set-upstream" in A:
+                    follow(r[11:], n)
+                    print("branch '" + r[11:] + "' set up to track '" + n + "/" + r[11:] + "'.")
+            elif v.isfile(G + "/" + y):
+                v.remove(G + "/" + y)
+    if bad:
+        die("error: failed to push some refs to '" + url + "'", 1)
+
+
+def many(new, know):
+    # one pack for several tips: a commit is only there once
+    t = [packed(new[0], know)]
+    for i in new[1:]:
+        t.append(packed(i, know + [peel(x) for x in new[:new.index(i)]]))
+    n = sum([x[0] for x in t])
+    import time
+    out = b"PACK\0\0\0\2" + bytes([n >> s & 255 for s in (24, 16, 8, 0)]) + b"".join([x[1][12:-20] for x in t])
+    return out + time.sha1(out)
+
+
+def c_remote():
+    x = [a for a in A if a[:1] != "-"]
+    f = G + "/config"
+    names = [ln.strip()[9:-2] for ln in rd("/config").split("\n") if ln.strip()[:8] == "[remote "]
+    if not x or x == ["show"]:
+        for n in names:
+            if "-v" in A:
+                print(n + "\t" + config("remote." + n + ".url") + " (fetch)\n" + n + "\t" + config("remote." + n + ".url") + " (push)")
+            else:
+                print(n)
+    elif x[0] == "add" and len(x) == 3:
+        if x[1] in names:
+            die("error: remote " + x[1] + " already exists.", 3)
+        config("remote." + x[1] + ".url", (f, x[2]))
+        config("remote." + x[1] + ".fetch", (f, "+refs/heads/*:refs/remotes/" + x[1] + "/*"))
+    elif x[0] in ("remove", "rm", "set-url", "get-url") and len(x) > 1:
+        if x[1] not in names:
+            die("error: No such remote" + (": '" if x[0] in ("remove", "rm") else " '") + x[1] + "'", 2)
+        if x[0] == "get-url":
+            print(config("remote." + x[1] + ".url"))
+        elif x[0] == "set-url" and len(x) > 2:
+            config("remote." + x[1] + ".url", (f, x[2]))
+        elif x[0] in ("remove", "rm"):
+            out = []
+            on = True
+            for ln in rd("/config").split("\n"):
+                if ln.strip()[:1] == "[":
+                    on = ln.strip() != '[remote "' + x[1] + '"]'
+                if on:
+                    out.append(ln)
+            v.write(f, "\n".join(out))
+            if v.isdir(G + "/refs/remotes/" + x[1]):
+                cap("rm -r " + quote(G + "/refs/remotes/" + x[1]))
+    else:
+        die("usage: git remote [-v] | add NAME URL | remove NAME | set-url NAME URL | get-url NAME", 129)

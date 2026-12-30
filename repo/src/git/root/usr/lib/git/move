@@ -69,17 +69,17 @@ def c_branch():
     else:
         if b is None:
             print("* (HEAD detached at " + head()[:7] + ")")
-        for n in sorted(v.listdir(G + "/refs/heads")):
+        for n in all_refs("heads"):
             print(("* " if n == b else "  ") + n)
 
 
 def new_branch(n, i):
     if v.isfile(G + "/refs/heads/" + n):
         die("fatal: a branch named '" + n + "' already exists")
-    if not n or n[0] in "-." or n == "HEAD" or [c for c in n if c in " ~^:?*[\\/"]:
+    if not n or n[0] in "-." or n == "HEAD" or [c for c in n if c in " ~^:?*[\\"]:
         die("fatal: '" + n + "' is not a valid branch name")
     if i:
-        v.write(G + "/refs/heads/" + n, i + "\n")
+        put_ref("heads/" + n, i)
 
 
 def older(a, b):
