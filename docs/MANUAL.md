@@ -421,7 +421,7 @@ Found a bug? https://github.com/doopydoop364/Arch84/issues
 
 **Settings and time:** `alias`, `date`, `export`, `hostname`, `keys`, `ntpdate`, `setenv`, `theme`, `timedatectl`, `unalias`, `unset`, `unsetenv`
 
-**Users:** `groups`, `id`, `passwd`, `su`, `sudo`, `useradd`, `userdel`, `who`, `whoami`
+**Users:** `cryptsetup`, `groups`, `id`, `passwd`, `su`, `sudo`, `useradd`, `userdel`, `who`, `whoami`
 
 **Internet:** `curl`, `net`, `ping`, `wget`
 
