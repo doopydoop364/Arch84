@@ -57,6 +57,11 @@ class Page(unittest.TestCase):
         for at in range(0, len(ti) - 150, 50):      # (8 characters in a row: one alone, as E or H, can be the same in any font of this size)
             self.assertNotIn(ti[at:at + 150], wasm)
 
+    def test_no_old_copies(self):
+        # an iPhone went on showing the old style.css after an update: the service worker has to ask each time
+        with open(os.path.join(DEMO, "sw.js")) as f:
+            self.assertIn('cache: "no-cache"', f.read())
+
     def test_small_frames(self):
         # each local of a function takes room on the browser's own stack, at every call. With 2119 in the loop that runs Python, iPhones stopped
         # with "Maximum call stack size exceeded" before the prompt
