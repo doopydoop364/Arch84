@@ -297,7 +297,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Script games kit** - Commands to place text and read a key, so games can be written on the calculator. `value 4 | S | built in` Needs: shell language.
 - [x] **Learn-Linux quest** - Each level is solved with real commands. The best match for Arch84. `value 4 | M | package` Needs: shell language.
 - [x] **Snake** - Fast, only two or three draws per move. `value 4 | S | package` Needs: program packages; a good first test package.
-- [ ] **Mine-finding puzzle** - About 16x10 cells. `value 4 | S | package` Needs: program packages.
+- [x] **Mine-finding puzzle** - **DONE 2026-12-30: package `mines`**, in three sizes. `value 4 | S | package` Needs: program packages.
 - [ ] **Sudoku, nonogram, sliding puzzles** - Puzzles made on the PC. `value 4 | M | package` Needs: program packages.
 - [ ] **Roguelike dungeon** - Turn-based in text tiles. `value 4 | L | package` Needs: program packages; in parts.
 - [ ] **Text adventures** - Stories as text files that friends can write. `value 3 | M | package` Needs: shell language or program packages.

@@ -1,0 +1,213 @@
+#!/usr/bin/python
+# mines [1|2|3]: Minesweeper. Arrows move, ENTER opens, + (or 0) puts a flag, CLEAR ends. ENTER on a number with all its flags opens the rest
+from random import getrandbits, seed
+from A84FS import ms_since, now_ms
+SIZES = ((9, 9, 10), (14, 9, 22), (17, 10, 34))
+C = 18
+INK = ((0, 0, 0), (90, 150, 255), (0, 200, 0), (235, 60, 60), (200, 80, 220), (245, 140, 30), (0, 190, 200), (225, 225, 225), (150, 150, 150))
+FILE = "/home/evo/.mines"
+CLOSED, OPEN, FLAG = 0, 1, 2
+
+
+class Field:
+    # the rules, without a screen
+    def __init__(self, w, h, n):
+        self.w, self.h, self.n = w, h, n
+        self.mine = None                # not laid before the first cell is open: that one is never a mine
+        self.at = bytearray(w * h)
+        self.left = w * h - n           # to open
+        self.lost = False
+
+    def around(self, i):
+        x, y = i % self.w, i // self.w
+        return [b * self.w + a for b in range(max(0, y - 1), min(self.h, y + 2)) for a in range(max(0, x - 1), min(self.w, x + 2)) if a != x or b != y]
+
+    def lay(self, i):
+        self.mine = bytearray(self.w * self.h)
+        free = self.around(i) + [i]
+        n = self.n
+        while n:
+            j = getrandbits(16) % len(self.mine)
+            if not self.mine[j] and j not in free:
+                self.mine[j] = 1
+                n -= 1
+
+    def near(self, i):
+        return sum([self.mine[j] for j in self.around(i)])
+
+    def flags(self):
+        return sum([1 for a in self.at if a == FLAG])
+
+    def flag(self, i):
+        if self.at[i] != OPEN:
+            self.at[i] = FLAG - self.at[i]
+
+    def open(self, i):
+        # -> the cells that changed
+        if self.mine is None:
+            self.lay(i)
+        if self.at[i] == OPEN:
+            todo = self.around(i)
+            if len([j for j in todo if self.at[j] == FLAG]) != self.near(i):
+                return []
+        else:
+            todo = [i]
+        new = []
+        while todo:
+            j = todo.pop()
+            if self.at[j] != CLOSED:
+                continue
+            self.at[j] = OPEN
+            new.append(j)
+            if self.mine[j]:
+                self.lost = True
+                continue
+            self.left -= 1
+            if not self.near(j):
+                todo += [k for k in self.around(j) if self.at[k] == CLOSED]
+        return new
+
+
+class Game:
+    def __init__(self, level):
+        self.f = f = Field(*SIZES[level])
+        self.x, self.y = (320 - f.w * C) // 2, 22 + (186 - f.h * C) // 2
+
+    def box(self, x, y, w, h, c):
+        td.set_color(c[0], c[1], c[2])
+        td.fill_rect(x, y, w, h)
+
+    def cell(self, i, here=False):
+        f = self.f
+        x, y = self.x + i % f.w * C, self.y + i // f.w * C
+        a = f.at[i]
+        shown = a == OPEN or f.lost and f.mine[i] and a != FLAG
+        self.box(x, y, C, C, (230, 200, 0) if here else (0, 0, 0))
+        self.box(x + 2, y + 2, C - 3, C - 3, ((150, 30, 30) if f.mine[i] and a == OPEN else (28, 32, 38)) if shown else (90, 105, 120))
+        if a == FLAG:
+            self.box(x + 6, y + 4, 2, 11, (225, 225, 225))
+            self.box(x + 8, y + 4, 6, 5, (235, 60, 60))
+            if f.lost and not f.mine[i]:            # a wrong one
+                td.draw_line(x + 3, y + 3, x + 15, y + 15)
+        elif shown and f.mine[i]:
+            self.box(x + 6, y + 6, 7, 7, (225, 225, 225))
+        elif shown and f.near(i):
+            n = f.near(i)
+            c = INK[n]
+            td.set_color(c[0], c[1], c[2])
+            td.draw_text(x + 5, y + 19, str(n))
+
+    def head(self, s):
+        self.box(0, 0, 320, 20, (0, 0, 0))
+        td.set_color(0, 200, 0)
+        td.draw_text(4, 19, s)
+
+    def state(self, t0):
+        # the seconds count from the first cell; they are only shown when a key is pressed
+        self.head("Mines " + str(self.f.n - self.f.flags()) + "   " + str(0 if t0 is None else ms_since(t0) // 1000) + " s")
+
+    def play(self):
+        # -> seconds when won, None when lost, False: CLEAR
+        f = self.f
+        t.reset()
+        for j in range(f.w * f.h):
+            self.cell(j)
+        i = f.h // 2 * f.w + f.w // 2
+        t0 = None
+        self.cell(i, True)
+        self.state(t0)
+        while True:
+            k = key(1)
+            if k == 45:
+                return False
+            x, y = i % f.w, i // f.w
+            if k in (24, 25, 26, 34):
+                self.cell(i)
+                x = (x + (k == 26) - (k == 24)) % f.w
+                y = (y + (k == 34) - (k == 25)) % f.h
+                i = y * f.w + x
+            elif k == 105 and f.at[i] != FLAG:
+                if t0 is None:
+                    seed(now_ms() or 1)         # (how long somebody thought is different each time)
+                    t0 = now_ms()
+                for j in f.open(i):
+                    self.cell(j)
+            elif k in (85, 102):
+                f.flag(i)
+            else:
+                continue
+            if f.lost:
+                for j in range(f.w * f.h):
+                    if f.mine[j] or f.at[j] == FLAG:
+                        self.cell(j, j == i)
+                return None
+            self.cell(i, True)
+            if not f.left:
+                return max(1, ms_since(t0) // 1000)
+            self.state(t0)
+
+
+def times():
+    # the best of each size, 0: none yet
+    b = sh.vfs.read(FILE).split() if sh.vfs.isfile(FILE) else []
+    return [int(x) if x.isdigit() else 0 for x in (b + ["0"] * 3)[:3]]
+
+
+def choose(b):
+    t.reset()
+    td.set_color(0, 200, 0)
+    td.draw_text(4, 19, "Mines")
+    for i in range(3):
+        td.set_color(225, 225, 225)
+        td.draw_text(40, 60 + 24 * i, str(i + 1) + "  " + ("small", "middle", "large")[i] + ("   best " + str(b[i]) + " s" if b[i] else ""))
+    td.set_color(125, 125, 125)
+    for i, s in enumerate(("ENTER opens   + flag", "1 2 3 choose   CLEAR leaves")):
+        td.draw_text(4, 180 + 24 * i, s)
+    while True:
+        k = key(1)
+        if k == 45:
+            return
+        if k in (92, 93, 94):
+            return k - 92
+        if k == 105:
+            return 0
+
+
+def main(level):
+    while True:
+        b = times()
+        if level is None:
+            level = choose(b)
+            if level is None:
+                return
+        g = Game(level)
+        s = g.play()
+        if s is False:
+            return
+        if s and (s < b[level] or not b[level]):
+            b[level] = s
+            sh.vfs.write(FILE, " ".join([str(x) for x in b]) + "\n")
+            s = str(s) + " s, the best!"
+        elif s:
+            s = str(s) + " s, best " + str(b[level])
+        g.head("Won: " + s if s else "Boom!  ENTER again")
+        k = 0
+        while k not in (45, 105):
+            k = key(1)
+        if k == 45:
+            return
+
+
+t = sh.term
+td = getattr(t, "td", None)
+key = getattr(getattr(t, "ti", None), "get_key", None)
+if len(argv) > 2 or len(argv) == 2 and argv[1] not in ("1", "2", "3"):
+    sh.err("usage: mines [1|2|3]   (small, middle, large)")
+    exit(2)
+if td is None or not hasattr(td, "fill_rect"):
+    sh.err("mines: needs the screen of the calculator")
+    exit(1)
+try:
+    main(int(argv[1]) - 1 if len(argv) > 1 else None)
+finally:
+    t.reset()

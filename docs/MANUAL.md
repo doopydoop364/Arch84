@@ -282,6 +282,7 @@ Some teachers and exams do not allow programs like these. That is for you to fin
 
 | Package | |
 |---|---|
+| `mines` | Minesweeper: ENTER opens, + puts a flag |
 | `snake` | arrows steer, CLEAR ends, the best score is kept |
 | `bricks` | 4 and 6, or the arrows, move the paddle |
 | `quest` | learn Linux in 24 levels |
