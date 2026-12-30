@@ -14,14 +14,6 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 
 ## Open: loses text or gives wrong answers
 
-- **B49** `IFS=,; echo "$*"`, `x=a:b; IFS=:; for i in $x; do echo $i; done`, `IFS=$'\n'; for l in $(cat f); ...`. IFS only counts for `read`: `"$*"` and `"${a[*]}"` always join with a space, and `$x` and `$( )` always split at spaces, tabs and new lines. No message. `A84PW.py`, `A84PE.py`, `A84SV.py`
-- **B50** `x=abc; echo ${x/b/[&]}`. Prints `a[&]c`. bash 5.2: `a[b]c`: an `&` in the new text is what was found, `\&` and `"&"` are a plain one. `A84SV.py`
-- **B51** `x=hello; echo ${x^^[lo]} ${x^e} ${x,,L}`. The pattern is ignored: `HELLO Hello hello`. Linux: `heLLO hello hello`: only what fits it changes. `A84SV.py`
-- **B52** Quotes inside `${X:-...}` and the like: `for i in ${y:-"a b" c}` goes round three times (Linux: `a b`, `c`), also `${1+"$@"}`; `echo "${y:-'x'}" "${y:-\a}"` prints `x a` (Linux: `'x' \a`); and `$'\n'` is taken as `$\n`, so `${x//$'\n'/ }` changes nothing. `A84SX.py`, `A84PW.py`
-- **B53** `set -u; echo ${x#a} ${#x} ${x/a/b} ${x:1}`. Empty text and 0. Linux stops: `x: unbound variable`, as it does for `$x`. `A84SV.py`
-- **B54** `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]`, `${x#$p}`. No match. Linux: a `\` that comes out of a variable makes the next sign a plain one. `A84SX.py`
-- **B59** `x='{"a":1,"b":2}'; echo $x`. Prints `"a":1 "b":2`, and `x='{1..3}'` counts. Linux: braces out of a variable or `$( )` stay as they are. `A84PW.py`
-- **B60** `set -- a uname; x="$@"`. Runs `uname`: only the first argument goes into x, the next one is taken as a command. The same for `x="${a[@]}"`. Linux: x is `a uname`. `A84PW.py`
 
 ## Open: small
 
@@ -59,7 +51,7 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B48** Timers: `OnCalendar=quarterly` and `semiannually` are "not a time I know"; systemd 255 knows them (`*-01,04,07,10-01 00:00:00`, `*-01,07-01 00:00:00`). And `OnCalendar=17:00 9:00` is taken as 9:00, where systemd refuses it. All else of `OnCalendar=` tried gave the same times as `systemd-analyze calendar` (27 forms). `A84TM.py`
 - **B55** `x=; echo ${x/*/T}`. Prints an empty line. Linux: T, a pattern that fits nothing at all fits an empty value. `A84SV.py`
 - **B56** `x=abcdef; echo ${x:1?2:3}`: `syntax error in expression`, Linux: `cdef` (a `:` of a `? :` doesn't end the start). And `${x:4:-3}` prints nothing, where Linux says `substring expression < 0`. `A84SV.py`
-- **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `A84SV.py`, `A84SD.py`
+- **B57** `echo ${!#}` (the last argument) and `n='a[@]'; echo ${!n}` are errors, and `"${!ab@}"` is one word (Linux: one for each name). `"${y:-"$@"}"` is one word too (Linux: one for each argument); without the outer quotes it is right. `A84SV.py`, `A84SD.py`
 - **B58** `(echo ${y:?no}); echo $?`. Prints 2. Linux: 1. `A84SV.py`
 - **B61** `x=b,c; echo {a,$x}`. Prints `a b c`. Linux: `a b,c`, a comma out of a variable doesn't cut. (`{$a..$b}` counts here, on Linux it doesn't; that one may stay.) `A84PW.py`, `A84SG.py`
 - **B62** `x=a-c!b; echo ${x//[a\-c]/_} ${x//[\!a]/_}`. Prints `_-_!_ a____`. Linux: `___!b _-c_b`: with a `\` or in quotes, a `-` in `[ ]` is no range and a `!` no "not". Also in `case` and `[[ ]]`. `A84SX.py`
@@ -69,6 +61,14 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#108](https://github.com/doopydoop364/Arch84/pull/108) B54: `p='a\*'; case 'a*' in $p) echo y;; esac`, `[[ 'a*' == $p ]]` and `${x#$p}` found nothing: the `\` was looked for in the text. Now it makes the next character a plain one, as in bash; in `"$p"` it is a `\`.
+- [#107](https://github.com/doopydoop364/Arch84/pull/107) B53: `set -u; echo ${x#a} ${#x} ${x/a/b} ${x:1}` with no x gave empty text and 0. Now the shell stops with `x: unbound variable`, as for `$x`. And `${RANDOM:0:1}`, `${#RANDOM}`, `${SECONDS%5}` were empty or 0; they work now.
+- [#105](https://github.com/doopydoop364/Arch84/pull/105) B49: `IFS=,; echo "$*"` and `"${a[*]}"` joined with a space, and `$x` and `$( )` were always cut at spaces, tabs and new lines, whatever IFS said: `x=a:b; IFS=:; for i in $x` went round once, and `IFS=$'\n'` didn't keep the lines of `$(cat f)` whole. Now both go by IFS, as in bash, and `$IFS` itself has its usual value from the start (for `OLD=$IFS`).
+- [#104](https://github.com/doopydoop364/Arch84/pull/104) B52: quotes inside `${X:-...}`. `for i in ${y:-"a b" c}` went round three times, and `${1+"$@"}` cut every argument at its spaces; now quoted text stays together, also an empty `""`. Inside `"${y:-'x'}"` the `'` and most `\` are plain, as in bash. And `$'\n'` works in there: `${x//$'\n'/ }` changed nothing.
+- [#101](https://github.com/doopydoop364/Arch84/pull/101) B51: `x=hello; echo ${x^^[lo]} ${x^e} ${x,,L}` left the pattern out and changed every letter (or the first). Now only what fits it, as in bash: `heLLO hello hello`.
+- [#99](https://github.com/doopydoop364/Arch84/pull/99) B50: `x=abc; echo ${x/b/[&]}` printed `a[&]c`. An `&` in the new text is now what was found: `a[b]c`. `\&` and `"&"` are a plain one, as in bash 5.2. So for a text from elsewhere write `"${x/b/"$new"}"`, there too.
+- [#97](https://github.com/doopydoop364/Arch84/pull/97) B59: `x='{"a":1,"b":2}'; echo $x` printed `"a":1 "b":2`, and `x='{1..3}'` counted. Braces out of a variable or `$( )` now stay as they are, as in bash.
+- [#96](https://github.com/doopydoop364/Arch84/pull/96) B60: `set -- a uname; x="$@"` ran `uname` with x set to `a`, and left x empty: only the first argument went into x, the next one was taken as a command. The same for `x="${a[@]}"`. Now x is all of them with a space between, as in bash.
 - [#103](https://github.com/doopydoop364/Arch84/pull/103) B64: `plot3d 'e^(-x^2-y^2)'` showed a hill without its top, cut at 0.2 of 1.
 - [#98](https://github.com/doopydoop364/Arch84/pull/98) B63: what `~/.profile` and `~/.ashrc` print was scrolled away by the greeting. And with a second user they ran as root.
 - [#93](https://github.com/doopydoop364/Arch84/pull/93) B41: `pacman -S` with a full Archive kept the download, so the next try had even less room, and did not say what helps.
