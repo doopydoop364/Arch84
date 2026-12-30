@@ -143,6 +143,7 @@ def parse(line, env, home):
                     k = skip(line, i)               # "${NAME[@]}": the same
                     args = env["[]"](line[i + 2:k - 1])
                     if args is None:
+                        env['"'] = 4
                         args = [expand(line, i, env)[0]]
                     if isasg:
                         args = [" ".join(args)]
@@ -155,6 +156,7 @@ def parse(line, env, home):
                         quoted = -1
                     i = k
                 elif d == "$" or d == "`":
+                    env['"'] = 4
                     t, i = expand(line, i, env)
                     cur.append(mark(t))
                 else:
@@ -180,6 +182,7 @@ def parse(line, env, home):
             lit = False
             i = k
         elif c == "$" or c == "`":
+            env['"'] = 0 if isasg or pend is not None else 5
             t, i = expand(line, i, env)
             t = t.replace("{", "\x14")      # (as mark(): no {a,b} out of a variable)
             lit = False
@@ -188,7 +191,11 @@ def parse(line, env, home):
                 started = True
                 continue
             wild = True
-            parts = t.split()               # unquoted: spaces separate words
+            if "\x18" in t:
+                from A84SX import fields
+                parts = fields(t)
+            else:
+                parts = t.split()           # unquoted: spaces separate words
             if parts and t[0] in " \t\n":
                 finish()
                 wild = True
