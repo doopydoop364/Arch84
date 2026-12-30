@@ -244,7 +244,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.
 - [ ] **Timer, stopwatch, pomodoro** - Big digits and a flashing screen, because there is no sound. `value 4 | S | package` Needs: program packages; runs only while open.
-- [ ] **plot** _(plan)_ - Draw functions and data, zoom and trace. `value 4 | M | package` Needs: about a second per curve; program packages.
+- [x] **plot** _(plan)_ - Draw functions and data, zoom and trace. `value 4 | M | package` **Done (2026-12-30):** package `plot`: `plot 'sin(x)' x/2 -5 5`, `plot -d FILE`, points from a pipe.
 - [ ] **Calculator lists as files (tilist)** - L1-L6 to text and back, so data moves between TI's apps and Arch84. `value 4 | S | package` Needs: calculator test of list names.
 - [ ] **Function table** - x and y values, also in pipes. `value 3 | S | package` Needs: calc.
 - [ ] **Number tools** _(plan, factor)_ - factor, primes, gcd, lcm, binary and hex. `value 3 | S | package` Needs: shell language.
@@ -456,7 +456,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 - [ ] **git (small)** - init, add, commit, log, diff, checkout, branch, for a folder of notes or programs; the time travel of BIG_PLAN B10 gives the store. `value 4 | L | package` Needs: B10's snapshots.
 - [ ] **sqlite (small SQL)** - Tables with select, where, order by, insert, for marks, words, collections. `value 4 | L | package` Needs: nothing.
 - [ ] **lua** - The real thing: Lua 5.4 in C is about 200 KB, the only full language of Linux that fits beside Python. `value 4 | L | package` Needs: C packages that load from the Archive.
-- [ ] **gnuplot (small)** - `plot sin(x), "data"` from the shell, points from a file or a pipe. `value 4 | M | package` Needs: nothing.
+- [x] **gnuplot (small)** - `plot sin(x), "data"` from the shell, points from a file or a pipe. **Done:** `plot`, see above. `value 4 | M | package` Needs: nothing.
 - [ ] **numbat** - Numbers that carry their unit through a sum: `60 km / 45 min`. Beside the planned `units`. `value 4 | M | package` Needs: nothing.
 - [ ] **calcurse, taskwarrior, remind** - A diary and tasks with dates, reminders through `at`. `value 4 | M | package` Needs: atd (done).
 - [ ] **pass** - Passwords in encrypted files, one master password. `value 3 | M | package` Needs: F13 (encryption).

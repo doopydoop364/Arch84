@@ -252,7 +252,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
   **Partly:** notes and todo.
 
 ## B4. Look what my calculator can do
-- [ ] `plot`: functions and data files
+- [x] `plot`: functions and data files (package `plot`, 2026-12-30)
 - [ ] Themes and prompt styles
 - [ ] Screensavers, `draw`
 - [ ] Original small games

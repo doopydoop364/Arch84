@@ -10,7 +10,7 @@ STANDARD = "curl edit findutils grep less man-db sed"
 
 
 # the packages that come with the system (repo/src), with the parts of it that they need
-EXTRA = "ascii bricks calc calendar cards:edit cc chem clock cmatrix convert coreutils-extra cowfortune cowsay crun diffutils files:edit:less fortune hashsums hello notes:edit:less " \
+EXTRA = "ascii bricks calc calendar cards:edit cc chem clock cmatrix convert coreutils-extra cowfortune cowsay crun diffutils files:edit:less fortune hashsums hello notes:edit:less plot " \
         "pwgen quest:edit:findutils:gawk:grep:man-db:sed school:edit settings snake solve stats tree units util-linux-extra write"
 
 
