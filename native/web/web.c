@@ -227,7 +227,7 @@ void arch84_check_keys(const void *ip) {
 }
 
 /* WebAssembly keeps local variables where nobody can look, so the collection would miss what is only there. Two things against that:
- * all C is compiled without optimization (build.sh), then variables with a name are on a stack in memory, which is looked through from here
+ * no variable of C is moved out of memory ("plain" in build.sh), then variables with a name are on a stack in memory, which is looked through from here
  * to where start() began. And what has no name, as a() while b() runs in f(a(), b()), is why MicroPython may not collect whenever it needs
  * room: it does so only between two steps of a program, when a lot has come together. There is plenty of memory here.
  * test.mjs --stress does it all the time, and spoils what is free: then it would be seen if something was missed. */
