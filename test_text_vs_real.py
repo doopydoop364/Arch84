@@ -251,6 +251,9 @@ for s in '1a x\ty' '1a x\ny' '1a\tx' '1a\\tx' '1a x\\y' '1a x\y\z' '1a x\\ny' '1
 for s in $'1a\\\n  x\\\n    y\\\\z\\\n\\tq\n2d' $'1i x\\\n  y\n$d' $'2c\\\n\n3d' $'1a\n2d' $'1c\\\n\\\nx' $'1a\\\n#x' $'1a\\  \n2d' $'1a x\n p'; do sed "$s" g; echo .; done; sed -e '1a\' -e '  x' g
 printf 'a\nb' > u; for s in '$a\' 'a\' '1i\' '$c\' '$!a\' '$i\ '; do sed "$s" u | wc -lc; sed "$s" u g | wc -lc; done; sed -i '$a\' u g; wc -c u g; for s in 1a '1a  ' 1i 1c; do sed "$s" g 2> /dev/null; echo $?; done
 cp g c; sed -i.bak 2d c; cat c c.bak; sed -in 's/one/X/p' c; cat c cn; sed -ni~ 1p c g; ls; cat c c~ g; cp f d/c; sed -i.b 2q d/c d/k; ls d; sed -i.b d nosuch; echo $?; sed -Ei.x 's/(X)/\1\1/' c; cat c c.x
+mkdir x m; echo 1 > x/f; echo 2 > d/f; mv x/f d/f f m; echo $?; cat m/f x/f d/f f; ls x; ls d; ls m; cp d/f f d; echo $?; cat d/f
+mkdir x m; echo 1 > x/f; echo 2 > d/f; cp x/f d/f f m; echo $?; cat m/f x/f d/f; cp f f ./f g m; echo $?; cat m/f; mv g g m; echo $?; cat m/g; cp x/f m; cat m/f; cp -n g f m; echo .; cat m/f
+mkdir -p x/s y/s m; echo 1 > x/s/q; echo 2 > y/s/q; cp -r x/s y/s m; echo $?; cat m/s/q; rm -r m/s; mv x/s y/s m; echo $?; cat m/s/q y/s/q
 '''.strip("\n").split("\n")
 
 

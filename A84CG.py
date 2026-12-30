@@ -318,8 +318,8 @@ def target(sh, cmd, args, known):
     return o, out
 
 
-def wanted(sh, cmd, o, sp, dp, dst):
-    # may dp be written? -n -i -u, and a name that ends in "/" is a directory
+def wanted(sh, cmd, o, sp, dp, dst, made):
+    # may dp be written? -n -i -u, and a name that ends in "/" is a directory. made: what this command has put where so far
     vfs = sh.vfs
     if dst[-1:] == "/" and not vfs.isdir(sh.resolve(dst)) and not vfs.isdir(sp) and vfs.get(sp, False) is not None:
         raise VFSError("'" + dst + "' is not a directory")
@@ -327,6 +327,10 @@ def wanted(sh, cmd, o, sp, dp, dst):
     new = vfs.get(sp, False)
     if old is None or new is None or old.is_dir:
         return True
+    if dp in made and not new.is_dir:       # (mv a/x b/x DIR: the first x would be gone)
+        if made[dp] == sp:
+            return False
+        raise VFSError("will not overwrite just-created " + quoted(dp))
     if "u" in o and new.t <= old.t:
         return False
     k = max(o.rfind("n"), o.rfind("i"), o.rfind("f"))        # (the last one counts)
@@ -342,11 +346,12 @@ def cmd_cp(sh, args):
     o, todo = o
     rec = "r" in o or "R" in o or "a" in o
     st = 0
+    made = {}
     for s, sp, dp, dst in todo:
         try:
             if sh.vfs.isdir(sp) and not rec:
                 raise VFSError("omitting directory")
-            if not wanted(sh, "cp", o, sp, dp, dst):
+            if not wanted(sh, "cp", o, sp, dp, dst, made):
                 continue
             t = sh.vfs.get(sp, False)
             if rec and sh.vfs.islink(sp):
@@ -360,6 +365,7 @@ def cmd_cp(sh, args):
                 sh.vfs.copyfile(sp, dp)   # shares the pieces
                 if ("p" in o or "a" in o) and sh.vfs.get(dp).t != t.t:
                     sh.vfs.get(dp).t = sh.vfs.get(sp).t
+            made[dp] = sp
             if "v" in o:
                 sh.out(quoted(s) + " -> " + quoted(dp) + "\n")
         except VFSError as e:
@@ -373,13 +379,15 @@ def cmd_mv(sh, args):
         return 1
     o, todo = o
     st = 0
+    made = {}
     for s, sp, dp, dst in todo:
         try:
             if (sh.vfs.real(sh.cwd) + "/").startswith(sh.vfs.real(sp, False) + "/"):
                 raise VFSError("is the current directory")
-            if not wanted(sh, "mv", o, sp, dp, dst):
+            if not wanted(sh, "mv", o, sp, dp, dst, made):
                 continue
             sh.vfs.rename(sp, dp)
+            made[dp] = sp
             if "v" in o:
                 sh.out("renamed " + quoted(s) + " -> " + quoted(dp) + "\n")
         except VFSError as e:
