@@ -68,4 +68,5 @@ CASES = [
     "list: pacman -Qk\x1fhello: 1 total files, 0 altered files\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -Qk hello",
     "list: pacman -R\x1fremoved hello 1.0\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -R hello",
     "list: removed cmd is gone\x1fash: command not found: hello\n\x1fmkdir -p pk/usr/bin\x1fecho 'echo from a package' > pk/usr/bin/hello\x1fmakepkg pk hello 1.0 demo\x1fpacman -U /var/cache/pacman/pkg/hello-1.0.ar84\x1fpacman -R hello\x1fhello",
+    'list: archive create\x1f^archived 1 files\x1fmkdir -p projects/demo\x1fecho hi > projects/demo/f\x1farchive create demo projects',
 ]

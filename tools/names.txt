@@ -69,6 +69,7 @@ SedError DU
 StorageError DV
 TEXT_DY MW
 Transaction DW
+UNITS FT
 USAGE DX
 VERSION_FILE DY
 _apart MI
@@ -171,6 +172,7 @@ isname HW
 isword HX
 iter_lines IV
 keep_in_lists DE
+key_of HJ
 lastkey GJ
 lighten HZ
 literal LU
@@ -256,6 +258,7 @@ traps LX
 truth LE
 unesc LG
 unescape LH
+unlock HT
 unmark LI
 unread ME
 upgrades LK

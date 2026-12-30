@@ -1,4 +1,4 @@
-# A84LK: encrypted storage (Arch84 module, lazily loaded; docs/BIG_PLAN.md, F13). The C part writes each list encrypted once it has the key
+# A84QD: encrypted storage (Arch84 module, lazily loaded; docs/BIG_PLAN.md, F13). The C part writes each list encrypted once it has the key
 # (ti_system.crypt, native/mpflash/port/arch84_store.c); here is what is around it. The key is random; the passphrase only opens the list
 #   A84K  [8487, rounds, salt 12 bytes, key XOR kdf(passphrase, salt, rounds) 32, kdf(key, salt, 1) 32], one byte per number
 # The real meta list is A84E, encrypted. A84 is [8484, 3, ...] then: an older Arch84 stops there and saves nothing.

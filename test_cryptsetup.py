@@ -1,4 +1,4 @@
-# cryptsetup (A84LK): switching the encryption of the stored files on and off, and the power going away in the middle of it
+# cryptsetup (A84QD): switching the encryption of the stored files on and off, and the power going away in the middle of it
 import hashlib
 import os
 import types
@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 import A84BL
-import A84LK
+import A84QD
 import A84ST
 from A84FS import StorageError
 
@@ -73,13 +73,13 @@ FILES["A84"] = (None, [8484.5, 2.5, 0.5, 2.5, 900.5, 77.5])
 
 class CryptsetupTests(unittest.TestCase):
     def setUp(self):
-        p = [mock.patch.object(A84LK.time, "kdf", kdf, create=True), mock.patch.object(A84LK.time, "urandom", os.urandom, create=True)]
+        p = [mock.patch.object(A84QD.time, "kdf", kdf, create=True), mock.patch.object(A84QD.time, "urandom", os.urandom, create=True)]
         for x in p:
             x.start()
             self.addCleanup(x.stop)
 
     def start(self, chip):
-        p = mock.patch.object(A84LK, "TI", chip)
+        p = mock.patch.object(A84QD, "TI", chip)
         p.start()
         self.addCleanup(p.stop)
         return A84ST.ListStore(chip.store_list, chip.recall_list, "ti-lists")
@@ -91,7 +91,7 @@ class CryptsetupTests(unittest.TestCase):
         said = []
         term = types.SimpleNamespace(post=said.append)
         with mock.patch("A84LO.ask", side_effect=words):
-            A84LK.unlock(st, term)
+            A84QD.unlock(st, term)
         return chip, st
 
     def same(self, st):
@@ -101,17 +101,17 @@ class CryptsetupTests(unittest.TestCase):
 
     def test_on_and_off(self):
         chip = Chip(FILES)
-        A84LK.encrypt(self.start(chip), b"pw")
+        A84QD.encrypt(self.start(chip), b"pw")
         clear = {n for n in chip.d if chip.d[n][0] is None}
         self.assertEqual(clear, {"A84", "A84K"})
         chip, st = self.boot(chip.d, ["wrong", None, "pw"])
         self.same(st)
-        A84LK.decrypt(st)
+        A84QD.decrypt(st)
         self.assertEqual(chip.d, FILES)
 
     def test_an_older_arch84_stops(self):
         chip = Chip(FILES)
-        A84LK.encrypt(self.start(chip), b"pw")
+        A84QD.encrypt(self.start(chip), b"pw")
         with self.assertRaises(StorageError) as e:
             A84ST.ListStore(chip.store_list, Chip(chip.d).recall_list, "ti-lists").read()
         self.assertEqual(str(e.exception), "store version 3")
@@ -121,14 +121,14 @@ class CryptsetupTests(unittest.TestCase):
         while True:
             chip = Chip(FILES, cut=n)
             try:
-                A84LK.encrypt(self.start(chip), b"pw")
+                A84QD.encrypt(self.start(chip), b"pw")
             except PowerCut:
                 chip, st = self.boot(chip.d, ["pw"])
                 self.same(st)
                 if st.meta == "A84E":           # it went on
                     self.assertEqual({k for k in chip.d if chip.d[k][0] is None}, {"A84", "A84K"}, n)
                 else:                           # it did not count yet: again
-                    A84LK.encrypt(st, b"other")
+                    A84QD.encrypt(st, b"other")
                     self.same(self.boot(chip.d, ["other"])[1])
                 n += 1
                 continue
@@ -137,12 +137,12 @@ class CryptsetupTests(unittest.TestCase):
 
     def test_the_power_goes_away_while_it_is_switched_off(self):
         on = Chip(FILES)
-        A84LK.encrypt(self.start(on), b"pw")
+        A84QD.encrypt(self.start(on), b"pw")
         n = 0
         while True:
             chip, st = self.boot(on.d, ["pw"], cut=n)
             try:
-                A84LK.decrypt(st)
+                A84QD.decrypt(st)
             except PowerCut:
                 self.same(self.boot(chip.d, ["pw"])[1])
                 n += 1
@@ -153,21 +153,21 @@ class CryptsetupTests(unittest.TestCase):
     def test_another_passphrase(self):
         chip = Chip(FILES)
         st = self.start(chip)
-        A84LK.encrypt(st, b"pw")
-        key = A84LK.key_of(st, b"pw")
-        A84LK.header(st, b"new", key)
-        self.assertIsNone(A84LK.key_of(st, b"pw"))
+        A84QD.encrypt(st, b"pw")
+        key = A84QD.key_of(st, b"pw")
+        A84QD.header(st, b"new", key)
+        self.assertIsNone(A84QD.key_of(st, b"pw"))
         self.same(self.boot(chip.d, ["pw", "new"])[1])
 
     def test_a_wrong_one_changes_nothing(self):
         chip = Chip(FILES)
-        A84LK.encrypt(self.start(chip), b"pw")
+        A84QD.encrypt(self.start(chip), b"pw")
         before = dict(chip.d)
         chip = Chip(before)
         st = self.start(chip)
         for w in ("", "PW", "x" * 65):
             with mock.patch("A84LO.ask", return_value=w):
-                self.assertRaises(StorageError, A84LK.ask_key, None, st)
+                self.assertRaises(StorageError, A84QD.ask_key, None, st)
         self.assertEqual((chip.d, chip.writes, chip.key), (before, 0, None))
 
 

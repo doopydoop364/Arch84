@@ -2,31 +2,36 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
+    'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
+    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
     'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
     'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
     'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
-    'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
-    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red\n'
 )
 PAGES.append(
+    'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
+    'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red\n'
     'groups\tgroups [USER]\tthe groups of a user\n'
     'head\thead [-qv] [-n N] [-c N] [FILE...]\tfirst N lines (default 10); -n -N: all but the last N\n'
     'help\thelp [COMMAND]\tlist all commands, or show the page of one\n'
+)
+PAGES.append(
     'history\thistory [N | -c | -d N | -w | -r FILE]\tnumbered command history; the last N, -c clears it, -d takes line N out, -w saves it now, -r adds the lines of a file\n'
     'hostname\thostname [NAME]\tshow or set the host name (/etc/hostname)\n'
     'id\tid [-u | -un] [USER]\tthe number, name and groups of a user\n'
     'jobs\tjobs [-lpr]\tlist the jobs in the background: COMMAND & starts one (flash build only, up to 4). Its output waits for fg. -l with, -p only the process numbers, -r running ones. [p1] Stopped: left with 2nd + mode (as Ctrl-Z), fg p1 goes back\n'
+    'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
 )
 PAGES.append(
-    'journalctl\tjournalctl [-b] [-r] [-n N] [-u UNIT]\tthe journal: what services printed and what logger wrote. -b: the messages of this boot, -n: the last N, -r: newest first, --vacuum-size=0: empty it\n'
     'keys\tkeys\thow to type symbols on the calculator keys\n'
     'kill\tkill [-SIGNAL] %JOB|PID...\tend a job. HUP INT KILL and TERM all do that; -0 only asks whether it is there, -l lists them\n'
     'less\tless FILE... | COMMAND | less\tlook through a text. Arrows and ENTER: lines; 2nd+up/down, space, b: pages; g G: start, end; /text: search (patterns as in grep -E), n N: next, previous; left right: other file; q or CLEAR: quit\n'
     'let\tlet EXPR...\twhole-number maths: let n=n+1. Same as ((n=n+1))\n'
     'ln\tln -s [-fnv] TARGET... [LINK | DIR]\tmake a link: a name that stands for another file or directory; -f replaces what is there, -n replaces a link to a directory. rm removes the link, not what it points to\n'
+    'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
 )
 PAGES.append(
-    'local\tlocal NAME[=VALUE]...\tvariables of this function only\n'
     'logger\tlogger [-t NAME] [TEXT...]\twrite a line in the journal (or the input)\n'
     'logout\tlogout\tthe same as exit\n'
     'ls\tls [-alhtSr1dRF] [PATH...]\tlist a directory; -a shows dot files, -l mode, size and date, -h sizes in K, -t newest first, -S largest first, -r the other way round, -1 one per line, -d the directory itself, -R all below; folders are blue on the screen (--color=never: not)\n'
@@ -52,7 +57,7 @@ PAGES.append(
     'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'
 )
 PAGES.append(
-    'passwd\tpasswd [-d] [USER]\tset your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves are not encrypted\n'
+    'passwd\tpasswd [-d] [USER]\tset your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves: man cryptsetup\n'
     'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
     'pkginst\tpkginst [=|+]FILE...\tthe second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory\n'
     "plot3d\tplot3d [-n CELLS] 'x^2-y^2' [FROM TO]\ta surface z = f(x, y) for x and y FROM -3 TO 3. The arrows turn it, ENTER lets it turn by itself, CLEAR ends. -n: how fine, 20 cells a side, 40 at most\n"

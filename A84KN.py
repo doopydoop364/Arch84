@@ -286,7 +286,11 @@ def boot_once(term):
     # to this call, so a reboot really releases it before the next load
     from A84SH import Shell
     from A84ST import make_storage
-    sh = Shell(Kernel(make_storage(), term.post), term)
+    st = make_storage()
+    if st.kind != "memory" and st._recall("A84K") is not None:
+        from A84QD import unlock        # (encrypted: cryptsetup)
+        unlock(st, term)
+    sh = Shell(Kernel(st, term.post), term)
     sh.run()
     sh.k.release_spare()
     return sh.reboot
