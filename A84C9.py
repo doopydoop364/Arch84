@@ -36,6 +36,8 @@ def evaluate(sh, a):
             return a[1] == ""
         if op == "-n":
             return a[1] != ""
+        if a[1] == "" and op in ("-e", "-f", "-d", "-L", "-h", "-s", "-r", "-w", "-x"):
+            return False                # (not the current folder: [ -d "$X" ] with an empty X)
         p = sh.resolve(a[1])
         if op == "-e":
             return sh.vfs.exists(p)
@@ -67,8 +69,8 @@ def evaluate(sh, a):
         if op == "-nt" or op == "-ot":
             if op == "-ot":
                 x, y = y, x
-            x = sh.vfs.get(sh.resolve(x))
-            y = sh.vfs.get(sh.resolve(y))
+            x = sh.vfs.get(sh.resolve(x)) if x else None
+            y = sh.vfs.get(sh.resolve(y)) if y else None
             return x is not None and (y is None or x.t > y.t)
         x = num(x)
         y = num(y)

@@ -255,6 +255,8 @@ mkdir x m; echo 1 > x/f; echo 2 > d/f; mv x/f d/f f m; echo $?; cat m/f x/f d/f 
 mkdir x m; echo 1 > x/f; echo 2 > d/f; cp x/f d/f f m; echo $?; cat m/f x/f d/f; cp f f ./f g m; echo $?; cat m/f; mv g g m; echo $?; cat m/g; cp x/f m; cat m/f; cp -n g f m; echo .; cat m/f
 mkdir -p x/s y/s m; echo 1 > x/s/q; echo 2 > y/s/q; cp -r x/s y/s m; echo $?; cat m/s/q; rm -r m/s; mv x/s y/s m; echo $?; cat m/s/q y/s/q
 cp g c; sort -o c nosuch; echo $?; cat c; sort c nosuch -o c; echo $?; cat c; sort -r nosuch g c; echo $?; sort -c nosuch; echo $?; sort -o c -r c; echo $?; cat c; sort g c nosuch | wc -l
+for o in -e -f -d -L -h -s -r -w -x; do test $o ''; echo $?; test ! $o "$NO"; echo $?; done; [[ -d $NO ]]; echo $?; [[ -e '' || -s "$NO" ]]; echo $?; [ -d "$NO" ] && echo yes; [ '' -nt nosuch ]; echo $?; test -d '' -o -z x; echo $?; [ -d . ]; echo $?
+ls ''; echo $?; ls -d ''; echo $?; ls -l '' f | wc -l; find ''; echo $?; find "$NO" g; echo $?; find '' -name f; echo $?; du ''; echo $?; readlink -f ''; echo $?; chmod 600 ''; echo $?; [ -x . ]; echo $?
 '''.strip("\n").split("\n")
 
 
