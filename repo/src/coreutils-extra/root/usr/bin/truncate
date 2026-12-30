@@ -1,12 +1,27 @@
 #!/usr/bin/python
-# truncate -s N FILE...: cut a file to N characters, or fill it up
+# truncate -s N FILE...: cut a file to N characters, or fill it up. +N, -N: longer, shorter by N; <N, >N: at most, at least N;
+# /N, %N: down, up to a multiple of N. N can end in K, M, KB, MB
 o, r = options("s:")
 if "s" not in o or not r:
     sh.err("usage: truncate -s N FILE...")
     exit(1)
-n = int(o["s"])
+s = o["s"]
+how = s[0] if s[0] in "+-<>/%" else ""
+s = s[len(how):]
+u = 1
+for e, k in (("KB", 1000), ("MB", 1000000), ("K", 1024), ("M", 1048576)):
+    if s[-len(e):] == e:
+        s = s[:-len(e)]
+        u = k
+        break
+if not s.isdigit() or how in ("/", "%") and not int(s):
+    sh.err("truncate: Invalid number: '" + o["s"] + "'")
+    exit(1)
+s = int(s) * u
 for f in r:
     p = sh.resolve(f)
     t = text(f) if sh.vfs.exists(p) else ""
     if t is not None:
+        n = len(t)
+        n = {"+": n + s, "-": max(0, n - s), "<": min(n, s), ">": max(n, s), "/": n // (s or 1) * s, "%": -(-n // (s or 1)) * s}.get(how, s)
         sh.vfs.write(p, t[:n] + "\0" * (n - len(t)))
