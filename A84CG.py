@@ -248,6 +248,8 @@ def mkdir(sh, args):
 def dest_for(sh, src, dst):
     d = sh.resolve(dst)
     if sh.vfs.isdir(d):
+        if src.rstrip("/").split("/")[-1] in (".", ".."):       # cp -r a/. DIR: what is in a, not a itself
+            return d
         return d.rstrip("/") + "/" + basename(sh.resolve(src))
     return d
 
@@ -384,6 +386,8 @@ def cmd_mv(sh, args):
         try:
             if (sh.vfs.real(sh.cwd) + "/").startswith(sh.vfs.real(sp, False) + "/"):
                 raise VFSError("is the current directory")
+            if s.rstrip("/").split("/")[-1] in (".", ".."):
+                raise VFSError("Device or resource busy")
             if not wanted(sh, "mv", o, sp, dp, dst, made):
                 continue
             sh.vfs.rename(sp, dp)

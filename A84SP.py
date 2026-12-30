@@ -52,6 +52,8 @@ def integer(s):
 
 
 def cmd_printf(sh, args):
+    if args[:1] == ["--"]:
+        args = args[1:]
     if not args:
         sh.err("usage: printf FORMAT [ARG...]")
         return 2
@@ -211,9 +213,39 @@ def cmd_timeout(sh, args):
             del sh.poll             # the class has it
 
 
+def arguments(lines, whole):
+    # the arguments in the input of xargs: '...', "..." and \ keep blanks. whole (-I): one for each line
+    out = []
+    cur = None
+    q = ""
+    for ln in lines:
+        for c in ln + "\n":
+            if q == "\\":
+                cur += c
+                q = ""
+            elif q:
+                if c == "\n":
+                    raise ValueError("unmatched " + q)
+                if c == q:
+                    q = ""
+                else:
+                    cur += c
+            elif c in "'\"\\":
+                q = c
+                cur = cur or ""
+            elif c == "\n" or c in " \t" and not whole:
+                if cur is not None:
+                    out.append(cur)
+                cur = None
+            elif cur is not None or c not in " \t":
+                cur = (cur or "") + c
+    return out
+
+
 def cmd_xargs(sh, args):
     size = 0
     mark = None
+    empty = True
     while args and args[0][:1] == "-":
         a = args[0]
         if a[:2] in ("-n", "-I") and (len(a) > 2 or len(args) > 1):
@@ -228,17 +260,20 @@ def cmd_xargs(sh, args):
             else:
                 sh.err("xargs: bad number: " + v)
                 return 1
-        elif a != "-r":
-            sh.err("usage: xargs [-n COUNT] [-I MARK] [COMMAND [ARG...]]")
+        elif a == "-r":
+            empty = False
+        else:
+            sh.err("usage: xargs [-r] [-n COUNT] [-I MARK] [COMMAND [ARG...]]")
             return 1
         args = args[1:]
     args = args or ["echo"]
-    items = []
-    for ln in sh.lines("-"):
-        if mark is None:
-            items.extend(ln.split())
-        elif ln.strip():
-            items.append(ln.strip())
+    try:
+        items = arguments(sh.lines("-"), mark is not None)
+    except ValueError as e:
+        sh.err("xargs: " + str(e))
+        return 1
+    if not items and not empty:
+        return 0
     st = 0
     keep = sh.stdin
     sh.stdin = [""]

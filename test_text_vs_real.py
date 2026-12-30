@@ -257,6 +257,12 @@ mkdir -p x/s y/s m; echo 1 > x/s/q; echo 2 > y/s/q; cp -r x/s y/s m; echo $?; ca
 cp g c; sort -o c nosuch; echo $?; cat c; sort c nosuch -o c; echo $?; cat c; sort -r nosuch g c; echo $?; sort -c nosuch; echo $?; sort -o c -r c; echo $?; cat c; sort g c nosuch | wc -l
 for o in -e -f -d -L -h -s -r -w -x; do test $o ''; echo $?; test ! $o "$NO"; echo $?; done; [[ -d $NO ]]; echo $?; [[ -e '' || -s "$NO" ]]; echo $?; [ -d "$NO" ] && echo yes; [ '' -nt nosuch ]; echo $?; test -d '' -o -z x; echo $?; [ -d . ]; echo $?
 ls ''; echo $?; ls -d ''; echo $?; ls -l '' f | wc -l; find ''; echo $?; find "$NO" g; echo $?; find '' -name f; echo $?; du ''; echo $?; readlink -f ''; echo $?; chmod 600 ''; echo $?; [ -x . ]; echo $?
+mkdir m x; echo q > x/q; cp -r d/. m; echo $?; ls m; cp -r x/. d/ m; echo $?; ls m; cp -r d/../x/../d/. m/new; ls m/new; cd x; cp -r . ../m; cp -r ./ ../d; cd ..; ls m; cat m/q d/q
+mkdir m; mv d/. m; echo $?; mv d/.. m; echo $?; mv d/../d/. x; echo $?; ls d; ls m; mv d/../f m; echo $?; ls m
+printf '"a b" c\n' | xargs -n1; printf "'a  b' c\\\\ d x\"y z\"w '' e\n" | xargs -n1 echo .; printf '%s\n' "'a b'" 'f' | xargs ls; echo > 'a b'; echo '"a b"' g | xargs rm; ls; printf 'a\\\nb c\n' | xargs -n1 echo .
+printf '' | xargs -r echo x; printf ' \n\n' | xargs -r echo x; echo $?; printf '' | xargs echo x; printf 'a\n' | xargs -r echo x; printf '' | xargs -r -n 1 false; echo $?; printf '' | xargs -I{} echo x{}
+printf "it's\n" | xargs echo; echo $?; printf '"b\nc"\n' | xargs echo; echo $?; printf '  a b  \n\n\n"c d" \\e\n  \n' | xargs -I{} echo '<{}>'; printf 'a' | xargs -I % echo % %; printf '"f"' | xargs cat | wc -l
+: > p; grep -f p g; echo $?; grep -vf p g | wc -l; grep -vFwf p g f | wc; grep -cf p g f; echo $?; grep -vcxf p g; grep -Lf p f g; echo $?; grep -f p -e two g; grep -Eivf p < g | wc -l; grep -f nosuch g; echo $?; echo > p; grep -cf p g
 '''.strip("\n").split("\n")
 
 
