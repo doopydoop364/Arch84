@@ -47,7 +47,7 @@ def apps(sh):
 
 
 SYSTEM = """Console|terminal|kg5854gac54gfg54gak54g5o54wkqb3
-Algebra|cas|nw56i3w5933w8c33wbf34w8j33w5m33w5pi3ype3eyve3eysj34
+Algebra|cas|nw56i3w5933w8c33wbf34w8j33w5m33w5pi3yog33ywg33yqj33yuj33ysl33yqn33yun33yoq33ywq33
 Store|software|bw4cskwb439wm439wb4e3ggf49gcmc3gfp63
 System|system|bw45sjk78mdg9h33gde36ghb39wfo63wbre3
 Quit|poweroff|rw8a3gwpa3gw8qk3w8a63wma63wh53c"""

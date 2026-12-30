@@ -174,7 +174,8 @@ To save by itself two minutes after each change *(calculator)*: `sudo systemctl 
 
 - **Console** is the normal prompt; `exit` goes back to the desktop.
 - **Store** has all packages. Most of them put an icon here: Calc, Solve, Stats, Plot, Units, Const, School (homework, timetable, grades), Timer, QR, Passwd, games... Each of these opens a screen of its own; typed with something behind it (`units '60 km/h' m/s`) the same program answers at the prompt.
-- **System** shows memory, files and whether everything is saved; S saves, R restarts.
+- **System** shows memory, files, the battery and whether everything is saved; S saves, R restarts, U updates.
+- **Algebra** is `cas` as an app: solve, differentiate, integrate, limits, with the steps.
 
 After an installation, or after saving, you are back where you were by itself. An error stays until you press a key.
 
