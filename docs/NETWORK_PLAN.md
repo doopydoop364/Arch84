@@ -8,7 +8,8 @@ and changes one thing there: the calculator does TCP/IP itself, not the PC. How 
 - Any public website, not a list of hosts.
 - A real ssh client on the calculator.
 - The firewall is on the calculator, not a list of rules on the PC.
-- No package checker: packages are signed already. A `clamscan` is welcome, just in case.
+- No package checker, because packages are signed. A `clamscan` is welcome, just in case. (Found while writing this: the signature does not reach
+  the packages yet, see 4.)
 
 Everything else here is a proposal and may be changed for a good reason.
 
@@ -74,7 +75,10 @@ Looked for and not found on 2026-12-30: `machine.mem32`, `uctypes`, native code 
 Today **the PC** checks the Ed25519 signatures of the package index and of updates; the calculator compares only sizes and its own sums (UPDATES.md). When the PC is only a router,
 or somebody else's, nobody trustworthy checks. So before pacman uses the new network:
 - Ed25519 checking in C, with `repo/arch84.pub` built in. The files are in the format of `ssh-keygen -Y sign`.
-- The signed index has to lead to each package by SHA-256 (the chip can do it), not only by a checksum. Look at what `index2` carries.
+- **A gap that is there today, and can be closed before all the rest:** `index2` is signed, but it names each `.ar84` only by its size and a 32-bit Adler sum
+  (`A84ST.adler`), which is made against accidents and easy to forge. The bridge checks SHA-256 for the parts of the system (`check_part`), not for packages (`op_get`).
+  So somebody who can change files on the web site, but does not have the key, could swap a package. Fix: SHA-256 of each package as one more field at the end of its
+  row (older readers ignore those, UPDATES.md), checked by the bridge now and by the calculator later. Test: a changed package with the same size and Adler sum is refused.
 - The same for the parts of an update, before the new set is made whole.
 - `testing` keeps its own key.
 
@@ -95,6 +99,7 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 - It finds only what it knows. The help page should say so.
 
 ## Order
+0. SHA-256 of the packages in the signed index (small, on its own)
 1. Measure: size and memory of lwIP, bytes per second upwards, screenshots per second
 2. Signed link and pairing, with the old requests closed for a paired PC
 3. IP, router and firewall together: no version with the first two and without the third
