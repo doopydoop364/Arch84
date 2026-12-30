@@ -614,7 +614,7 @@ class InFlashTests(N.FastTests):
         new = self.parts(1700000002, 2)
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        opt = {"MPI" + c: b"APK1" + c.encode() * 3000 for c in "CHK"}
+        opt = {"MPI" + c: b"APK1" + c.encode() * 200 for c in "CHK"}
         size = a84nrelease.write(d.name, new, key="", opt=opt)
         files = {"/sys/" + build + "/" + str(f.relative_to(d.name)): f.read_bytes() for f in Path(d.name).rglob("*") if f.is_file()}
         change(files)
@@ -664,7 +664,7 @@ class InFlashTests(N.FastTests):
             need = set(re.findall(r"^(?:from|import) (A84\w\w)", Path(m + ".py").read_text(), re.M))
             self.assertLessEqual(need, have, m)
 
-    def archinstall(self, steps, answer="y", live=True, change=lambda f: None, lines=(), **kw):
+    def archinstall(self, steps, answer="y", live=True, change=lambda f: None, lines=(), build="1700000001.aaaaaaa", **kw):
         """runs it in the starter: a module that this does not have cannot be loaded"""
         import builtins
         import A84IN
@@ -703,7 +703,8 @@ class InFlashTests(N.FastTests):
         self.addCleanup(A84GX.COL.update, cols)
         with mock.patch.object(A84TK, "App", Menus), mock.patch.object(r.sh, "ask", lambda q: answer), mock.patch.object(builtins, "__import__", load), \
                 mock.patch.object(r.sh, "execute", lambda ln: did.append(ln) or (None if ln == "reboot" else run(ln))), \
-                mock.patch.object(sys.modules["A84FS"], "LEFT", " archiso " if live else ""):
+                mock.patch.object(sys.modules["A84FS"], "LEFT", " archiso " if live else ""), \
+                mock.patch.object(sys.modules["A84FS"], "BUILD", build):
             if lines:
                 st = []
                 for ln in lines:
@@ -717,9 +718,29 @@ class InFlashTests(N.FastTests):
         self.assertEqual((steps, missing), ([], []), r.t.text)
         return r, p, new, st, did
 
+    def test_archinstall_minimal(self):
+        ent = lambda i: ("enter", i)
+        r, p, new, st, did = self.archinstall([ent(6), ent(1), ent(8)])
+        self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
+        self.assertIn("Packages: core\n", r.t.text)
+        self.assertEqual({n for n in p.d if n[1] == "Q"}, {"MQ" + n[2:] for n in new})
+        self.assertEqual(r.sh.vfs.read("/var/lib/pacman/without"), "cas man-db selftest\n")
+
+    def test_what_the_extras_need(self):
+        import A84IA
+        self.assertEqual(A84IA.needed([], ["quest"]), ["man-db"])
+        self.assertEqual(A84IA.needed(["selftest"], []), ["man-db", "selftest"])
+        self.assertEqual(A84IA.PARTS, [n for n, c in sys.modules["A84SF"].OPT])
+
+    def test_archinstall_changes_the_parts_of_a_whole_system(self):
+        ent = lambda i: ("enter", i)
+        r, p, new, st, did = self.archinstall([ent(6), ent(0), ent(8)], live=False, build="1700000002.bbbbbbb")
+        self.assertEqual(st, 0, r.t.text)
+        self.assertEqual({n for n in p.d if n[3] in "CHK"}, {"MPIC", "MPIH", "MPIK"})
+
     def test_archinstall_from_the_starter(self):
         ent = lambda i: ("enter", i)
-        r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(1), "eli", ent(3), "UTC+5:30", ent(4), ent(1), ent(5), ent(6), ("clear", 0), ent(7)])
+        r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(1), "eli", ent(3), "UTC+5:30", ent(4), ent(1), ent(5), ent(7), ("clear", 0), ent(8)])
         self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
         self.assertTrue(self.whole(p, new))
         v = r.sh.vfs
@@ -738,7 +759,7 @@ class InFlashTests(N.FastTests):
         ent = lambda i: ("enter", i)
         with mock.patch.object(time, "kdf", lambda p, s, n: hashlib.pbkdf2_hmac("sha256", p, s, n), create=True), \
                 mock.patch.object(time, "urandom", os.urandom, create=True):
-            r, p, new, st, did = self.archinstall([ent(2), "one", "two", ent(1), "eli", ent(2), "geheim", "geheim", ent(2), None, ent(7)])
+            r, p, new, st, did = self.archinstall([ent(2), "one", "two", ent(1), "eli", ent(2), "geheim", "geheim", ent(2), None, ent(8)])
             self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
             v = r.sh.vfs
             v.uid = 0
@@ -750,10 +771,11 @@ class InFlashTests(N.FastTests):
             self.assertTrue(right("geheim", v.read("/etc/shadow").split(":")[1]))
 
     def test_by_hand_as_in_the_installation_guide(self):
-        lines = ["genfstab -U /mnt", "arch-chroot /mnt", "timedatectl set-ntp true", "lsblk", "pacstrap -K /mnt base notes", "genfstab -U /mnt >> /mnt/etc/fstab",
+        lines = ["genfstab -U /mnt", "arch-chroot /mnt", "timedatectl set-ntp true", "lsblk", "pacstrap -K /mnt base man-db notes", "genfstab -U /mnt >> /mnt/etc/fstab",
                  "arch-chroot /mnt", "echo by-hand > /etc/hostname", "timedatectl set-timezone UTC-5", "theme nord", "exit", "arch-chroot /mnt hostname", "hostname", "reboot"]
         r, p, new, st, did = self.archinstall([], lines=lines)
         self.assertEqual(st, [1, 1] + [0] * 12, r.t.text)
+        p.opt = {"MPIH": p.opt["MPIH"]}              # (base is only the core)
         self.assertTrue(self.whole(p, new))
         v = r.sh.vfs
         self.assertEqual((v.read("/etc/hostname"), v.read("/etc/theme")), ("by-hand\n", "nord\n"))
@@ -779,7 +801,7 @@ class InFlashTests(N.FastTests):
             files["/sys/1700000002.bbbbbbb/MPIP"] = b"x"
         ent = lambda i: ("enter", i)
         for kw in ({"answer": "n"}, {"change": cut}):
-            r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(7)], **kw)
+            r, p, new, st, did = self.archinstall([ent(0), "my-evo", ent(8)], **kw)
             self.assertEqual(st, 1)
             self.assertNotIn("reboot", did)
             self.assertFalse(r.sh.vfs.exists("/etc/theme"))
@@ -788,7 +810,7 @@ class InFlashTests(N.FastTests):
 
     def test_archinstall_in_a_whole_system_changes_settings(self):
         ent = lambda i: ("enter", i)
-        r, p, new, st, did = self.archinstall([ent(1), "Bad Name", ent(1), "sam", ent(3), "nowhere", ent(7)], live=False)
+        r, p, new, st, did = self.archinstall([ent(1), "Bad Name", ent(1), "sam", ent(3), "nowhere", ent(8)], live=False)
         self.assertEqual((st, did), (0, []), r.t.text)
         self.assertEqual(r.sh.k.env["USER"], "sam")
         self.assertFalse(self.whole(p, new))

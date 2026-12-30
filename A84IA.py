@@ -47,6 +47,18 @@ def set_desktop(sh, on, home):
         v.write(rc, "".join([ln + "\n" for ln in have if ln != "startx"] + (["startx\n"] if on else [])))
 
 
+PARTS = ["cas", "man-db", "selftest"]       # (OPT in A84SF)
+
+
+def needed(want, extra):
+    # these parts, and those that the extras need: in this order
+    for x in EXTRA.split():
+        x = x.split(":")
+        if x[0] in extra:
+            want = want + x[1:]
+    return [n for n in PARTS if n in want or n == "man-db" and "selftest" in want]
+
+
 def release(sh):
     # -> the build to install, from the index of the mirror; None: said why not
     from A84PU import channel, newer, offer
@@ -70,7 +82,7 @@ def pacstrap(sh, args):
     if names[:1] != ["base"]:
         sh.err("usage: pacstrap /mnt base [PACKAGE...]")
         return 2
-    known = [x.split(":")[0] for x in EXTRA.split()]
+    known = [x.split(":")[0] for x in EXTRA.split()] + PARTS
     for n in names[1:]:
         if n not in known:
             sh.err("error: target not found: " + n)
@@ -81,12 +93,13 @@ def pacstrap(sh, args):
     o = release(sh)
     if o is None:
         return 1
-    from A84SF import install
+    from A84SF import install, want
     gc.collect()
-    if install(sh, o[1]):
-        return 1
     try:
-        first_start(sh, names[1:])
+        want(sh.vfs, needed(names[1:], names[1:]))
+        if install(sh, o[1]):
+            return 1
+        first_start(sh, [n for n in names[1:] if n not in PARTS])
         if not sh.vfs.exists("/mnt"):
             sh.execute("ln -s / /mnt")         # both systems have the same files: what is set in /mnt/etc is set in the new one
     except VFSError as e:
@@ -185,12 +198,13 @@ def archinstall(sh):
     there = db_names(v)
     can = sorted([x.split(":")[0] for x in EXTRA.split() if x.split(":")[0] not in there])
     extra = []
+    parts0 = parts = PARTS if live else [n for n in PARTS if here(n)]
     i = 0
     pw = None               # (not changed)
     while True:
         key, i = ui.choose(["Host name: " + host, "User name: " + user, "Password: " + ("as it is" if pw is None and v.isfile("/etc/shadow") else "set" if pw else "none"), "Time zone: " + (zone or "the computer's"), "Theme: " + theme, "Start with: " + ("the desktop" if desk else "the shell"),
-                            "Extras: " + (" ".join(extra) or "none"), "Install", "Abort"], i, "ENTER change  CLEAR quit")
-        if key != "enter" or i == 8:
+                            "Packages: " + (["Minimal", "Standard"][len(parts) // 3] if len(parts) in (0, 3) else " ".join(parts)), "Extras: " + (" ".join(extra) or "none"), "Install", "Abort"], i, "ENTER change  CLEAR quit")
+        if key != "enter" or i == 9:
             ui.close()
             return 1
         if i == 0:
@@ -228,22 +242,39 @@ def archinstall(sh):
         elif i == 5:
             desk = not desk
         elif i == 6:
+            key, j = ui.choose(["Standard: cas, manual, self-test", "Minimal: only the core", "Pick"], 0, "CLEAR back")
+            if key == "enter":
+                a = [PARTS, [], pick(ui, parts, PARTS) if j == 2 else None][j]
+                if a is not None:
+                    parts = needed(a, [])
+        elif i == 7:
             a = pick(ui, extra, can)
             if a is not None:
                 extra = a
         else:
             break
     ui.close()
+    parts = needed(parts, extra)
     sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
-           + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + ", " + str(o[2] // 1024) + " KB\n" if live else "\n"))
+           + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + ", " + str(o[2] // 1024) + " KB\n" if live else "\n"))
     a = sh.ask("Install? [y/N] ")
     if a is None or a.strip().lower() not in ("y", "yes"):
         A84TH.use(was[2])
         return 1
     if live:
-        from A84SF import install
+        from A84SF import install, want
         gc.collect()
+        try:
+            want(v, parts)
+        except VFSError as e:
+            sh.err("error: " + str(e))
+            return 1
         if install(sh, o[1]):
+            return 1
+    elif parts != parts0:
+        import A84FS
+        from A84SF import change
+        if change(sh, A84FS.BUILD, parts):
             return 1
     try:
         if host != was[0]:

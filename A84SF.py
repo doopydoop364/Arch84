@@ -65,6 +65,17 @@ def unwanted(vfs):
     return vfs.read(WITHOUT).split() if vfs.isfile(WITHOUT) else []
 
 
+def want(vfs, names):
+    # from now on exactly these
+    no = [n for n, c in OPT if n not in names]
+    if no:
+        if not vfs.isdir("/var/lib/pacman"):
+            vfs.mkdir("/var/lib/pacman")
+        vfs.write(WITHOUT, " ".join(no) + "\n")
+    elif vfs.isfile(WITHOUT):
+        vfs.remove(WITHOUT)
+
+
 def absent(vfs):
     # wanted, but not there: after the update from a version that had them inside
     no = unwanted(vfs)
@@ -173,11 +184,7 @@ def change(sh, build, names):
         for n, c in OPT:
             if n not in names and there(n):
                 TI.part(mine(c), 0)
-        no = [n for n, c in OPT if n not in names]
-        if no:
-            sh.vfs.write(WITHOUT, " ".join(no) + "\n")
-        elif sh.vfs.isfile(WITHOUT):
-            sh.vfs.remove(WITHOUT)
+        want(sh.vfs, names)
     except (A84NT.NetError, ValueError, RuntimeError) as e:
         sh.k.stop_spin()
         sh.err("error: " + str(e))
