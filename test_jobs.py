@@ -14,6 +14,7 @@ import A84JR
 import A84PJ
 import A84SP
 import A84SY
+import A84TM
 from A84CD import BUSY, COMMANDS, JOBS, NOTES
 from test_arch84 import mk, run
 
@@ -304,7 +305,7 @@ class ServiceTests(JobTests):
         self.sh.k.sync = sync
         self.turns.clock = 0
         now = lambda: round(self.turns.clock * 1000)
-        self.real = [mock.patch.multiple(m, now_ms=now, ms_since=lambda t: now() - t) for m in (A84D1, A84SP, A84SY)]
+        self.real = [mock.patch.multiple(m, now_ms=now, ms_since=lambda t: now() - t) for m in (A84D1, A84SP, A84SY, A84TM)]
         for m in self.real:
             m.start()
         self.sh.vfs.dirty = False
@@ -539,6 +540,112 @@ class ServiceTests(JobTests):
         self.r("sleep 25")
         self.assertGreater(self.count(), 6)
         self.assertEqual(self.r("systemctl is-active c"), "active\n")
+
+    def timer(self, *lines, name="t", run="echo x >> /n"):
+        self.r("mkdir -p /etc/systemd/system")
+        self.sh.vfs.write("/etc/systemd/system/" + name + ".service", "[Service]\nExecStart=" + run + "\n")
+        self.sh.vfs.write("/etc/systemd/system/" + name + ".timer", "\n".join(("[Timer]",) + lines + ("[Install]", "WantedBy=timers.target", "")))
+
+    def ran(self):
+        return self.count() if self.sh.vfs.isfile("/n") else 0
+
+    def test_a_timer_by_the_clock(self):
+        self.timer("OnCalendar=*:0/10")
+        self.assertEqual(self.r("systemctl start t.timer; systemctl is-active t.timer t"), "active\ninactive\n")
+        time.sleep(595)
+        self.assertEqual(self.ran(), 0)
+        self.assertRegex(self.r("systemctl list-timers"), r"t.timer  in [4-6]s \(Jan 01 00:(10|09)\)\n1 timers listed.")
+        time.sleep(10)
+        self.assertEqual(self.ran(), 1)
+        time.sleep(1200)
+        self.assertEqual(self.ran(), 3)
+        self.assertIn(", last Jan 01 00:30", self.r("systemctl list-timers"))
+        self.assertIn("t.timer  active (waiting)", self.r("systemctl"))
+        self.r("systemctl stop t.timer")
+        time.sleep(1200)
+        self.assertEqual(self.ran(), 3)
+        self.assertEqual(self.r("systemctl list-timers; jobs"), "0 timers listed.\n")
+
+    def test_a_timer_by_spans_needs_no_clock(self):
+        self.sh.vfs.clk = None
+        self.timer("OnBootSec=1min", "OnUnitActiveSec=2min 30s")
+        self.r("systemctl start t.timer")
+        time.sleep(55)
+        self.assertEqual(self.ran(), 0)
+        time.sleep(10)
+        self.assertEqual(self.ran(), 1)
+        time.sleep(135)
+        self.assertEqual(self.ran(), 1)
+        time.sleep(20)
+        self.assertEqual(self.ran(), 2)
+
+    def test_a_long_span_outlives_the_counter(self):
+        # the calculator's counter: 30 bits, right for differences up to 6 days
+        now = lambda: round(self.turns.clock * 1000) & 0x3FFFFFFF
+        self.timer("OnUnitActiveSec=1w")
+        with mock.patch.multiple(A84TM, now_ms=now, ms_since=lambda t: ((now() - t + (1 << 29)) & 0x3FFFFFFF) - (1 << 29)):
+            g = A84TM.timer(self.sh, "t.timer")
+            for i in range(24 * 7):
+                next(g)
+                self.assertEqual(self.sh.k.timers["t.timer"][:2], ((24 * 7 - i) * 3600, None))
+                self.turns.clock += 3600
+            next(g)
+            self.assertIsNotNone(self.sh.k.timers["t.timer"][1])
+
+    def test_a_missed_time_is_made_up_for(self):
+        self.timer("OnCalendar=daily", "Persistent=true")
+        self.r("systemctl start t.timer")
+        time.sleep(5)
+        self.assertEqual(self.ran(), 0)                 # (the first time there is nothing to make up for)
+        self.r("systemctl stop t.timer")
+        self.sh.vfs.clk += 3 * 86400
+        self.r("systemctl start t.timer")
+        time.sleep(5)
+        self.assertEqual(self.ran(), 1)                 # (once, not three times)
+
+    def test_setting_the_clock_moves_the_next_time(self):
+        self.timer("OnCalendar=12:00")
+        self.r("systemctl start t.timer")
+        time.sleep(3)
+        self.sh.vfs.clk += 13 * 3600
+        time.sleep(3)
+        self.assertEqual(self.ran(), 0)
+        self.assertIn("in 22h 59min (Jan 02 1", self.r("systemctl list-timers"))
+
+    def test_a_slow_service_does_not_pile_up(self):
+        self.timer("OnUnitActiveSec=5s", run="echo x >> /n; sleep 60")
+        self.r("systemctl start t.timer")
+        time.sleep(50)
+        self.assertEqual(self.ran(), 1)
+
+    def test_a_timer_at_boot(self):
+        self.timer("OnBootSec=5")
+        self.assertIn("Created symlink", self.r("systemctl enable t.timer"))
+        A84SY.boot(self.sh)
+        time.sleep(8)
+        self.assertEqual(self.ran(), 1)
+
+    def test_timers_that_are_wrong(self):
+        for line, why in (("OnCalendar=someday", "not a time"), ("OnCalendar=25:00", "not a time"), ("OnBootSec=5 parsecs", "not a time span"),
+                          ("OnBootSec=100ms", "not a time span"), ("OnBootSec=", "not a time span"), ("", "no OnCalendar="),
+                          ("OnCalendar=daily\nUnit=nope.service", "Unit nope.service not found")):
+            self.timer(line)
+            self.assertIn("failed", self.r("systemctl start t.timer"), line)
+            self.assertIn(why, self.r("journalctl | tail -1"), line)
+        self.assertEqual(A84PJ.live(), 0)
+
+    def test_calendar(self):
+        import datetime as D
+        t0 = D.datetime(2020, 1, 1)
+        for s, now, then in (("daily", "2026-12-30 10:00:00", "2026-12-31 00:00:00"), ("hourly", "2026-12-31 23:00:00", "2027-01-01 00:00:00"),
+                             ("Mon..Fri 07:30", "2026-12-31 08:00:00", "2027-01-01 07:30:00"), ("Mon..Fri 07:30", "2027-01-01 08:00:00", "2027-01-04 07:30:00"),
+                             ("Sat,Sunday 9:00", "2026-12-30 10:00:00", "2027-01-02 09:00:00"), ("weekly", "2026-12-28 00:00:00", "2027-01-04 00:00:00"),
+                             ("monthly", "2026-01-31 10:00:00", "2026-02-01 00:00:00"), ("*-02-29", "2026-12-30 10:00:00", "2028-02-29 00:00:00"),
+                             ("*-*-31 12:00", "2026-01-31 12:00:00", "2026-03-31 12:00:00"), ("minutely", "2026-12-30 10:00:59", "2026-12-30 10:01:00"),
+                             ("*:*:0/20", "2026-12-30 10:00:41", "2026-12-30 10:01:00"), ("2027-03-04 05:06:07", "2026-12-30 10:00:00", "2027-03-04 05:06:07"),
+                             ("2026-01-01", "2026-12-30 10:00:00", None), ("*-02-30", "2026-12-30 10:00:00", None)):
+            n = A84TM.after(self.sh, A84TM.calendar(s), int((D.datetime.fromisoformat(now) - t0).total_seconds()))
+            self.assertEqual(None if n is None else str(t0 + D.timedelta(seconds=n)), then, s)
 
     def test_leaving_does_not_start_them_again(self):
         self.service("ExecStart=echo x >> /n; sleep 100", "Restart=always")

@@ -113,8 +113,10 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       hour when it did not work or the battery is low). The time is that of the PC (`time.localtime` in the bridge), not of a server. A job draws its request with `ti_system.bar(bytes)`, only where the strip is empty (never over a game, nor the
       desktop: it tries later), and whoever asks for keys takes the messages: the C key reader swallows their key and gives the job its turn. One request and one
       pacman at a time (`A84CD.BUSY`). A whole Arch84 came in a minute while the prompt was used. The two code parts had 8 bytes each left; since then there is a third (`tools/mk_split.py`), with 47 KB free
-- [ ] **F11a. Work while waiting for a key** (before F11, needs no stacks; or as a job, now that F11 works): timers (`NAME.timer`, `systemctl list-timers`) run in small steps at the prompt and in
-      the desktop: save when nothing changed for a while, set the clock, look for updates (ask before downloading). Never starts a cleaning of the Archive
+- [x] **F11a. Timers** (2026-12-30, emulated calculators; `A84TM.py`): `NAME.timer` beside `NAME.service`, `systemctl list-timers`. `OnCalendar=` (daily, `Mon..Fri 07:30`,
+      `*-*-01`, `*:0/15`), `OnBootSec=`, `OnUnitActiveSec=`, `Persistent=true` (a time missed while Arch84 was closed is made up for once), `Unit=`. A step a second in the job the
+      services share; what a timer starts gets a job of its own. Saving, the clock and updates are services already (F11). Nothing runs while Arch84 is closed.
+      The packs hold 64,800 bytes instead of 64,000 since then: what stores and updates them always took 65,000
 - [x] **F11b. Good random numbers** (before F12 and F13): `/dev/urandom`, `/dev/random`, `uuidgen`, `pwgen` (2026-12-29), from the chip's own generator.
       It is on the secure side of the chip, where an app must not reach. `time.urandom(n)` calls the OS's own function for it (0x162884 in OS 7.1.0.4421,
       psa_generate_random). The emulator's generator gives the same numbers after each start, so real ones were looked at on the calculator (2026-12-29): each row is different.

@@ -202,7 +202,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Guest mode** - A session that never saves, for letting friends try it. `value 4 | S | built in` Needs: nothing.
 - [ ] **Clock that remembers** - Start from the last known time, marked "approximate", instead of "clock lost". `value 4 | S | built in` Needs: nothing.
 - [ ] **Big read-only packs** - Wiki, word lists and decks stay in the Archive as program files and use no RAM until read. `value 4 | M | built in` Needs: mount; the way of storing it is proven by the package repositories.
-- [ ] **Timers, cron, at** - Run when due, checked at the prompt, with catch-up. Nothing runs while Arch84 is closed. `value 3 | M | built in` Needs: systemctl and a set clock.
+- [x] **Timers, at** (cron: not) - Run when due, checked at the prompt, with catch-up. Nothing runs while Arch84 is closed. `value 3 | M | built in` Needs: systemctl and a set clock.
 - [ ] **Rescue, shell or desktop at start** - Targets, like multi-user and graphical. `value 3 | S | built in` Needs: systemctl.
 - [ ] **Boot menu** - Hold a key: normal, rescue, no startup files, backup system. `value 3 | S | built in` Needs: nothing.
 - [ ] **systemd-analyze blame** - Which boot step took how long. `value 3 | S | built in` Needs: nothing; helps plan item A9.
