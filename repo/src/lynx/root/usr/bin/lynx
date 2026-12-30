@@ -1,0 +1,286 @@
+#!/usr/bin/python
+# lynx [-dump] [ADDRESS | WORDS]: the web as text. Up and down: links; right or ENTER opens; left goes back; g: an address; a: remember; CLEAR leaves
+import gc
+from A84A1 import parts
+from A84TK import App
+for _p in parts(sh.lines("/usr/lib/lynx/html")):
+    exec(_p, globals())
+v = sh.vfs
+MARKS = sh.resolve("~/.lynx")
+HOME = """<title>Lynx</title><h1>The web, as text</h1><p>g: an address, or words to search for</p><ul><li><a href="https://en.wikipedia.org/wiki/Special:Search">Wikipedia</a>
+<li><a href="https://lite.duckduckgo.com/lite/">Search (DuckDuckGo)</a><li><a href="https://doopydoop364.github.io/Arch84/">Arch84</a><li><a href="https://news.ycombinator.com/">Hacker News</a>
+<li><a href="https://wiki.archlinux.org/">ArchWiki</a><li><a href="https://text.npr.org/">News (NPR, text)</a></ul>"""
+
+
+class Trouble(Exception):
+    pass
+
+
+def quoted(s):
+    out = ""
+    for c in s.encode():
+        out += chr(c) if 48 <= c < 58 or 65 <= c < 91 or 97 <= c < 123 or c in b"-_.~" else "+" if c == 32 else "%%%02X" % c
+    return out
+
+
+def clean(u):
+    # an address can only have these signs
+    return "".join([chr(c) if 32 < c < 127 and chr(c) not in '"<>\\^`{|}' else "%%%02X" % c for c in u.encode()])
+
+
+def join(base, u):
+    # an address in a page -> the whole one
+    u = u.strip().split("#")[0]
+    k = u.find(":")
+    if k > 0 and "/" not in u[:k] and "?" not in u[:k]:
+        return u
+    a = base.find("://") + 3
+    e = base.find("/", a)
+    host = base if e < 0 else base[:e]
+    path = "/" if e < 0 else base[e:].split("?")[0]
+    if u[:2] == "//":
+        return base[:a - 2] + u
+    if u[:1] == "/":
+        path = u
+    elif u[:1] == "?":
+        path += u
+    elif u:
+        path = path[:path.rfind("/") + 1] + u
+    q, s, r = path.partition("?")
+    out = []
+    p = q.split("/")
+    for x in p:
+        if x == "..":
+            if len(out) > 1:
+                out.pop()
+        elif x != ".":
+            out.append(x)
+    return host + "/".join(out) + ("/" if p[-1] in (".", "..") else "") + s + r
+
+
+def place(s):
+    # as typed -> an address
+    s = s.strip()
+    if "://" in s:
+        return s
+    if " " in s or "." not in s.split("/")[0]:
+        return "https://lite.duckduckgo.com/lite/?q=" + quoted(s)
+    return "https://" + s
+
+
+def load(url, w):
+    # -> (Page, address)
+    import A84NT
+    p = Page(w)
+    if url == "lynx:":
+        p.feed(HOME)
+        if v.isfile(MARKS):
+            p.feed("<h2>Remembered</h2><ul>")
+            for ln in v.lines(MARKS):
+                u, s, t = ln.partition(" ")
+                p.feed('<li><a href="' + u + '">' + (t or u) + "</a>")
+        p.done()
+        return p, url
+    if url[:7] != "http://" and url[:8] != "https://":
+        raise Trouble("cannot open " + url[:60])
+    if not hasattr(A84NT, "OP_WEB"):
+        raise Trouble("this needs a newer Arch84: sudo pacman -Syu")
+    st = [None, b"", None, ""]          # status, bytes left over, type, address
+
+    def sink(b):
+        if st[0] is None:
+            st[0] = b[0]
+            b = b[1:]
+        b = st[1] + bytes(b)
+        if st[0]:
+            st[1] = b
+            return
+        if st[2] is None:
+            k = b.find(b"\n")
+            k = b.find(b"\n", k + 1) if k >= 0 else -1
+            if k < 0:
+                st[1] = b
+                return
+            a, t = b[:k].decode().split("\n")
+            st[2] = t
+            st[3] = a.split(" ", 1)[1]
+            b = b[k + 1:]
+            if t[:5] != "text/" and "html" not in t and "xml" not in t and "json" not in t:
+                raise Trouble("no text: " + t)
+            if t != "text/html" and "xhtml" not in t:
+                p.pre = 1
+        k = len(b)                      # (a sign of several bytes may be cut)
+        while k and len(b) - k < 3 and b[k - 1] & 0xc0 == 0x80:
+            k -= 1
+        if k and b[k - 1] >= 0xc0 and len(b) - k + 1 < (2 if b[k - 1] < 0xe0 else 3 if b[k - 1] < 0xf0 else 4):
+            k -= 1
+        else:
+            k = len(b)
+        st[1] = b[k:]
+        s = b[:k].decode()
+        if p.pre and st[2] != "text/html":
+            p.text(s)
+        else:
+            p.feed(s)
+        sh.k.tick()
+    sh.k.spin(url.split("://")[1][:24])
+    try:
+        A84NT.request(sh, A84NT.OP_WEB, clean(url).encode(), sink, 60.0, label="web")
+    except Enough:
+        pass
+    except A84NT.NetError as e:
+        raise Trouble(str(e))
+    except MemoryError:
+        p.cut = True
+        p.rows = p.rows[:len(p.rows) * 3 // 4]
+        gc.collect()
+    finally:
+        sh.k.stop_spin()
+    if st[0]:
+        raise Trouble("the bridge on the computer is too old" if st[0] == 6 else A84NT.explain(st[0], st[1]))
+    p.done()
+    if p.cut:
+        p.rows.append([("(the page goes on)", "d", None)])
+    return p, st[3]
+
+
+def dump(a):
+    p, url = load(place(a), 78 if sh._sink is not None else sh.term.cols)
+    for r in p.rows:
+        print("".join([x[0] + ("[" + str(x[2]) + "]" if x[2] is not None and (k + 1 == len(r) or r[k + 1][2] != x[2]) else "") for k, x in enumerate(r)]))
+    if p.links:
+        print("\nLinks:")
+        for k, x in enumerate(p.links):
+            print(str(k) + " " + (join(url, x) if isinstance(x, str) else "(form)"))
+
+
+def show(ui, p, top, cur):
+    body = []
+    for r in p.rows[top:top + ui.h]:
+        body.append([(x[0], "y" if x[2] is not None and x[2] == cur else x[1]) for x in r] or [("", "w")])
+    n = len(p.rows)
+    ui.paint(body, ("g a < >  " if n <= ui.h else str(min(100, (top + ui.h) * 100 // n)) + "%  ") + (at_of(p, cur) if cur is not None else ""))
+
+
+def at_of(p, k):
+    x = p.links[k]
+    return x if isinstance(x, str) else "ENTER: type"
+
+
+def where(p):
+    # link -> its first row
+    d = {}
+    for i in range(len(p.rows)):
+        for x in p.rows[i]:
+            if x[2] is not None and x[2] not in d:
+                d[x[2]] = i
+    return d
+
+
+def browse(url):
+    ui = App(sh, "Lynx")
+    if not ui.ok():
+        sh.err("lynx: needs the screen of the calculator (or -dump)")
+        exit(1)
+    t = sh.term
+    kept = t.lines
+    past = []
+    page = None
+    top = 0
+    go = url
+    back = None
+    try:
+        while True:
+            if go:
+                t.lines = []
+                ui.reset()
+                was = page, url, top
+                page = None
+                gc.collect()
+                try:
+                    page, url = load(go, ui.w - 1)
+                    if back is None:
+                        if was[0] is not None:
+                            past.append((was[1], was[2]))
+                        top = 0
+                    else:
+                        top = back
+                    ui.title = page.title.strip().replace("\n", " ") or url
+                except Trouble as e:
+                    page, url, top = was
+                    ui.msg = str(e)
+                    if page is None:
+                        page, url = load("lynx:", ui.w - 1)
+                        ui.title = "Lynx"
+                was = None
+                go = back = None
+                rows = where(page)
+                order = sorted(rows, key=lambda k: (rows[k], k))
+                cur = None
+                t.lines = []
+                ui.reset()
+                t.mod = "lock"
+            if cur is None or not top <= rows[cur] < top + ui.h:
+                here = [k for k in order if top <= rows[k] < top + ui.h]
+                cur = here[0] if here else None
+            show(ui, page, top, cur)
+            a = ui.key()
+            last = max(0, len(page.rows) - ui.h)
+            if a == "clear":
+                return
+            if a == "down" or a == "up":
+                d = 1 if a == "down" else -1
+                k = order.index(cur) + d if cur is not None else -1
+                if cur is not None and 0 <= k < len(order) and top <= rows[order[k]] < top + ui.h:
+                    cur = order[k]
+                else:
+                    top = max(0, min(last, top + d * 3))
+                    if cur is not None and 0 <= k < len(order) and top <= rows[order[k]] < top + ui.h:
+                        cur = order[k]
+            elif a == "pgdn" or a == " ":
+                top = min(last, top + ui.h - 1)
+            elif a == "pgup":
+                top = max(0, top - ui.h + 1)
+            elif a == "home":
+                top = 0
+            elif a == "end":
+                top = last
+            elif a in ("right", "enter") and cur is not None:
+                x = page.links[cur]
+                if isinstance(x, str):
+                    go = join(url, x)
+                else:
+                    s = ui.ask("Search: " if "search" in x[1] or x[1] == "q" else x[1] + ": ")
+                    if s is not None:
+                        go = join(url, x[0] or url.split("?")[0])
+                        go += ("&" if "?" in go else "?") + "&".join([quoted(n) + "=" + quoted(y) for n, y in x[2] + [(x[1], s)]])
+                    t.mod = "lock"
+            elif a == "left" and past:
+                go, back = past.pop()
+            elif a == "g":
+                s = ui.ask("Go to: ")
+                if s and s.strip():
+                    go = place(s)
+                t.mod = "lock"
+            elif a == "a" and url != "lynx:":
+                v.append(MARKS, url + " " + ui.title + "\n") if v.isfile(MARKS) else v.write(MARKS, url + " " + ui.title + "\n")
+                ui.msg = "remembered"
+            elif a == "h" and url != "lynx:":
+                go = "lynx:"
+    finally:
+        ui.close()
+        t.lines = kept
+
+
+a = argv[1:]
+if a[:1] == ["-dump"]:
+    if len(a) < 2:
+        sh.err("usage: lynx [-dump] [ADDRESS | WORDS]")
+        exit(2)
+    try:
+        dump(" ".join(a[1:]))
+    except Trouble as e:
+        sh.err("lynx: " + str(e))
+        exit(1)
+else:
+    browse(place(" ".join(a)) if a else "lynx:")

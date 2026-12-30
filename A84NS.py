@@ -29,6 +29,7 @@ OP_STAT = 5
 OP_UPDATE = 6
 OP_UNINSTALL = 7
 OP_HTTP = 8             # a request of git to its server, in pieces (tools/a84bridge.py, op_http)
+OP_WEB = 9              # a page of any public web site (tools/a84web.py)
 MAXFASTREQ = 460        # what a request may hold where it is drawn as dots (A84NU: 12 lines of 40 bytes)
 MAXDENSE = 2860         # and with six bits in each dot, when both sides can do that
 STATUS = ("ok", "bad request", "denied", "fetch failed", "http error", "too big", "unknown operation")

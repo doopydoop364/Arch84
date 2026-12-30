@@ -1,0 +1,5 @@
+version = 1.0
+desc = lynx: a web browser for text and links; lynx -dump URL prints a page
+groups = apps
+needs = 60000
+depends = arch84>=0.0.9
