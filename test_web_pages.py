@@ -55,6 +55,11 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.get("http://six.org", {"http://six.org/": (404, {"Content-Encoding": "gzip"}, gzip.compress(b"no"))}), b"404 http://six.org\ntext/html\nno")
         self.assertEqual(self.get("http://site.org/m", {"http://site.org/m": (200, {}, b"<meta charset='windows-1252'>\x80")})[-3:], "€".encode())
 
+    def test_only_what_is_shown_is_sent(self):
+        self.assertEqual(W.slim("""<!DOCTYPE html><html lang=en><!-- <p>x --><head><title>T</title><style>a>b{}</style></head><body class="x>y"><div role="main" id=c><p style='a"b'>Some  <b>bold</b>
+text<a class=q href="/x?a=1" title="<no>">l</a><SCRIPT src=x>if (a < b) "</p>";</SCRIPT><pre class=c>a  b\n c</pre><img src=x alt='A cat'><input type="search" name=q disabled></div>"""),
+                         '<head><title>T</title></head><main><p>Some bold text<a href="/x?a=1">l</a><pre>a  b\n c</pre><img alt=\'A cat\'><input type="search" name=q></div>')
+
     def test_nothing_at_home(self):
         for h in ("home.lan", "both.org", "me.org", "tricky.org", "link.org", "meta.org", "cg.org", "nat.org"):
             with self.assertRaises(W.Refused, msg=h):

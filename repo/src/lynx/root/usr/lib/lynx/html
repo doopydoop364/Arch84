@@ -87,6 +87,7 @@ class Page:
         self.form = None
         self.intitle = False
         self.cut = False
+        self.menu = []          # what stood before <main>: it comes last
 
     def end(self, room=False):
         # the row is full, or a block ends
@@ -173,6 +174,10 @@ class Page:
         if n in SKIP and not end and t[-1:] != "/" and n != "head":
             self.skip = n
             return
+        if n == "main" and not end and not self.menu:
+            self.end()
+            self.menu = self.rows
+            self.rows = []
         if n == "a":
             self.link = None
             h = None if end else attr(t, "href")
@@ -282,3 +287,6 @@ class Page:
         self.buf = ""
         while self.rows and not self.rows[-1]:
             self.rows.pop()
+        if self.menu:
+            self.rows += [[], [("-- Menu --", "y", None)]] + self.menu
+            self.menu = []

@@ -76,6 +76,30 @@ def text(data, kind):
         return data.decode("utf-8", "replace")
 
 
+GONE = re.compile(r"<!--.*?-->|<(script|style|svg|noscript|template|math|iframe|select|video|audio|canvas)\b.*?</\1\s*>|<!DOCTYPE[^>]*>", re.I | re.S)
+TAG = re.compile(r"<(/?)([a-zA-Z][\w-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>")
+ATTR = re.compile(r"\s(href|alt|name|type|value|action|method|placeholder|role)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"']+)", re.I)
+WITH = {"a": ("href",), "img": ("alt",), "input": ("name", "type", "value", "placeholder"), "form": ("action", "method")}
+DROP = set("span b i em strong small u font abbr cite code sup sub time label wbr ins del kbd var samp mark q bdi bdo picture source link meta body html tbody thead tfoot col colgroup button".split())
+
+
+def slim(s):
+    """a page without what the text browser does not show: a Wikipedia page of 175 KB has some 30 then. The calculator could read the whole one too"""
+    def tag(m):
+        end, name, rest = m.group(1), m.group(2).lower(), m.group(3)
+        if name in DROP:
+            return ""
+        if end:
+            return "</" + name + ">"
+        keep = "".join(" %s=%s" % (k.lower(), v) for k, v in ATTR.findall(rest) if k.lower() in WITH.get(name, ()))
+        if name == "div" and re.search(r"\srole=[\"']?main", rest):
+            name = "main"
+        return "<" + name + keep + ">"
+    s = TAG.sub(tag, GONE.sub("", s))
+    parts = re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
+    return "".join(p if p.startswith("<pre>") else re.sub(r"\s+", " ", p) for p in parts)
+
+
 def page(url, lookup=socket.getaddrinfo, connect=Pinned, home=()):
     """-> b"CODE ADDRESS\\nTYPE\\n" and the page. ADDRESS: where it was in the end"""
     for hop in range(HOPS + 1):
@@ -104,7 +128,8 @@ def page(url, lookup=socket.getaddrinfo, connect=Pinned, home=()):
                 raise Refused("larger than %d KB" % (LIMIT // 1000))
             kind = r.getheader("Content-Type") or "text/html"
             if kind.split(";")[0].strip().lower().startswith("text/") or "xml" in kind or "json" in kind:
-                data = text(data, kind).encode("utf-8")
+                data = text(data, kind)
+                data = (slim(data) if "html" in kind else data).encode("utf-8")
             return ("%d %s\n%s\n" % (r.status, urllib.parse.urldefrag(url)[0], kind.split(";")[0].strip().lower())).encode("utf-8") + data
         finally:
             c.close()

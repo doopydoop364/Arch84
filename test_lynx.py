@@ -54,6 +54,10 @@ class LynxTests(unittest.TestCase):
         for self.step in (1200, 7, 1, 64):          # (however it is cut)
             self.assertEqual(self.dump("a.org/"), want, self.step)
 
+    def test_the_menu_comes_last(self):
+        PAGES["https://a.org/m"] = ("200", "text/html", "<ul><li><a href=/home>Home</a></ul><main><h1>News</h1><p>It works<a href=/more>more</a></main><footer>End</footer>")
+        self.assertEqual(self.dump("https://a.org/m").split("\nLinks")[0].rstrip(), "News\n\nIt worksmore[1]\nEnd\n\n-- Menu --\n* Home[0]")
+
     def test_plain_text_and_trouble(self):
         self.assertEqual(self.dump("'https://a.org/x/y?q=1&r=2'"), "plain <b>\n\nit is\n")
         self.assertIn("lynx: denied: nowhere is not a public", self.dump("http://192.168.1.1/"))
