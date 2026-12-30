@@ -20,7 +20,10 @@ How it works:
   calculator had lost its power there.
 - **Memory.** Nobody can look into WebAssembly's local variables, so the garbage collection could free what is still used. See `collect()` in
   `web.c`; `test.mjs --stress` proves it (self-test 265/265 with a collection every 16 steps, and everything free overwritten).
+- **Network.** `net.js` is the bridge: it reads the requests that Arch84 draws at the bottom of the picture, fetches from the update site, which is on
+  the same host as the page, and answers in the same frames. Nothing else may be asked. The bridge also checks the index's signature; here it is
+  only as safe as the page itself, which comes from the same place.
 - **Exceptions** (`setjmp`): `jump.c`, with LLVM's `-wasm-enable-sjlj`.
 - **The font** is our own (`mk_font.py`), drawn from lines. TI's (`port/ti_font.h`) must not be on the page.
 
-Left out: background jobs and the app switcher (they change stacks), other EVOKER programs, packages and updates (there is no bridge).
+Left out: background jobs and the app switcher (they change stacks), other EVOKER programs, updates of itself.
