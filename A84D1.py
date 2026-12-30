@@ -193,14 +193,14 @@ def serve(sh):
         for n in list(DAEMONS):
             if DAEMONS[n]:              # (just started)
                 DAEMONS[n] = 0
-                gens[n] = SERVICES[n](sh)
+                gens[n] = SERVICES[n](sh) if n in SERVICES else sh.helper("A84TM").timer(sh, n)
             try:
                 next(gens[n])
             except Exception as e:
                 DAEMONS.pop(n)
                 gens.pop(n)
                 y = sh.helper("A84SY")
-                y.states(sh)[n + ".service"] = ("failed", 1, sh.helper("A84JR").stamp(sh))
+                y.states(sh)[y.unit(n)] = ("failed", 1, sh.helper("A84JR").stamp(sh))
                 sh.helper("A84JR").note(sh, n, str(e) or repr(e))
         time.sleep(1)
 

@@ -17,7 +17,7 @@ Usage: mk_xip.py qstrdefs.generated.h outdir A84FS.mpy ... [--first N] [--core "
 import ast, importlib.util, os, re, struct, sys, zlib
 from pathlib import Path
 
-LIMIT = int(os.environ.get("PACK_LIMIT", 64000))    # a variable holds less than 64 KB (less: a test with more packs)
+LIMIT = int(os.environ.get("PACK_LIMIT", 64800))    # what stores and updates takes 65,000 (less: a test with more packs)
 LISTED = 8               # their last letters are P, Q, R...: a ninth would be X, the header (native/mploader/pick.h). So the header says 8 at most,
 MOST = 10                # and the interpreter finds MP?Y and MP?Z itself (port/pack.c). It starts without those two if it must
 MP = Path(os.environ.get("MICROPYTHON", Path.home() / "arch84-mpflash" / "micropython"))

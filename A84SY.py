@@ -11,7 +11,7 @@ WANTS = "/etc/systemd/system/multi-user.target.wants/"
 BUILT = {"autosave": "Save changed files after two minutes", "battery": "Warn when the battery is low, save before it is empty",
          "atd": "Run what at has in its list", "timesyncd": "Set the clock from the computer",
          "pacman-update": "Install updates; a new Arch84 starts with your next reboot"}
-VERBS = ("status start stop restart enable disable is-active is-enabled is-failed cat list-units list-unit-files "
+VERBS = ("status start stop restart enable disable is-active is-enabled is-failed cat list-units list-unit-files list-timers "
          "daemon-reload reset-failed reboot poweroff help")
 
 
@@ -24,14 +24,19 @@ def states(sh):
 
 
 def unit(name):
-    return name if name[-8:] == ".service" or name[-7:] == ".target" else name + ".service"
+    return name if name[-8:] == ".service" or name[-7:] == ".target" or name[-6:] == ".timer" else name + ".service"
+
+
+def short(name):
+    # as the journal and DAEMONS have it
+    return name[:-8] if name[-8:] == ".service" else name
 
 
 def find(sh, name):
     for d in DIRS:
         if sh.vfs.isfile(d + unit(name)):
             return d + unit(name)
-    if unit(name)[:-8] in BUILT:
+    if short(name) in BUILT:
         return DIRS[1] + unit(name)
     return None
 
@@ -62,6 +67,8 @@ def enabled(sh, name):
 
 def run(sh, name, key="ExecStart"):
     # -> did it work? a "-" before a command: its failure does not count
+    if name[-6:] == ".timer":
+        return key == "ExecStart" and timed(sh, name)
     path = find(sh, name)
     u = parsed(sh, path)
     if key == "ExecStart" and u.get("Type") == ["simple"] and key in u:
@@ -83,12 +90,38 @@ def run(sh, name, key="ExecStart"):
     ok = not st and key in u
     if not key in u and key == "ExecStart":
         out[0] += "no ExecStart= in it\n"
-    note(sh, unit(name)[:-8], out[0])
+    note(sh, short(name), out[0])
     if key == "ExecStart":
         stay = u.get("RemainAfterExit", ("",))[0] in ("yes", "true", "1")
         states(sh)[unit(name)] = ("active (exited)" if ok and stay else "inactive (dead)" if ok else "failed", st, stamp(sh))
         note(sh, "systemd", ("Started " if ok else "Failed to start ") + u.get("Description", (unit(name),))[0] + ".")
     return ok
+
+
+def shared(sh, name, state, text):
+    # one job for the services that come with Arch84 and the timers
+    known = states(sh)
+    n = short(name)
+    run = not [j for j in JOBS if j.unit == "arch84" and j.status is None]
+    DAEMONS[n] = 1
+    if run and sh.helper("A84PJ").start(sh, lambda c: c.helper("A84D1").serve(c), "services", "arch84") is None:
+        DAEMONS.clear()
+        known[name] = ("failed", 1, stamp(sh))
+        return False
+    if n in DAEMONS:                    # (else its first step failed already)
+        known[name] = (state, 0, stamp(sh))
+    note(sh, "systemd", "Started " + text + ".")
+    return n in DAEMONS
+
+
+def timed(sh, name):
+    try:
+        sh.helper("A84TM").load(sh, name)       # (what is wrong with it is said now)
+    except VFSError as e:
+        note(sh, name, str(e))
+        states(sh)[name] = ("failed", 1, stamp(sh))
+        return False
+    return shared(sh, name, "active (waiting)", name)
 
 
 def live(sh, name, u):
@@ -97,17 +130,7 @@ def live(sh, name, u):
     pj = sh.helper("A84PJ")
     c = u["ExecStart"][0]
     if c == "built-in " + name[:-8]:
-        # one job for all of these
-        run = not [j for j in JOBS if j.unit == "arch84" and j.status is None]
-        DAEMONS[name[:-8]] = 1
-        if run and pj.start(sh, lambda c: c.helper("A84D1").serve(c), "services", "arch84") is None:
-            DAEMONS.clear()
-            known[name] = ("failed", 1, stamp(sh))
-            return False
-        if name[:-8] in DAEMONS:        # (else its first step failed already)
-            known[name] = ("active (running)", 0, stamp(sh))
-        note(sh, "systemd", "Started " + BUILT[name[:-8]] + ".")
-        return name[:-8] in DAEMONS
+        return shared(sh, name, "active (running)", BUILT[name[:-8]])
 
     def once(c):
         st = 1
@@ -168,7 +191,7 @@ def all_units(sh):
     out = []
     for d in DIRS:
         if sh.vfs.isdir(d[:-1]):
-            out += [n for n in sh.vfs.listdir(d[:-1]) if n[-8:] == ".service" and n not in out]
+            out += [n for n in sh.vfs.listdir(d[:-1]) if (n[-8:] == ".service" or n[-6:] == ".timer") and n not in out]
     for n in BUILT:
         if unit(n) not in out:
             out.append(unit(n))
@@ -183,7 +206,7 @@ def status(sh, n):
     sh.out("* " + unit(n) + (" - " + u["Description"][0] if "Description" in u else "") + "\n   Loaded: loaded (" + path + "; "
            + ("enabled" if enabled(sh, n) else "disabled") + ")\n   Active: " + state + (" since " + at if at not in ("", "-") else "")
            + (" (status " + str(st) + ")" if st else "") + "\n")
-    show(sh, unit(n)[:-8], 5)
+    show(sh, short(unit(n)), 5)
     return 0 if state[:6] == "active" else 3
 
 
@@ -215,9 +238,9 @@ def act(sh, verb, n, now, known):
         sh.out("Removed " + link + ".\n")
     if verb in ("stop", "restart") or verb == "disable" and now:
         if state[:6] == "active":
-            was = state == "active (running)"
+            was = state in ("active (running)", "active (waiting)")
             known[unit(n)] = ("inactive (dead)", 0, stamp(sh))
-            if was and DAEMONS.pop(unit(n)[:-8], None) is None:
+            if was and DAEMONS.pop(short(unit(n)), None) is None:
                 jobs = [j for j in JOBS if j.unit == unit(n)]
                 if sh.helper("A84PJ").stop(jobs) and [j for j in jobs if j.status is None]:
                     known[unit(n)] = (state, 0, stamp(sh))
@@ -261,6 +284,9 @@ def cmd_systemctl(sh, args):
     if verb in ("daemon-reload", "reset-failed"):
         if verb[0] == "r":
             known.clear()
+        return 0
+    if verb == "list-timers":
+        sh.helper("A84TM").table(sh)
         return 0
     if verb == "list-units" or verb == "list-unit-files" or verb == "status" and not names:
         n = 0
