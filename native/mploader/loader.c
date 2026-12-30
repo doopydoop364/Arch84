@@ -89,11 +89,12 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
 #endif
     (void)ev_scratch;
     unsigned int bad = 0, launched = 0, ret = 0;
-    if (ar_full()) {
+    int why = ar_full();
+    if (why) {
         api->clear(C_CREAM);
         draw_app_header(api, "ARCH84", C_BLUE);
-        api->draw_text(16, 50, "The Archive is nearly full.", C_DARK, 1);
-        api->draw_text(16, 66, "Free the space of old saves?", C_DARK, 1);
+        api->draw_text(16, 50, why == 1 ? "The Archive is nearly full." : "Your files are encrypted now, but", C_DARK, 1);
+        api->draw_text(16, 66, why == 1 ? "Free the space of old saves?" : "old readable copies remain. Erase?", C_DARK, 1);
         api->draw_text(16, 90, "It can take some minutes. Do not", C_RED, 1);
         api->draw_text(16, 104, "reset it or let the battery run out:", C_RED, 1);
         api->draw_text(16, 118, "all archived files would be lost.", C_RED, 1);

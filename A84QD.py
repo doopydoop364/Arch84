@@ -199,7 +199,7 @@ def cmd_cryptsetup(sh, args):
         if do == "passwd":
             key = ask_key(sh, st)
             header(st, ask_new(sh), key)
-            sh.out("The old passphrase opens copies made before.\n")
+            sh.out("The old passphrase opens copies made before. reboot offers to erase the one in the Archive.\n")
             return 0
         if do == "encrypt":
             sh.out("WARNING: without the passphrase all files are lost. Nobody can reset it.\n")
@@ -215,7 +215,7 @@ def cmd_cryptsetup(sh, args):
         TI.crypt(on(st))                # (stopped halfway through decrypt: still encrypted)
         sh.err("cryptsetup: " + str(e))
         return 1
-    sh.out(str(n) + " lists. Old copies stay in the Archive until it is cleaned.\n")
+    sh.out(str(n) + " lists." + (" Readable old copies are still in the Archive: reboot, and it offers to erase them." if do == "encrypt" else "") + "\n")
     return 0
 
 

@@ -18,13 +18,30 @@ static u32 ar_dead(void) {
     return dead;
 }
 
+/* Files were encrypted (cryptsetup; arch84_store.c: such a record begins with "A9"), and readable copies from before are still there,
+ * deleted but not erased? Once the space was freed there are none, so this needs no mark that somebody has to take away again. */
+static int ar_readable(void) {
+    u32 lo = AR_U32(0x20014898u), p = lo + AR_U32(0x200136E0u) - 44, dead = 0, live = 0;
+    while (p >= lo && !(p & 3) && AR_U32(p) == 0x23455432u) {
+        u32 len = AR_U32(p + 16), n = (len + 47) & ~3u;
+        if (n > p - lo) break;
+        if (len >= 16) {
+            u32 what = AR_U32(p - ((len + 3) & ~3u) + 8) & 0xFFFFu;
+            if (AR_U32(p + 4) != 0xFFu) dead |= what == 0x3841u;
+            else live |= what == 0x3941u;
+        }
+        p -= n;
+    }
+    return dead && live;
+}
+
 /* Little is left, and it is worth it: erasing wears flash out, so not at every start. */
 #ifndef CLEAN_BELOW
 #define CLEAN_BELOW 0x78000u      /* room for an update (A84SF) */
 #endif
-static int ar_full(void) {
+static int ar_full(void) {              /* 2: not full, but ar_readable */
     if (AR_U32(0x380000u) != 0x96F3B83Du || AR_U32(0x380014u) != 0x107u || AR_U32(0x380018u) != 0x1145u ||
         !AR_U32(0x20014898u)) return 0;
     u32 left = AR_FREE();
-    return left < CLEAN_BELOW && ar_dead() > left / 4 + 4096;
+    return left < CLEAN_BELOW && ar_dead() > left / 4 + 4096 ? 1 : ar_readable() * 2;
 }
