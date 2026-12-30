@@ -1,5 +1,6 @@
 AWAY AA
 ArError AB
+BLOCK AL
 BLOCK_ELEMS AC
 BlobWriter AD
 CANCEL AF
@@ -119,7 +120,6 @@ child FM
 cmd_date FO
 cmd_declare LJ
 cmds FP
-complete AL
 completer FQ
 concat FR
 conn FU
@@ -172,6 +172,7 @@ isname HW
 isword HX
 iter_lines IV
 keep_in_lists DE
+key_of HT
 lastkey GJ
 lead HJ
 lighten HZ

@@ -192,7 +192,7 @@ def load_all(d, t0, bundles, first, build, left=""):
         import A84SH
         gc.collect()
         import A84BT        # used by Kernel() and the login only, but it needs room to compile: load it early
-        _step("List storage (A84ST)")
+        _step("Storage (A84ST)")
         import A84ST
     except Exception as e:
         _pend[0] = ""

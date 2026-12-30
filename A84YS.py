@@ -158,10 +158,11 @@ def setup(sh, want, sure):
 
 def later(sh, *how):
     # A84PU.follow, at the next prompt. The updater does not fit beside pacman or archinstall, and a function of this
-    # module would keep them all in memory: this one has globals of its own
-    g = {"sh": sh, "how": how}
-    exec("def go():\n del sh.prompt\n from A84CD import evict\n evict()\n try:\n  import A84PU\n  A84PU.follow(sh, *how)\n"
-         " except MemoryError:\n  sh.err('error: not enough memory: not updated')\n return sh.prompt()\n", g)
+    # module would keep them all in memory: this one has globals of its own. u: sudo is over by then, but root asked for it
+    g = {"sh": sh, "how": how, "u": sh.vfs.uid}
+    exec("def go():\n v = sh.vfs\n o = v.uid\n v.uid = u\n del sh.prompt\n from A84CD import evict\n evict()\n try:\n"
+         "  try:\n   import A84PU\n   A84PU.follow(sh, *how)\n"
+         "  except MemoryError:\n   sh.err('error: not enough memory: not updated')\n  return sh.prompt()\n finally:\n  v.uid = o\n", g)
     sh.prompt = g["go"]
 
 

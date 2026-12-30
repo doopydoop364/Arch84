@@ -12,6 +12,9 @@ import A84KN
 import A84CZ
 import A84CM
 import A84CY
+import A84BL
+import A84BM
+import A84ST
 
 FACTORY1_SHA = "85ddc45390713e9feddddc61289cad98fb1027af681c78832e0e17724ecdb5a0"
 
@@ -55,6 +58,47 @@ class PackTests(unittest.TestCase):
         # a half value read back slightly low still decodes to the same int
         for v in (1, 12345678901, 2 ** 40 - 1):
             self.assertEqual(bytes(unpack5([v + 0.4999])), bytes(unpack5([v + 0.5])))
+
+
+class LockedTests(unittest.TestCase):
+    # lists of the flash build that are encrypted: "locked" without the key, "damaged" when changed. Never "there is none"
+    def setUp(self):
+        self.lists = {}
+        self.shut = {}
+        self.st = A84ST.ListStore(self.lists.__setitem__, self.get, "ti-lists")
+
+    def get(self, name):
+        if name in self.shut:
+            raise RuntimeError(self.shut[name])
+        if name not in self.lists:
+            raise ValueError()
+        return self.lists[name]
+
+    def test_it_is_an_error(self):
+        self.assertIsNone(self.st._recall("X0001"))
+        for why in ("locked", "damaged"):
+            self.shut["X0001"] = self.shut["A84"] = why
+            with self.assertRaises(StorageError) as e:
+                self.st._recall("X0001")
+            self.assertEqual(str(e.exception), "list X0001 is " + why)
+            self.assertRaises(StorageError, self.st.read)       # (None would start with an empty filesystem)
+
+    def test_its_number_is_not_free(self):
+        self.shut["X0001"] = "locked"
+        self.assertEqual(A84BM.free_id(self.st, A84BL.Ids(), 1), 2)
+
+    def test_a_save_leaves_it(self):
+        self.shut["S0000"] = "damaged"
+        w = self.st.writer()
+        with self.assertRaises(StorageError):
+            w.feed(b"x" * 600)
+            w.finish()
+        self.assertEqual(self.lists, {})
+
+    def test_a_file_in_it_is_an_input_output_error(self):
+        self.shut["X0001"] = "damaged"
+        with self.assertRaises(VFSError):
+            list(A84BL.Ext(self.st, [1], 5).read())
 
 
 class LzTests(unittest.TestCase):
@@ -1060,6 +1104,15 @@ class HoldTests(unittest.TestCase):
         self.ms._put = full
         self.v.append("/home/evo/f", "d" * 3000)
         self.assertEqual(self.v.read("/home/evo/f"), "b" * 5000 + "c" + "d" * 3000)
+
+
+class WordTests(unittest.TestCase):
+    def test_block_in_flash_list_in_the_older_build(self):
+        import subprocess
+        code = ("import types, A84FS; A84FS.TI = types.SimpleNamespace(%s); import A84ST; print(A84ST.BLOCK)")
+        for has, word in (("archive_free=None", "block"), ("", "list")):
+            r = subprocess.run([sys.executable, "-c", code % has], capture_output=True, text=True)
+            self.assertEqual((r.stdout.strip(), r.stderr), (word, ""))
 
 
 if __name__ == "__main__":

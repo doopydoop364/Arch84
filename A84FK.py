@@ -4,6 +4,7 @@
 #              lists, archives, packages
 #   fsck -r    also repair what is safe: leftover archive and file lists, missing system files
 from A84FS import DEFAULT_DIRS, StorageError, VFSError
+from A84ST import BLOCK
 from A84CD import COMMANDS, unload
 from A84AI import read_index, store_for
 
@@ -50,13 +51,16 @@ def check_blobs(sh, out):
             nfiles += 1
             for i in n.data.ids:
                 nlists += 1
-                e = st._recall(lname(i))
+                try:
+                    e = st._recall(lname(i))
+                except StorageError:
+                    e = None
                 if e is None or len(e) < 3 or int(e[0]) != MAGIC or int(e[1]) != i or int(e[2]) > (len(e) - 3) * 5:
                     bad += 1
-                    out.append("file " + path + ": DAMAGED (list " + lname(i) + " missing or changed)")
+                    out.append("file " + path + ": DAMAGED (" + BLOCK + " " + lname(i) + " missing or changed)")
                     break
     if bad == 0:
-        out.append("files in lists: ok (" + str(nfiles) + " files, " + str(nlists) + " lists)")
+        out.append("files in " + BLOCK + "s: ok (" + str(nfiles) + " files, " + str(nlists) + " " + BLOCK + "s)")
     return bad
 
 
@@ -82,13 +86,13 @@ def check_archives(sh, out, repair):
                 out.append("archive " + e["name"] + ": DAMAGED: " + str(x))
         elif first is not None and len(first) > 1 and 10000 + aid not in kept(sh.vfs.store):
             bad += 1
-            out.append("lists Q" + str(aid) + "xxx: leftover data of no archive")
+            out.append(BLOCK + "s Q" + str(aid) + "xxx: leftover data of no archive")
             if repair:
                 i = 0
                 while st._recall(st.bname(aid, i)) is not None and i < 999:
                     st._put(st.bname(aid, i), [8484.5])
                     i += 1
-                out.append("  cleared " + str(i) + " lists")
+                out.append("  cleared " + str(i) + " " + BLOCK + "s")
     return bad
 
 
@@ -122,8 +126,8 @@ def check_leftovers(sh, out, repair):
                 n += 1
         i += 1
     if n:
-        out.append("leftover file lists: " + str(n) + (" emptied, " if repair else ", ") + str(n * 6 // 5) + " KB of RAM"
-                   + (" (more memory after the next start)" if repair else ""))
+        out.append("leftover file " + BLOCK + "s: " + str(n) + (" emptied, " if repair else ", ") + str(n * 6 // 5) + " KB"
+                   + (" (free after the next start)" if repair else ""))
     return 0 if repair else n
 
 
@@ -211,7 +215,7 @@ def run(sh, args):
         try:
             bad += check_blobs(sh, out)
         except MemoryError:
-            out.append("files in lists: not enough memory to check them")
+            out.append("files in " + BLOCK + "s: not enough memory to check them")
         bad += check_snapshots(sh, out, repair)     # (first: it may give lists free)
         bad += check_leftovers(sh, out, repair)
         bad += check_archives(sh, out, repair)

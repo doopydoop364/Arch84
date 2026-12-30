@@ -40,7 +40,9 @@ Installing is described in the [README](../README.md#installing-it-native). Afte
 
 To leave, type `exit` or press 2ND + ON. Both save your files first. On battery power Arch84 also leaves by itself after 5 minutes without a key, and saves.
 
-If it says that the Archive is nearly full: plug the calculator in and press ENTER. Do not pull the cable until it is done.
+When the Archive is nearly full, Arch84 cleans it at the start, by itself if the battery has 60% or more (20% on the cable). Do not reset the calculator
+meanwhile. CLEAR in the first three seconds: not now. With a low battery it asks first: plug it in, then ENTER. With EVOKER 2 you are back in its list
+afterwards: start ARCH84 again.
 
 ## 2. The keys
 
@@ -375,6 +377,19 @@ Do not keep real secrets on the calculator.
 
 Forgot it? On the computer: `native/mpflash/tools/forgot_password.py`.
 
+### Encrypted files
+
+    $ sudo cryptsetup encrypt     asks for a passphrase, twice
+    $ sudo cryptsetup status
+    $ sudo cryptsetup passwd      another passphrase
+    $ sudo cryptsetup decrypt     back to readable files
+
+From then on nobody can read your files without the passphrase, not even with a cable and a computer. Arch84 asks for it at each start. It has nothing to do
+with your password. **Forgotten means all files are lost: nobody can reset it.** `archinstall` offers it as well ("Encryption"); the first start then asks for a passphrase.
+
+Encrypting leaves the old, readable copies in the Archive, deleted but still there. `reboot`: Arch84 finds them and erases them (or asks, when the battery is low).
+This needs the ARCH84 app of 2026-12-30 or newer. Names of commands and packages, and how much you have stored, can still be seen from outside.
+
 ## 17. Clock and internet
 
 The calculator does not know the time by itself. `ntpdate` takes it from the computer, `sudo date -s '2026-12-30 14:00'` sets it by hand. `sudo timedatectl set-timezone UTC-5` sets the time zone.
@@ -422,7 +437,7 @@ Found a bug? https://github.com/doopydoop364/Arch84/issues
 
 **Settings and time:** `alias`, `date`, `export`, `hostname`, `keys`, `ntpdate`, `setenv`, `theme`, `timedatectl`, `unalias`, `unset`, `unsetenv`
 
-**Users:** `groups`, `id`, `passwd`, `su`, `sudo`, `useradd`, `userdel`, `who`, `whoami`
+**Users:** `cryptsetup`, `groups`, `id`, `passwd`, `su`, `sudo`, `useradd`, `userdel`, `who`, `whoami`
 
 **Internet:** `curl`, `net`, `ping`, `wget`
 

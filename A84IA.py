@@ -2,7 +2,7 @@
 # more than this, native/mpflash/tools/build_flash.sh): asks, downloads the whole system beside it as pacman -Syu does
 # (A84SF), writes the answers, and starts it. In a whole system it changes the same settings and adds packages.
 import gc
-from A84FS import VFSError
+from A84FS import TI, VFSError
 from A84IN import EXTRA, good_host, pick, then
 from A84PD import db_names
 from A84YS import here
@@ -71,9 +71,11 @@ def release(sh):
     return o
 
 
-def first_start(sh, extra):
-    # what A84BT.login runs when the whole system starts for the first time
-    sh.vfs.write("/etc/archinstall", "sudo rm -f /etc/archinstall /mnt\n" + ("sudo pacman -S --noconfirm " + " ".join(extra) + "\n" if extra else ""))
+def first_start(sh, extra, crypt=False):
+    # what A84BT.login runs when the whole system starts for the first time. It asks for the passphrase there: here it would have to be
+    # kept until then, where all can read it. First of all, and the script goes only afterwards: without power the next start asks again
+    sh.vfs.write("/etc/archinstall", ("""test "$(cryptsetup status)" = "The files are not encrypted." && { sudo cryptsetup encrypt || sudo cryptsetup encrypt || echo "NOT encrypted. Later: sudo cryptsetup encrypt"; }
+""" if crypt else "") + "sudo rm -f /etc/archinstall /mnt\n" + ("sudo pacman -S --noconfirm " + " ".join(extra) + "\n" if extra else ""))
 
 
 def pacstrap(sh, args):
@@ -201,10 +203,15 @@ def archinstall(sh):
     parts0 = parts = PARTS if live else [n for n in PARTS if here(n)]
     i = 0
     pw = None               # (not changed)
+    have = False
+    if hasattr(TI, "crypt") and k.storage.kind != "memory":
+        from A84QD import on
+        have = on(k.storage)
+    crypt = have
     while True:
         key, i = ui.choose(["Host name: " + host, "User name: " + user, "Password: " + ("as it is" if pw is None and v.isfile("/etc/shadow") else "set" if pw else "none"), "Time zone: " + (zone or "the computer's"), "Theme: " + theme, "Start with: " + ("the desktop" if desk else "the shell"),
-                            "Packages: " + (["Minimal", "Standard"][len(parts) // 3] if len(parts) in (0, 3) else " ".join(parts)), "Extras: " + (" ".join(extra) or "none"), "Install", "Abort"], i, "ENTER change  CLEAR quit")
-        if key != "enter" or i == 9:
+                            "Packages: " + (["Minimal", "Standard"][len(parts) // 3] if len(parts) in (0, 3) else " ".join(parts)), "Extras: " + (" ".join(extra) or "none"), "Encryption: " + ("yes" if crypt else "no"), "Install", "Abort"], i, "ENTER change  CLEAR quit")
+        if key != "enter" or i == 10:
             ui.close()
             return 1
         if i == 0:
@@ -251,12 +258,19 @@ def archinstall(sh):
             a = pick(ui, extra, can)
             if a is not None:
                 extra = a
+        elif i == 8:
+            if not hasattr(TI, "crypt"):
+                ui.msg = "Not without the flash build"
+            elif have or not live:
+                ui.msg = "sudo cryptsetup " + ("decrypt" if have else "encrypt")
+            else:
+                crypt = not crypt
         else:
             break
     ui.close()
     parts = needed(parts, extra)
     sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None and v.isfile("/etc/shadow") else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
-           + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + (", " if parts == PARTS else ", up to ") + str(o[2] // 1024) + " KB\n" if live else "\n"))
+           + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + "\nEncryption: " + ("yes, the first start asks for a passphrase" if crypt != have else "yes" if crypt else "no") + ("\nArch84 " + o[0] + (", " if parts == PARTS else ", up to ") + str(o[2] // 1024) + " KB\n" if live else "\n"))
     a = sh.ask("Install? [y/N] ")
     if a is None or a.strip().lower() not in ("y", "yes"):
         A84TH.use(was[2])
@@ -295,7 +309,7 @@ def archinstall(sh):
             keep(sh, have)
             v.uid = 0           # (from the next start on: the rest of this is still for root)
         if live:
-            first_start(sh, extra)
+            first_start(sh, extra, crypt != have)
     except VFSError as e:
         sh.err("error: " + str(e))
         return 1

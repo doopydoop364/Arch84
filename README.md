@@ -31,7 +31,7 @@ Put `evo_usb.py` from https://github.com/Evo-Programming/evo_usb_py into this fo
 3. The live system, then `archinstall` on the calculator: `docs/UPDATES.md`, "An empty calculator, Arch84 in flash".
 
 After each restart of the calculator: run `EVOSETUP` in the Python App, leave that app, open EVOKER and choose **ARCH84** (`MPLOADER` with EVOKER 1).
-If it says that the Archive is nearly full, plug the calculator in and press ENTER; CLEAR goes on without cleaning. With EVOKER 2 you are back in
+When the Archive is nearly full it is cleaned first: by itself with 60% in the battery (20% on the cable), else it asks. CLEAR goes on without. With EVOKER 2 you are back in
 its list afterwards and start ARCH84 again.
 
 Leaving: `exit` or `poweroff`. With EVOKER 2 it leaves by itself after 5 minutes without a key on battery power, and saves first;

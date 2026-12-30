@@ -1,6 +1,7 @@
 # A84AX: the `archive` command: extract, delete, check and the command line
 # (Arch84 module, lazily loaded). Library and `archive create` are in A84AR.
 from A84FS import StorageError, VFSError
+from A84ST import BLOCK
 from A84CD import COMMANDS, unload
 from A84AI import ArError, find, read_index, shrink, store_for, write_index
 
@@ -60,7 +61,7 @@ def commit(sh, post):
         try:
             shrink(store_for(sh), post[1], sh.vfs)
         except (StorageError, MemoryError):
-            sh.err("archive: warning: could not clear the old lists (fsck -r does it)")
+            sh.err("archive: warning: could not clear the old " + BLOCK + "s (fsck -r does it)")
     return 0
 
 
@@ -79,7 +80,7 @@ def run(sh, args):
             from A84AR import create            # only creating needs the packer
             e, stats = create(sh, rest[0], rest[1:])
             sh.out("archived " + str(e["files"]) + " files (" + str(e["raw"]) + " chars -> " + str(e["bytes"])
-                   + " bytes in " + str(e["blocks"]) + " lists) as " + e["name"] + "\n")
+                   + " bytes in " + str(e["blocks"]) + " " + BLOCK + "s) as " + e["name"] + "\n")
             post = ("save",)
         elif op in ("extract", "x"):
             keep = "-k" in rest
@@ -95,7 +96,7 @@ def run(sh, args):
         elif op in ("list", "l"):
             for e in read_index(sh.vfs):
                 sh.out(e["name"] + ": " + str(e["files"]) + " files, " + str(e["raw"]) + " chars, "
-                       + str(e["bytes"]) + " bytes, lists Q" + str(e["id"]) + "xxx\n")
+                       + str(e["bytes"]) + " bytes, " + BLOCK + "s Q" + str(e["id"]) + "xxx\n")
                 for p in e["paths"]:
                     sh.out("  " + p + "\n")
         elif op in ("check", "t"):

@@ -253,6 +253,8 @@ class Calculator:
         import a84backup
         import a84rescue
         raw = a84backup.check(self.e, d)[0]
+        if a84backup.sealed(raw):
+            return              # (encrypted, thus in flash: a RAM clear does not touch it, and nothing readable may lie beside it)
         new = a84rescue.programs({n: a84backup.numbers(self.e, b) for n, b in raw.items()}, d.name.replace("auto-", ""))
         there = [self.read(n) for n, t in new]
         if any(b is not None and a84rescue.MARK.encode() not in b for b in there):

@@ -360,13 +360,16 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_job_o, 1, 2, arch84_job_start);
 /* time.urandom(n): n bytes (1 to 256) of the chip's random number generator. It is on the secure side, where an app must not reach; this is
  * the OS's own function for it (psa_generate_random, service 0x40000100, OS 7.1.0.4421), which it uses itself. The emulator's gives the
  * same numbers after each start. */
+#ifndef ARCH84_WEB
+#include "arch84_crypt.h"
+#endif
 static mp_obj_t c_urandom(mp_obj_t n) {
     vstr_t v;
     vstr_init_len(&v, ((mp_obj_get_int(n) - 1) & 255) + 1);
 #ifdef ARCH84_WEB
     arch84_web_random(v.buf, v.len);
 #else
-    if (((int (*)(void *, uint32_t))0x162885u)(v.buf, v.len)) mp_raise_ValueError(NULL);
+    if (!arch84_random(v.buf, v.len)) mp_raise_ValueError(NULL);
 #endif
     return mp_obj_new_str_from_vstr(&mp_type_bytes, &v);
 }
@@ -376,11 +379,13 @@ static MP_DEFINE_CONST_FUN_OBJ_1(c_urandom_o, c_urandom);
 #ifdef ARCH84_WEB
 #define sha arch84_web_sha
 #else
-static void sha(const void *p, uint32_t n, uint8_t *to) {
+int arch84_random(void *to, uint32_t n) { return !((int (*)(void *, uint32_t))0x162885u)(to, n); }
+int arch84_sha(const void *p, uint32_t n, uint8_t *to) {
     uint32_t rq[14] = {0, 0x02000009u}, in[4] = {(uint32_t)rq, 56, (uint32_t)p, n}, out[2] = {(uint32_t)to, 32};
     rq[10] = 0x300;
-    if (((int (*)(uint32_t, uint32_t, void *, uint32_t, void *, uint32_t))0x16283Du)(0x40000100u, 0, in, 2, out, 1)) mp_raise_ValueError(NULL);
+    return !((int (*)(uint32_t, uint32_t, void *, uint32_t, void *, uint32_t))0x16283Du)(0x40000100u, 0, in, 2, out, 1);
 }
+static void sha(const void *p, uint32_t n, uint8_t *to) { if (!arch84_sha(p, n, to)) mp_raise_ValueError(NULL); }
 #endif
 
 /* time.kdf(password, salt, rounds): 32 bytes, PBKDF2-HMAC-SHA256 (test_passwords.py compares it with Python's). At most 64 and 28 bytes. */
@@ -436,6 +441,11 @@ static MP_DEFINE_CONST_FUN_OBJ_2(t_store_o, arch84_store_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_recall_o, arch84_recall_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_del_o, arch84_del_list);
 static MP_DEFINE_CONST_FUN_OBJ_0(t_free_o, arch84_archive_free);
+#ifndef ARCH84_WEB
+mp_obj_t arch84_crypt(mp_obj_t), arch84_lists(mp_obj_t);
+static MP_DEFINE_CONST_FUN_OBJ_1(t_lists_o, arch84_lists);
+static MP_DEFINE_CONST_FUN_OBJ_1(t_crypt_o, arch84_crypt);
+#endif
 mp_obj_t arch84_part(size_t, const mp_obj_t *);
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(t_part_o, 0, 3, arch84_part);
 extern int arch84_again;        /* restart(): once Arch84 has ended, the loader starts it anew (a new version, if there is one) */
@@ -456,6 +466,10 @@ static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_del_list), MP_ROM_PTR(&t_del_o) },
     { MP_ROM_QSTR(MP_QSTR_archive_free), MP_ROM_PTR(&t_free_o) },
     { MP_ROM_QSTR(MP_QSTR_part), MP_ROM_PTR(&t_part_o) },
+#ifndef ARCH84_WEB
+    { MP_ROM_QSTR(MP_QSTR_crypt), MP_ROM_PTR(&t_crypt_o) },
+    { MP_ROM_QSTR(MP_QSTR_lists), MP_ROM_PTR(&t_lists_o) },
+#endif
     { MP_ROM_QSTR(MP_QSTR_restart), MP_ROM_PTR(&t_restart_o) },
     { MP_ROM_QSTR(MP_QSTR_usb_frame), MP_ROM_PTR(&t_usb_o) },
     { MP_ROM_QSTR(MP_QSTR_lz), MP_ROM_PTR(&t_lz_o) },

@@ -33,7 +33,7 @@ LOG=$TMPD/build_flash.log
 # The modules of a start and an exit: together in the first packs.
 PACK_MODS="ARCH84 A84BO A84FS A84UI A84GX A84PT A84PW A84PE A84CD A84EX A84CZ A84KN A84SH A84LE A84EN A84CE A84BT A84ST A84MS A84CG A84BL"
 LIBM="floor fmod pow scalbn sqrt nearbyint rint acos asin atan atan2 ceil copysign cos __cos exp expm1 frexp ldexp log log1p modf __rem_pio2 __rem_pio2_large sin __sin tan __tan trunc __fpclassify __signbit"
-APP_OBJS="embed arch84_evapp arch84_front arch84_net arch84_chip8 arch84_cvm arch84_job arch84_gfx arch84_store arch84_lz arch84_usb pack strtoll $(printf 'libm_%s ' $LIBM)"
+APP_OBJS="embed arch84_evapp arch84_front arch84_net arch84_chip8 arch84_cvm arch84_crypt arch84_job arch84_gfx arch84_store arch84_lz arch84_usb pack strtoll $(printf 'libm_%s ' $LIBM)"
 # Opt-in interactive key input (KEY_INPUT=1): compiles arch84_keymap + defines the
 # flag so embed.c uses wait_key instead of scripted stdin. Default build unchanged.
 KIDEF=""
@@ -71,7 +71,7 @@ done
 
 echo ">> compile app C + link"
 python3 "$HERE/tools/mk_split.py" "${DK}ld" "$TMPD/split.ld"
-for f in embed arch84_evapp arch84_front arch84_net arch84_chip8 arch84_cvm arch84_job pack strtoll arch84_gfx arch84_store arch84_lz arch84_usb ${KEY_INPUT:+arch84_keymap}; do
+for f in embed arch84_evapp arch84_front arch84_net arch84_chip8 arch84_cvm arch84_crypt arch84_job pack strtoll arch84_gfx arch84_store arch84_lz arch84_usb ${KEY_INPUT:+arch84_keymap}; do
   ${DK}gcc -c $COPT $CM -Os -std=c99 $KIDEF -Imicropython/ports/minimal -Imicropython -I"$B" \
     micropython/ports/minimal/$f.c -o "$IMG/$f.o"
 done
@@ -91,7 +91,7 @@ out=$(.venv-emu/bin/python3 "$HERE/tools/mk_mpimage2.py" "$IMG/libmp_app.so" "$I
 echo "$out" | grep -E "mpim_bytes|mpix_bytes|code3_bytes|\"ram\"|slots|under_64k|REFUSE|Error" || true
 echo "$out" | grep -q '"under_64k": true' || { echo "FAIL: a part does not fit in one variable"; exit 1; }
 # what archinstall and updates need: the starter has only this, and it is never in a pack that may be missing
-STARTER="$PACK_MODS A84IN A84IA A84TH A84SF A84PU A84PX A84PM A84PD A84PN A84YS A84TK A84NT A84NS A84NU A84NC A84P1 A84PF A84V1 A84CP A84NM A84BM A84TR A84C2 A84C5 A84US A84C8 A84CM A84CV A84CY A84SW A84PC A84PV A84C7 A84SI A84LN A84ED A84EV A84LO"
+STARTER="$PACK_MODS A84IN A84IA A84TH A84SF A84PU A84PX A84PM A84PD A84PN A84YS A84TK A84NT A84NS A84NU A84NC A84P1 A84PF A84V1 A84CP A84NM A84BM A84TR A84C2 A84C5 A84US A84C8 A84CM A84CV A84CY A84SW A84PC A84PV A84C7 A84SI A84LN A84ED A84EV A84LO A84QD"
 # parts that Arch84 runs without: opt_C.bin, opt_K.bin, opt_H.bin (MP?C, MP?K, MP?H; OPTIONAL in port/pack.c)
 OPT="C=CAS84C;K=A84T1 A84T2 A84T3 A84T4 A84TS A84TX A84TY;H=A84M1 A84M2 A84M3"
 echo ">> pack the modules (start-up modules first; tools/mk_xip.py gives their names the firmware's numbers)"

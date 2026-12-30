@@ -1,5 +1,6 @@
 # A84MO: stat, chmod, chown, touch with options (Arch84 module, lazily loaded).
 from A84FS import LINK, VFSError, dlen, usual
+from A84ST import BLOCK
 from A84CD import COMMANDS, fail
 from A84MD import MONTHS, attrs, letters, two, user_name, when
 
@@ -112,7 +113,7 @@ def cmd_stat(sh, args):
                + "/" + letters(mode, node.is_dir) + ")\n   Uid: " + str(user) + " (" + user_name(sh, user) + ")\n")
         ids = getattr(node.data, "ids", None)
         if ids is not None:
-            sh.out(" Lists: " + str(len(ids)) + " (from X" + ("000" + str(ids[0]))[-4:] + ")\n")
+            sh.out(" " + BLOCK[0].upper() + BLOCK[1:] + "s: " + str(len(ids)) + " (from X" + ("000" + str(ids[0]))[-4:] + ")\n")
         if node.t:
             y, m, d, h = when(node.t)
             sh.out("Modify: " + str(y) + "-" + two(MONTHS.index(m) + 1) + "-" + two(d) + " " + h + "\n")

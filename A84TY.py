@@ -119,6 +119,7 @@ CASES2 = [
     ("mapfile readarray", ["printf 'p\\nq\\n' | { mapfile -t m; echo ${m[1]}; readarray -t e; echo ${#e[@]}; }"], "q\n0\n"),
     ("trap exec", ["sh -c 'trap \"echo end\" EXIT; echo a'; sh -c 'exec echo b; echo c'"], "a\nend\nb\n"),
     ("passwd", ["passwd a b"], "~usage"),
+    ("cryptsetup", ["cryptsetup"], "~usage"),
     ("theme lsblk timedatectl", ["theme x 2>&1 | cut -c 1-24; lsblk | tail -1; timedatectl x 2>&1 | cut -c 1-18"],
      "theme: no theme 'x': arc\n`-rootfs          part /\nusage: timedatectl\n"),
 ]
