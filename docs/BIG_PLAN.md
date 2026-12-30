@@ -388,6 +388,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   The 8 packs are nearly full now (2.3 KB): before anything else goes into Arch84 itself, a release with PR 76 has to be stable and installed, then nine and ten are allowed.
 - [x] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it (`native/web`, `progress/demo`)
 - [x] ... with packages: `net.js` answers as the bridge does, from the update site on the same host
+- [ ] **A small core, the rest optional, also in flash** (the owner's idea, 2026-12-30). In flash all parts of the system come together; Minimal, Standard and Full are only for the older build.
+  What would save most: `cas` about 38 KB, `selftest` about 30 KB, the man pages about 21 KB: more than a pack together. As normal packages they would be text, compiled into memory at each start; so rather
+  optional packs, installed with `pacman`, whose code runs where it lies. Needs the names of packs 9 and 10, so first a release with 8 packs on the calculator
 
 ---
 

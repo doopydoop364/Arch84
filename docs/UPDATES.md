@@ -41,7 +41,7 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 
 ## Arch84 in flash (the native build)
 `sudo pacman -Syu` downloads the new version while Arch84 goes on running, `reboot` starts it. Only Arch84 starts again, not the calculator.
-- Arch84 is 10 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive: two of code, one with only code in the last pack, the modules. About 5 KB are left in
+- Arch84 is 10 parts (`MPIM`, `MPIX`, `MPIP`...) of up to 65,000 bytes in the Archive: two of code, one with only code in the last pack, the modules. About 1.5 KB are left in
   the 8 packs (2026-12-30, 64,800 bytes each).
 - **Packs 9 and 10** are `MPIY` and `MPIZ`. The loader does not know them (X, the ninth letter, is the header), so the interpreter finds them itself (`port/pack.c`), and starts
   without them if they are missing: then only their commands are. What starting and updating need is never in them (`mk_xip.py --core`).
