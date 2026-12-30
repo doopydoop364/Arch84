@@ -232,11 +232,11 @@ def grep(sh, args, extra=""):
         except VFSError as e:
             sh.err("grep: " + f + ": " + str(e))
             return 2
-    if val["f"] and not pats:
-        return 1                        # (an empty file: no patterns, nothing matches)
-    if not pats and rest:
+    if not pats and not val["f"] and rest:
         pats = rest.pop(0).split("\n")
-    if not pats or (not rest and not rec and sh.stdin is None and not hasattr(sh.term, "cancelled")):
+    if val["f"] and not pats and "v" not in on and "L" not in on:
+        return 1                        # (an empty file: no patterns, nothing matches)
+    if not pats and not val["f"] or (not rest and not rec and sh.stdin is None and not hasattr(sh.term, "cancelled")):
         sh.err("usage: grep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]")
         return 2
     try:
