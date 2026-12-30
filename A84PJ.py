@@ -109,6 +109,16 @@ def switch(i):
     k.spin_msg = r[4]
 
 
+def mark():
+    # how many run, in the bar at the top
+    n = len([j for j in own() if j.status is None])
+    try:
+        import ti_system
+        ti_system.bar("ARCH84" + ("  " + str(n) + (" job" if n == 1 else " jobs") if n else ""))
+    except (ImportError, AttributeError):
+        pass
+
+
 def live(own=False):
     # how many run (own: without the services)
     global _on
@@ -118,6 +128,7 @@ def live(own=False):
             n += 1
             m += j.unit is None
     _on = 1 if n else 0
+    mark()
     return m if own else n
 
 
@@ -163,6 +174,7 @@ def start(sh, fn, text, unit=None, term=None, size=20):
         except Exception as e:
             j.status = 1
             term.write(ERR + "ash: " + repr(e) + "\n")
+        mark()
 
     if not live():
         ON[1] = sh.k
@@ -182,6 +194,7 @@ def start(sh, fn, text, unit=None, term=None, size=20):
         sh.err("ash: " + ("out of memory" if len(JOBS) < 4 else "too many jobs"))
         return
     sh.status = 0
+    mark()
     if unit is None:
         sh.bg = str(PID + n)
         if not sh._depth and not isinstance(sh._sink, list):     # (not in a pipe or $( ): bash runs those apart)

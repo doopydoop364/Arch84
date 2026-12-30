@@ -112,7 +112,7 @@ stat	stat FILE...	size, mode, owner and date of files
 su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then
 sudo	sudo [-u USER] COMMAND | -i | -k	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
-systemctl	systemctl [--now] VERB [UNIT...]	services. Own ones: /etc/systemd/system/NAME.service (ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple: stays). Verbs: enable disable start stop restart status cat is-active list-units --failed. Built in: autosave battery atd timesyncd pacman-update
+systemctl	systemctl [--now] VERB [UNIT...]	services. Own ones: /etc/systemd/system/NAME.service (ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple: stays, Restart=on-failure or always, RestartSec=5). Verbs: enable disable start stop restart status cat is-active list-units --failed. Built in: autosave battery atd timesyncd pacman-update
 tail	tail [-qv] [-n N] [-c N] [FILE...]	last N lines (default 10); -n +N: from line N on
 tee	tee [-a] FILE...	copy standard input to the output and to the files; -a appends
 theme	theme [NAME]	the colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme

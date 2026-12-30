@@ -92,7 +92,7 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       20 KB of stack and a shell of its own (folder, variables, output, which waits for `fg`). No locks: a program in RAM can lose its turn at any time, Arch84's
       own modules (they run from the Archive) only where they wait and between commands, rounds of a loop, lines of awk and files of find, so no save or drawing is cut in two. 60 of 60 rounds of the storage checks were right
       beside two endless programs. The price: while Arch84 itself saves or copies, the others stand still. With EVOKER 1 memory is tight: `&` can say
-      "out of memory" after heavy use. Not yet: Ctrl-Z, pipes whose sides run at the same time, the number of jobs in the top bar
+      "out of memory" after heavy use. The bar at the top says how many run (2026-12-30). Not yet: Ctrl-Z, pipes whose sides run at the same time
       Then services that stay running (`Type=simple`; `systemctl stop`, `restart` and `status` of a live one, `Restart=on-failure`), and apps that pause when left
       The first services (the owner, 2026-12-29), each switched on and off with `systemctl enable` and `disable`, their messages in `journalctl`:
       `pacman-update` (looks for updates, downloads and checks them; the restart that starts the new version stays the user's choice; never while the
@@ -100,7 +100,8 @@ Runs from the Archive, started by EVOKER; 326 KB of memory with EVOKER 2 (EVOKER
       `alarms` (timers and reminders). **Done (2026-12-29, emulated calculators):** `Type=simple` (a service that stays, as a job) and `autosave`
       (`sudo systemctl enable --now autosave`): two minutes after a change, in a pause of 5 s between keys. Off unless switched on: each save takes room in the
       Archive until the next cleaning, and with a job the processor wakes every 4 ms while it waits (what that costs the battery has to be measured on the real
-      one). Not for EVOKER 1: it leaves only some 20 KB of memory free, too little for the self-test. Not yet: `Restart=on-failure`.
+      one). Not for EVOKER 1: it leaves only some 20 KB of memory free, too little for the self-test. `Restart=on-failure` and `always` with `RestartSec=` (2026-12-30; five starts
+      within 10 s are given up, as in systemd).
       **Done (2026-12-29, emulated calculators):** `battery` and `atd`; the services that come with Arch84 share one job (`A84D1.serve`: a step of each every
       second). `at TIME COMMAND`, `atq`, `atrm`; `notify-send` writes in the bar at the top at once and before the next prompt; `acpi`. The battery's level is read
       from where the OS keeps it (`arch84_gfx.c` `t_bar`), so it is as new as TI's own battery icon. In the emulator that follows only when the cable goes in or out, at
