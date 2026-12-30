@@ -1,6 +1,6 @@
 # A84SH: shell (Arch84 module 9/10)
 
-from A84FS import ERR, HOME, VFSError, dappend, dlen, iter_lines, normalize
+from A84FS import ERR, HOME, TI, VFSError, dappend, dlen, iter_lines, normalize
 from A84LE import LineEditor
 from A84CD import JOBS, NOTES, Rest, evict, unload
 from A84EN import shutdown
@@ -126,7 +126,18 @@ class Shell(Runner):
         return "[" + (self.k.who or self.k.env.get("USER", "evo")) + "@" + self.k.hostname() + " " + p + ("]# " if (self.k.who or self.k.env.get("USER")) == "root" else "]$ ")
 
     def new_editor(self):
-        return LineEditor(self.k.history, self.complete)
+        ed = LineEditor(self.k.history, self.complete)
+        if hasattr(TI, "part") and hasattr(self.term, "td") and self.k.env.get("SUGGEST") != "0":
+            ed.finder = self.meant
+        return ed
+
+    def meant(self, ed):
+        # old commands and files that fit what is typed so far (the native build, in colour)
+        import gc
+        if hasattr(gc, "mem_free") and gc.mem_free() < 24000:
+            return []
+        from A84FZ import look
+        return look(self, ed)
 
     def warn(self, text):
         # a message while memory is short: free the scrollback first and never raise,

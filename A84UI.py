@@ -287,6 +287,10 @@ class TiTerm:
         self.reset()
         while not ed.done:
             self.draw(prompt, ed)
+            if ed.due and not self.keys:
+                from A84FZ import quiet
+                if quiet(self) and ed.look():       # (while typing goes on there is no time for suggestions)
+                    self.draw(prompt, ed)
             k = self.read_key()
             a = self.translate(k)
             if a is not None:

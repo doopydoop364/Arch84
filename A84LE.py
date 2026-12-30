@@ -15,6 +15,11 @@ class LineEditor:
         self.hint = ""
         self.more = False   # reading the rest of an unfinished command
         self.cancel = False
+        self.finder = None  # look for what might be meant (A84FZ) whenever nothing is typed for a moment
+        self.found = []     # [(line, places of its letters that fit)]
+        self.sel = -1       # which of them is in the line now
+        self.due = False
+        self.files = None
         self.scroll = 0     # requested scrollback delta (consumed by terminal)
 
     def set_buf(self, s):
@@ -32,6 +37,7 @@ class LineEditor:
             self.hi = -1
             self.hint = ""
             self.insert(act)
+            self.changed()
             self.update_hint()
             return
         if act != "tab":
@@ -61,20 +67,30 @@ class LineEditor:
             if self.pos > 0:
                 self.buf = self.buf[:self.pos - 1] + self.buf[self.pos:]
                 self.pos -= 1
+                self.changed()
         elif act == "del":
             self.buf = self.buf[:self.pos] + self.buf[self.pos + 1:]
+            self.changed()
         elif act == "clear":
             if self.buf == "" and self.more:
                 self.done = self.cancel = True      # CLEAR on an empty "> " line gives up
                 return
             self.set_buf("")
+            self.changed()
         elif act == "enter":
             self.done = True
             return
         elif act == "up":
-            self.hist_move(-1)
+            if self.sel >= 0:
+                self.choose(-1)
+            else:
+                self.found = []
+                self.hist_move(-1)
         elif act == "down":
-            self.hist_move(1)
+            if self.hi < 0 and self.found:
+                self.choose(1)
+            else:
+                self.hist_move(1)
         elif act == "tab" and self.completer is not None:
             self.do_tab()
         elif act == "pgup":
@@ -83,6 +99,29 @@ class LineEditor:
             self.scroll = -5
         if not self.hint:
             self.update_hint()
+
+    def changed(self):
+        self.sel = -1
+        self.due = self.finder is not None
+        if len(self.buf) < 2:
+            self.found = []
+
+    def choose(self, d):
+        # into the list below the line, and through it; above the first one is what was typed
+        if self.sel < 0:
+            self.typed = self.buf
+        self.sel = min(self.sel + d, len(self.found) - 1)
+        self.set_buf(self.found[self.sel][0] if self.sel >= 0 else self.typed)
+
+    def look(self):
+        self.due = False
+        try:
+            old = self.found
+            self.found = self.finder(self)
+            return old or self.found
+        except MemoryError:         # (it is only a help)
+            self.found = []
+            self.finder = None
 
     def suggest(self):
         # newest history entry that extends the current line

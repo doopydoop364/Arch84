@@ -1,0 +1,5 @@
+version = 1.0
+desc = htop: memory, battery and running jobs, live; ps lists the jobs and services
+groups = base-extra
+needs = 18000
+depends = arch84>=0.0.9

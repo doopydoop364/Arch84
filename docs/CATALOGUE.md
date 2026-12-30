@@ -133,13 +133,13 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 ## 6. New everyday commands
 
 - [x] **less and more** _(plan)_ - Scroll and search any file or pipe. Old output is lost after a short scrollback now. `value 5 | M | built in` Needs: nothing.
-- [ ] **fzf** _(plan)_ - Pick from any list by typing a few letters: history, files, packages. `value 5 | S | built in` Needs: nothing; saves the most typing of anything here.
+- [x] **fzf** **DONE 2026-12-30: package `fzf`** (and `fh` for the history) - Pick from any list by typing a few letters: history, files, packages. `value 5 | S | built in` Needs: nothing; saves the most typing of anything here.
 - [ ] **sleep, usleep, yes, timeout** _(plan)_ - Wait, repeat, limit. `value 4 | S | package` Needs: cancel. **Partly (Dec 23):** all but usleep.
 - [x] **xargs** _(plan)_ - Turn lines into arguments, -n -I -0 -r. `value 4 | S | built in` Needs: commands that run commands.
 - [x] **tree** _(plan)_ - Draw the folder tree. `value 4 | S | package` Needs: nothing as a built-in; program packages otherwise.
 - [x] **bc, dc** _(plan)_ - Maths with decimals and big numbers in pipes. `value 4 | M | package` Needs: program packages; share code with calc.
 - [x] **awk** _(plan)_ - Columns, sums and patterns, a useful part only. `value 4 | L | package` Needs: search patterns; program packages; in parts.
-- [ ] **top, htop, ps** _(plan)_ - Live memory, loaded modules and uptime. There are no processes to show. `value 4 | M | package` Needs: app toolkit, program packages.
+- [x] **top, htop, ps** **DONE 2026-12-30: package `htop`**, with the background jobs - Live memory, loaded modules and uptime. There are no processes to show. `value 4 | M | package` Needs: app toolkit, program packages.
 - [x] **tldr / cheat** - **DONE 2026-12-30: package `tldr`; its test runs every example.** A few examples per command, offline. `value 4 | S | package` Needs: nothing, it is text.
 - [ ] **dialog / whiptail** - Menus and yes/no boxes for shell scripts. `value 4 | M | package` Needs: app toolkit, shell language.
 - [ ] **Clipboard for everything** - Copy in one app or command, paste in another (wl-copy, wl-paste). `value 4 | S | built in` Needs: nothing.
@@ -468,7 +468,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 
 - [ ] **hyperfine** - Runs commands many times and compares them; useful for Arch84 itself. `value 3 | S | package` Needs: nothing.
 - [ ] **hexyl, sd, tokei, delta** - Hex in colour, simple replacing, counted lines, coloured diffs. `value 3 | S | package` Needs: nothing.
-- [ ] **fish-style typing** - Grey suggestions from the history, colours while typing: what people like about fish and zsh, without a second shell. `value 4 | M | built in` Needs: nothing.
+- [x] **fish-style typing** **DONE 2026-12-30** (`A84FZ`: old commands and files by some of their letters, below the line; no colours while typing) - Grey suggestions from the history, colours while typing: what people like about fish and zsh, without a second shell. `value 4 | M | built in` Needs: nothing.
 - [ ] **micro** - An editor with menus and usual keys (cut, copy, paste, undo) beside edit and a small vim. `value 3 | M | package` Needs: nothing.
 - [ ] **ranger, lf, nnn** - `files` with a preview beside it and keys to copy, move, rename. `value 3 | M | package` Needs: nothing.
 - [ ] **duf, plocate, screenfetch, cbonsai, asciiquarium** - df in colour, find from an index, and things to show off. `value 2 | S | package` Needs: nothing.

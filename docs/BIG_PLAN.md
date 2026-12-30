@@ -235,6 +235,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [ ] Built in: shell language, systemctl, journalctl, sudo, chmod, less, backup, `pacman -Syu`
   **Partly:** all of it but `backup`.
 - [ ] `extra`: vim (small), tmux, htop, git, jq, fzf, ranger, prompt styles
+  **Partly:** git, fzf, htop, prompt styles; `files` is much like ranger.
 - [x] `python`: a prompt inside Arch84, if the calculator allows it
 - [ ] Fun: cmatrix figlet lolcat sl pipes
   **Partly:** cmatrix.

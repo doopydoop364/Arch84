@@ -1,0 +1,8 @@
+#!/usr/bin/python
+# ps [-e|-f|aux]: the shell, its jobs and the services
+from A84CD import JOBS
+print("  PID STAT COMMAND")
+print("   84 " + ("R    " if not [j for j in JOBS if j.status is None] else "S    ") + "-ash")
+for j in JOBS:
+    if j.status is None:
+        print(("  " + str(100 + j.n) if j.unit is None else "    -") + " R    " + (j.text if j.unit is None else str(j.unit)))
