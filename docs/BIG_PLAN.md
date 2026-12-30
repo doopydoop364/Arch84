@@ -245,7 +245,7 @@ Not possible: real Arch packages. They are compiled for PC processors and need t
 - [x] `files`: file manager on the arrow keys
 - [x] `calc`: variables, fractions, history
 - [x] `units`, `const` (2026-12-30), `notes`
-- [ ] `todo`
+- [x] `todo` (in the package `notes`), `homework`, `timetable`, `grade` (package `school`, 2026-12-30)
 - [x] `solve`, `stats`, `chem`
 - [x] CAS84: algebra as a program of its own, without Arch84 (`cas84/`)
 - [ ] `cas`: CAS84 inside Arch84. In the older build it did not fit (55 KB, 41 free); with EVOKER 2 there should be room, not measured

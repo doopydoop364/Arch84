@@ -1,0 +1,36 @@
+#!/usr/bin/python
+# timetable [DAY | all]: the lessons of today, tomorrow, mon... The one that runs has a >. They are in ~/.timetable, one in each line:
+#   mon 08:00 Math 204          (edit ~/.timetable)
+from A84C5 import clock_now
+W = "mon tue wed thu fri sat sun".split(" ")
+F = sh.resolve("~/.timetable")
+if not sh.vfs.isfile(F):
+    sh.err("timetable: write your lessons with edit ~/.timetable, one in each line: mon 08:00 Math 204")
+    exit(1)
+day, t, why = clock_now(sh)
+w = argv[1].lower() if len(argv) == 2 else "" if len(argv) < 2 else "?"
+if w[:3] in W:
+    w = w[:3]
+elif w not in ("", "today", "tomorrow", "all"):
+    sh.err("usage: timetable [today | tomorrow | mon | all]")
+    exit(2)
+elif w != "all":
+    if why:
+        sh.err("timetable: " + why + ". Or: timetable mon")
+        exit(1)
+    w = W[(day + 3 + (w == "tomorrow")) % 7]
+now = not why and (W[(day + 3) % 7], "%02d:%02d" % (t // 3600, t % 3600 // 60))
+for d in W if w == "all" else (w,):
+    a = []
+    for l in lines(F):
+        f = l.split(None, 2)
+        if len(f) == 3 and f[0].lower()[:3] == d and ":" in f[1]:
+            a.append(("0" + f[1])[-5:] + " " + f[2])
+    a.sort()
+    on = -1
+    for i in range(len(a)):
+        if now and now[0] == d and a[i][:5] <= now[1]:
+            on = i
+    print(d + ("" if a else ": nothing"))
+    for i in range(len(a)):
+        print(("> " if i == on else "  ") + a[i])
