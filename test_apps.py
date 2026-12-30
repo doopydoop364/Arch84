@@ -181,12 +181,14 @@ INDEX = "/var/lib/pacman/sync/remote.db"
 
 
 class SoftwareTests(unittest.TestCase):
-    def shop(self, *keys):
+    def put(self):
         rows = ["ARCH84-REPO 2", "calc\t1.2\tcalc-1.2.ar84\t6257\t354d-af35\t\tapps\t25000\tcalc\tcalc: exact fractions, variables, 2pi, 5!, sin 30",
                 "snake\t1.0\tsnake-1.0.ar84\t900\tab-cd\t\tgames\t20000\tsnake\tthe game"]
-        put = ["mkdir -p /var/lib/pacman/sync /var/lib/pacman/local/snake"] + [
+        return ["mkdir -p /var/lib/pacman/sync /var/lib/pacman/local/snake"] + [
             "printf '%s\\n' '" + r + "' >> " + INDEX for r in rows]
-        return play("software", *keys, setup=put)
+
+    def shop(self, *keys):
+        return play("software", *keys, setup=self.put())
 
     def test_the_list(self):
         sh, t = self.shop(CLEAR)
@@ -221,9 +223,41 @@ class SoftwareTests(unittest.TestCase):
         with mock.patch.object(A84A2, "pick", lambda sh, i: ("software", 3)):
             sh, t = play("startx", UP, ENTER)
         self.assertEqual((sh.then, sh.desktop), ("pacman -Syu; startx -k", 3))
-        # what pacman said stays until a key is pressed, then the desktop is there
-        sh, t = play("echo said; startx -k", ENTER, CLEAR)
-        self.assertEqual((sh.status, sh.errors, t.left), (0, [""], 0))
+        # what pacman said stays a moment, then the desktop is there without a key
+        with mock.patch("time.sleep") as nap:
+            sh, t = play("echo said; startx -k", CLEAR)
+            self.assertEqual((sh.status, sh.errors), (0, [""]))
+            nap.reset_mock()
+            sh, t = play("echo said; false; startx -k", ENTER, CLEAR)       # an error: until a key is pressed
+            self.assertEqual((sh.status, t.left, nap.call_count), (0, 0, 0))
+        self.assertIn("(any key: back)", "".join(t.frames))
+
+    def after(self, first, *keys):
+        # the desktop with the program `first` chosen, then what the prompt does with sh.then ("done" stands for pacman)
+        from unittest import mock
+        import A84A2
+        picks = []
+
+        def pick(sh, i):
+            picks.append(i)
+            return (first, 3) if len(picks) == 1 else (None, i)
+        with mock.patch.object(A84A2, "pick", pick), mock.patch("time.sleep"):
+            sh, t = play("startx", *keys, setup=self.put())
+            ran, sh.then = sh.then, ""
+            del t.frames[:]
+            if ran:
+                t.ti.keys = [CLEAR]
+                sh.execute("echo done; startx -k")
+        self.assertEqual((sh.status, sh.errors), (0, [""]))
+        return ran, picks, t
+
+    def test_the_store_is_back_after_an_install(self):
+        ran, picks, t = self.after("software", "c", ENTER, ENTER)
+        self.assertEqual(ran, "pacman -S --noconfirm calc; startx -k")
+        self.assertEqual(picks, [0, 3])
+        self.assertIn("> calc", "".join(t.frames))      # (the Store came first, then CLEAR led to the desktop)
+        ran, picks, t = self.after("software", "s", ENTER, ENTER, DOWN, ENTER)
+        self.assertIn("> snake", "".join(t.frames))     # the line it was on
 
 
 class WriteTests(unittest.TestCase):

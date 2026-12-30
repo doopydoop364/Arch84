@@ -114,6 +114,16 @@ class DesktopTests(unittest.TestCase):
         for x in texts:
             self.assertLessEqual(len(x), 31)
 
+    def test_system_is_back_after_saving(self):
+        from unittest import mock
+        import A84A2
+        pages = []
+        picks = [("system", 1), (None, 1)]
+        with mock.patch.object(A84A2, "pick", lambda sh, i: picks.pop(0)), mock.patch.object(A84A2, "system", lambda sh: pages.append(1) or ("sync" if len(pages) == 1 else None)), mock.patch("time.sleep"):
+            sh, t = start("startx")
+        self.assertIn("sync", sh.ran)
+        self.assertEqual((len(pages), sh.status, sh.errors), (2, 0, [""]))
+
     def test_a_program_leaves_the_launcher_loaded(self):
         # (loading it again takes ten seconds); in one program with the loop, dropping it takes its names
         import types
