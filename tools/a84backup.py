@@ -359,7 +359,7 @@ def main(argv=None):
     now = HOME / datetime.datetime.now().strftime("%Y-%m-%d-%H%M%S")
     dest = a.dir if a.action == "backup" and a.dir else now
     with usb_lock(timeout=60):
-        print("reading the calculator (a minute or two)...", flush=True)
+        print("reading the calculator (some minutes)..." if a.action == "restore" else "reading the calculator (a minute or two)...", flush=True)
         cur = fetch(evo) if a.action != "after-clear" else None
         flash = a.action != "backup" and a84native.native(evo)
         if a.action == "after-clear" and (get(evo, "A84") is not None or a84native.there(evo)):
