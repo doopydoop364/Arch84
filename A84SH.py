@@ -145,11 +145,11 @@ class Shell(Runner):
             except MemoryError:
                 pass
 
-    def startup(self):
+    def startup(self, hello=None):
         self._starting = True
         try:
             import A84BT
-            A84BT.run_startup(self)
+            A84BT.run_startup(self, hello)
         finally:
             self._starting = False
 
