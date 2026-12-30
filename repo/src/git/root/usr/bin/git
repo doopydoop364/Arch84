@@ -1,6 +1,6 @@
 #!/usr/bin/python
 # git COMMAND: versions of a folder. The ids are those of the real git: the same files, names and times give the same commit.
-# In .git: HEAD, index ("MODE ID PATH" lines), refs/heads/BRANCH, objects/ID (as they are, not packed as the real one does)
+# In .git: HEAD, index ("mode id path" lines), refs/heads/BRANCH, objects/... (as they are, not packed as the real one does)
 from A84FS import VFSError
 from A84A1 import parts
 from A84SX import capture, match
@@ -311,17 +311,6 @@ def config(k, new=None):
     return None
 
 
-def c_init():
-    d = sh.resolve(A[0] if A else ".")
-    for x in (d, d + "/.git", d + "/.git/objects", d + "/.git/refs", d + "/.git/refs/heads"):
-        if not v.isdir(x):
-            v.mkdir(x)
-    old = v.isfile(d + "/.git/HEAD")
-    if not old:
-        v.write(d + "/.git/HEAD", "ref: refs/heads/main\n")
-    print(("Reinitialized existing" if old else "Initialized empty") + " Git repository in " + d.rstrip("/") + "/.git/")
-
-
 def c_add():
     if not A:
         die("Nothing specified, nothing added.", 0)
@@ -342,12 +331,8 @@ def c_add():
     put_index(ix)
 
 
-def c_status(first="No commits yet"):
-    ix = index()
-    b = branch()
-    h = head()
-    st = between(tree_of(h), ix)
-    ch = changed(ix)
+def loose(ix):
+    # the files that are not in the index
     un = []
     for p in files():
         if p not in ix:
@@ -361,6 +346,16 @@ def c_status(first="No commits yet"):
             if p not in un:
                 un.append(p)
     un.sort()
+    return un
+
+
+def c_status(first="No commits yet"):
+    ix = index()
+    b = branch()
+    h = head()
+    st = between(tree_of(h), ix)
+    ch = changed(ix)
+    un = loose(ix)
     if "-s" in A or "--short" in A or "--porcelain" in A:
         for p in sorted(set(list(st) + list(ch))):
             print(st.get(p, " ") + ch.get(p, " ") + " " + p)
@@ -386,6 +381,17 @@ def c_status(first="No commits yet"):
         return
     print(gap + ("no changes added to commit" if ch else "nothing added to commit but untracked files present" if un else
                  "nothing to commit, working tree clean" if h else "nothing to commit"))
+
+
+def c_init():
+    d = sh.resolve(A[0] if A else ".")
+    for x in (d, d + "/.git", d + "/.git/objects", d + "/.git/refs", d + "/.git/refs/heads"):
+        if not v.isdir(x):
+            v.mkdir(x)
+    old = v.isfile(d + "/.git/HEAD")
+    if not old:
+        v.write(d + "/.git/HEAD", "ref: refs/heads/main\n")
+    print(("Reinitialized existing" if old else "Initialized empty") + " Git repository in " + d.rstrip("/") + "/.git/")
 
 
 def c_config():

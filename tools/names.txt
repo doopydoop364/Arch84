@@ -123,7 +123,6 @@ cmds FP
 completer FQ
 concat FR
 conn FU
-copyfile FV
 dappend FW
 db_names FX
 db_remove DG
@@ -200,7 +199,6 @@ opts IZ
 outs JA
 parse_stamp JB
 passes JC
-pats JD
 pend JE
 pick_term JF
 prev JG
@@ -216,7 +214,6 @@ read_meta JO
 reclaim JP
 redirected JS
 reframe JT
-refs JU
 release_spare JV
 removal_set JX
 remove_order JY

@@ -157,7 +157,12 @@ def c_commit():
         print(" Date: " + when(a))
     x = y = 0
     for p in st:
-        n = count(one_diff(p, old.get(p), ix.get(p), obj(ix[p][1]) if p in ix else ""))
+        if st[p] == "M":
+            n = count(one_diff(p, old[p], ix[p], obj(ix[p][1])))
+        else:                       # (all of its lines)
+            n = v.read(obj((ix if st[p] == "A" else old)[p][1]))
+            n = n.count("\n") + (n[-1:] not in ("", "\n"))
+            n = (n, 0) if st[p] == "A" else (0, n)
         x += n[0]
         y += n[1]
     if st:
