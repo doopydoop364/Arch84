@@ -277,6 +277,7 @@ trap 'echo E$?' ERR; f() { false; true; }; f; f() { return 4; }; f; f || :; x=$(
 set -e; trap 'echo X$?' EXIT; f() { (exit 4); echo no; }; for i in 1; do f; done; echo no
 f() { ! return 3; echo no; }; f; echo $?; for i in 1 2; do ! break; echo no; done; ! { false; echo a; } && echo no; echo $? ${PIPESTATUS[@]}; ! exit 4; echo no
 false; true | echo $?; false; echo a | { cat; echo $?; }; (exit 3); echo a | { echo $?; cat; } | { echo $?; cat; }; f() { echo $?; }; false; true | f; (exit 5); echo a | while read x; do echo $?; done; true; false | echo $?
+set -- echo "b  c"; x="$@"; echo "$x"; x="p${@}s" y="${@:2}"; echo "$x$y"; a=("$@"); x+="${a[@]/b/z}"; echo "$x"; a[1]="$@"; echo "${#a[@]}${a[1]}"; f() { local v="$@"; echo "$v"; }; f 1 "2 3"; export Y="$@"; echo "$Y"; set --; x="$@"; echo "[$x]"
 '''
 
 
