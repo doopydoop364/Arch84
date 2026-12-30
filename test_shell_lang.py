@@ -129,6 +129,11 @@ class TypingTests(unittest.TestCase):
 
 
 class PythonTests(unittest.TestCase):
+    def test_output_before_a_capture_is_not_part_of_it(self):
+        sh, t = session([])
+        sh.execute("python -c 'from A84SX import capture; print(1); x = capture(sh, \"echo 2\"); print(3, x)'")
+        self.assertEqual(t.text, "1\n3 2\n")
+
     def test_prompt(self):
         sh, t = session(["x = 20", "x + 1", "for i in range(2):", "  print(i)", "", "nosuch", "_ * 2", "exit()"])
         sh.execute("python; echo $?")

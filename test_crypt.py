@@ -54,6 +54,13 @@ class CryptTests(unittest.TestCase):
         self.assertEqual(b.raw.hex(), "6e2e359a2568f98041ba0728dd0d6981e97e7aec1d4360c20a27afccfd9fae0bf91b65c5524733ab8f593dabcd62b3571639d624e65152ab8f530c359f0861d8"
                          "07ca0dbf500d6a6156a38e088a22b65e52bc514d16ccf806818ce91ab77937365af90bbf74a35be6b40b8eedf2785e42874d")
 
+    def test_sha1_as_python_has_it(self):
+        out = ctypes.create_string_buffer(20)
+        for n in list(range(0, 130)) + [1000, 4096, 70001]:
+            p = os.urandom(n)
+            self.c.arch84_sha1(p, n, out)
+            self.assertEqual(out.raw, hashlib.sha1(p).digest(), n)
+
     def test_hmac_as_python_has_it(self):
         out = ctypes.create_string_buffer(32)
         for n, m in ((0, 0), (13, 0), (16, 500), (44, 500)):
