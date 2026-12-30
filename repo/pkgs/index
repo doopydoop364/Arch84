@@ -29,6 +29,7 @@ snake	1.4	snake-1.4.ar84	2471	1393-fc62	arch84>=0.0.7	Snake: arrows steer, CLEAR
 solve	1.1	solve-1.1.ar84	5793	e10f-f361	arch84>=0.0.8	solve equations up to x^2 and systems, with the steps
 stats	1.1	stats-1.1.ar84	2102	9ec-99bc	arch84>=0.0.8	mean, median, quartiles, deviation; the line through points
 timer	1.0	timer-1.0.ar84	4535	4b64-640b	arch84>=0.0.9	timer: counts down in big digits and flashes at the end; also stopwatch and pomodoro
+tldr	1.0	tldr-1.0.ar84	4706	832a-6055	arch84>=0.0.9	tldr: a few examples for a command, ready to use. For more, man
 tree	1.2	tree-1.2.ar84	945	23a8-22b1	arch84>=0.0.8	tree: folders and files as a tree
 units	1.0	units-1.0.ar84	5532	165e-6d0b	arch84>=0.0.8	units: calculate with units, 60 km/h in m/s; const: constants of physics and chemistry
 util-linux-extra	1.2	util-linux-extra-1.2.ar84	3085	4a3a-c18d	arch84>=0.0.8	cal column hexdump look uuidgen
