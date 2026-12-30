@@ -172,7 +172,7 @@ def pack(entries):
 def spread(qs, blobs):
     packs, room = [[("#qs", qs)]], [LIMIT - len(qs) - 100]
     for name, b in blobs:
-        need = len(b) + 40
+        need = 16 + len(name.encode()) + (len(b) + 3 & ~3)       # as pack() lays it out; the 100 are for its head and "#id"
         i = next((i for i, r in enumerate(room) if need <= r), len(packs))
         if i == len(packs):
             packs.append([])
