@@ -71,7 +71,6 @@ StorageError DV
 TEXT_DY MW
 Transaction DW
 UNITS FT
-USAGE DX
 VERSION_FILE DY
 _apart MI
 _calm EU

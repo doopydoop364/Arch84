@@ -1,0 +1,19 @@
+#!/usr/bin/python
+# fh [TEXT]: pick a command typed before, and run it
+from A84SX import capture
+seen = set()
+out = []
+for x in reversed(sh.k.history):
+    if x not in seen and x.split(" ")[0] != "fh":
+        seen.add(x)
+        out.append(x)
+if not out:
+    sh.err("fh: nothing typed yet")
+    exit(1)
+v = sh.vfs
+v.write("/tmp/.fh", "\n".join(out) + "\n")
+q = " ".join(argv[1:]).replace("'", "'\\''")
+x = capture(sh, "fzf -q '" + q + "' < /tmp/.fh")
+v.remove("/tmp/.fh")
+if x:
+    sh.then = x

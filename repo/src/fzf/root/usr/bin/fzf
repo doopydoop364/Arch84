@@ -1,0 +1,205 @@
+#!/usr/bin/python
+# fzf [-m] [-e] [-1] [-0] [-q TEXT] [-f TEXT]: pick lines of a list (standard input, else the files below this folder) by typing some of their letters
+from A84TK import App
+v = sh.vfs
+USAGE = "fzf [-me10i] [-q TEXT] [-f TEXT]    list | fzf"
+o, r = options("me10iq:f:", USAGE)
+if r:
+    sh.err("usage: " + USAGE)
+    exit(2)
+
+
+def below(d, pre, out):
+    for n in v.listdir(d):
+        if n[:1] != ".":
+            p = d.rstrip("/") + "/" + n
+            if v.isdir(p) and not v.islink(p):
+                below(p, pre + n + "/", out)
+            else:
+                out.append(pre + n)
+    sh.poll()
+    return out
+
+
+def one(t, s, low):
+    # the places of the letters of t in s, the best found, or None. low: s in small letters
+    x = low if t == t.lower() else s
+    best = None
+    at = x.find(t[0])
+    while at >= 0:
+        p = [at]
+        k = at
+        for c in t[1:]:
+            k = x.find(c, k + 1)
+            if k < 0:
+                return best
+            p.append(k)
+        # from the end back: closer together
+        k = p[-1]
+        for i in range(len(t) - 2, -1, -1):
+            k = x.rfind(t[i], 0, k)
+            p[i] = k
+        n = points(s, p)
+        if best is None or n > best[0]:
+            best = (n, p)
+        at = x.find(t[0], p[0] + 1)
+    return best
+
+
+def points(s, p):
+    # as fzf counts: 16 a letter, more at the start of a word and one after the other, less for gaps
+    n = 0
+    run = 0
+    old = -2
+    for i in p:
+        a = s[i - 1] if i else " "
+        b = 10 if a == " " else 9 if a in "/,:;|" else 8 if not (a.isalpha() or a.isdigit()) else 7 if s[i].isupper() and a.islower() else 0
+        if i == old + 1:
+            b = max(b, run, 4)
+        elif old >= 0:
+            n -= 3 + i - old - 2
+        run = b if i != old + 1 else max(run, b)
+        n += 16 + (b * 2 if old < 0 else b)
+        old = i
+    return n
+
+
+def match(ts, s):
+    # -> (points, places) or None; every word has to fit: abc in that order, 'abc as it is, ^abc at the start, abc$ at the end, !abc not
+    low = s.lower()
+    n = 0
+    at = []
+    for t in ts:
+        no = t[:1] == "!"
+        w = t[1:] if no else t
+        x = low if w == w.lower() else s
+        k = -1
+        if w[:1] == "'" or no and w[:1] != "^" and w[-1:] != "$" or "e" in o and w[:1] != "^" and w[-1:] != "$":
+            w = w[1:] if w[:1] == "'" else w
+            k = x.find(w)
+        elif w[:1] == "^":
+            w = w[1:]
+            k = 0 if x.startswith(w) else -1
+        elif w[-1:] == "$" and len(w) > 1:
+            w = w[:-1]
+            k = len(s) - len(w) if x.endswith(w) else -1
+        else:
+            m = one(w, s, low)
+            if m is None:
+                return None
+            n += m[0]
+            at += m[1]
+            continue
+        if (k >= 0) == no:
+            return None
+        if not no and w:
+            at += list(range(k, k + len(w)))
+            n += points(s, at[-len(w):])
+    return n, at
+
+
+def find(q, rows):
+    # -> the rows that fit, the best first
+    ts = [t for t in q.split() if t not in ("!", "'", "^")]
+    if not ts:
+        return rows
+    out = []
+    for i in range(len(rows)):
+        m = match(ts, rows[i])
+        if m:
+            out.append((-m[0], len(rows[i]), i))
+        if i % 64 == 63:
+            sh.poll()
+    if [t for t in ts if t[0] != "!"]:
+        out.sort()
+    return [rows[x[2]] for x in out]
+
+
+rows = [x for x in (lines("-") if sh.stdin is not None else below(sh.cwd, "", []))]
+if "f" in o:
+    rows = find(o["f"], rows)
+    for x in rows:
+        print(x)
+    exit(0 if rows else 1)
+
+
+def row(s, on, picked, ts, w):
+    # a line in colours: what fits is green
+    m = match(ts, s) if ts else None
+    at = m[1] if m else []
+    out = [("> " if on else "+ " if picked else "  ", "y" if on else "p")]
+    c = "y" if on else "w"
+    k = 0
+    s = s[:w - 2]
+    while k < len(s):
+        e = k
+        while e < len(s) and (e in at) == (k in at):
+            e += 1
+        out.append((s[k:e], "g" if k in at else c))
+        k = e
+    return out
+
+
+def pick():
+    q = o.get("q", "")
+    hit = find(q, rows)
+    if "1" in o and len(hit) == 1:
+        return hit
+    if "0" in o and not hit:
+        return []
+    ui = App(sh, "")
+    t = sh.term
+    if not hasattr(t, "translate"):
+        sh.err("fzf: needs the screen of the calculator (or -f TEXT)")
+        exit(2)
+    kept = t.lines
+    i = 0
+    got = []
+    ui.reset()
+    t.mod = "lock"          # (letters without ALPHA)
+    try:
+        while True:
+            top = max(0, min(i - ui.h // 2, len(hit) - ui.h))
+            ts = q.split()
+            ui.title = "> " + q[-(ui.w - 4):] + "_"
+            ui.paint([row(hit[k], k == i, hit[k] in got, ts, ui.w) for k in range(top, min(len(hit), top + ui.h))],
+                     str(len(hit)) + "/" + str(len(rows)) + ("  + marks" if "m" in o else ""))
+            a = ui.key()
+            old = q
+            if a == "enter":
+                return got or hit[i:i + 1]
+            if a == "clear":
+                return None
+            if a == "up":
+                i = i - 1 if i else max(0, len(hit) - 1)
+            elif a == "down":
+                i = i + 1 if i < len(hit) - 1 else 0
+            elif a == "pgdn":
+                i = max(0, min(len(hit) - 1, i + ui.h))
+            elif a == "pgup":
+                i = max(0, i - ui.h)
+            elif a == "bs":
+                q = q[:-1]
+            elif a in ("tab", "+", "right") and "m" in o:
+                if hit:
+                    if hit[i] in got:
+                        got.remove(hit[i])
+                    else:
+                        got.append(hit[i])
+                    i = min(i + 1, len(hit) - 1)
+            elif len(a) == 1:
+                q += a
+            if q != old:
+                hit = find(q, hit if q.startswith(old) and not [c for c in "!$" if c in q] else rows)
+                i = 0
+    finally:
+        ui.close()
+        t.lines = kept
+
+
+x = pick()
+if x is None:
+    exit(130)
+for s in x:
+    print(s)
+exit(0 if x else 1)

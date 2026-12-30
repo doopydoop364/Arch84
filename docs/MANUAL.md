@@ -314,6 +314,12 @@ coffee
 
 `a && b` runs b only if a worked, `a || b` only if it did not, `a; b` both. `*` stands for any part of a name: `ls *.txt`.
 
+**Pick instead of type: `fzf`** (`sudo pacman -S fzf`). It shows a list; each letter you type leaves the lines that have those letters in this order. ENTER takes one, CLEAR none.
+
+    $ edit "$(fzf)"               a file below this folder
+    $ cd "$(ls -d */ | fzf)"      a folder
+    $ fh                          a command from before: it runs at once
+
 **Versions of a folder: `git`** (`sudo pacman -S git`). It works like the real one, with the same numbers, but only on the calculator: no `clone` or `push`.
 
     $ cd project
