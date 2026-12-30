@@ -244,7 +244,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [ ] **Statistics** - Mean, median, quartiles, line fit, histogram. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `stats`: all but the histogram.
 - [ ] **Periodic table** - Colours, details, molar mass of a formula. `value 4 | M | package` Needs: program packages. **Partly (Dec 24):** `chem`: `element`, `molar`; no table to look at.
 - [ ] **cards** _(plan)_ - Flashcards that come back at the right time. `value 4 | M | package` Needs: program packages, set clock, decks from the PC.
-- [ ] **Timer, stopwatch, pomodoro** - Big digits and a flashing screen, because there is no sound. `value 4 | S | package` Needs: program packages; runs only while open.
+- [x] **Timer, stopwatch, pomodoro** - **DONE 2026-12-30: package `timer`.** Big digits and a flashing screen, because there is no sound. `value 4 | S | package` Needs: program packages; runs only while open.
 - [x] **plot** _(plan)_ - Draw functions and data, zoom and trace. `value 4 | M | package` **Done (2026-12-30):** package `plot`: `plot 'sin(x)' x/2 -5 5`, `plot -d FILE`, points from a pipe.
 - [ ] **Calculator lists as files (tilist)** - L1-L6 to text and back, so data moves between TI's apps and Arch84. `value 4 | S | package` Needs: calculator test of list names.
 - [ ] **Function table** - x and y values, also in pipes. `value 3 | S | package` Needs: calc.

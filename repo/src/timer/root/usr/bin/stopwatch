@@ -1,0 +1,3 @@
+#!/bin/sh
+# stopwatch: ENTER stops and goes on, + a lap, CLEAR ends and prints the laps
+timer -s
