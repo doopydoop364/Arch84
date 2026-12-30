@@ -236,7 +236,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **notes** _(plan)_ - Quick notes with titles, tags and search. `value 5 | S | package` Needs: nothing for a simple version.
 - [x] **todo** _(plan)_ - Tasks to add, tick and sort. `value 4 | S | package` Needs: shell language.
 - [ ] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` Needs: a set clock, program packages.
-- [ ] **units and const** _(plan)_ - Convert units; physics and chemistry constants. `value 4 | S | package` Needs: const is only text; units needs program packages.
+- [x] **units and const** _(plan)_ - package `units` (2026-12-30): `units '60 km/h' m/s`, `units '80 kg _g' N`, an error when the units do not fit; `const` has 24 constants. Simple conversions with menus: `convert`.
 - [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
 - [x] **CAS84, algebra without Arch84** (asked for Dec 24) - A program of its own in the Python App: equations, systems, inequalities, factoring, derivatives, integrals, limits, sums, matrices, graphs, with the steps and formulas as in a book. `value 5 | L | own program` **Done (Dec 24):** `cas84/`.
 - [ ] **`cas`: CAS84 from Arch84** (asked for Dec 24) - The same algebra beside the shell does not fit: loaded it takes 55 KB (the base and equations alone 36), Arch84 leaves 41. Instead a command that saves, closes Arch84, runs CAS84 and starts Arch84 again (not tried yet; CAS84 alone takes 80 s to start). `value 4 | S | package` Needs: CAS84. **2026-12-29:** native with EVOKER 2 has about 280 KB free, so it should fit beside the shell; not measured.
