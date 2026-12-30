@@ -2,6 +2,7 @@
 # $(command), subshells, one word, matching a pattern. Maths is in A84SM, ${...} in A84SV, files in A84SG.
 from A84FS import dtext
 from A84PE import expand, mark, unmark
+from A84CD import JOBS
 
 
 
@@ -45,6 +46,8 @@ def capture(sh, code):
     sh._sink = box = [""]
     try:
         apart(sh, sh.execute, code)
+        if JOBS:
+            sh.helper("A84PJ").drain(sh, box)
     finally:
         sh._sink = sink
         sh.opts = opts

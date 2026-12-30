@@ -300,6 +300,8 @@ class Runner:
                 self._jump = ""             # exit, return and break end only their part of the pipe
                 if i < n:
                     self.flush_out()
+                    if JOBS:
+                        self.helper("A84PJ").drain(self, box)
                     self.cwd = cwd
                     if self.k.env != old:
                         self.k.env.clear()

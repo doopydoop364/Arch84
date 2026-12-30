@@ -63,6 +63,7 @@ class Job:
     told = False
     slot = 0
     unit = None                 # the service that it is (A84SY): not for jobs, fg, wait and kill
+    out = (None, None)          # where its output and errors go, if not to its own terminal
 
     def __init__(self, n, text, term):
         self.n = n
@@ -142,10 +143,10 @@ def start(sh, fn, text, unit=None):
     c.hidden = set(sh.hidden)
     c.opts = sh.opts
     c._depth = 1                # (`exit` ends the job, not Arch84)
-    if isinstance(sh._sink, str):
-        c._sink = sh._sink
     j = Job(n, text, term)
     j.unit = unit
+    if unit is None:            # into a file, or into a pipe or $( ), which then waits for it (drain), as in bash
+        c._sink, c._esink = j.out = sh._sink, sh._esink
 
     def run():
         try:
@@ -183,7 +184,7 @@ def start(sh, fn, text, unit=None):
     sh.status = 0
     if unit is None:
         sh.bg = str(PID + n)
-        if not sh._depth:
+        if not sh._depth and not isinstance(sh._sink, list):     # (not in a pipe or $( ): bash runs those apart)
             sh.term.write("[" + str(n) + "] " + sh.bg + "\n")
     return j
 
@@ -199,6 +200,17 @@ def report(sh):
             j.told = True
             sh.term.write(j.show() + (" (output: fg " + str(j.n) + ")" if j.term.text else "") + "\n")
         if j.told and (not j.term.text or len(JOBS) > 6):
+            JOBS.remove(j)
+    live()
+
+
+def drain(sh, box):
+    # a part of a pipe or a $( ) ends: wait for the jobs started in it that write into it. They were its own: forget them
+    for j in own():
+        if j.out[0] is box or j.out[1] is box:
+            while j.status is None:
+                sh.poll(True)
+                time.sleep(0.05)
             JOBS.remove(j)
     live()
 
