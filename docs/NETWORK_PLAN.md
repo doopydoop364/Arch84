@@ -106,6 +106,11 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 4. Signatures on the calculator
 5. `nc`, `ssh`, HTTPS; then git, curl and pacman move over
 
+## Measured (2026-12-30, emulated calculator)
+- **Room for C:** the third code part uses 31,484 of 64,000 bytes: about 32 KB free. The first has 600 bytes left, the second 10 KB. Python modules: about 200 KB, the limit on packs is gone.
+- **Upwards:** 440 bytes in 0.8 to 1.3 s, about 0.4 KB/s and so less than estimated. Most of that is waiting in the bridge (`deliver_fast`), not the picture: that comes first.
+- lwIP itself is not measured yet.
+
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?
 - **More upwards:** several shades instead of black and nearly black would carry more in a picture. Does the screenshot keep them exactly?
