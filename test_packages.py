@@ -131,6 +131,8 @@ cal -m 5 2026
 cal 9 2030
 cal 13 2026
 tac -x f
+for s in +3 -3 '<3' '>3' '<900' '>90' /4 %4 %1 +0 -999 1K 1KB +1K 7; do cp f a; truncate -s "$s" a; echo $? $(cat a | cksum); done; truncate -s +3 new; wc -c new; truncate -s -3 new2; wc -c new2
+for s in x +x 3x /0 %0 +-3; do truncate -s "$s" f; echo $?; done; cksum f
 '''.strip("\n").split("\n")
 FILES["h"] = "a:bb:c\nlong:x:yy\nq\n"
 FILES["sorted"] = "eight\nfifteen\nfifty\nfive\nfour\n"
