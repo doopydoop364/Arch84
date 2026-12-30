@@ -58,6 +58,17 @@ class Plot(unittest.TestCase):
         self.plot(["x"], 105, 0, 0, 26)
         self.assertEqual(len({d[2:4] for d in self.drawn}), 5)
 
+    def test_only_poles_are_cut(self):
+        def shown(f, n=20):
+            self.plot(["-n", str(n), f])
+            lo, hi = self.texts[-1][2:].split(" to ")
+            return float(lo), float(hi)
+        for f, top in (("e^(-x^2-y^2)", 1), ("2e^(-2x^2-2y^2)", 2), ("x^2-y^2", 9)):
+            self.assertEqual(shown(f)[1], top)
+        for f in ("1/(x-0.1)", "1/(y-0.1)", "1/(x^2+y^2)", "1/(xy)", "-1/(x^2+y^2)"):       # (10 to 44 at the pole)
+            lo, hi = shown(f, 40)
+            self.assertLess(hi - lo, 12, f)
+
     def test_a_flat_one_a_hole_and_a_pole(self):
         self.plot(["7"])
         self.assertEqual(set(self.z()), {0})
