@@ -274,7 +274,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 
 - [ ] **Themes** _(plan)_ - Colour sets, light and high-contrast. Colours are fixed in the code now. `value 4 | S | built in` Needs: nothing.
 - [x] **cmatrix** _(plan)_ - Falling letters, a few moving at a time. `value 4 | S | package` Needs: program packages.
-- [ ] **QR code maker** - Turn text or a link into a code a phone can scan. `value 4 | M | package` Needs: program packages.
+- [x] **QR code maker** - **DONE 2026-12-30: package `qr`, up to 271 bytes.** Turn text or a link into a code a phone can scan. `value 4 | M | package` Needs: program packages.
 - [ ] **Fractals** - Rough blocks first, then finer. `value 4 | M | package` Needs: program packages.
 - [ ] **draw** _(plan)_ - Pixel painting, about 32x32, saved as text. `value 4 | M | package` Needs: program packages.
 - [ ] **neofetch / fastfetch settings** - Choose logo, colours and facts; every option is ignored now. `value 3 | S | built in` Needs: nothing.
