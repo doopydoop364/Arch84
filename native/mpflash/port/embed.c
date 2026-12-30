@@ -151,6 +151,8 @@ int arch84_readline(vstr_t *line, const char *prompt) {
 unsigned arch84_loops;
 static nlr_buf_t *way_out;
 int arch84_again;
+uint32_t arch84_heap[2];
+void arch84_lend(void);          /* arch84_evapp.c */
 bool arch84_leave_job(void);
 void arch84_way_out(void) {
     if (!way_out || !arch84_leave_job()) return;
@@ -189,6 +191,8 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
         mp_hal_stdout_tx_strn(msg, sizeof(msg) - 1);
         return 0x4D50BAD0;
     }
+    arch84_heap[0] = (uint32_t)heap_lo;
+    arch84_heap[1] = (uint32_t)heap_hi;
     gc_init(heap_lo, heap_hi);
     /* stack-overflow guard: top is this frame; limit is conservative until the
      * real EVOKER app-stack size is known (peak observed ~3.9 KB). */
@@ -252,6 +256,7 @@ int mp_app_entry(AppAPI *api, void *heap_lo, void *heap_hi, void *pack_base) {
     { gc_info_t gi; gc_info(&gi);
       mp_printf(&mp_plat_print, "free=%u of %u KB\n", (unsigned)(gi.free / 1024), (unsigned)(gi.total / 1024)); }
     mp_deinit();
+    if (status == 0x4D50B008) arch84_lend();    /* (ended by itself, everything saved: Python's memory is free now) */
     return status;
 }
 

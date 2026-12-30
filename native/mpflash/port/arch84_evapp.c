@@ -2,7 +2,9 @@
  * a block of Python's own, and the program gets a copy of EVOKER's table of functions with a few of ours in it. Its code runs in the
  * Archive, where it lies. A program that crashes takes Arch84 along: A84E1 saves first.
  *   time.apps()    -> [(title, description)], None: this EVOKER is too old
- *   time.apps(i)   runs one -> what it returned */
+ *   time.apps(i)   runs one -> what it returned
+ *   time.apps(i, 1) for one that needs more than is free: Python's whole memory, once Arch84 has ended (embed.c calls arch84_lend; the
+ *                  loader then starts Arch84 again, if time.restart was called). -1 in place of i: forget that. MemoryError: too large for that too */
 #include <string.h>
 #include "py/runtime.h"
 #include "py/gc.h"
@@ -81,14 +83,12 @@ __attribute__((naked, noinline)) static int enter(uint32_t top, const uint32_t *
         "pop  {r4-r11, pc}\n");
 }
 
-static int run(const package_t *p) {
+static uint32_t wants(const package_t *p) { return p->h.data + p->h.bss + p->h.heap + p->h.stack + 24; }
+
+/* m: its memory, size bytes. back: SCREEN bytes to draw in, or NULL. *ret: what it returned -> false: it wrote over the end of its stack */
+static bool run_in(const package_t *p, uint8_t *m, uint32_t size, void *back, uint32_t *words, int *result) {
     uint32_t *api = arch84_api(), table[38];
-    uint32_t need = p->h.data + p->h.bss + p->h.heap + p->h.stack + 24, size = need + 0x10000;
-    uint32_t screen = api[0], *words = p->h.flags & 1 ? NULL : screen_words(api);
-    void *back = words ? m_malloc_maybe(SCREEN) : NULL;         /* the program draws there */
-    uint8_t *m = m_malloc_maybe(size);
-    if (!m) m = m_malloc_maybe(size = need);
-    if (!m) { m_free(back); back = NULL; m = m_malloc(need); }  /* (MemoryError: it does not fit) */
+    uint32_t screen = api[0];
     memset(back ? back : (void *)screen, 0xFF, SCREEN);
     if (back) { words[1] = 1; words[2] = api[0] = (uint32_t)back; }     /* (no handle: only run_app and uninstall look at it, ours below) */
     memcpy(table, api, sizeof(table));
@@ -115,8 +115,7 @@ static int run(const package_t *p) {
     if (ok) ret = enter(top, regs);
     ok = ok && *guard == GUARD;
     api[0] = screen;
-    if (back) { words[1] = words[2] = 0; m_free(back); }
-    m_free(m);
+    if (back) words[1] = words[2] = 0;
     int (*down)(uint16_t) = (int (*)(uint16_t))api[32];         /* the key that ended it is not for us */
     for (uint32_t quiet = 0, i = 0; quiet < 3 && i < 200; i++) {
         uint32_t d = 0;
@@ -126,8 +125,40 @@ static int run(const package_t *p) {
         ((void (*)(uint32_t))api[15])(10);
     }
     arch84_gfx_init(api);
+    *result = ret;
+    return ok;
+}
+
+static int run(const package_t *p) {
+    uint32_t need = wants(p), size = need + 0x10000, *words = p->h.flags & 1 ? NULL : screen_words(arch84_api());
+    void *back = words ? m_malloc_maybe(SCREEN) : NULL;         /* the program draws there */
+    uint8_t *m = m_malloc_maybe(size);
+    if (!m) m = m_malloc_maybe(size = need);
+    if (!m) { m_free(back); back = NULL; m = m_malloc(need); }  /* (MemoryError: it does not fit) */
+    int ret;
+    bool ok = run_in(p, m, size, back, words, &ret);
+    m_free(back);
+    m_free(m);
     if (!ok) mp_raise_ValueError(MP_ERROR_TEXT("it damaged its memory"));
     return ret;
+}
+
+/* The one that gets everything. By its title: saving may move the packages meanwhile. */
+static char lent[16];
+extern uint32_t arch84_heap[2];         /* embed.c: from, to */
+void arch84_lend(void) {
+    if (!lent[0]) return;
+    uint32_t end = ARCHIVE_END, lo = (arch84_heap[0] + 7) & ~7u, size = (arch84_heap[1] & ~7u) - lo;
+    for (const package_t *p; (p = next(&end)) != NULL; ) {
+        if (memcmp(p->title, lent, 16)) continue;
+        uint32_t need = wants(p), *words = p->h.flags & 1 ? NULL : screen_words(arch84_api());
+        void *back = NULL;
+        if (words && size >= need + SCREEN) back = (void *)(lo + (size -= SCREEN));
+        int ret;
+        if (size >= need) run_in(p, (uint8_t *)lo, size, back, words, &ret);
+        break;
+    }
+    lent[0] = 0;
 }
 
 mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) {
@@ -136,7 +167,15 @@ mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) {
     if (api[26] < 6) return mp_const_none;                      /* EVOKER 1 has another format, and we stand where its programs run */
     int want = n ? mp_obj_get_int(a[0]) : -1;
     if (n && arch84_slot() != arch84_front_slot()) mp_raise_ValueError(MP_ERROR_TEXT("not in the background"));      /* (jobs stand still meanwhile) */
+    if (n > 1) lent[0] = 0;
+    if (n > 1 && want < 0) return mp_const_none;
     for (const package_t *p; (p = next(&end)) != NULL; ) {
+        if (n > 1) {
+            if (want--) continue;
+            if (wants(p) + 8 > arch84_heap[1] - arch84_heap[0]) mp_raise_type(&mp_type_MemoryError);
+            memcpy(lent, p->title, 16);
+            return mp_const_none;
+        }
         if (n) {
             if (!want--) return mp_obj_new_int(run(p));
             continue;

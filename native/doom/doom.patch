@@ -1,0 +1,72 @@
+--- a/apps/doom/src/r_defs.h
++++ b/apps/doom/src/r_defs.h
+@@ -49,7 +49,7 @@
+ #define SIL_TOP			2
+ #define SIL_BOTH		3
+ 
+-#define MAXDRAWSEGS		256
++#define MAXDRAWSEGS		128
+ 
+ 
+ 
+@@ -379,8 +379,8 @@
+ // together and lent to the saved game writer (R_ScratchBuffer). Vanilla has 128
+ // planes and 64 openings per column. The shareware levels stay below 45 planes
+ // and 1800 openings in total; beyond the limits, planes and walls are left out.
+-#define MAXVISPLANES	72
+-#define MAXOPENINGS	(SCREENWIDTH*16)
++#define MAXVISPLANES	56      // Arch84: most ever used 39, 1709 openings, 83 drawsegs (test/host.c, levels)
++#define MAXOPENINGS	(SCREENWIDTH*12)
+ 
+ typedef struct
+ {
+--- a/apps/doom/src/g_game.c
++++ b/apps/doom/src/g_game.c
+@@ -1091,6 +1091,15 @@
+     gameaction = ga_completed; 
+ } 
+  
++static boolean G_HaveMap (int map)
++{
++    char name[9] = "E1M1";
++
++    name[1] = '0' + gameepisode;
++    name[3] = '0' + map;
++    return W_CheckNumForName (name) >= 0;
++}
++
+ void G_DoCompleted (void) 
+ { 
+     int             i; 
+@@ -1196,6 +1205,20 @@
+ 	} 
+ 	else 
+ 	    wminfo.next = gamemap;          // go to next level 
++
++	// Arch84: the data may hold only some of the levels (trimwad.py). A
++	// missing one is passed over; after the last one comes the ending.
++	if (!G_HaveMap (wminfo.next + 1))
++	{
++	    wminfo.next = gamemap == 9 ? 3 : gamemap;
++	    while (wminfo.next < 8 && !G_HaveMap (wminfo.next + 1))
++		wminfo.next++;
++	    if (wminfo.next == 8)
++	    {
++		gameaction = ga_victory;
++		return;
++	    }
++	}
+     }
+ 		 
+     wminfo.maxkills = totalkills; 
+--- a/apps/doom/Makefile
++++ b/apps/doom/Makefile
+@@ -5,7 +5,7 @@
+ FILE_PREFIX = DOOM
+ USE_LIBC = 1
+ DIRECT_SCREEN = 1
+-HEAP_MIN = 0x26800
++HEAP_MIN = 0x20000
+ STACK_SIZE = 0x1800
+ CFLAGS = -Isrc -Wno-format-truncation
+ include ../../api/project.mk

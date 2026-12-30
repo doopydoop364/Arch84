@@ -8,6 +8,23 @@ def key(s):
     return s.lower().replace(" ", "")
 
 
+def lend(sh, apps, i, name):
+    # it does not fit beside us: Arch84 saves and ends, the program gets all the memory, then Arch84 starts again
+    try:
+        apps(i, 1)
+    except (MemoryError, TypeError):    # (TypeError: an interpreter from before this)
+        sh.err("evoker: " + name + " needs more memory than there is")
+        return 1
+    done = False
+    try:
+        if sh.ask(name + " needs all the memory: Arch84 closes and starts again afterwards. Go on? [Y/n] ") in ("", "y", "Y", "yes"):
+            done = sh.shutdown("reboot")
+    finally:
+        if not done:
+            apps(-1, 1)
+    return int(not done)
+
+
 def cmd_evoker(sh, args):
     import time
     if args and args[0][:1] == "-":
@@ -40,7 +57,7 @@ def cmd_evoker(sh, args):
     try:
         return apps(i) & 255
     except MemoryError:
-        sh.err("evoker: " + " ".join(args) + " needs more memory than there is")
+        return lend(sh, apps, i, " ".join(args))
     except ValueError as e:
         sh.err("evoker: " + " ".join(args) + ": " + str(e))
     finally:
