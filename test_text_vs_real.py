@@ -259,6 +259,9 @@ for o in -e -f -d -L -h -s -r -w -x; do test $o ''; echo $?; test ! $o "$NO"; ec
 ls ''; echo $?; ls -d ''; echo $?; ls -l '' f | wc -l; find ''; echo $?; find "$NO" g; echo $?; find '' -name f; echo $?; du ''; echo $?; readlink -f ''; echo $?; chmod 600 ''; echo $?; [ -x . ]; echo $?
 mkdir m x; echo q > x/q; cp -r d/. m; echo $?; ls m; cp -r x/. d/ m; echo $?; ls m; cp -r d/../x/../d/. m/new; ls m/new; cd x; cp -r . ../m; cp -r ./ ../d; cd ..; ls m; cat m/q d/q
 mkdir m; mv d/. m; echo $?; mv d/.. m; echo $?; mv d/../d/. x; echo $?; ls d; ls m; mv d/../f m; echo $?; ls m
+printf '"a b" c\n' | xargs -n1; printf "'a  b' c\\\\ d x\"y z\"w '' e\n" | xargs -n1 echo .; printf '%s\n' "'a b'" 'f' | xargs ls; echo > 'a b'; echo '"a b"' g | xargs rm; ls; printf 'a\\\nb c\n' | xargs -n1 echo .
+printf '' | xargs -r echo x; printf ' \n\n' | xargs -r echo x; echo $?; printf '' | xargs echo x; printf 'a\n' | xargs -r echo x; printf '' | xargs -r -n 1 false; echo $?; printf '' | xargs -I{} echo x{}
+printf "it's\n" | xargs echo; echo $?; printf '"b\nc"\n' | xargs echo; echo $?; printf '  a b  \n\n\n"c d" \\e\n  \n' | xargs -I{} echo '<{}>'; printf 'a' | xargs -I % echo % %; printf '"f"' | xargs cat | wc -l
 '''.strip("\n").split("\n")
 
 
