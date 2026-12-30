@@ -40,7 +40,9 @@ Installing is described in the [README](../README.md#installing-it-native). Afte
 
 To leave, type `exit` or press 2ND + ON. Both save your files first. On battery power Arch84 also leaves by itself after 5 minutes without a key, and saves.
 
-If it says that the Archive is nearly full: plug the calculator in and press ENTER. Do not pull the cable until it is done.
+When the Archive is nearly full, Arch84 cleans it at the start, by itself if the battery has 60% or more (20% on the cable). Do not reset the calculator
+meanwhile. CLEAR in the first three seconds: not now. With a low battery it asks first: plug it in, then ENTER. With EVOKER 2 you are back in its list
+afterwards: start ARCH84 again.
 
 ## 2. The keys
 

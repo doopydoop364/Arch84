@@ -35,6 +35,10 @@ static int ar_readable(void) {
     return dead && live;
 }
 
+/* Enough in the battery to clean without asking? The OS's own numbers (arch84_gfx.c, t_bar): 0 full, 2 about 60 %, 4 about 20 %, 7 empty; and
+ * whether the cable gives power, which somebody can pull. */
+static int ar_power(void) { return (AR_U32(0x20013600u) & 7u) <= (AR_U32(0x20014858u) & 1u ? 4u : 2u); }
+
 /* Little is left, and it is worth it: erasing wears flash out, so not at every start. */
 #ifndef CLEAN_BELOW
 #define CLEAN_BELOW 0x78000u      /* room for an update (A84SF) */

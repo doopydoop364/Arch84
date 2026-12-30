@@ -19,6 +19,7 @@ class Chip:
     # ti_system of the flash build: {name: (key or None, numbers)}. A stored list is whole or it is the old one
     def __init__(self, d=None, cut=None):
         self.d = dict(d or {})
+        self.order = list(self.d)
         self.key = None
         self.hide = False
         self.cut = cut
@@ -51,11 +52,20 @@ class Chip:
         if self.d.get(name) != new:
             self._write()
             self.d[name] = new
+            self.order.append(name)
 
     def del_list(self, name):
         if name in self.d:
             self._write()
             del self.d[name]
+
+    def lists(self, at):
+        # as in the Archive: what was written last comes last, also while one goes through them
+        while at < len(self.order):
+            at += 1
+            if self.order[at - 1] in self.d:
+                return self.order[at - 1], at
+        return None
 
     def archive_free(self):
         return 10 ** 6
@@ -67,7 +77,7 @@ def kdf(word, salt, n):
 
 FILES = {n: (None, [v + 0.5, 1.5]) for n, v in (
     ("S0000", 8484), ("S0001", 8484), ("S1000", 8484), ("X0000", 8486), ("X0001", 8486), ("X0777", 8486), ("X9999", 8486), ("SHIS0", 8485), ("VIX", 8487),
-    ("VM03", 8484), ("V030000", 8484), ("V030041", 8484), ("S1700", 8484), ("VU0342", 8487), ("VD03", 8487), ("VU0300", 8487), ("Q2000", 8484), ("Q10000", 8484))}
+    ("VM03", 8484), ("V030000", 8484), ("V030041", 8484), ("S1700", 8484), ("VU0342", 8487), ("VD03", 8487), ("VU0300", 8487), ("Q2000", 8484), ("Q10000", 8484), ("PLUGIN", 1))}
 FILES["A84"] = (None, [8484.5, 2.5, 0.5, 2.5, 900.5, 77.5])
 
 

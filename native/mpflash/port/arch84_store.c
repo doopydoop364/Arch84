@@ -35,6 +35,7 @@
 #define ar_write ((int (*)(uint32_t, const void *, uint32_t, uint32_t off, const void *, uint32_t))FW(0x10405Cu))
 #define ar_free ((uint32_t (*)(void))FW(0x103BB0u))        /* bytes left without collecting */
 #define ar_base U32(0x20014898u)
+#define ar_size U32(0x200136E0u)
 
 /* record: 8 bytes as the OS writes them, then ours: 'A' '8' turn count, count x 5 bytes, sum.
  * Encrypted: 'A' '9' turn count, 12 random bytes, count x 5 bytes, TAG bytes that only the key can make, sum. The sum tells a record that
@@ -190,6 +191,33 @@ mp_obj_t arch84_recall_list(mp_obj_t name) {
         l->items[i] = mp_obj_new_float(hi * 1048576.0 + lo + 0.5);
     }
     return MP_OBJ_FROM_PTR(l);
+}
+
+/* lists(at): (name, at of the next) of the first saved list from there on, 0 is the start; None: no more. Records lie from the end downwards, a
+ * header of 44 bytes over the contents (mploader/clean.h), and new ones come last: one may store what this names, and go on. */
+mp_obj_t arch84_lists(mp_obj_t at) {
+    check_os();
+    uint32_t p = mp_obj_get_int(at);
+    if (!p) p = ar_base + ar_size - 44;
+    while (p >= ar_base && !(p & 3) && U32(p) == 0x23455432u) {
+        uint32_t len = U32(p + 16), nb = U32(p + 24), r = p, n = (len + 47) & ~3u;
+        if (n > p - ar_base) break;
+        p -= n;
+        if (U32(r + 4) != 0xFFu || U32(r + 12) != CLS || nb < 4 || nb > 16 || len < 16) continue;
+        const uint8_t *b = (const uint8_t *)(p + 52);
+        if (b[0] != 'A' || (b[1] != '8' && b[1] != '9')) continue;
+        char s[8];
+        uint32_t k = 0;
+        for (; k < nb / 2 - 1; k++) {
+            uint32_t c = *(const uint16_t *)(r + 28 + 2 * k);
+            s[k] = (char)(c - 0xE800u < 26u ? c - 0xE800u + 'A' : c - 0xE401u < 10u ? c - 0xE401u + '0' : 0);
+            if (!s[k]) break;
+        }
+        if (k < nb / 2 - 1) continue;
+        mp_obj_t t[2] = {mp_obj_new_str(s, k), MP_OBJ_NEW_SMALL_INT(p)};
+        return mp_obj_new_tuple(2, t);
+    }
+    return mp_const_none;
 }
 
 mp_obj_t arch84_del_list(mp_obj_t name) {

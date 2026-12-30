@@ -442,7 +442,8 @@ static MP_DEFINE_CONST_FUN_OBJ_1(t_recall_o, arch84_recall_list);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_del_o, arch84_del_list);
 static MP_DEFINE_CONST_FUN_OBJ_0(t_free_o, arch84_archive_free);
 #ifndef ARCH84_WEB
-mp_obj_t arch84_crypt(mp_obj_t);
+mp_obj_t arch84_crypt(mp_obj_t), arch84_lists(mp_obj_t);
+static MP_DEFINE_CONST_FUN_OBJ_1(t_lists_o, arch84_lists);
 static MP_DEFINE_CONST_FUN_OBJ_1(t_crypt_o, arch84_crypt);
 #endif
 mp_obj_t arch84_part(size_t, const mp_obj_t *);
@@ -467,6 +468,7 @@ static const mp_rom_map_elem_t t_tab[] = {
     { MP_ROM_QSTR(MP_QSTR_part), MP_ROM_PTR(&t_part_o) },
 #ifndef ARCH84_WEB
     { MP_ROM_QSTR(MP_QSTR_crypt), MP_ROM_PTR(&t_crypt_o) },
+    { MP_ROM_QSTR(MP_QSTR_lists), MP_ROM_PTR(&t_lists_o) },
 #endif
     { MP_ROM_QSTR(MP_QSTR_restart), MP_ROM_PTR(&t_restart_o) },
     { MP_ROM_QSTR(MP_QSTR_usb_frame), MP_ROM_PTR(&t_usb_o) },

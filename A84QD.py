@@ -57,38 +57,20 @@ def on(st):
     return m is not None and len(m) == 6 and int(m[0]) == STORE_MAGIC and int(m[1]) == 3
 
 
-def names(st):
-    # every list there may be, those of deleted files too. The power can have gone while the blocks of an old save were deleted, the
-    # first ones first: a missing one does not end the search
-    for p, d in [("S0", 3), ("S1", 3)] + [("Q" + str(i), 3) for i in range(11)] + [x for i in range(100) for x in (("V%02d0" % i, 3), ("VU%02d" % i, 2))]:
-        i = miss = 0
-        while i < 10 ** d and (miss < 100 or p[0] == "S"):
-            n = p + ("00" + str(i))[-d:]
-            miss = 0 if st._recall(n) is not None else miss + 1
-            if not miss:
-                yield n
-            i += 1
-    for i in range(10000):
-        yield "X%04d" % i
-    yield "VIX"
-    for i in range(100):
-        yield "VM%02d" % i
-        yield "VD%02d" % i
-    for i in range(10):
-        yield "SHIS" + str(i)
-
-
 def convert(st):
     # each list as crypt() is set now. C writes only what is not like that yet
-    n = 0
-    for name in names(st):
-        e = st._recall(name)
+    at = 0
+    while True:
+        # every one there is, of deleted files and old saves too. Those that this writes come again at the end and are right then
+        e = TI.lists(at)
+        if e is None:
+            break
+        name, at = e
+        e = None if name in (META_NAME, HEAD, REAL, TODO) else st._recall(name)
         if e is not None:
             st._put(name, e)
-            n += 1
             st.progress and st.progress()
     TI.del_list(TODO)
-    return n
 
 
 def ask_new(sh):
@@ -126,19 +108,18 @@ def encrypt(st, word):
         raise StorageError("the copy was not written")
     clear(st, META_NAME, [STORE_MAGIC, 3, 0, 0, 0, 0])      # from here on it counts
     st.meta = REAL
-    return convert(st)
+    convert(st)
 
 
 def decrypt(st):
     TI.crypt(False)
     st._put(TODO, [MAGIC + 0.5])
-    n = convert(st)
+    convert(st)
     st._put(META_NAME, st._recall(REAL))                    # from here on it does not
     st.meta = META_NAME
     TI.del_list(REAL)
     TI.del_list(HEAD)
     TI.crypt(None)
-    return n
 
 
 class Early:
@@ -199,7 +180,7 @@ def cmd_cryptsetup(sh, args):
         if do == "passwd":
             key = ask_key(sh, st)
             header(st, ask_new(sh), key)
-            sh.out("The old passphrase opens copies made before. reboot offers to erase the one in the Archive.\n")
+            sh.out("The old passphrase opens copies made before. reboot erases the one in the Archive.\n")
             return 0
         if do == "encrypt":
             sh.out("WARNING: without the passphrase all files are lost. Nobody can reset it.\n")
@@ -210,12 +191,15 @@ def cmd_cryptsetup(sh, args):
             raise StorageError("not enough room in the Archive: reboot can free some")
         sh.out("This takes a while...\n")
         sh.flush_out()
-        n = encrypt(st, word) if do == "encrypt" else decrypt(st)
+        if do == "encrypt":
+            encrypt(st, word)
+        else:
+            decrypt(st)
     except StorageError as e:
         TI.crypt(on(st))                # (stopped halfway through decrypt: still encrypted)
         sh.err("cryptsetup: " + str(e))
         return 1
-    sh.out(str(n) + " lists." + (" Readable old copies are still in the Archive: reboot, and it offers to erase them." if do == "encrypt" else "") + "\n")
+    sh.out("Done." + (" Readable old copies are still in the Archive: reboot erases them." if do == "encrypt" else "") + "\n")
     return 0
 
 

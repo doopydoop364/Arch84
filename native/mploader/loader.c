@@ -93,21 +93,27 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
     if (why) {
         api->clear(C_CREAM);
         draw_app_header(api, "ARCH84", C_BLUE);
+        int by_itself = ar_power();
         api->draw_text(16, 50, why == 1 ? "The Archive is nearly full." : "Your files are encrypted now, but", C_DARK, 1);
-        api->draw_text(16, 66, why == 1 ? "Free the space of old saves?" : "old readable copies remain. Erase?", C_DARK, 1);
+        api->draw_text(16, 66, why == 1 ? by_itself ? "The space of old saves gets free." : "Free the space of old saves?"
+                                        : by_itself ? "old readable copies remain: erasing." : "old readable copies remain. Erase?", C_DARK, 1);
         api->draw_text(16, 90, "It can take some minutes. Do not", C_RED, 1);
         api->draw_text(16, 104, "reset it or let the battery run out:", C_RED, 1);
         api->draw_text(16, 118, "all archived files would be lost.", C_RED, 1);
-        draw_app_footer(api, "ENTER YES   CLEAR NOT NOW");
+        if (!by_itself) api->draw_text(16, 142, "The battery is low: plug it in first.", C_DARK, 1);
+        draw_app_footer(api, by_itself ? "CLEAR NOT NOW" : "ENTER YES   CLEAR NOT NOW");
         api->present();
-        unsigned int k;
-        do k = api->wait_key(); while (k != K_ENTER && k != K_CLEAR);
+        unsigned int k = 0;
+        if (by_itself) {        /* three seconds to say no: if it ever did not help, one could not get past it otherwise */
+            for (u32 t0 = api->ticks(); k != K_ENTER && k != K_CLEAR && api->ticks() - t0 < 3000u; ) k = api->poll_key();
+            if (k != K_CLEAR) k = K_ENTER;
+        } else do k = api->wait_key(); while (k != K_ENTER && k != K_CLEAR);
         if (k == K_ENTER) {
 #if EVOKER2
             /* This code runs from the Archive: collecting would move it. EVOKER does it when an app has ended, if a file did not
              * fit and would fit afterwards. So ask for one that is a bit too large (nothing is written), and end.
              * No file may be larger than 1 MB: with more room than that, files of our own code use it up first. */
-            api->draw_text(16, 150, "Working... please wait.", C_BLUE, 1);
+            api->draw_text(16, 160, "Working... please wait.", C_BLUE, 1);
             api->present();
             set_t own;
             pick(&own);
@@ -117,7 +123,7 @@ static int start(AppAPI *api, void *ev_scratch, void *ev_heap_lo, void *ev_heap_
             u32 want = api->file_space() + (why == 1 ? ar_dead() / 2u : 4u);
             if (want > api->file_space() && want <= 0xFFFFFu && api->file_write("A84ROOM", &want, want) == -2) return 0;
 #else
-            api->draw_text(16, 150, "Working... please wait.", C_BLUE, 1);
+            api->draw_text(16, 160, "Working... please wait.", C_BLUE, 1);
             api->present();
             AR_COLLECT();
 #endif

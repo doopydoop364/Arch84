@@ -21,10 +21,11 @@ class Tests(unittest.TestCase):
         with open(os.path.join(HERE, "native/mploader/clean.h")) as f:
             head = f.read().replace("#define AR_U32(a) (*(volatile u32 *)(a))", "#define AR_U32(a) at(a)").replace("((u32 (*)(void))0x103BB1u)", "room")
         with open(src, "w") as f:
-            f.write("typedef unsigned int u32;\nunsigned char mem[%d]; u32 space;\nstatic u32 room(void) { return space; }\n"
+            f.write("typedef unsigned int u32;\nunsigned char mem[%d]; u32 space, level, cable;\nstatic u32 room(void) { return space; }\n"
                     "static u32 at(u32 a) { switch (a) { case 0x20014898: return 0x10000; case 0x200136E0: return sizeof mem; case 0x380000: return 0x96F3B83D;"
-                    " case 0x380014: return 0x107; case 0x380018: return 0x1145; } return *(u32 *)(mem + a - 0x10000); }\n" % SIZE + head
-                    + "int full(void) { return ar_full(); }\n")
+                    " case 0x380014: return 0x107; case 0x380018: return 0x1145;"
+                    " case 0x20013600: return 0xABCD00 | level; case 0x20014858: return 0xFE | cable; } return *(u32 *)(mem + a - 0x10000); }\n" % SIZE + head
+                    + "int full(void) { return ar_full(); }\nint power(int l, int c) { level = l; cable = c; return ar_power(); }\n")
         subprocess.run([CC, "-shared", "-fPIC", "-O1", "-w", "-o", so, src], check=True)
         cls.c = ctypes.CDLL(so)
 
@@ -52,6 +53,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.ask([(1, pack), (1, clear), (0, hidden), (1, hidden)]), 0)    # after the cleaning. (A84 and A84K are clear)
         self.assertEqual(self.ask([(0, clear), (0, hidden), (1, clear)]), 0)                # decrypted again
         self.assertEqual(self.ask([(0, b"x"), (1, b""), (0, clear), (1, hidden)]), 2)       # other programs, tiny ones too
+
+    def test_only_with_enough_in_the_battery_by_itself(self):
+        self.assertEqual([self.c.power(i, 0) for i in range(8)], [1, 1, 1, 0, 0, 0, 0, 0])
+        self.assertEqual([self.c.power(i, 1) for i in range(8)], [1, 1, 1, 1, 1, 0, 0, 0])
 
     def test_little_is_left(self):
         self.assertEqual(self.ask([(0, b"APK1" + bytes(9000)), (1, b"A8")], 10000), 1)
