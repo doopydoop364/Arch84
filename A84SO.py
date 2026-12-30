@@ -160,14 +160,13 @@ def cmd_sort(sh, args):
         sh.err("usage: sort [-bcfhnrsuV] [-t C] [-k N[,M]] [-o FILE] [FILE...]")
         return 2
     lines = []
-    st = 0
     for f in files:
         try:
             for line in sh.lines(f):
                 lines.append(line)
         except VFSError as e:
             sh.err("sort: " + f + ": " + str(e))
-            st = 2
+            return 2                    # (before anything is written: sort -o f nosuch emptied f)
     out = []
     if specs or "f" in let or "h" in let or "V" in let or "b" in let or "c" in let or "s" in let or "n" in let and "u" in let:
         glob = "".join([c for c in let if c in "bfhnrV"])
@@ -202,7 +201,7 @@ def cmd_sort(sh, args):
                             break
                     sh.err("sort: " + files[0] + ":" + str(i + 1) + ": disorder: " + lines[i])
                     return 1
-            return st
+            return 0
         last = None
         for k in ks:
             if "u" not in let or k[:-1] != last:
@@ -230,7 +229,7 @@ def cmd_sort(sh, args):
             return 2
     elif text:
         sh.out(text)
-    return st
+    return 0
 
 
 COMMANDS["sort"] = cmd_sort
