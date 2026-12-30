@@ -58,7 +58,8 @@ def there(name):
     # is this optional part installed? None: it is none
     for n, c in OPT:
         if n == name:
-            return TI.part(mine(c)) is not None
+            p = TI.part(mine(c))        # (whole: its letter is in the last bytes, tools/mk_xip.py)
+            return p is not None and len(p) > 12 and p[len(p) - 8] == ord(c)
 
 
 def unwanted(vfs):
@@ -182,11 +183,14 @@ def change(sh, build, names):
                 return 1
             fetch(sh, url, mine(""), todo)
         for n, c in OPT:
-            if n not in names and there(n):
+            if n not in names and TI.part(mine(c)) is not None:
                 TI.part(mine(c), 0)
         want(sh.vfs, names)
     except (A84NT.NetError, ValueError, RuntimeError) as e:
         sh.k.stop_spin()
+        for n, c in OPT:
+            if not there(n) and TI.part(mine(c)) is not None:
+                TI.part(mine(c), 0)     # (half of it)
         sh.err("error: " + str(e))
         return 1
     sh.k.stop_spin()

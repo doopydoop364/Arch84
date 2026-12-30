@@ -860,6 +860,19 @@ class InFlashTests(N.FastTests):
         self.assertEqual((opt(), r.sh.vfs.read("/var/lib/pacman/without")), ("HK", "cas\n"))
         self.assertEqual({n: bytes(b) for n, b in p.d.items() if n in new}, new)
 
+    def test_half_of_an_optional_part_does_not_count(self):
+        import A84SF
+        r, p, new = self.update_rig()
+        p.d = {n: bytearray(b) for n, b in new.items()}
+        half = p.opt["MPIC"][:100]
+        p.d["MPIC"] = bytearray(half + b"\xff" * (len(p.opt["MPIC"]) - 100))       # (as after the power went away)
+        self.assertFalse(A84SF.there("cas"))
+        p.fail = "MPIC"
+        self.assertIn("error: archive write", self.pacman(r, "pacman -S --noconfirm cas"))
+        self.assertNotIn("MPIC", p.d)
+        self.pacman(r, "pacman -S --noconfirm cas")
+        self.assertEqual(bytes(p.d["MPIC"]), p.opt["MPIC"])
+
     def test_what_was_removed_stays_away(self):
         r, p, new = self.update_rig()
         r.sh.vfs.write("/var/lib/pacman/without", "cas selftest\n")

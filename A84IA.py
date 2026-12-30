@@ -242,7 +242,7 @@ def archinstall(sh):
         elif i == 5:
             desk = not desk
         elif i == 6:
-            key, j = ui.choose(["Standard: cas, manual, self-test", "Minimal: only the core", "Pick"], 0, "CLEAR back")
+            key, j = ui.choose(["Standard: cas, man, selftest", "Minimal: only the core", "Pick"], 0, "CLEAR back")
             if key == "enter":
                 a = [PARTS, [], pick(ui, parts, PARTS) if j == 2 else None][j]
                 if a is not None:
@@ -256,7 +256,7 @@ def archinstall(sh):
     ui.close()
     parts = needed(parts, extra)
     sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
-           + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + ", " + str(o[2] // 1024) + " KB\n" if live else "\n"))
+           + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + ("\nArch84 " + o[0] + (", " if parts == PARTS else ", up to ") + str(o[2] // 1024) + " KB\n" if live else "\n"))
     a = sh.ask("Install? [y/N] ")
     if a is None or a.strip().lower() not in ("y", "yes"):
         A84TH.use(was[2])
