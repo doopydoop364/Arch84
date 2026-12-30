@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Download test evidence
@@ -48,5 +48,14 @@ jobs:
         with:
           path: progress
       - name: Deploy dashboard
-        id: deployment
+        id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # Sometimes GitHub does not find the upload of a few seconds ago (twice on 2026-12-30): then the old page stayed
+      - name: Wait before the second try
+        if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy dashboard, second try
+        id: second
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v4

@@ -389,8 +389,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [x] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it (`native/web`, `progress/demo`)
 - [x] ... with packages: `net.js` answers as the bridge does, from the update site on the same host
 - [ ] **A small core, the rest optional, also in flash** (the owner's idea, 2026-12-30). In flash all parts of the system come together; Minimal, Standard and Full are only for the older build.
-  What would save most: `cas` about 38 KB, `selftest` about 30 KB, the man pages about 21 KB: more than a pack together. As normal packages they would be text, compiled into memory at each start; so rather
-  optional packs, installed with `pacman`, whose code runs where it lies. Needs the names of packs 9 and 10, so first a release with 8 packs on the calculator
+  First `cas` (about 38 KB), `selftest` (30 KB) and the man pages (21 KB): packages of the system that Standard includes and Minimal does not. Each is a pack with a name of its own, so the limit of 8
+  does not count for it, and its code runs where it lies. They are built together with the system and use its one table of names: a name must have the same number everywhere. Other packages stay
+  text at first, because their names would make that table larger and change most packs with every fix of a package (to be measured). Not in `main` before the real calculator runs 1798648368
 
 ---
 
