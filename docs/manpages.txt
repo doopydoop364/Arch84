@@ -156,4 +156,5 @@ acpi	acpi	the battery: charging or not, and about how full (the calculator tells
 at	at TIME [COMMAND], at -l, at -r NUMBER	run COMMAND later: at 15:30 notify-send Bus, at now + 5 minutes, at tomorrow. Without COMMAND it reads lines. If Arch84 is closed then, at the next start
 atq	atq	list what at will run, the next one first
 atrm	atrm NUMBER...	take something from the list of at
+evoker	evoker [list | NAME]	run another program of EVOKER 2 (games, tools) and come back here. The bare name works too: 2048. All files are saved first. Services and jobs stand still meanwhile. Scores are shared with EVOKER's own menu
 snapshot	snapshot [list | create [TEXT] | diff N | show N FILE | restore N [FILE...] | delete N...]	time travel for all files. diff: what changed since then (+ new, - gone, c changed). restore without FILE: everything, and what is there now becomes a snapshot first. pacman makes one before each change

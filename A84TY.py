@@ -91,6 +91,7 @@ CASES2 = [
     ("jobs wait", ["jobs -x; wait 999; echo $?"], "~127"),
     ("autosave", ["autosave x; echo $?"], "~usage: autosave"),
     ("snapshot", ["snapshot diff x; echo $?"], "~usage: snapshot"),
+    ("evoker", ["evoker -x; echo $?"], "~usage: evoker"),
     ("at atq atrm", ["at 1; atq; atrm 7"], "~jobid 7"),
     ("notify-send acpi", ["notify-send; acpi x 2>&1 | wc -l"], "~1\n"),
     ("fg bg kill", ["fg %zz; bg %zz; kill %zz; kill -l"], "~HUP INT KILL TERM"),

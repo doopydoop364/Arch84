@@ -13,6 +13,8 @@ static void *api;
 static uint16_t color;
 static int d0 = H, d1;          /* rows drawn but not shown yet */
 
+void *arch84_api(void) { return api; }
+
 static void flush(void) {
     if (d0 >= d1) return;
     if (*(uint32_t *)((char *)api + 104) >= 4)
@@ -281,7 +283,10 @@ static mp_obj_t c_kdf(mp_obj_t pw, mp_obj_t salt, mp_obj_t rounds) {
     return mp_obj_new_bytes(h, 32);
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(c_kdf_o, c_kdf);
+mp_obj_t arch84_apps(size_t, const mp_obj_t *);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 1, arch84_apps);
 static const mp_rom_map_elem_t c_tab[] = {
+    { MP_ROM_QSTR(MP_QSTR_apps), MP_ROM_PTR(&c_apps_o) },
     { MP_ROM_QSTR(MP_QSTR_urandom), MP_ROM_PTR(&c_urandom_o) },
     { MP_ROM_QSTR(MP_QSTR_kdf), MP_ROM_PTR(&c_kdf_o) },
     { MP_ROM_QSTR(MP_QSTR_ticks_ms), MP_ROM_PTR(&c_ms_o) },

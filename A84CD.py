@@ -280,6 +280,7 @@ MODS = ("C2 true false arch tty logout builtin help reboot poweroff \n"
         "MO stat file chmod chown \n"
         "GO getopts pushd popd dirs \n"
         "D2 snapshot \n"
+        "E1 evoker \n"
         "D1 autosave notify-send acpi at atq atrm \n"
         "PJ jobs fg bg wait kill \n"
         "SP printf sleep yes time timeout xargs watch \n")
@@ -320,6 +321,15 @@ class Lazy:
 
 
 LAZY = Lazy()
+
+
+def program(name):
+    # one of EVOKER 2's programs with this name (A84E1) -> the function that runs it, or None
+    import time
+    if hasattr(time, "apps"):
+        for t, d in time.apps() or ():
+            if t.lower().replace(" ", "") == name.lower():
+                return lambda sh, args: load_command("evoker")(sh, [name])
 
 
 def unknown(name):

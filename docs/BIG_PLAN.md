@@ -328,6 +328,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 - [ ] **Run other EVOKER programs** from the prompt and come back to it (the owner's idea). Not tried. As `run_image` in EVOKER 2's `sdk/app_loader.c`:
   their data, heap and stack from Arch84's own memory, the code stays in the Archive. Save first: a crash takes Arch84 along. Open: programs that draw straight
   to the screen, ones that need more than one free piece of memory, jobs meanwhile, EVOKER 1's format
+- [x] **Other programs of EVOKER 2** from the shell: `evoker` lists them, `evoker NAME` or the bare name (`2048`) runs one and comes back
+  (2026-12-29, `A84E1`, `native/mpflash/port/arch84_evapp.c`; emulated calculators). Memory comes from Python's heap, so about 300 KB at most: DOOM
+  (390 KB) does not fit. A program that crashes takes Arch84 along, so everything is saved first. EVOKER 1 has another format: not there
 - [ ] **App switcher**: a key shows what is open or runs in the background as cards: apps, `tmux` panes, commands started with `&`. Needs F11
 - [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
   and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen
