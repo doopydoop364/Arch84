@@ -123,6 +123,8 @@ X=v; echo ${X:-def} ${X:+alt} ${Y:+alt}
 echo ${Z:=set} $Z
 X=hello; echo ${#X} ${X:1} ${X:1:3} ${X: -2} ${X#h} ${X%o} ${X/l/L} ${X//l/L}
 X=a/b/c.txt; echo ${X##*/} ${X#*/} ${X%/*} ${X%%/*} ${X%.txt}
+X=abcabc; echo ${X/#a/X} ${X/%c/X} ${X/#b/X} ${X/%b/X} "${X/#a*/Z}" "${X/%b*/Z}" ${X/#/P} ${X/%/S} ${X//#a/X}; X=f.txt; echo ${X/%.txt/.md} ${X/#f}
+a=(ab ac ba); echo ${a[@]/#a/X} ${a[@]/%a/Y}; set -- ab cb; echo ${@/#?/-} ${*/%b/=}; X=; echo "[${X/#/P}]" "[${X/%/S}]" "[${X/#a/P}]"
 X=abc; echo ${X^} ${X^^}; Y=ABC; echo ${Y,} ${Y,,}
 cat <<E|hi|there|E
 X=5; cat <<E|v $X $((X+1)) "q" \$X \\|E

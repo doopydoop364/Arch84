@@ -1,0 +1,11 @@
+#!/usr/bin/python
+# const [WORD]: the constants, or those with that name or WORD in the text. units knows them too: units '80 kg _g' N
+w = " ".join(argv[1:])
+rows = [l.split("|") for l in lines("/usr/share/units/const")]
+has = [r for r in rows if len(r) == 3 and (w == r[0] or w == r[0][1:])] or \
+    [r for r in rows if len(r) == 3 and w.lower() in r[2].lower()]
+for r in has:
+    print(r[2] + "\n  " + r[0] + " = " + r[1])
+if not has:
+    sh.err("const: nothing with " + w)
+    exit(1)
