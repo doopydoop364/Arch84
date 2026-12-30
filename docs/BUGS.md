@@ -44,7 +44,6 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 
 - **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
 - **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
-- **B40** `pacman -S hello; fsck` (native). fsck reports `leftover file lists` and `1 problem found`, more after larger packages (103 after `cc`). They hold what the download used; the next save (`sync`) empties them, and then all is well. `A84FK.py`
 - **B42** With EVOKER 1 a second job often does not start after other commands: `sleep 3 & sleep 3 &`, the second time: `ash: out of memory`, with 67 KB free, but not 20 KB in one piece. Then `$!` is still the first job, so `wait $!` waits for that one. Unloading the commands and collecting before a second try does not help (tried 2026-12-30): find what stays in the middle. EVOKER 2 has 330 KB free. `A84PJ.py`
 - **B44** `printf 'a\tb\r\x01\n' | cat -A`. Prints the tab and the others as they are, with only the `$`. Linux: `a^Ib^M^A$`: `-A` is `-vET`. (`-T` and `-v` alone are refused with a message.) `A84C8.py`
 - **B45** `printf '%u\n' -1`. Prints -1. Linux: 18446744073709551615 (and -5: 18446744073709551611). `A84SP.py`
@@ -58,6 +57,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 Newest first. "Before" is what Arch84 did.
 
 - [#93](https://github.com/doopydoop364/Arch84/pull/93) B41: `pacman -S` with a full Archive kept the download, so the next try had even less room, and did not say what helps.
+- [#91](https://github.com/doopydoop364/Arch84/pull/91) B40: `fsck` after `pacman -S` reported `leftover file lists`: what the download had used, which the next save empties by itself.
 - [#90](https://github.com/doopydoop364/Arch84/pull/90) `${x/#a/X}` and `${x/%c/X}` changed nothing: `f=a.txt; echo ${f/%.txt/.md}` printed `a.txt`. Now `#` ties the pattern to the start and `%` to the end, as in bash, also for each element of `${a[@]/#a/X}` and `$@`; `${x/#/P}` puts P in front.
 - [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
