@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B38**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B40**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -42,12 +42,15 @@ Nothing on this list right now.
 - **B36** `time for i in 1 2; do echo $i; done`. `command not found: for`, and the loop's body runs once. In bash `time` can stand before loops, `{ }`, `( )` and a whole pipe
 - **B37** EVOKER 1 with more than 2 MB in files: a loop that writes more ends with `out of memory` (emulator, December 29). Saving works afterwards. The numbers of a file's lists take 4 bytes each in memory, some 4,500 of them there
 
+- **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
+- **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
 
 Newest first. "Before" is what Arch84 did.
 
+- [#70](https://github.com/doopydoop364/Arch84/pull/70) `x=$(echo q & wait)`, `{ echo a & wait; } | cat` and `for i in 1 2 3; do echo $i & done | sort` gave nothing: the job's output waited for `fg`. Now a job writes into the pipe or `$( )` that started it, which waits for it, as in bash. Its errors go where the others' do, also into a file (`{ ls nosuch & wait; } 2> e`).
 - [#66](https://github.com/doopydoop364/Arch84/pull/66) B35: a loop that writes many files above 4 KB ended with `out of memory` after about 25 on EVOKER 1. Each kept its last 2 KB in memory until the next save; now all together may take 13,000 characters.
 - [#62](https://github.com/doopydoop364/Arch84/pull/62) `false; true | echo $?` printed 0. `$?` in a later part of a pipe is the one from before the pipe: 1.
 - [#60](https://github.com/doopydoop364/Arch84/pull/60) `set -e` (also `trap ... ERR`) with more than plain commands: a script went on after `(exit 3)`, `true | (exit 3)` or `((0))`, and stopped at `{ false; } || echo n`. Now what stands before `||` or `&&`, after `!` or in the test of an `if` or `while` may fail, however deep. Also: `! exit 3` didn't leave, and `set -e` in a part of a pipe stayed on.
