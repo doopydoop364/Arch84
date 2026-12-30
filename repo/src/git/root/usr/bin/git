@@ -468,7 +468,7 @@ def c_status(first="No commits yet"):
         st.pop(x[17:], None)
     if "-s" in A or "--short" in A or "--porcelain" in A:
         for x in bad:
-            print({"both m": "UU", "both a": "AA"}.get(x[:6], "DU" if "us:" in x[:17] else "UD") + " " + x[17:])
+            print({"both m": "UU", "both a": "A" + "A"}.get(x[:6], "D" + "U" if "us:" in x[:17] else "UD") + " " + x[17:])
         for p in sorted(set(list(st) + list(ch))):
             print(st.get(p, " ") + ch.get(p, " ") + " " + (mv[p] + " -> " if p in mv else "") + p)
         for p in un:
