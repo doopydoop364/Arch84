@@ -238,14 +238,16 @@ def main(argv):
     # would change every pack, and an update would have to download them all)
     build = zlib.crc32(qs, fsum)
 
-    packs, room = [[("#qs", qs)]], LIMIT - len(qs) - 100
+    # Each into the first pack that has room, in this order: no gaps, and a change moves few modules to another pack.
+    packs, room = [[("#qs", qs)]], [LIMIT - len(qs) - 100]
     for name, b in blobs + ([("#c", code)] if code else []):
         need = len(b) + 40
-        if need > room:
+        i = next((i for i, r in enumerate(room) if need <= r), len(packs))
+        if i == len(packs):
             packs.append([])
-            room = LIMIT - 100
-        packs[-1].append((name, b))
-        room -= need
+            room.append(LIMIT - 100)
+        packs[i].append((name, b))
+        room[i] -= need
     assert len(packs) <= MOST, "%d packs, the loader takes %d" % (len(packs), MOST)
     for old in outdir.glob("pack*.bin"):
         old.unlink()
@@ -257,8 +259,8 @@ def main(argv):
         x = bytearray(Path(head[0]).read_bytes())
         x[64:72] = struct.pack("<II", int(head[2]), len(packs))
         Path(head[1]).write_bytes(x)
-    print("%d modules in %d packs, %d bytes; %d names (+%d of the firmware), build %08x" % (
-        len(mods), len(packs), sum(p.stat().st_size for p in outdir.glob("pack*.bin")), len(table), len(fw), build))
+    print("%d modules in %d packs, %d bytes (room for %d); %d names (+%d of the firmware), build %08x" % (
+        len(mods), len(packs), sum(p.stat().st_size for p in outdir.glob("pack*.bin")), sum(room) + (MOST - len(packs)) * LIMIT, len(table), len(fw), build))
 
 
 if __name__ == "__main__":

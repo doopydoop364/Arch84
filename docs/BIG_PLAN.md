@@ -347,7 +347,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   from the Archive, answers in 0.03 to 0.6 s (x^2-9: 30 ms, sin(x)=1/2: 592 ms; the emulator does not count the waiting for the Archive, so the real one is slower).
   35 KB of the Archive. No single slow part, so it stays Python; C only if the real calculator is too slow. Done: `A84ZA.py`, a prompt with `ans` and steps.
   Not compared: Eigenmath
-- [ ] **Smart notes**: `x = 5`, `area = x^2` in a note, answers appear while typing. Uses the CAS
+- [x] **Smart notes** (2026-12-29): `edit NAME.calc` or `edit -c FILE`: `x = 5`, `area = x^2`, `area/3 =` get their answers beside them while typing (`A84QA.py`), `cas -n FILE` prints them.
+  Not in it: equations, `d()` and `int()`, powers above 60 (interest over 100 months)
+- [ ] **More room for modules**: 8 packs of 64 KB are the most, 15 KB are left (2026-12-29). The next larger thing needs a loader that takes more packs
 - [ ] **Emulators**: a speed test of a Game Boy core with free homebrew games, never with copyrighted ones. CHIP-8 as the easy start
 - [ ] **C compiler on the calculator** (`cc`): a small part of C to Thumb code. Test first: may an app run code that it wrote to RAM itself (EVOKER 1 did so with apps)?
 - [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it

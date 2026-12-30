@@ -86,6 +86,7 @@ class Calc:
         if got == "nonsense":
             shutil.copy(self.dir + "/out.png", self.dir + "/nonsense.png")
             print("  %-7s no PASS and no FAIL, typed once more (%s/nonsense.png): %s" % (self.name, self.dir, test), flush=True)
+            self.tool("run", "tools/evo", "--key", "15")        # (CLEAR: a lost key can leave the shell waiting for the rest, at its prompt ">")
             got = self.once(test, limit)
         return got if got in (True, False) else None
 
