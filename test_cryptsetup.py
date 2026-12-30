@@ -66,8 +66,8 @@ def kdf(word, salt, n):
 
 
 FILES = {n: (None, [v + 0.5, 1.5]) for n, v in (
-    ("S0000", 8484), ("S0001", 8484), ("S1000", 8484), ("X0001", 8486), ("X0777", 8486), ("X9999", 8486), ("SHIS0", 8485), ("VIX", 8487),
-    ("VM03", 8484), ("V030000", 8484), ("VD03", 8487), ("VU0300", 8487), ("Q2000", 8484), ("Q10000", 8484))}
+    ("S0000", 8484), ("S0001", 8484), ("S1000", 8484), ("X0000", 8486), ("X0001", 8486), ("X0777", 8486), ("X9999", 8486), ("SHIS0", 8485), ("VIX", 8487),
+    ("VM03", 8484), ("V030000", 8484), ("V030041", 8484), ("S1700", 8484), ("VU0342", 8487), ("VD03", 8487), ("VU0300", 8487), ("Q2000", 8484), ("Q10000", 8484))}
 FILES["A84"] = (None, [8484.5, 2.5, 0.5, 2.5, 900.5, 77.5])
 
 
@@ -149,6 +149,24 @@ class CryptsetupTests(unittest.TestCase):
                 continue
             break
         self.assertGreater(n, len(FILES))
+
+    def test_a_full_archive_goes_on_at_the_next_start(self):
+        chip = Chip(FILES)
+        st = self.start(chip)
+        store = chip.store_list
+
+        def full(name, e):
+            if name == "X0777":
+                raise RuntimeError("archive full")
+            store(name, e)
+        st.put = full
+        self.assertRaises(StorageError, A84QD.encrypt, st, b"pw")
+        self.same(st)
+        with mock.patch.object(Chip, "store_list", lambda self, n, e: full(n, e)):
+            self.same(self.boot(chip.d, ["pw"])[1])         # still full: it starts all the same
+        chip, st = self.boot(chip.d, ["pw"])
+        self.same(st)
+        self.assertEqual({k for k in chip.d if chip.d[k][0] is None}, {"A84", "A84K"})
 
     def test_another_passphrase(self):
         chip = Chip(FILES)

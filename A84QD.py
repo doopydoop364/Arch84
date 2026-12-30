@@ -58,24 +58,22 @@ def on(st):
 
 
 def names(st):
-    # every list there may be, those of deleted files too
-    for p in ["S0", "S1"] + ["Q" + str(i) for i in range(11)] + ["V%02d0" % i for i in range(100)]:
-        for i in range(1000):
-            n = p + "%03d" % i
-            if st._recall(n) is None:
-                break
-            yield n
-    for i in range(1, 10000):
+    # every list there may be, those of deleted files too. The power can have gone while the blocks of an old save were deleted, the
+    # first ones first: a missing one does not end the search
+    for p, d in [("S0", 3), ("S1", 3)] + [("Q" + str(i), 3) for i in range(11)] + [x for i in range(100) for x in (("V%02d0" % i, 3), ("VU%02d" % i, 2))]:
+        i = miss = 0
+        while i < 10 ** d and (miss < 100 or p[0] == "S"):
+            n = p + ("00" + str(i))[-d:]
+            miss = 0 if st._recall(n) is not None else miss + 1
+            if not miss:
+                yield n
+            i += 1
+    for i in range(10000):
         yield "X%04d" % i
     yield "VIX"
     for i in range(100):
         yield "VM%02d" % i
         yield "VD%02d" % i
-        for k in range(100):
-            n = "VU%02d%02d" % (i, k)
-            if st._recall(n) is None:
-                break
-            yield n
     for i in range(10):
         yield "SHIS" + str(i)
 
@@ -170,7 +168,10 @@ def unlock(st, term):
     st.meta = REAL
     if st._recall(TODO) is not None:
         term.post("Encrypting what is left...\n")
-        convert(st)
+        try:
+            convert(st)
+        except StorageError as e:
+            term.post(str(e) + "\n")
 
 
 def cmd_cryptsetup(sh, args):
@@ -205,18 +206,16 @@ def cmd_cryptsetup(sh, args):
             word = ask_new(sh)
         else:
             ask_key(sh, st)
-        n = 0
-        for name in names(st):
-            n += st._recall(name) is not None
-        if TI.archive_free() < n * 600 + 40000:
+        if TI.archive_free() < 100000:
             raise StorageError("not enough room in the Archive: reboot can free some")
-        sh.out(str(n) + " lists...\n")
+        sh.out("This takes a while...\n")
         sh.flush_out()
-        encrypt(st, word) if do == "encrypt" else decrypt(st)
+        n = encrypt(st, word) if do == "encrypt" else decrypt(st)
     except StorageError as e:
+        TI.crypt(on(st))                # (stopped halfway through decrypt: still encrypted)
         sh.err("cryptsetup: " + str(e))
         return 1
-    sh.out("Done. Old copies stay in the Archive until it is cleaned.\n")
+    sh.out(str(n) + " lists. Old copies stay in the Archive until it is cleaned.\n")
     return 0
 
 
