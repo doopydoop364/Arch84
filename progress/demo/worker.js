@@ -5,18 +5,23 @@ import { WAKE, PUT, GOT, DRAWN, DOWN, RING, KEYS, PICTURE } from "./shared.js";
 onmessage = async ({ data: { shared, wasm, packs, saved } }) => {
     const n = new Int32Array(shared, 0, PICTURE / 4), picture = new Uint16Array(shared, PICTURE);
     const zone = new Date().getTimezoneOffset() * 60;
-    let m, idle = 0;
-    const next = () => {
+    let m, idle = 0, last = 0, at = 0;
+    // Arch84 takes the same key again, while it still works on what was typed, for one that is held down (A84UI.waiting). Somebody who types
+    // fast, and the buttons here, mean two. So the same one again comes only when it waits for a key, or a moment later (games only look)
+    const next = wait => {
         const got = Atomics.load(n, GOT);
         if (got === Atomics.load(n, PUT)) return 0;
         const k = n[RING + got % KEYS];
+        if (k === last && !wait && performance.now() - at < 100) return 0;
+        last = k;
+        at = performance.now();
         Atomics.store(n, GOT, got + 1);
         return k;
     };
     const host = {
         key(wait) {
             for (;;) {
-                const wake = Atomics.load(n, WAKE), k = next();
+                const wake = Atomics.load(n, WAKE), k = next(wait);
                 if (k) { idle = 0; return k; }
                 if (!wait) {
                     if (++idle > 50) Atomics.wait(n, WAKE, wake, 2);     // (a program that only looks: not a whole processor for that)

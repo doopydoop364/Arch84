@@ -108,7 +108,11 @@ extern const struct _mp_obj_module_t arch84_ti_graphics, arch84_ti_system, arch8
 #define ARCH84_JOBS 4                   /* in the background at the same time (arch84_job.c) */
 void arch84_check_keys(const void *ip);
 extern unsigned arch84_loops;
+#ifdef ARCH84_WEB       /* (there it is also what collects: native/web/web.c) */
+#define MICROPY_VM_HOOK_LOOP    if ((++arch84_loops & 511) == 0 || MP_STATE_MEM(gc_alloc_amount) >= MP_STATE_MEM(gc_alloc_table_byte_len)) arch84_check_keys(ip);
+#else
 #define MICROPY_VM_HOOK_LOOP    if ((++arch84_loops & 511) == 0) arch84_check_keys(ip);
+#endif
 
 // We need to provide a declaration/definition of alloca()
 #include <alloca.h>

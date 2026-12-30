@@ -81,6 +81,8 @@ const waiting = () => Atomics.load(n, PUT) - Atomics.load(n, GOT);
 function press(codes) {
     if (!n || waiting() + codes.length > KEYS) return;
     let put = Atomics.load(n, PUT);
+    // CLEAR over and over while it is busy: many at once would mean 2ND + ON, which ends Arch84
+    if (codes[0] === 15 && waiting() > 1 && n[RING + (put - 1) % KEYS] === 15 && n[RING + (put - 2) % KEYS] === 15) return;
     for (const k of codes) n[RING + put++ % KEYS] = k;
     Atomics.store(n, PUT, put);
     Atomics.add(n, WAKE, 1);
@@ -102,7 +104,7 @@ screen.addEventListener("keydown", e => {
     if (e.ctrlKey && !e.altKey) codes = e.key === "c" ? [15] : null;
     if (!codes || e.metaKey || (e.altKey && !e.ctrlKey)) return;
     e.preventDefault();
-    if (e.repeat && waiting() > 2) return;
+    if (held.has(e.code) && waiting() > 2) return;     // (held down: not more than it can take)
     const k = codes[codes.length - 1];
     if (!held.has(e.code)) { held.set(e.code, k); hold(k, true); }
     press(codes);
@@ -150,7 +152,7 @@ function pad() {
     }
 }
 
-const TRY = [["fastfetch", "what this is"], ["ls -l /", "the filesystem"], ["edit hello.txt", "an editor: CLEAR, then q, leaves it"], ["python -c \"print(2**100)\"", "Python"],
+const TRY = [["neofetch", "what this is"], ["ls -l /", "the filesystem"], ["edit hello.txt", "an editor: CLEAR, then q, leaves it"], ["python -c \"print(2**100)\"", "Python"],
     ["cas -s 'x^2-5x+6=0'", "algebra, with the steps"], ["startx", "the desktop"], ["man ls", "the manual"], ["selftest", "265 tests of itself"], ["help", "all commands"]];
 for (const [line, what] of TRY) {
     const li = document.createElement("li"), b = document.createElement("button"), c = document.createElement("code"), s = document.createElement("span");
@@ -162,6 +164,7 @@ for (const [line, what] of TRY) {
     $("try").append(li);
 }
 $("save").addEventListener("click", () => run("sync"));
+$("restart").addEventListener("click", () => start().catch(failed));
 $("wipe").addEventListener("click", async () => {
     if (!confirm("Erase all files of Arch84 in this browser and start it anew?")) return;
     if (worker) worker.terminate();

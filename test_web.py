@@ -78,10 +78,17 @@ class Runs(unittest.TestCase):
         self.assertEqual(json.loads(files["sha.json"]), [hashlib.sha256(b"a" * i).hexdigest() for i in range(201)])
 
     def test_files_stay(self):
-        # the picture of the second start tells it: the same as when the text is only written
-        a = self.run_it(["echo 12 > a; sync"], ["clear", "cat a | wc -c; python -c 'print(6*7)'"])[1]["screen.ppm"]
-        b = self.run_it(["clear", "cat a | wc -c; python -c 'print(6*7)'"])[1]["screen.ppm"]
-        self.assertNotEqual(a, b)                   # (without the file there is an error)
+        out = self.run_it(["echo $((40+2)) > a; sync"], ["clear", "cat a"], TEXT="1")[0]
+        self.assertIn("\n42\n", out)
+
+    def test_selftest(self):
+        # (it says 0 only when all passed; reboot is what can be seen from here)
+        self.assertIn("status: 1 ", self.run_it(["selftest && reboot"], QUIET="120000")[0])
+
+    def test_memory_is_collected(self):
+        out = self.run_it(["clear", 'python -c "for i in range(300): x=bytearray(1000000)"', "python -c 'print(6*7)'"], TEXT="1")[0]
+        self.assertIn("\n42\n", out)
+        self.assertNotIn("memory", out)
 
     def test_reboot_and_exit(self):
         self.assertIn("status: 1 ", self.run_it(["reboot"])[0])
