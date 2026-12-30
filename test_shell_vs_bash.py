@@ -288,6 +288,7 @@ p() { printf '<%s>' "$@"; echo; }; IFS=":, "; for x in "a:b" "a::b" ":a" "a:" "a
 p() { printf '<%s>' "$@"; echo; }; IFS=,; set -- 1 "2 3" 4,5; p "$*" "$@" "${*:2}" ${1+"$@"} ${1+"$*"}; p $*; p $@; x=$*; p "$x"; x=$@; p "$x"; x="$@"; p "$x"; a=(1 "2 3" 4,5); p "${a[*]}" "${a[*]/2/z}" "${a[@]}" "${!a[*]}"; p ${a[@]} ${y:-a,b} ${y:-"a,b"}
 p() { printf '<%s>' "$@"; echo; }; OLD=$IFS; IFS=$'\n'; for l in $(printf 'a b\nc  d\n\ne\n'); do p "$l"; done; IFS=:; p $(echo a:b) a:b; IFS=$OLD; x="a b"; p $x ${#IFS}; IFS=; p $x "$*"; unset IFS; p $x; j() { local IFS="$1"; shift; echo "$*"; }; j , a b c; j "" 1 2; j ", " 1 2
 IFS=.; ip=10.0.0.1; set -- $ip; echo $1 $4 "$*"; x=$(IFS=+; echo "$*"); unset IFS; echo $x; IFS=/; x=/usr/lib; for d in $x; do echo "[$d]"; done; a=($x); echo ${#a[@]}; case $x in /usr/lib) echo ok;; esac; cat <<< $x
+set -u; echo ${x:-a} ${x-b} ${x+c}e ${x:+d}e ${x:=f} $x ${x#f}e; y=; echo ${y#a}e ${#y} ${y:1}e ${#@} ${@#a}e; for c in '${q#a}' '${#q}' '${q/a/b}' '${q:1}' '${q: -1}' '${q^}' '${a[3]#z}'; do (eval "echo $c") 2> /dev/null || echo stopped; done; x=${#RANDOM}; [ $x -gt 0 ] && echo ok; echo ${q%b}; echo no
 '''
 
 
