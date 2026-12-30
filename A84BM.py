@@ -21,7 +21,11 @@ def free_id(st, busy, i):
         i = busy.after(i)
         if i > MAXID:
             break
-        e = st._recall(lname(i))
+        try:
+            e = st._recall(lname(i))
+        except StorageError:
+            i += 1
+            continue
         if e is None or (len(e) >= 3 and int(e[0]) == MAGIC
                          and int(e[1]) == i and 0 <= int(e[2]) <= PER):
             return i

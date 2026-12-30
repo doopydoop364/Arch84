@@ -50,7 +50,10 @@ def check_blobs(sh, out):
             nfiles += 1
             for i in n.data.ids:
                 nlists += 1
-                e = st._recall(lname(i))
+                try:
+                    e = st._recall(lname(i))
+                except StorageError:
+                    e = None
                 if e is None or len(e) < 3 or int(e[0]) != MAGIC or int(e[1]) != i or int(e[2]) > (len(e) - 3) * 5:
                     bad += 1
                     out.append("file " + path + ": DAMAGED (list " + lname(i) + " missing or changed)")

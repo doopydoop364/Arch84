@@ -113,7 +113,9 @@ class ListStore:
             v = self.get(name)
         except MemoryError:
             raise         # not "no such list": callers report out of memory, never damage
-        except Exception:
+        except Exception as e:
+            if str(e) in ("locked", "damaged"):     # (encrypted, and not to be opened: it is there)
+                raise StorageError("list " + name + " is " + str(e))
             return None   # a missing list raises on some firmwares
         if v is None:
             return None

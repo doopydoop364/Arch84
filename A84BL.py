@@ -49,7 +49,10 @@ class Ext:
     def read(self):
         st = self.store
         for i in self.ids:
-            e = st._recall(lname(i))        # (a MemoryError is not swallowed: it must not look like a damaged file)
+            try:
+                e = st._recall(lname(i))    # (a MemoryError is not swallowed: it must not look like a damaged file)
+            except StorageError:
+                e = None
             if e is None or len(e) < 3 or int(e[0]) != MAGIC or int(e[1]) != i:
                 raise VFSError("Input/output error")
             try:
