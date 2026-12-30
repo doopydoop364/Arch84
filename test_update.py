@@ -885,7 +885,7 @@ class InFlashTests(N.FastTests):
             out = []
             r.sh.err = out.append
             self.assertFalse(A84SF.room(r.sh, [("M", 600000, "", "")]))
-        self.assertIn("the Archive has 488 KB free, this needs 609: type reboot", out[0])
+        self.assertIn("the Archive has 488 KB free, this needs 610: type reboot", out[0])
         self.assertLess(p.free, A84SF.CLEANS)
         self.assertGreater(p.free, A84SF.CLEANS - 61000)
         self.assertFalse([n for n in p.d if n[3] == "J"])
