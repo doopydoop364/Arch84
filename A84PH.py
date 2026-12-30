@@ -11,7 +11,7 @@ from A84CD import COMMANDS
 from A84PM import PkgError, psize
 from A84PD import OWN, PARTS
 from A84KN import together
-from A84PG import KEPT, drop, installer, keep_in_lists, shipped, show
+from A84PG import KEPT, drop, full, installer, keep_in_lists, shipped, show
 
 LIMIT = 9000        # characters of packages at a time: they are in lists until they are installed
 MODULES = ("A84PH", "A84PM", "A84PD", "A84PG", "A84PI", "A84PS", "A84PR", "A84BM", "A84PN", "A84PC", "A84PL", "A84NS", "A84NT")
@@ -132,7 +132,10 @@ def cmd_pkginst(sh, args):
                 sh.tight = 1            # (the prompt makes room)
                 sh.pactry = name, n
             if not short or n > 2:
-                sh.err("error: " + name + ": " + (str(e) if not short else "out of memory"))
+                sh.err("error: " + name + ": " + (str(e) + full(e) if not short else "out of memory"))
+                p = path_of(left[0])
+                if full(e) and sh.vfs.isfile(p) and sh.vfs._file(p).m == KEPT:
+                    drop(sh.vfs, p)
                 left.pop(0)
                 st = 1
                 if net:                 # (no cable, or cancelled: the others would end the same way)
