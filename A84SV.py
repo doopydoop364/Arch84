@@ -97,6 +97,24 @@ def slash(s, i):
     return min(i, len(s))
 
 
+def fill(new, s):
+    # the new text of ${x/pattern/new}: & stands for s, what was found; \& and a quoted one (marked) are plain
+    if "&" in new or "\\" in new:
+        out = ""
+        i = 0
+        while i < len(new):
+            c = new[i]
+            if c == "\\" and new[i + 1:i + 2] in ("&", "\\"):
+                i += 1
+                c = new[i]
+            elif c == "&":
+                c = s
+            out += c
+            i += 1
+        new = out
+    return new.replace("\x15", "&").replace("\x16", "\\")
+
+
 def change(sh, val, op, t):
     # the forms that cut or change the value
     o = op[1:] if op[0] == ":" else op
@@ -134,23 +152,23 @@ def change(sh, val, op, t):
         b = 2 if every or at else 1
         k = slash(op, b + 1 if every and op[b:b + 1] == "/" else b)     # (${x////_}: every /)
         pat = word(sh, op[b:k], True)
-        new = word(sh, op[k + 1:])
+        new = word(sh, op[k + 1:], 3)
         if at == "#":
             for j in range(len(val), -1, -1):
                 if match(pat, val[:j]):
-                    return new + val[j:]
+                    return fill(new, val[:j]) + val[j:]
             return val
         if at:
             for i in range(len(val) + 1):
                 if match(pat, val[i:]):
-                    return val[:i] + new
+                    return val[:i] + fill(new, val[i:])
             return val
         out = ""
         i = 0
         while i < len(val):
             for j in range(len(val), i, -1):
                 if match(pat, val[i:j]):
-                    out += new
+                    out += fill(new, val[i:j])
                     i = j
                     break
             else:
