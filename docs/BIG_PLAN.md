@@ -10,6 +10,10 @@ How sure we are: **device** = timed on the calculator, **emulator** = seen on th
 **December 29, 2026: Arch84 runs natively, from the Archive (Phase 6).** On the calculator with EVOKER 2: 326,528 bytes of memory, about 280 KB free at the prompt,
 254 of 254 self-tests, a save in about a second. The table is the older build in TI's Python App, and so are Phases 1 to 5: there only bugs get fixed now.
 
+**December 30, 2026: the older build is frozen** on the branch `ti-python-app` (4159f23 of December 26 and a repair for sending over USB). Measured on emulated calculators and
+with `emu/`: 70 KB free there, 52 to 61 KB with `main`; `pacman` runs out of memory from December 27 on, `exit` needs a second try to save from December 29 on. The branch has its own
+check on GitHub. What `main` still does only for that build may be taken out, one piece at a time.
+
 | | Morning of Dec 22 | Evening of Dec 22 (4ca3af4) | Dec 23 (2dc6045) | Dec 24 (eb568f6; pacman: faf3b81) |
 |---|---|---|---|---|
 | Launch to prompt (device) | 86 s | 54 s | about 60 s, with far more in it | not timed again |

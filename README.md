@@ -7,12 +7,13 @@ desktop. Not Linux; it is written in Python and C, and copies how Arch works.
 
 **How to use it: [the manual](docs/MANUAL.md)**
 
-There are two builds of the same code:
+There are two builds. The older one is frozen on the branch [ti-python-app](https://github.com/doopydoop364/Arch84/tree/ti-python-app), as of December 26, 2026: later versions are too large for
+TI's Python App. It only gets repairs.
 
 | | Native (use this one) | Older build |
 |---|---|---|
 | Runs on | its own MicroPython in the Archive, started by [EVOKER](https://github.com/Adamkadaban/rEVOluTIon) | TI's Python App |
-| Memory free at the prompt | about 280 KB with EVOKER 2, 75 KB with EVOKER 1.2.1 | about 20-40 KB |
+| Memory free at the prompt | about 280 KB with EVOKER 2, 75 KB with EVOKER 1.2.1 | about 70 KB when nothing is installed |
 | From ENTER to the prompt | about 2 seconds | 44 s or more |
 | Files | in the Archive: a RAM clear does not lose what was saved | in RAM |
 | Updates | `sudo pacman -Syu` while it runs, then `reboot` | Arch84 closes and the PC sends the programs |
@@ -44,7 +45,7 @@ If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
 * `native/` the C side: `mpflash/` MicroPython, `mploader/` the app that starts it, `evoemu/` the emulator, `web/` the version for a browser.
 * `test_*.py` tests on the PC (`bash tools/run_tests.sh` runs all), `emu/` the older build with little memory, `tools/evoemu.sh` a whole calculator on the
   PC. `selftest` checks Arch84 on the calculator.
-* `deploy.py` sends the older build.
+* `deploy.py` sends the older build (from its own branch; here it refuses).
 
 | To read | |
 |---|---|

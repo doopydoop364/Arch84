@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Arch84 is an Arch-inspired shell and filesystem for the TI-84 Evo. Since December 2026 it runs natively: its own MicroPython in the Archive, started by EVOKER (`native/`, C and Python). The same modules also make the older build in TI's Python App. `ARCH84.py` launches root-level `A84*.py` modules. Lazy commands are registered in `A84CD.py` (`MODS`/`LAZY`); add new modules to `deploy.py`'s `MODULES` list too. Root-level `test_*.py` files cover desktop behavior; `emu/` holds the MicroPython harness, `tools/` holds USB utilities, and `repo/src/` holds demo packages. Read `README.md` and the relevant `docs/` pages before device changes; `docs/NATIVE_PLAN.md`, `docs/evo-*.md` and `ARCH84_DEVLOG.md` are history and often outdated.
+Arch84 is an Arch-inspired shell and filesystem for the TI-84 Evo. Since December 2026 it runs natively: its own MicroPython in the Archive, started by EVOKER (`native/`, C and Python). The older build in TI's Python App is frozen on the branch `ti-python-app` (2026-12-30): nothing new has to fit into it. `ARCH84.py` launches root-level `A84*.py` modules. Lazy commands are registered in `A84CD.py` (`MODS`/`LAZY`); add new modules to `deploy.py`'s `MODULES` list too. Root-level `test_*.py` files cover desktop behavior; `emu/` holds the MicroPython harness, `tools/` holds USB utilities, and `repo/src/` holds demo packages. Read `README.md` and the relevant `docs/` pages before device changes; `docs/NATIVE_PLAN.md`, `docs/evo-*.md` and `ARCH84_DEVLOG.md` are history and often outdated.
 
 ## Build, Test, and Development Commands
 
@@ -18,11 +18,11 @@ Desktop tests use `unittest` classes and `test_` methods. Add focused regression
 
 ## Calculator and USB Operations
 
-Use the shared USB lock through `tools/evo`, `tools/type.py`, or `deploy.py`; never call `evo_usb.py` directly. Check screenshots between key sequences. The native build is sent with `native/mpflash/tools/send_build.sh`, after a fresh restart. The older one: `python3 deploy.py --archive-modules --bundle` (`--bundle` merges the boot modules, see `tools/bundle.py`; without it boot takes 30 s longer). Then verify on the calculator. `ARC84BAK`, the Archive copy of the launcher, is sent with each deploy; there are no other `*BAK` copies. USB transfers close TI's Python App, so exit it before deploying.
+Use the shared USB lock through `tools/evo`, `tools/type.py`, or `deploy.py`; never call `evo_usb.py` directly. Check screenshots between key sequences. The native build is sent with `native/mpflash/tools/send_build.sh`, after a fresh restart. The older one, from the branch `ti-python-app`: `python3 deploy.py --archive-modules --bundle` (`--bundle` merges the boot modules, see `tools/bundle.py`; without it boot takes 30 s longer). Then verify on the calculator. `ARC84BAK`, the Archive copy of the launcher, is sent with each deploy; there are no other `*BAK` copies. USB transfers close TI's Python App, so exit it before deploying.
 
 ## Commits & Pull Requests
 
-Commit and push only when the user asks; ask before pushing to `main`. Use a short, descriptive subject, often with a subsystem prefix (`A84VM: ...`). For agent-authored commits, use the actual agent's `Co-Authored-By` attribution and session footer when available. Pull requests should summarize behavior, tests, device or heap impact, related issues, and screenshots for visible UI changes.
+Commit and push only when the user asks; ask before pushing to `main`. (The owner's own Claude Code session has a standing yes for both since 2026-12-26 and reports afterwards.) Use a short, descriptive subject, often with a subsystem prefix (`A84VM: ...`). For agent-authored commits, use the actual agent's `Co-Authored-By` attribution and session footer when available. Pull requests should summarize behavior, tests, device or heap impact, related issues, and screenshots for visible UI changes.
 
 ## Pull Requests by Agents
 The owner's rule (2026-12-27): an agent may merge its own small fix or feature when the `Tests` check on GitHub is green. No separate review is needed. A merge is not a release: those go through `tools/release_check.py`.

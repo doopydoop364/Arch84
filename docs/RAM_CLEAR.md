@@ -8,7 +8,7 @@ A backup on the PC, for the case that the Archive itself is lost: `exit` Arch84,
 (a minute or two); `restore <folder>` puts it back. Encrypted files stay encrypted in it. `python3 tools/a84backup.py files <folder>` opens such a backup on the PC,
 with the passphrase. Snapshots are only in backups of encrypted files.
 
-## Older build (in TI's Python App)
+## Older build (in TI's Python App; branch `ti-python-app`)
 
 The programs are in the Archive and survive. Your files, and the small launcher `ARCH84`, are in RAM and do not.
 

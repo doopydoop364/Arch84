@@ -112,6 +112,12 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(p.stdout.splitlines(), ["ARC*  A84SH", "ARC*  A84CP"])
 
+    def test_here_the_older_build_is_not_sent(self):
+        # too large for TI's Python App since Dec 27: the frozen branch has the one that fits
+        p = subprocess.run([sys.executable, os.path.join(HERE, "deploy.py"), "--archive-modules", "--bundle"], capture_output=True, text=True)
+        self.assertEqual((p.returncode, p.stdout), (1, ""))
+        self.assertIn("git switch ti-python-app", p.stderr)
+
     def test_help_and_unknown_options_send_nothing(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
