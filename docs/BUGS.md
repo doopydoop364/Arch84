@@ -63,13 +63,13 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B58** `(echo ${y:?no}); echo $?`. Prints 2. Linux: 1. `A84SV.py`
 - **B61** `x=b,c; echo {a,$x}`. Prints `a b c`. Linux: `a b,c`, a comma out of a variable doesn't cut. (`{$a..$b}` counts here, on Linux it doesn't; that one may stay.) `A84PW.py`, `A84SG.py`
 - **B62** `x=a-c!b; echo ${x//[a\-c]/_} ${x//[\!a]/_}`. Prints `_-_!_ a____`. Linux: `___!b _-c_b`: with a `\` or in quotes, a `-` in `[ ]` is no range and a `!` no "not". Also in `case` and `[[ ]]`. `A84SX.py`
-- **B64** `plot3d 'e^(-x^2-y^2)'`: the hill has no top, it is cut at 0.2 of 1. `limits` takes every narrow peak for a pole. The package `plot` tells them apart (a pole: not half as large one step further). `A84QB.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed
 
 Newest first. "Before" is what Arch84 did.
 
+- [#103](https://github.com/doopydoop364/Arch84/pull/103) B64: `plot3d 'e^(-x^2-y^2)'` showed a hill without its top, cut at 0.2 of 1.
 - [#98](https://github.com/doopydoop364/Arch84/pull/98) B63: what `~/.profile` and `~/.ashrc` print was scrolled away by the greeting. And with a second user they ran as root.
 - [#93](https://github.com/doopydoop364/Arch84/pull/93) B41: `pacman -S` with a full Archive kept the download, so the next try had even less room, and did not say what helps.
 - [#92](https://github.com/doopydoop364/Arch84/pull/92) B43: `x=a/b/c; echo ${x/\//_} ${x//\//_}` printed `a/b/c a/b/c`: the first `/` ended the pattern, also after a `\`, in quotes and in `$( )` (there it was an error). Now `a_b/c a_b_c`, and `${x////_}` works too, as in bash.
