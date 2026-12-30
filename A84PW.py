@@ -181,6 +181,7 @@ def parse(line, env, home):
             i = k
         elif c == "$" or c == "`":
             t, i = expand(line, i, env)
+            t = t.replace("{", "\x14")      # (as mark(): no {a,b} out of a variable)
             lit = False
             if isasg or pend is not None:
                 cur.append(mark(t))
