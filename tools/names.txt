@@ -51,6 +51,7 @@ NOTES MH
 NetError CV
 NoNet CX
 Node CZ
+Note MY
 PASSWD FA
 Pattern DI
 PlainTerm DK

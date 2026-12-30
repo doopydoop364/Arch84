@@ -8,7 +8,12 @@ from A84ED import Editor
 MAXCHARS = 20000        # larger files do not fit the heap as a list of lines
 
 
-def paint(ed, term):
+def beside(rows, i, cols, a):
+    # the answer for row i of the screen, at its right end; "" when there is no room
+    return "" if not a or len(rows[i]) + len(a) + 2 > cols else " " * (cols - len(rows[i]) - len(a)) + a
+
+
+def paint(ed, term, note=None):
     tag = ""
     if term.mod == "2nd":
         tag = "2ND"
@@ -22,20 +27,28 @@ def paint(ed, term):
     cr, cc = ed.cursor()
     gfx = hasattr(term, "td")
     out = []
+    ans = note.answers(ed.lines)[ed.top:ed.top + len(rows)] if note else []
+    ans += [""] * (len(rows) - len(ans))
     for i in range(len(rows)):
         t = rows[i]
+        a = beside(rows, i, term.cols - 1, ans[i])
+        c = "r" if ans[i][:1] == "?" else "g"
         if gfx:
             if i == cr and ed.cmd is None:
                 cur = t[cc:cc + 1] or " "
-                out.append([(t[:cc], "w"), (cur, "c"), (t[cc + 1:], "w")])
+                out.append([(t[:cc], "w"), (cur, "c"), (t[cc + 1:], "w"), (a[1:] if cc >= len(t) else a, c)])
             else:
-                out.append([(t, "d" if t == "~" else "w")])
+                out.append([(t, "d" if t == "~" else "w"), (a, c)])
         elif i == cr and ed.cmd is None:
-            out.append((t[:cc] + "|" + t[cc:])[:term.cols])
+            out.append((t[:cc] + "|" + t[cc:] + a)[:term.cols])
         else:
-            out.append(t)
+            out.append(t + a)
     st = ed.status(tag)
     bot = ed.bottom()
+    if not bot and not beside(rows, cr, term.cols - 1, ans[cr]):
+        bot = ans[cr]                   # no room beside the line: below; ".." where it is cut
+        if len(bot) > term.cols:
+            bot = bot[:term.cols - 2] + ".."
     if gfx:
         out.append([(st, "b")])
         if ed.cmd is not None:
@@ -72,8 +85,11 @@ def save(sh, ed, path):
 
 
 def cmd_edit(sh, args):
+    calc = args[:1] == ["-c"]
+    if calc:
+        args = args[1:]
     if len(args) != 1:
-        sh.err("usage: edit FILE")
+        sh.err("usage: edit [-c] FILE")
         return 1
     term = sh.term
     if not (hasattr(term, "read_key") and hasattr(term, "translate")):
@@ -89,13 +105,21 @@ def cmd_edit(sh, args):
     except MemoryError:
         sh.err("edit: out of memory")
         return 1
+    note = None
+    if calc or name[-5:] == ".calc":
+        try:
+            note = sh.helper("A84QA").Note(sh.helper("CAS84C"))
+        except ImportError:
+            if calc:
+                sh.err("edit: -c works only in the native build")
+                return 1
     ed = Editor(name, lines, term.cols, term.rows - 2)
     ed.msg = ("" if existed else "new file. ") + "CLEAR, wq: save+quit"
     term.reset()
     status = 0
     while True:
         try:
-            paint(ed, term)
+            paint(ed, term, note)
             k = term.read_key()
             if k == 45 and term.power():        # 2nd + ON: only CLEARs from now on. The text stays, as with nano
                 if ed.dirty:
@@ -132,6 +156,10 @@ def cmd_edit(sh, args):
         except EOFError:
             status = 1
             break
+    if note:
+        import sys
+        note = None
+        sys.modules.pop("CAS84C", None)
     term.mod = ""
     term.up = False
     return status

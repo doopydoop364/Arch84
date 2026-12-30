@@ -26,7 +26,7 @@ PAGES.append(
     'bg\tbg [%JOB]\ta job started with & is in the background already\n'
     'break\tbreak [N]\tleave the loop (N: that many loops)\n'
     'builtin\tbuiltin NAME [ARG...]\trun the command NAME of the shell, not a function of that name\n'
-    "cas\tcas [-s] [QUESTION]\talgebra: cas 'x^2-9=0' solves, 'd(x^3)' 'int(x e^x)' 'lim(sin(x)/x,x,0)' 'x^2<4' 'x+y=3,x-y=1'. -s shows the steps. Without a question it asks: steps turns them on, ans is the last answer\n"
+    "cas\tcas [-s] [QUESTION]\talgebra: cas 'x^2-9=0' solves, 'd(x^3)' 'int(x e^x)' 'lim(sin(x)/x,x,0)' 'x^2<4' 'x+y=3,x-y=1'. -s shows the steps. Without a question it asks (steps, ans, quit). -n FILE: a smart note with its answers\n"
 )
 PAGES.append(
     'cat\tcat [-nbsE] [FILE...]\tprint files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
@@ -53,7 +53,7 @@ PAGES.append(
     'echo\techo [-n] [-e] [WORD...]\tprint the words; -n no new line, -e knows \\n and \\t\n'
 )
 PAGES.append(
-    'edit\tedit FILE\tfull-screen editor. CLEAR = command line: w save, q quit, qq quit without saving, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo (again = redo), s/a/b/ and %s/a/b/ replace (the first in a line; /g all)\n'
+    'edit\tedit [-c] FILE\tscreen editor; -c or NAME.calc: a smart note, x = 5 and x^2 = get answers. CLEAR = command line: w save, q quit, qq discard, wq, N go to line, /text find, n next, d y p cut/copy/paste a line, u undo, s/a/b/ and %s/a/b/ replace (the first in a line; /g all)\n'
     'egrep\tegrep PATTERN [FILE...]\tgrep -E\n'
     'env\tenv [-i] [-u NAME] [NAME=VALUE...] [COMMAND]\trun COMMAND with those variables, or list them all; -i without any others, -u without that one (system-wide ones come from /etc/environment: USER HOME PATH SHELL HISTSIZE HISTFILE HOSTNAME)\n'
     'eval\teval WORD...\trun the words as a command line\n'

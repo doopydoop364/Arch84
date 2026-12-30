@@ -1,7 +1,8 @@
 # A84ZA: cas - algebra: solves, differentiates, integrates, with the steps (Arch84 module, lazily loaded). The algebra itself is
 # cas84/core.py, which the flash build has as the module CAS84C (native/mpflash/tools/build_flash.sh)
 from A84CD import COMMANDS
-USAGE = "usage: cas [-s] [QUESTION]"
+from A84FS import VFSError
+USAGE = "usage: cas [-s] [QUESTION] | cas -n FILE"
 
 
 def show(sh, C, q):
@@ -47,6 +48,12 @@ def cmd_cas(sh, args):
         sh.err("cas: only in the native build")
         return 1
     try:
+        if args[:1] == ["-n"] and len(args) == 2:
+            a = list(sh.lines(args[1]))
+            b = sh.helper("A84QA").Note(C).answers(a)
+            for i in range(len(a)):
+                sh.out(a[i] + ("  " + b[i] if b[i] else "") + "\n")
+            return 0
         C.STEPS[0] = steps
         if args:
             return show(sh, C, " ".join(args))
@@ -57,6 +64,9 @@ def cmd_cas(sh, args):
             if q.strip():
                 bad = show(sh, C, q) or bad
         return bad
+    except VFSError as e:
+        sh.err("cas: " + args[1] + ": " + str(e))
+        return 1
     finally:
         sys.modules.pop("CAS84C", None)         # (60 KB with EVOKER 1 is not much: nothing of it stays)
 
