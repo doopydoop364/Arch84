@@ -45,7 +45,8 @@ def cmd_cas(sh, args):
     try:
         C = sh.helper("CAS84C")
     except ImportError:
-        sh.err("cas: only in the native build")
+        from A84FS import TI
+        sh.err("cas is not installed: pacman -S cas" if hasattr(TI, "part") else "cas: only in the native build")
         return 1
     try:
         if args[:1] == ["-n"] and len(args) == 2:

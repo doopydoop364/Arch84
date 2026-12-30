@@ -6,6 +6,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import zlib
 from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,26 @@ class PackRoomTests(unittest.TestCase):
 
     def real(self, entries):
         return len(self.m.pack([("#id", struct.pack("<5I", 0, 0, 0, 0, 0))] + entries))
+
+    def test_optional_pack(self):
+        blobs = [("CAS84C.mpy", bytes(range(200)) * 7), ("X.mpy", b"abc")]
+        b = self.m.optional(0x1234, "C", blobs)
+        at = {b[o:o + n].decode(): (d, l) for o, n, d, l in struct.iter_unpack("<4I", b[8:8 + 16 * 3])}
+        for name, data in blobs:
+            self.assertEqual(b[at[name][0]:][:at[name][1]], data)
+        d, l = at["#id"]
+        self.assertEqual((d + l, d % 4), (len(b), 0))           # the last, so that the sum is of all before it (port/pack.c, whole())
+        self.assertEqual(struct.unpack("<3I", b[d:]), (0x1234, ord("C"), zlib.crc32(b[:d])))
+
+    def test_letters_the_loader_does_not_take(self):
+        # M: interpreter, X: header, P to W: packs, Y and Z: packs 9 and 10
+        self.assertEqual(set(self.m.OPTIONAL) & set("MXPQRSTUVWYZ"), set())
+        with open(HERE + "/native/mpflash/port/pack.c") as f:
+            used = f.read().split('#define OPTIONAL   "')[1].split('"')[0]
+        self.assertLessEqual(set(used), set(self.m.OPTIONAL))
+        with open(HERE + "/native/mpflash/tools/build_flash.sh") as f:
+            opt = f.read().split('\nOPT="')[1].split('"')[0]
+        self.assertEqual({p.split("=")[0] for p in opt.split(";")}, set(used))
 
     def test_never_too_large(self):
         r = random.Random(2)
