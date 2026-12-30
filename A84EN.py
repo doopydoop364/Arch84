@@ -59,11 +59,14 @@ def shutdown(self, kind):
         self.err(kind + ": only in the first prompt (2nd, mode)")
         return False
     if [j for j in JOBS if j.unit == "session" and j.status is None]:
-        if not off:
+        from A84PJ import ON, settle
+        if ON[1] is not self.k:
+            pass                        # (the self-test's own shell)
+        elif off:
+            settle()
+        else:
             self.err(kind + ": other prompts are open (2nd, mode)")
             return False
-        from A84PJ import settle
-        settle()
     ok = "[  OK  ] "
     errs = 0
     if JOBS:

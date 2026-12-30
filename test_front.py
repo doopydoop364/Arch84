@@ -190,6 +190,11 @@ class Front(unittest.TestCase):
                 "reboot\n", lambda: self.assertTrue(self.sh.running), "chvt 2\n", "exit\n", "exit\n")
         self.assertFalse(self.sh.running)
 
+    def test_a_shell_of_its_own_may_end(self):
+        # the self-test's: other prompts are none of its business
+        other = mk()[0]
+        self.go("openvt\n", lambda: self.assertTrue(other.shutdown("exit")), "exit\n", "exit\n")
+
     def test_only_the_first_one_reboots(self):
         self.go("openvt\n", "reboot\n", lambda: self.assertIn("only in the first prompt", self.lines(1)), "exit\n", "exit\n")
         self.assertFalse(self.sh.reboot)
