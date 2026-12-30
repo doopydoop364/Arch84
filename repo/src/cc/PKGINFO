@@ -1,5 +1,5 @@
 version = 1.0
 desc = A C compiler: cc hello.c makes a.out
 groups = devel
-needs = 60000
+needs = 140000
 depends = arch84>=0.0.9 crun

@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B41**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B42**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -45,6 +45,7 @@ Nothing on this list right now.
 - **B38** `sleep 100 &`, then `x=$(echo q & wait)` or `(true & wait)`. The `wait` inside also waits for the job of the prompt, here 100 s. In bash it waits only for the jobs started inside. `A84PJ.py`
 - **B39** `(sleep 1 &)` at the prompt prints `[1] 101`, and `jobs` lists it afterwards. bash prints nothing: a subshell's jobs are its own (pipes and `$( )` do this since #70). `A84PJ.py`, `A84SX.py`
 - **B40** `pacman -S hello; fsck` (native). fsck reports `leftover file lists` and `1 problem found`, more after larger packages (103 after `cc`). They hold what the download used; the next save (`sync`) empties them, and then all is well. `A84FK.py`
+- **B41** `pacman -S` of a large package with little of the Archive free (native). It says `No space left on device (rolled back)` and keeps the download, so the next try has even less room. It should remove the download and say what helps (`pacman -Sc`, a restart that cleans up). `A84PG.py`
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
 ## Fixed

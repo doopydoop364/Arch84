@@ -133,21 +133,23 @@ def same_in_micropython(d):
         print("no MicroPython (A84_MICROPYTHON): not compared")
         return
     bad = ["int main() { return 1 }", "int main() { foo(); }", "#if 1\nint x;", "int main() { return 08; }", "int a[2] = {1, 2, 3}; int main() {}", "int main() { char *s = \"a; }"]
-    s = [f.read_text() for f in sorted((HERE / "cc").glob("*.c"))] + [Dice(i).program() for i in range(40)] + bad
+    s = [f.read_text() for f in sorted((HERE / "cc").glob("*.c"))] + bad
+    must = len(s)
+    s += [Dice(i).program() for i in range(40)]
     deep = 0
-    for x in s:
+    for i, x in enumerate(s):
         try:
             a = "\n".join(make(x))
         except SyntaxError as e:
             a = str(e) + "\n"
         b = in_micropython(d, x)
-        if a != b and "recursion" in b:         # (random ones may be nested more than anybody writes)
+        if a != b and "recursion" in b and i >= must:         # (random ones may be nested more than anybody writes)
             deep += 1
         elif a != b:
             sys.exit("MicroPython makes something else of:\n%s\n%s\n%s" % (x[:300], a[:300], b[-600:]))
     for f in (lambda n: "(" * n + "1" + ")" * n, lambda n: "abs(" * n + "1" + ")" * n):
         assert in_micropython(d, "int main() { return " + f(8) + "; }").rstrip().split("\n")[-1][:2] == "= ", "8 brackets inside each other are too many"
-    assert len(s) - deep > 25, "%d are nested too deeply" % deep          # (a call takes twice the stack here that it takes on the calculator)
+    assert len(s) - deep > must + 5, "%d are nested too deeply" % deep          # (a call takes twice the stack here that it takes on the calculator)
     print("%d programs: the same in MicroPython, %d nested too deeply" % (len(s) - deep, deep))
 
 

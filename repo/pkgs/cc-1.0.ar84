@@ -4,13 +4,14 @@ version 1.0
 desc A C compiler: cc hello.c makes a.out
 depends arch84>=0.0.9 crun
 groups devel
-needs 60000
+needs 140000
 D	/usr/bin
 D	/usr/lib
 D	/usr/lib/cc
-F	/usr/bin/cc	399	62ae-8023
-+	#!/usr/bin/python\nimport gc;from A84A1 import parts;from A84CD import evict;evict()\nif hasattr(gc,'mem_free')and gc.mem_free()<140000:\n sh.err('cc: needs 140 KB of free memory, here are '+str(gc.mem_free()//1000)+' (with EVOKER 2 there is enough)');raise S
-+	ystemExit(1)\nfor _f in'123':\n for _p in parts(sh.lines('/usr/lib/cc/'+_f)):exec(_p,globals())\n gc.collect()\n\nraise SystemExit(cc(sh,argv[1:]))\n
+F	/usr/bin/cc	541	e57-b147
++	#!/usr/bin/python\nimport gc\ntry:import array\nexcept ImportError:sh.err('cc: this Arch84 is too old for it, or not the native one (sudo pacman -Syu)');raise SystemExit(1)\nfrom A84A1 import parts;from A84CD import evict;evict()\nif hasattr(gc,'mem_free')and g
++	c.mem_free()<140000:\n sh.err('cc: needs 140 KB of free memory, here are '+str(gc.mem_free()//1000)+' (with EVOKER 2 there is enough)');raise SystemExit(1)\n\nfor _f in'123':\n for _p in parts(sh.lines('/usr/lib/cc/'+_f)):exec(_p,globals())\n gc.collect()\nraise
++	 SystemExit(cc(sh,argv[1:]))\n
 F	/usr/lib/cc/1	18440	8d8-c462
 +	from array import array\n\nOPS = {}\nfor _i, _n in enumerate("LIT IMM LEA LDL STL LDG STG PUSH PUSHL PUSHI POP ADJ JMP JEZ JNZ CALL CALLA RET ENTER CASE SYS COPY PUSHS LD LDB LDUB LDH LDUH ST STB STH STP NEG NOT LNOT FNEG EXTB EXTUB EXTH EXTUH ITOF UTOF FTOI 
 +	FTOU BOOL".split()):\n OPS[_n] = _i\nALU = {}\nfor _i, _n in enumerate("+ - * / % u/ u% & | ^ << >> u>> == != < <= > >= u< u<= u> u>= f+ f- f* f/ f== f!= f< f<= f> f>=".split()):\n ALU[_n] = _i\nSIZE = {"c": 1, "C": 1, "B": 1, "s": 2, "S": 2, "i": 4, "I": 4, "f
@@ -199,4 +200,4 @@ F	/usr/lib/cc/3	11264	704a-d714
 +	nd args:\n   out = args.pop(0)\n  elif a[:2] in ("-O", "-W", "-l", "-g") or a[:5] == "-std=":\n   pass\n  elif a[:1] == "-" or name:\n   name = None\n   break\n  else:\n   name = a\n if not name:\n  sh.err("usage: cc [-o OUT] FILE.c")\n  return 1\n if name[-2:] != ".c
 +	":\n  sh.err("cc: " + name + ": the name must end in .c")\n  return 1\n try:\n  compiled(iter(sh.lines(name)))\n except CError as e:\n  sh.err((name + ":" + str(lineno) if infile else "cc") + ": error: " + str(e))\n  return 1\n except RuntimeError:\n  sh.err(name +
 +	 ":" + str(lineno) + ": error: nested too deeply")\n  return 1\n except MemoryError:\n  sh.err("cc: out of memory")\n  return 1\n funcs.clear()\n scopes[:] = [{}]\n p = sh.resolve(out)\n sh.vfs.write(p, "".join(pieces()))\n sh.call(["chmod", "+x", out])\n return 0\n\n
-END	7	c1ff-a133
+END	7	d62e-d4cd

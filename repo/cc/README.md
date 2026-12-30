@@ -6,7 +6,9 @@ cc hello.c            # makes a.out; cc -o hello hello.c names it
 ./a.out               # or: crun [-m KILOBYTES] a.out
 ```
 
-Compiling needs 140 KB of free memory (EVOKER 2). Running works with EVOKER 1 too, for programs that need little memory.
+Installing needs 150 KB of the Archive (`df`). `No space left on device`: `sudo pacman -Sc`, then `reboot`, and ENTER if it asks to free the space of old saves.
+
+Compiling needs 140 KB of free memory (EVOKER 2). Up to now all of this ran on emulated calculators only. Running works with EVOKER 1 too, for programs that need little memory.
 
 **What it knows:** `int`, `unsigned`, `char`, `short`, `long` (32 bits, as `int`), `float`, `bool`, pointers, arrays, `struct`, `union`, `enum`, `typedef`, function pointers, all statements (`goto` too), initializers with `.name =` and
 `[i] =`, `#define` (with arguments), `#if`, and functions with any number of arguments.

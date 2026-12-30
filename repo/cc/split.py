@@ -12,6 +12,12 @@ MOST = 19000
 START = '''#!/usr/bin/python
 # cc: a C compiler. Its parts are in /usr/lib/cc; to read it: repo/cc/cc.py in the repository of Arch84
 import gc
+try:
+    import array
+except ImportError:
+    sh.err("cc: this Arch84 is too old for it, or not the native one (sudo pacman -Syu)")
+    raise SystemExit(1)
+
 from A84A1 import parts
 from A84CD import evict
 evict()

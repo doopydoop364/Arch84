@@ -365,7 +365,8 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   memory, so the real one is slower; at up to 2.6 times slower it is still full speed, beyond that it can leave out pictures. Left: real free games (downloads: Eli chooses), the speed on the real calculator
 - [x] **C compiler** (2026-12-30, tried on emulated calculators): `sudo pacman -S cc`, `cc hello.c`, `./a.out`. What C it knows: `repo/cc/README.md`. The compiler is a package in Python (`repo/cc/cc.py`) and needs
   140 KB of free memory, so EVOKER 2; what it makes runs with `crun` (a package too) on a small machine in C inside Arch84 (`arch84_cvm.c`), with EVOKER 1 as well. Not Thumb code: a wrong pointer would crash the calculator,
-  here it says `Segmentation fault`. Loading the compiler takes 3.9 s, a program of 150 lines 9.7 s in all; what it makes calls functions 3.5 times as fast as Python.
+  here it says `Segmentation fault`. On the emulator (the real one is slower) loading the compiler takes 3.9 s, a program of 150 lines 9.7 s in all; what it makes calls functions 3.5 times as fast as Python.
+  The 8 packs are nearly full now (2.3 KB): before anything else goes into Arch84 itself, a release with PR 76 has to be stable and installed, then nine and ten are allowed.
 - [ ] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it
 
 ---
