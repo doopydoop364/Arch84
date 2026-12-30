@@ -29,6 +29,11 @@ const host = {
     sleep(ms) { t += ms; },             // (time flies)
     random: n => crypto.randomBytes(n),
     list: (name, v) => v ? kept.set(name, [...v]) : kept.delete(name),
+    get(url) {                          // (SITE: a folder with what is online, for the tests; without it there is no network)
+        if (!process.env.SITE) throw new Error("no network");
+        const f = process.env.SITE + "/" + url.split("/arch84/")[1];
+        return fs.existsSync(f) ? { status: 200, body: new Uint8Array(fs.readFileSync(f)) } : { status: 404, body: new Uint8Array() };
+    },
     log: s => process.stdout.write(s),
 };
 const at = fs.existsSync(out + "/p") ? out + "/p/" : out + "/";             // (a build, or progress/demo)

@@ -109,7 +109,7 @@ try {
     await until("Backspace", async () => !(await look()).includes("]$ 7"));
     ok("keys on the page");
     for (const [what, sign, leave] of [["neofetch", "TI-84"], ["ls -l /", "usr/"], ["edit hello.txt", "hello.txt 1:1", ["q", ENTER]], ["python -c \"print(2**100)\"", "1267650600228229401496703205376"],
-        ["cas -s 'x^2-5x+6=0'", "x = 3"], ["startx", "Quit", []], ["man ls", "usage: ls"], ["selftest", "0 untested"], ["help", "xargs yes"]]) {
+        ["cas -s 'x^2-5x+6=0'", "x = 3"], ["startx", "Quit", []], ["sudo pacman -Sy --noconfirm snake", "installed snake"], ["man ls", "usage: ls"], ["selftest", "0 untested"], ["help", "xargs yes"]]) {
         await line("clear");
         await prompt("before " + what);
         await button(named(what));

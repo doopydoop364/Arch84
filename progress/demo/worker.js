@@ -42,6 +42,13 @@ onmessage = async ({ data: { shared, wasm, packs, saved } }) => {
         sleep(ms) { idle = 0; if (ms) Atomics.wait(n, DOWN + 2, 0, ms); },        // (a place that nobody writes to)
         random: k => crypto.getRandomValues(new Uint8Array(k)),
         list: (name, v) => postMessage({ name, v }),
+        get(url) {
+            const r = new XMLHttpRequest();
+            r.open("GET", url.replace(/^https:\/\/doopydoop364\.github\.io/, location.hostname === "doopydoop364.github.io" ? "" : "$&"), false);
+            r.responseType = "arraybuffer";
+            r.send();
+            return { status: r.status, body: new Uint8Array(r.response) };
+        },
         log: s => console.log(s),
     };
     try {

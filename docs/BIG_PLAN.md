@@ -369,7 +369,7 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   here it says `Segmentation fault`. On the emulator (the real one is slower) loading the compiler takes 3.9 s, a program of 150 lines 9.7 s in all; what it makes calls functions 3.5 times as fast as Python.
   The 8 packs are nearly full now (2.3 KB): before anything else goes into Arch84 itself, a release with PR 76 has to be stable and installed, then nine and ten are allowed.
 - [x] **Arch84 in the browser**, on GitHub Pages: our MicroPython as WebAssembly with a drawn screen and keys. Nothing of TI's in it (`native/web`, `progress/demo`)
-- [ ] ... with packages: the worker could fetch from the update site, which is on the same host, in place of the bridge
+- [x] ... with packages: `net.js` answers as the bridge does, from the update site on the same host
 
 ---
 
