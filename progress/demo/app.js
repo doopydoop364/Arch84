@@ -153,7 +153,7 @@ function pad() {
 }
 
 const TRY = [["neofetch", "what this is"], ["ls -l /", "the filesystem"], ["edit hello.txt", "an editor: CLEAR, then q, leaves it"], ["python -c \"print(2**100)\"", "Python"],
-    ["cas -s 'x^2-5x+6=0'", "algebra, with the steps"], ["startx", "the desktop"], ["man ls", "the manual"], ["selftest", "265 tests of itself"], ["help", "all commands"]];
+    ["cas -s 'x^2-5x+6=0'", "algebra, with the steps"], ["startx", "the desktop"], ["sudo pacman -Sy --noconfirm snake", "a game from the internet; then type snake"], ["man ls", "the manual"], ["selftest", "265 tests of itself"], ["help", "all commands"]];
 for (const [line, what] of TRY) {
     const li = document.createElement("li"), b = document.createElement("button"), c = document.createElement("code"), s = document.createElement("span");
     c.textContent = line;

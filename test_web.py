@@ -90,6 +90,16 @@ class Runs(unittest.TestCase):
         self.assertIn("\n42\n", out)
         self.assertNotIn("memory", out)
 
+    def test_packages(self):
+        site = os.path.join(ROOT, "repo")           # (as online: pkgs/index2 and the files)
+        out = self.run_it(["sudo pacman -Sy --noconfirm snake cc; sync"],
+                          ["clear", "pacman -Q snake; echo 'int main(){puts(\"C-ok\");return 0;}' > a.c; cc a.c -o a && ./a"], TEXT="1", SITE=site, QUIET="8000")[0]
+        self.assertIn("\nC-ok\n", out)
+        self.assertIn("snake 1", out)
+
+    def test_only_our_site(self):
+        self.assertIn("denied", self.run_it(["clear", "curl https://example.com"], TEXT="1")[0])
+
     def test_reboot_and_exit(self):
         self.assertIn("status: 1 ", self.run_it(["reboot"])[0])
         self.assertIn("status: 0 ", self.run_it(["exit"])[0])

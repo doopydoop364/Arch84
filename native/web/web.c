@@ -1,7 +1,7 @@
 /* web.c: Arch84 in a browser. In place of EVOKER, TI's OS and the chip there are the functions below; what they cannot do themselves they ask of
  * worker.js (the host_ functions). Everything else is the code of the calculator: MicroPython, port/arch84_gfx.c, the packs with the modules.
  *
- * Not here: jobs in the background (they switch stacks, which WebAssembly has no way to do), other EVOKER programs, updates. */
+ * Not here: jobs in the background (they switch stacks, which WebAssembly has no way to do), other EVOKER programs, updates of itself. */
 #include <string.h>
 #include "py/runtime.h"
 #include "py/objlist.h"
@@ -19,6 +19,7 @@ HOST(host_clock) uint32_t host_clock(void);           /* seconds, as on the wall
 HOST(host_sleep) void host_sleep(uint32_t ms);
 HOST(host_random) void host_random(void *to, uint32_t n);
 HOST(host_list) void host_list(const char *name, uint32_t len, const void *data, uint32_t n);     /* keep this list; n 0: forget it */
+HOST(host_net) uint32_t host_net(void *to, uint32_t room);              /* the next frame from the network (net.js); 0: none */
 HOST(host_log) void host_log(const char *s, uint32_t n);
 HOST(host_die) _Noreturn void host_die(void);
 
@@ -182,7 +183,11 @@ mp_obj_t arch84_archive_free(void) { return mp_obj_new_int_from_uint(ROOM - used
 /* ---- what a browser does not have */
 mp_obj_t arch84_part(size_t n, const mp_obj_t *a) { (void)n; (void)a; return mp_const_none; }
 const uint32_t *arch84_beside(const uint32_t *pack, char letter) { (void)pack; (void)letter; return NULL; }
-mp_obj_t arch84_usb_frame(mp_obj_t o) { (void)o; return MP_OBJ_NEW_SMALL_INT(0); }
+mp_obj_t arch84_usb_frame(mp_obj_t o) {
+    mp_buffer_info_t b;
+    mp_get_buffer_raise(o, &b, MP_BUFFER_WRITE);
+    return MP_OBJ_NEW_SMALL_INT(host_net(b.buf, b.len));
+}
 bool arch84_usb_new(void) { return false; }
 mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) { (void)a; return n ? mp_const_none : mp_obj_new_list(0, NULL); }
 int arch84_slot(void) { return 0; }
