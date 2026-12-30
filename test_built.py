@@ -14,7 +14,7 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "tools")]
 # (the suites put the folder of the sources first: so not by sys.path)
 RUN = """
 import importlib.util, os, runpy, sys
-D, T = sys.argv[1:]
+D, T = sys.argv[1:3]
 class Built:
     def find_spec(self, name, path=None, target=None):
         p = os.path.join(D, name + ".py")
@@ -22,12 +22,13 @@ class Built:
             return importlib.util.spec_from_file_location(name, p)
 sys.meta_path.insert(0, Built())
 sys.path.insert(0, os.path.dirname(T))
-sys.argv = [T]
+sys.argv = sys.argv[2:]
 runpy.run_path(T, run_name="__main__")
 """
-SUITES = ("test_shell_vs_bash", "test_text_vs_real", "test_awk", "test_find", "test_shell_lang", "test_packages", "test_pacman",
+# (test_net is by far the slowest: first, and in three parts)
+SUITES = ("test_net 0 3", "test_net 1 3", "test_net 2 3", "test_shell_vs_bash", "test_text_vs_real", "test_awk", "test_find", "test_shell_lang", "test_packages", "test_pacman",
           "test_links", "test_meta", "test_cmds", "test_proc", "test_pipes", "test_archive", "test_apps", "test_less",
-          "test_editor", "test_storage", "test_blobs", "test_bigfiles", "test_net", "test_games", "test_arch84")
+          "test_editor", "test_storage", "test_blobs", "test_bigfiles", "test_games", "test_arch84")
 
 
 def words(name):
@@ -42,12 +43,14 @@ def words(name):
 def suite(t):
     import bundle
     import deploy
+    t, *part = t.split(" ")
+    run = [os.path.join(ROOT, "tools", "test_part.py"), t] + part if part else [os.path.join(ROOT, t + ".py")]
     with tempfile.TemporaryDirectory() as d:
         known = words(t)                    # what the suite itself reaches into keeps its name
         for m in deploy.MODULES:
             with open(os.path.join(d, m + ".py"), "w") as f:
                 f.write(bundle.slim(m, bundle.read_root, known))
-        p = subprocess.run([sys.executable, "-B", "-c", RUN, d, os.path.join(ROOT, t + ".py")],
+        p = subprocess.run([sys.executable, "-B", "-c", RUN, d] + run,
                            capture_output=True, text=True, cwd=ROOT)
         return p.returncode, "\n".join(ln for ln in p.stderr.split("\n") if ln[:4] in ("FAIL", "ERRO") or "Error" in ln)[:3000]
 

@@ -1,5 +1,5 @@
 # A84SV: ${NAME:-x} and friends, $RANDOM, $SECONDS (Arch84 module, lazily loaded)
-from A84PE import ParseError, isname
+from A84PE import ParseError, isname, skip
 from A84SX import match, word
 
 
@@ -82,6 +82,21 @@ def braces(sh, t):
     return change(sh, val or "", op, t)
 
 
+def slash(s, i):
+    # where the pattern of ${x/pattern/text} ends: at a / that is not quoted and not in $( )
+    q = ""
+    while i < len(s) and (q or s[i] != "/"):
+        c = s[i]
+        if c == "\\" and q != "'":
+            i += 1
+        elif (c == "$" and (q == "" or s[i + 1:i + 2] != "'") or c == "`") and q != "'":
+            i = skip(s, i) - 1
+        elif c in "'\"" and q in ("", c):
+            q = "" if q else c
+        i += 1
+    return min(i, len(s))
+
+
 def change(sh, val, op, t):
     # the forms that cut or change the value
     o = op[1:] if op[0] == ":" else op
@@ -116,10 +131,9 @@ def change(sh, val, op, t):
     if c == "/":
         every = op[1:2] == "/"
         at = op[1:2] if op[1:2] in ("#", "%") else ""      # ${x/#a/b}: only at the start, ${x/%a/b}: only at the end
-        k = op.find("/", 2)
-        if k < 0:
-            k = len(op)
-        pat = word(sh, op[2 if every or at else 1:k], True)
+        b = 2 if every or at else 1
+        k = slash(op, b + 1 if every and op[b:b + 1] == "/" else b)     # (${x////_}: every /)
+        pat = word(sh, op[b:k], True)
         new = word(sh, op[k + 1:])
         if at == "#":
             for j in range(len(val), -1, -1):

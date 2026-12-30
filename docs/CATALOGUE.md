@@ -235,7 +235,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **calc** _(plan)_ - Variables, fractions, roots, big numbers, powers, trig, history. `value 5 | M | package` Needs: program packages.
 - [x] **notes** _(plan)_ - Quick notes with titles, tags and search. `value 5 | S | package` Needs: nothing for a simple version.
 - [x] **todo** _(plan)_ - Tasks to add, tick and sort. `value 4 | S | package` Needs: shell language.
-- [x] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` **Done (2026-12-30):** package `school`: `homework`, `timetable`. At login: `homework soon` in `~/.profile`, but the greeting hides it (bug B49).
+- [x] **Homework planner and timetable** - Today's lessons and what is due, also at login. `value 4 | M | package` **Done (2026-12-30):** package `school`: `homework`, `timetable`. At login: `homework soon` in `~/.profile`, but the greeting hides it (bug B63).
 - [x] **units and const** _(plan)_ - package `units` (2026-12-30): `units '60 km/h' m/s`, `units '80 kg _g' N`, an error when the units do not fit; `const` has 24 constants. Simple conversions with menus: `convert`.
 - [x] **Equation solver** - Linear, quadratic, small systems, with the steps. `value 4 | M | package` Needs: calc. **Done (Dec 24):** `solve`.
 - [x] **CAS84, algebra without Arch84** (asked for Dec 24) - A program of its own in the Python App: equations, systems, inequalities, factoring, derivatives, integrals, limits, sums, matrices, graphs, with the steps and formulas as in a book. `value 5 | L | own program` **Done (Dec 24):** `cas84/`.
