@@ -139,7 +139,7 @@ Made 2026-12-22 from three reviews (shell, system, apps), checked and merged. Bo
 - [x] **tree** _(plan)_ - Draw the folder tree. `value 4 | S | package` Needs: nothing as a built-in; program packages otherwise.
 - [x] **bc, dc** _(plan)_ - Maths with decimals and big numbers in pipes. `value 4 | M | package` Needs: program packages; share code with calc.
 - [x] **awk** _(plan)_ - Columns, sums and patterns, a useful part only. `value 4 | L | package` Needs: search patterns; program packages; in parts.
-- [ ] **top, htop, ps** _(plan)_ - Live memory, loaded modules and uptime. There are no processes to show. `value 4 | M | package` Needs: app toolkit, program packages.
+- [x] **top, htop, ps** **DONE 2026-12-30: package `htop`**, with the background jobs - Live memory, loaded modules and uptime. There are no processes to show. `value 4 | M | package` Needs: app toolkit, program packages.
 - [x] **tldr / cheat** - **DONE 2026-12-30: package `tldr`; its test runs every example.** A few examples per command, offline. `value 4 | S | package` Needs: nothing, it is text.
 - [ ] **dialog / whiptail** - Menus and yes/no boxes for shell scripts. `value 4 | M | package` Needs: app toolkit, shell language.
 - [ ] **Clipboard for everything** - Copy in one app or command, paste in another (wl-copy, wl-paste). `value 4 | S | built in` Needs: nothing.

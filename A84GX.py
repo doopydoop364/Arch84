@@ -309,13 +309,18 @@ class GfxTerm(TiTerm):
                 hint = ""
         inrows = wrap_segs(segs, self.cols)
         area = self.rows - 2          # last two rows: hint, mode indicator
-        maxin = area - 1
+        more = []
+        if ed.found:
+            from A84FZ import rows
+            more = rows(ed, self.cols)
+        maxin = area - 1 - len(more)
         if len(inrows) > maxin:
             while len(inrows) > maxin and "c" not in [c for t, c in inrows[-1]]:
                 inrows.pop()            # (rows after the cursor's)
             inrows = inrows[-maxin:]
-        out = [line_segs(l) for l in self.shown(area - len(inrows))]
+        out = [line_segs(l) for l in self.shown(area - len(inrows) - len(more))]
         out.extend(inrows)
+        out.extend(more)
         while len(out) < area:
             out.append([])
         out.append([(hint[:self.cols - 1], "d")])

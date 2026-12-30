@@ -24,7 +24,6 @@ HOMEDIR BI
 Hidden FY
 INDEX IL
 INDEXOF BH
-JOBS HC
 KEPT DJ
 KINDS BK
 LAZY BL
@@ -145,6 +144,7 @@ feed GV
 fetch_file GW
 fetch_text GX
 find_command GY
+finder DX
 fire LL
 flash_lines GZ
 flash_rows HA
@@ -158,6 +158,7 @@ good_host IA
 grown HL
 having HM
 heard GA
+hist FV
 hist_file HN
 hist_max HO
 hist_name HP

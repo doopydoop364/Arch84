@@ -1,0 +1,115 @@
+#!/usr/bin/python
+# htop: memory, battery and what runs, new every second. DEL ends a job
+import gc
+import time
+from A84CD import JOBS
+from A84FS import TI, now_ms, ms_since
+from A84SX import capture
+from A84TK import App
+ui = App(sh, "htop")
+if not ui.ok():
+    sh.err("htop: needs the screen of the calculator; ps and free do not")
+    exit(1)
+t = sh.term
+
+
+def meter(name, n, all, text):
+    # Mem[||||||||      78K/353K]
+    w = ui.w - len(name) - 2
+    text = text[-w:]
+    k = max(0, min(w, w * n // max(1, all)))
+    s = ("|" * k + " " * w)[:w - len(text)] + text
+    c = "r" if n * 10 >= all * 9 else "y" if n * 4 >= all * 3 else "g"
+    return [(name + "[", "b"), (s[:k], c), (s[k:], "w"), ("]", "b")]
+
+
+def kb(n):
+    return str(n // 1024) + "K"
+
+
+def span(ms):
+    s = ms // 1000
+    return ("%d:%02d:%02d" % (s // 3600, s // 60 % 60, s % 60))
+
+
+def head(bat):
+    # the lines above the list
+    out = []
+    if hasattr(gc, "mem_free"):
+        gc.collect()
+        f = gc.mem_free()
+        a = f + gc.mem_alloc()
+        out.append(meter("Mem", a - f, a, kb(a - f) + "/" + kb(a)))
+    if hasattr(TI, "archive_free"):
+        f = TI.archive_free()
+        a = 3072 * 1024
+        out.append(meter("Arc", a - f, a, kb(f) + " free"))
+    if bat:
+        p = bat.split(" ")[-1].rstrip("%")
+        if "%" in bat and p.isdigit():
+            out.append([("Bat[", "b"), (("|" * ((ui.w - 5) * int(p) // 100) + " " * ui.w)[:ui.w - 5], "g" if int(p) > 20 else "r"), ("]", "b")])
+    up = ms_since(sh.k.t0)
+    n = len([j for j in JOBS if j.status is None and j.unit is None])
+    out.append("Tasks: " + str(n + 1) + "  Up " + (span(up) if up is not None else "?") + ("  charging" if bat and "Charging" in bat else ""))
+    out.append([("  PID S COMMAND" + " " * (ui.w - 15), "n")])
+    return out
+
+
+def tasks():
+    # [(number or None, row)]
+    out = [(None, "   84 S -ash")]
+    for j in JOBS:
+        if j.unit is None:
+            out.append((j.n, "  " + str(100 + j.n) + (" R " if j.status is None else " Z ") + j.text))
+        elif j.status is None:
+            out.append((None, "    - S " + str(j.unit)))
+    return out
+
+
+def key():
+    k = t.keys.pop(0) if t.keys else t.ti.get_key(0)
+    return t.translate(k) if k else None
+
+
+def go():
+    i = 0
+    bat = ""
+    was = asked = None
+    while True:
+        if asked is None or ms_since(asked) > 20000:
+            asked = now_ms()
+            if hasattr(TI, "part"):         # (only the native build knows)
+                bat = capture(sh, "acpi 2> /dev/null").split("\n")[0]
+        h = head(bat)
+        a = tasks()
+        i = min(i, len(a) - 1)
+        room = ui.h - len(h)
+        top = max(0, min(i - room // 2, len(a) - room))
+        ui.paint(h + [[(a[k][1][:ui.w], "y" if k == i else "w" if a[k][0] else "d")] for k in range(top, min(len(a), top + room))], "DEL ends a job  CLEAR leaves")
+        was = now_ms()
+        while True:
+            k = key()
+            if k:
+                break
+            if was is None or ms_since(was) > 1000:
+                break
+            time.sleep(.05)
+        if k in ("clear", "q"):
+            return
+        if k == "down":
+            i = min(i + 1, len(a) - 1)
+        elif k == "up":
+            i = max(0, i - 1)
+        elif k == "bs":
+            n = a[i][0]
+            if n is None:
+                ui.msg = "not a job (services: systemctl)"
+            else:
+                ui.msg = capture(sh, "kill %" + str(n) + " 2>&1").split("\n")[0]
+
+
+ui.reset()
+try:
+    go()
+finally:
+    ui.close()

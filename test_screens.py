@@ -3,9 +3,11 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "emu"))
-from emu import CLEAR, DOWN, ENTER, LEFT, RIGHT, UP, keys_for_text as T
+from emu import BS, CLEAR, DOWN, ENTER, LEFT, RIGHT, UP, keys_for_text as T
+import test_editor
 from test_editor import shell
 from test_packages import SRC, install
 
@@ -57,6 +59,33 @@ class ScreenTests(unittest.TestCase):
         self.assertRegex(p[-1], r"60 km/h in m/s +16.666667 m/s\n3 m in kg\n +they do not fit: m, kg\n3 blah +unknown unit: blah\n")
         p, sh = run("units", "const", DOWN, ENTER, ENTER, CLEAR)
         self.assertIn("gravity on Earth\n\n= 9.80665 m/s^2\n\nin Units: _g\n", p[2])
+
+    def test_htop(self):
+        from A84CD import JOBS
+
+        class Job:
+            def __init__(self, n, text, status=None, unit=None):
+                self.n, self.text, self.status, self.unit = n, text, status, unit
+                self.out = (None, None)
+
+            def rest(self):
+                pass
+
+        JOBS[:] = [Job(1, "sleep 100"), Job(2, "true", 0), Job(3, "x", unit="timesyncd")]
+        now = lambda ti, w: ti.keys.pop(0)          # (a calculator that says at once which key is down)
+        q = mock.patch.object(test_editor.FakeTI, "get_key", now)
+        q.start()
+        self.addCleanup(q.stop)
+        try:
+            p, sh = run("htop", "htop", DOWN, DOWN, DOWN, UP, UP, CLEAR)
+            self.assertIn("Tasks: 2  Up 0:00:0", p[0])
+            self.assertIn("  PID S COMMAND\n   84 S -ash\n  101 R sleep 100\n  102 Z true\n    - S timesyncd", p[0])
+            p, sh = run("htop", "htop", BS, CLEAR)
+            self.assertIn("not a job", p[-1])
+            p, sh = run("htop", "ps > o; htop", CLEAR)
+            self.assertEqual(sh.vfs.read("/home/evo/o"), "  PID STAT COMMAND\n   84 S    -ash\n  101 R    sleep 100\n    - R    timesyncd\n")
+        finally:
+            JOBS[:] = []
 
     def test_solve(self):
         p, sh = run("solve", "solve", ENTER, "x+y=3, x-y=1", ENTER, ENTER, CLEAR, DOWN, LEFT, CLEAR)
