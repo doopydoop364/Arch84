@@ -89,6 +89,13 @@ class Trim(unittest.TestCase):
         self.assertEqual(self.d["DEMO1"][3], 1)
         self.assertEqual(self.d["CREDIT"], b"title")
 
+    def test_refuses_levels_that_cannot_work(self):
+        for maps in ([2], [3]):         # no level 1
+            self.assertRaises(ValueError, T.trim, wad(), maps, INFO)
+        other = [[n, bytes([109, 2, 1, 2, 0]) if n[:4] == "DEMO" else d] for n, d in T.read(wad())]
+        self.assertRaises(ValueError, T.trim, T.write(other), [1], INFO)        # no demo of a level that is there
+        T.trim(T.write(other), [1, 2], INFO)
+
     def test_columns_that_look_alike(self):
         grey = [(i, i, i) for i in range(256)]
         p = picture([[10] * 8, [12] * 8, [12] * 8, [200] * 8])

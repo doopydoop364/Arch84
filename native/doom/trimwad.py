@@ -141,6 +141,8 @@ def trim(data, maps, info, walls_limit=0, sprites_limit=0, most=2):
     number, sprites = things(info)
     kinds, walls, flats = {"MT_PLAYER", *ALWAYS}, set(TEXTURES), set(FLATS)
     keep = ["E1M%d" % m for m in maps]
+    if [k for k in keep if k not in where]:
+        raise ValueError("no such level in this file: " + ", ".join([k for k in keep if k not in where]))
     for name in keep:
         level = {n: d for n, d in lumps[where[name] + 1:where[name] + 1 + LUMPS]}
         kinds |= {number[k] for _, _, _, k, _ in struct.iter_unpack("<5h", level["THINGS"]) if k in number and k > 0}
@@ -180,7 +182,10 @@ def trim(data, maps, info, walls_limit=0, sprites_limit=0, most=2):
     colour = [tuple(colours[3 * i:3 * i + 3]) for i in range(256)]
     body = min((d for n, d in lumps if n[:5] == "PLAYN"), key=len)
     out, section, skip = [], None, 0
-    demo = next((d for n, d in lumps if n[:4] == "DEMO" and d[2] == 1 and d[3] in maps), None)
+    demos = [d for n, d in lumps if n[:4] == "DEMO" and d[2] == 1]
+    demo = next((d for d in demos if d[3] in maps), None)
+    if 1 not in maps or demos and not demo:     # (New Game begins with level 1; the title page plays a demo)
+        raise ValueError("take level 1 and at least one of these, which have a demo: " + ", ".join(sorted({str(d[3]) for d in demos})))
     for name, d in lumps:
         if skip:
             skip -= 1
@@ -201,7 +206,7 @@ def trim(data, maps, info, walls_limit=0, sprites_limit=0, most=2):
         elif section == "F" and d and name not in flats:
             d = b""
         elif name[:4] == "DEMO" and not (d[2] == 1 and d[3] in maps):
-            d = demo or d                       # (the same bytes twice cost nothing)
+            d = demo                            # (the same bytes twice cost nothing)
         elif name == "CREDIT":
             d = lumps[where["TITLEPIC"]][1]
         if section == "P" and name != "SKY1":
@@ -222,4 +227,7 @@ if __name__ == "__main__":
     ap.add_argument("--most", type=int, default=2, help="columns in a row that become one")
     ap.add_argument("--info", type=Path, required=True)
     a = ap.parse_args()
-    a.out.write_bytes(trim(a.wad.read_bytes(), [int(m) for m in a.maps.split(",")], a.info.read_text(), a.walls, a.sprites, a.most)[0])
+    try:
+        a.out.write_bytes(trim(a.wad.read_bytes(), [int(m) for m in a.maps.split(",")], a.info.read_text(), a.walls, a.sprites, a.most)[0])
+    except (ValueError, KeyError) as e:
+        ap.exit(1, "trimwad: %s\n" % e)

@@ -3,7 +3,7 @@
 EVOKER 2 comes with the original Doom engine as a program (by EVOKER's author, GPL 2 or later). Whole it takes 2.6 MB of the Archive and 390 KB of
 memory: too much with Arch84 on the calculator. This makes it fit.
 
-    bash build.sh DOOM1.WAD OUT [LEVELS]     # the shareware file, your own copy; levels 1,2,3 unless you say others
+    bash build.sh DOOM1.WAD OUT [LEVELS]     # the shareware file, your own copy; levels 1,2,3 unless you say others (1 and one of 3, 5, 7 must be there: New Game, the demo)
     python3 send.py OUT                      # restarts the calculator and sends it
     doom                                     # at the prompt
 

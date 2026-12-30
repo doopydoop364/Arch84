@@ -339,8 +339,9 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   all of that, and never on the only real calculator without a way back
 - [x] **DOOM from the shell** (Eli's idea, 2026-12-29; emulated EVOKER 2): `doom`. `native/doom/README.md`: levels 1 to 3 in 1.44 MB, smaller tables,
   and Arch84 lends it all of Python's memory, then starts again. Left: more levels (textures take the most room), the real calculator
-- [ ] **Fast drawing in C for Python programs** (was: a 3D engine; the owner, 2026-12-29: with DOOM there no engine of our own is needed for games). Lines, triangles and
-  depth, first for a 3D graph of z = f(x, y) that turns with the arrow keys. Games with rooms: levels for DOOM's engine
+- [ ] **3D engine in C**: first ray casting (walls, as in Wolfenstein 3D), then real triangles with a depth buffer if it is fast enough. One module for games, the desktop
+  and a 3D graph of z = f(x, y) that turns with the arrow keys. Measure first: how many pixels a second reach the screen. Open since DOOM runs (2026-12-29): the owner
+  is not sure that an engine of our own is still needed. Claude's suggestion: levels for DOOM's engine for games, here only fast lines and triangles for Python programs
 - [ ] **Native CAS**: CAS84 is Python. Compare: its slow parts in C, or a small CAS that exists in C (Eigenmath runs on other calculators; check licence and size).
   The same questions to each, with time, memory and wrong answers. Then `cas` inside Arch84
 - [ ] **Smart notes**: `x = 5`, `area = x^2` in a note, answers appear while typing. Uses the CAS
