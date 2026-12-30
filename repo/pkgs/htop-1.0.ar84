@@ -24,6 +24,6 @@ F	/usr/bin/ps	301	ace7-5917
 +	(j.text if j.unit is None else str(j.unit)))\n
 F	/usr/bin/top	20	3b80-54e
 +	#!/bin/sh\nhtop "$@"\n
-F	/usr/share/applications/htop.desktop	67	264d-1751
-+	Name=Monitor\nExec=htop\nIcon=kd22wrk34sogg36eag3aoag3i6arw7qk4wctg2\n
-END	7	7615-ed17
+F	/usr/share/applications/htop.desktop	65	f836-168a
++	Name=Monitor\nExec=htop\nIcon=kw12xrk34tng5j47gbf4byhb4fgnh49wcta3\n
+END	7	acc7-ec87

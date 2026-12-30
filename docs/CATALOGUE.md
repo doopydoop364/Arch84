@@ -468,7 +468,7 @@ programs. Most of the 1,500 are libraries, drivers, codecs and parts of desktops
 
 - [ ] **hyperfine** - Runs commands many times and compares them; useful for Arch84 itself. `value 3 | S | package` Needs: nothing.
 - [ ] **hexyl, sd, tokei, delta** - Hex in colour, simple replacing, counted lines, coloured diffs. `value 3 | S | package` Needs: nothing.
-- [ ] **fish-style typing** - Grey suggestions from the history, colours while typing: what people like about fish and zsh, without a second shell. `value 4 | M | built in` Needs: nothing.
+- [x] **fish-style typing** **DONE 2026-12-30** (`A84FZ`: old commands and files by some of their letters, below the line; no colours while typing) - Grey suggestions from the history, colours while typing: what people like about fish and zsh, without a second shell. `value 4 | M | built in` Needs: nothing.
 - [ ] **micro** - An editor with menus and usual keys (cut, copy, paste, undo) beside edit and a small vim. `value 3 | M | package` Needs: nothing.
 - [ ] **ranger, lf, nnn** - `files` with a preview beside it and keys to copy, move, rename. `value 3 | M | package` Needs: nothing.
 - [ ] **duf, plocate, screenfetch, cbonsai, asciiquarium** - df in colour, find from an index, and things to show off. `value 2 | S | package` Needs: nothing.

@@ -58,10 +58,14 @@ Letters are the green ones on the keys: press ALPHA, then the key.
 | complete a name | MODE (this is TAB) |
 | the command before | up |
 | find an older command | type its beginning, 2ND + ENTER |
+| take one of the lines shown below what you type | DOWN, then ENTER |
 | start or end of the line | 2ND + left, 2ND + right |
 | scroll back | 2ND + up, 2ND + down |
 | **stop what is running** | **hold CLEAR** |
 | force Arch84 to end | hold 2ND + CLEAR for a second; what was not saved is lost |
+
+While you type, up to three old commands and files that have those letters appear below the line: `cat no` finds `cat d/e/notes.txt`. They are only an offer: go on typing, or press DOWN.
+Without them: `echo SUGGEST=0 | sudo tee -a /etc/environment`, from the next start on.
 
 The signs a shell needs are on keys that calculators use for something else:
 
@@ -365,6 +369,7 @@ $ python -c "print(sum(range(101)))"
 |---|---|
 | `command &` | runs it in the background; you can go on typing |
 | `jobs`, `fg`, `kill %1` | which ones run; show its output; end it |
+| `htop` | the same live, with memory and battery (`sudo pacman -S htop`) |
 | `openvt` | another prompt beside this one |
 | 2ND, then MODE | all prompts as cards: ENTER opens one, DEL ends it |
 | `at 15:30 notify-send Bus` | does it at that time; if Arch84 is closed then, at the next start |

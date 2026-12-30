@@ -310,7 +310,7 @@ class GfxTerm(TiTerm):
         inrows = wrap_segs(segs, self.cols)
         area = self.rows - 2          # last two rows: hint, mode indicator
         more = []
-        if ed.found:
+        if getattr(ed, "found", None):
             from A84FZ import rows
             more = rows(ed, self.cols)
         maxin = area - 1 - len(more)

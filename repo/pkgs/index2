@@ -20,7 +20,7 @@ fzf	1.0	fzf-1.0.ar84	4242	efa-29cb	arch84>=0.0.9	base-extra	25000	fh fzf	fzf: pi
 git	1.0	git-1.0.ar84	22157	ce09-f65f	arch84>=0.0.9 diffutils	base-devel	60000	git	git: versions of a folder; init add commit status log diff show branch switch merge (forward only), no network
 hashsums	1.1	hashsums-1.1.ar84	4057	5e8b-bf12	arch84>=0.0.8	base-extra	22000	base64 cksum md5sum sha256sum	base64 cksum md5sum sha256sum
 hello	1.0	hello-1.0.ar84	267	88a5-5791				hello	Prints a greeting: the first package installed over the internet
-htop	1.0	htop-1.0.ar84	3257	6515-f072	arch84>=0.0.9	base-extra	18000	htop ps top	htop: memory, battery and running jobs, live; ps lists the jobs and services
+htop	1.0	htop-1.0.ar84	3255	97af-f073	arch84>=0.0.9	base-extra	18000	htop ps top	htop: memory, battery and running jobs, live; ps lists the jobs and services
 mines	1.0	mines-1.0.ar84	4820	3fd6-c09c	arch84>=0.0.7	games	20000	mines	mines: Minesweeper in three sizes; ENTER opens, + puts a flag, the best times are kept
 notes	1.4	notes-1.4.ar84	3021	7f7d-bf09	arch84>=0.0.8 edit less	apps	22000	notes todo	notes and todo: short texts, and a list to tick off
 plot	1.1	plot-1.1.ar84	7732	97ec-3e2b	arch84>=0.0.9		30000	plot	plot: graphs of functions and of data from a file or a pipe, with trace and zoom
