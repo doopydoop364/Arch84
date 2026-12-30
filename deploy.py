@@ -73,7 +73,11 @@ def put_archived_once(e, n, text):
     return True
 
 
-OPTIONS = ("--no-bak", "--dry-run", "--archive-modules", "--bundle", "--separate", "--only")
+FROZEN = """The build for TI's Python App is frozen: this version is too large for its memory. The one that fits:
+  git switch ti-python-app && python3 deploy.py --archive-modules --bundle
+The native build (docs/UPDATES.md) goes on. --anyway sends this version all the same.
+Nothing was sent."""
+OPTIONS = ("--anyway", "--no-bak", "--dry-run", "--archive-modules", "--bundle", "--separate", "--only")
 
 
 def check_options(argv):
@@ -157,4 +161,7 @@ def _main(argv):
 
 
 if __name__ == "__main__":
+    check_options(sys.argv[1:])
+    if "--anyway" not in sys.argv and "--dry-run" not in sys.argv:
+        sys.exit(FROZEN)
     main(sys.argv[1:])

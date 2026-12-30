@@ -70,6 +70,8 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
 The files are the same in both, so `/mnt` is a link to `/`. The live system is one second older than the release built with it.
 
 ## An empty calculator, the older build of programs: the starter and `archinstall`
+(Frozen since 2026-12-30: use the branch `ti-python-app`.)
+
 Like the USB stick of Arch: a very small Arch84 (9 programs, about 115 KB) that can start, save and run `archinstall`.
 1. Set up the PC side once: `python3 tools/install_bridge.py`. The PC must keep a release (`python3 tools/a84update.py --status`).
 2. Calculator plugged in, at its home screen: `python3 tools/a84update.py --starter`. (`--starter FOLDER` writes the programs to a
