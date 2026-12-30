@@ -1,6 +1,6 @@
 # CAS84
 
-An algebra program for the TI-84 Evo's Python App. It does not need Arch84.
+An algebra program for the TI-84 Evo's Python App. It does not need Arch84. The native Arch84 has the same algebra (`core.py`) as its command `cas`.
 
 | Type | You get |
 | --- | --- |
