@@ -26,10 +26,18 @@ static int is_game(const u8 *p, u32 n) {
     return s == p[0x14D];
 }
 
-static void line(void *arg, int y, const uint8_t *d) {
-    u16 *p = (u16 *)arg + (TOP + y * 3 / 2) * 320 + LEFT;
-    for (int x = 0; x < 160; x += 2, p += 3) { p[0] = colour[d[x]]; p[1] = p[2] = colour[d[x + 1]]; }
-    if (y & 1) memcpy(p + 80, p - 240, 480);
+static void line(void *arg, int y, const uint8_t *d, const uint8_t *shade) {
+    u32 *p = (u32 *)arg + (TOP + y * 3 / 2) * 160 + LEFT / 2;
+    static u32 c[32];                   /* (the sprites' never change) */
+    if (!y) for (int i = 4; i < 32; i++) c[i] = colour[shade[i]];
+    for (int i = 0; i < 4; i++) c[i] = colour[shade[i]];
+    for (int x = 0; x < 160; x += 4, p += 3) {          /* four dots are six: a b b, c d d */
+        u32 k = c[d[x + 1]], m = c[d[x + 3]];
+        u32 a = c[d[x]] | k << 16, b = k | c[d[x + 2]] << 16;
+        m |= m << 16;
+        p[0] = a; p[1] = b; p[2] = m;
+        if (y & 1) { p[160] = a; p[161] = b; p[162] = m; }      /* two lines are three */
+    }
 }
 
 static void say(const char *a, const char *b) {
@@ -58,7 +66,7 @@ static const u8 *saved(const u8 *rom, u32 n) {
 }
 
 static int has_battery(const u8 *rom) {
-    switch (rom[0x147]) { case 3: case 9: case 0x0F: case 0x10: case 0x13: case 0x1B: case 0x1E: return 1; }
+    switch (rom[0x147]) { case 3: case 6: case 9: case 0x0F: case 0x10: case 0x13: case 0x1B: case 0x1E: return 1; }
     return 0;
 }
 

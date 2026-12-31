@@ -23,7 +23,7 @@ def why_not(b):
         return "no Game Boy game (its header is wrong)"
     if b[0x143] == 0xC0:
         return "only for the Game Boy Color"
-    if b[0x147] not in (0, 1, 2, 3, 8, 9, 15, 16, 17, 18, 19, 25, 26, 27, 28, 29, 30):
+    if b[0x147] not in (0, 1, 2, 3, 5, 6, 8, 9, 15, 16, 17, 18, 19, 25, 26, 27, 28, 29, 30):
         return "a cartridge that is not supported"
 
 
