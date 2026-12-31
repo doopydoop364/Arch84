@@ -15,6 +15,7 @@ SAVES = ["A84", "A84E", "A84K", "A84C", "A84Q", "ZTM"] + ["SHIS%d" % i for i in 
 PARTS = [m + chr(c) for m in ("mpi", "mqi") for c in range(ord("a"), ord("z") + 1)]
 SLOTS = ["evp" + chr(c) for c in range(ord("a"), ord("p") + 1)]
 FILLER = "evpz"
+PAIRS = ["NETKEYE", "NETKEYF"]          # the keys of paired computers (arch84_keys.c)
 
 
 def item(evo, name):
@@ -251,6 +252,10 @@ def find(evo, say=lambda s: None):
         if raw is None:
             continue
         out.append((n, raw, n in known or n[3] == "m" and any(k[:3] == n[:3] for k in known)))      # (mpim is code without a mark: ours beside the others)
+    for n in PAIRS:
+        raw = read(evo, n)
+        if raw is not None:
+            out.append((n, raw, raw[:2] in (b"K1", b"K2")))
     raw = read(evo, FILLER)
     if raw is not None:
         out.append((FILLER, raw, raw[:13] == b"ARCH84 filler"))

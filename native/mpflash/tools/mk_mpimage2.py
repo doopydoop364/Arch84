@@ -57,7 +57,7 @@ ram = bytearray(ram_seg.data()[:ram_filesz])
 slot_end = sec(".data")["sh_addr"] + sec(".data")["sh_size"] - ram_vbase
 assert slot_end == ram_filesz and slot_end % 4 == 0
 slots, offs = {}, []
-SLOTS = 720
+SLOTS = 760
 third = slot_end - SLOTS - 8        # arch84_third
 
 

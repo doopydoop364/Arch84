@@ -42,6 +42,8 @@ sys.path.insert(0, os.path.dirname(HERE))
 import A84NT
 from A84NT import T_FAST, T_REQ, T_STATUS, T_DATA, T_FIN
 from a84link import Link, Router, T_NET
+import a84pair
+from a84pair import Pairs
 
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
@@ -225,7 +227,7 @@ class Kept:
 
 class Bridge:
     def __init__(self, screen, keys, hosts=DEFAULT_HOSTS, clock=time.time, fetch=None, ttl=90,
-                 sleep=time.sleep, settle=0.9, updater=None, kept=None):
+                 sleep=time.sleep, settle=0.9, updater=None, kept=None, pairs=None):
         self.kept = kept or Kept()
         self.screen = screen        # .frame() -> (type, seq, payload) or None
         self.keys = keys            # .send(symbols)
@@ -250,7 +252,8 @@ class Bridge:
         self.lost = 0               # chunks the calculator did not get at first
         self.busy = False           # an answer is on its way: no other key presses now
         self.router = Router(lambda p: self.link.put(p))        # the calculator's own network
-        self.link = Link(A84NT.build, self.router.packet)
+        self.pairs = Pairs() if pairs is None else pairs        # the calculators that are paired with this computer
+        self.link = Link(A84NT.build, self.router.packet, self.pairs)
         self.heard = 0
 
     # ---------------------------------------------------------------- network
@@ -327,6 +330,9 @@ class Bridge:
     # ------------------------------------------------------------------ ops
     def handle(self, op, args):
         """-> the answer: one status byte, then data."""
+        if self.pairs and op in (A84NT.OP_GET, A84NT.OP_UPDATE, A84NT.OP_UNINSTALL, A84NT.OP_HTTP, A84NT.OP_WEB):
+            # any program can draw such a request: with them open, the calculator's firewall would be worth nothing
+            return bytes((DENIED,)) + b"paired computer, and this program does not sign yet"
         if op == A84NT.OP_PING:
             return bytes((OK,)) + ("pong %s %d" % (VERSION, int(self.clock()))).encode()
         if op == A84NT.OP_TIME:
@@ -869,10 +875,16 @@ def main(argv=None):
     ap.add_argument("--interval", type=float, default=0.5, help="seconds between screen checks")
     ap.add_argument("--keepalive", type=float, default=150.0, help="seconds between key presses (0 = off)")
     ap.add_argument("-v", "--verbose", action="store_true")
+    ap.add_argument("--pair", action="store_true", help="pair a calculator with this computer, through the bridge that runs")
+    ap.add_argument("--unpair", action="store_true", help="forget all paired calculators; the old requests work again")
+    ap.add_argument("--pairs", default=a84pair.HOME, metavar="DIR", help="where the keys of paired calculators are (%(default)s)")
     a = ap.parse_args(argv)
+    if a.pair or a.unpair:
+        return a84pair.ask(a.pairs, forget=a.unpair)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
-    bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow), kept=Kept(os.path.expanduser("~/.local/share/arch84/indexes")))
+    bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow), kept=Kept(os.path.expanduser("~/.local/share/arch84/indexes")), pairs=Pairs(a.pairs))
+    bridge.link.pairing = a84pair.desk(bridge.pairs, a.pairs)
     from a84update import Updater
     bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
     bridge.uninstaller = uninstall

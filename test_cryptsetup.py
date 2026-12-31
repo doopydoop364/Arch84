@@ -24,6 +24,7 @@ class Chip:
         self.hide = False
         self.cut = cut
         self.writes = 0
+        self.net, self.net_ok = None, True
 
     def _write(self):
         if self.writes == self.cut:
@@ -31,6 +32,9 @@ class Chip:
         self.writes += 1
 
     def crypt(self, k):
+        if k is not True and k == 1:
+            self.net = self.hide, [n for n in self.d if n == "A84C"] != []
+            return self.net_ok
         if k is True or k is False:
             self.hide = k and self.key is not None
         else:
@@ -118,6 +122,21 @@ class CryptsetupTests(unittest.TestCase):
         self.same(st)
         A84QD.decrypt(st)
         self.assertEqual(chip.d, FILES)
+
+    def test_the_keys_of_the_network_go_along(self):
+        # while A84C is there: if the power goes, the next start does it. And before "Done", as the restart after it erases the old copies
+        chip = Chip(FILES)
+        st = self.start(chip)
+        A84QD.encrypt(st, b"pw")
+        self.assertEqual(chip.net, (True, True))
+        A84QD.decrypt(st)
+        self.assertEqual(chip.net, (False, True))
+        chip = Chip(FILES)
+        chip.net_ok = False
+        self.assertRaises(StorageError, A84QD.encrypt, self.start(chip), b"pw")
+        self.assertIn("A84C", chip.d)
+        chip, st = self.boot(chip.d, ["pw"])
+        self.assertEqual((chip.net, "A84C" in chip.d), ((True, True), False))
 
     def test_an_older_arch84_stops(self):
         chip = Chip(FILES)

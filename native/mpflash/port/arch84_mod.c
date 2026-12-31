@@ -75,6 +75,12 @@ int arch84_mod_call(const void *file, void *ram, const mod_api *api, int what, v
 
 const uint32_t *arch84_net_file(void);          /* pack.c: part N of the set that runs, or NULL */
 uint32_t arch84_ms(void);
+int arch84_keys(int what, mod_pair *p);
+
+bool arch84_job(void);
+int arch84_ask(const char *code, const char *who);
+/* not beside another job: it would stand still for as long, and it could have drawn something there */
+__attribute__((used, noinline)) static int asks(const char *code, const char *who) { return !arch84_job() && arch84_ask(code, who); }
 
 /* The module calls these with its own r9 */
 #define HOME(name, real) __attribute__((naked)) static void name(void) { __asm__ volatile ( \
@@ -82,6 +88,8 @@ uint32_t arch84_ms(void);
 HOME(home_ms, arch84_ms)
 HOME(home_random, arch84_random)
 HOME(home_sha, arch84_sha)
+HOME(home_keys, arch84_keys)
+HOME(home_ask, asks)
 
 static const void *loaded;                      /* where the module lies that has been checked */
 
@@ -90,8 +98,21 @@ static const void *loaded;                      /* where the module lies that ha
 bool arch84_mod_busy(const void *p) { return p && p == loaded; }
 
 /* time.net(what, bytearray) -> what the module says. time.net(): forget it and its memory */
+static void table(mod_api *api) {
+    *api = (mod_api){ 0, (uint32_t (*)(const mod_api *))home_ms, (int (*)(const mod_api *, void *, uint32_t))home_random,
+                      (int (*)(const mod_api *, const void *, uint32_t, uint8_t *))home_sha, (int (*)(const mod_api *, int, mod_pair *))home_keys,
+                      (int (*)(const mod_api *, const char *, const char *))home_ask };
+    __asm__ volatile ("mov %0, r9" : "=r" (api->home));
+}
+
 mp_obj_t arch84_net_call(size_t n, const mp_obj_t *a) {
+    mod_api api;
+    table(&api);
     if (!n) {
+        if (MP_STATE_PORT(arch84_net_ram)) {        /* (Python gets this memory next: first the keys go) */
+            uint32_t size = ((const mod_head *)loaded)->data + ((const mod_head *)loaded)->zero;
+            memset(MP_STATE_PORT(arch84_net_ram), 0, size);
+        }
         MP_STATE_PORT(arch84_net_ram) = NULL;
         loaded = NULL;
         return mp_const_none;
@@ -111,9 +132,6 @@ mp_obj_t arch84_net_call(size_t n, const mp_obj_t *a) {
         }
         MP_STATE_PORT(arch84_net_ram) = ram;
     }
-    mod_api api = { 0, (uint32_t (*)(const mod_api *))home_ms, (int (*)(const mod_api *, void *, uint32_t))home_random,
-                    (int (*)(const mod_api *, const void *, uint32_t, uint8_t *))home_sha };
-    __asm__ volatile ("mov %0, r9" : "=r" (api.home));
     return mp_obj_new_int(arch84_mod_call(loaded, MP_STATE_PORT(arch84_net_ram), &api, mp_obj_get_int(a[0]), b.buf, b.len));
 }
 #endif

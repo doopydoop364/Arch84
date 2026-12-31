@@ -102,7 +102,7 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 ## Order
 0. **Done 2026-12-30:** SHA-256 of the packages in the signed index, checked by the bridge (`check_package`); it works once the bridge on the PC is installed again
 1. Measure: size and memory of lwIP, bytes per second upwards, screenshots per second
-2. Signed link and pairing, with the old requests closed for a paired PC
+2. **Done 2026-12-30, on emulated calculators:** signed link and pairing, with the old requests closed for a paired PC
 3. IP, router and firewall together: no version with the first two and without the third
 4. Signatures on the calculator
 5. `nc`, `ssh`, HTTPS; then git, curl and pacman move over
@@ -180,6 +180,30 @@ A frame of `A84NS` with type 6 (a bridge from before does not know it and does n
 
 For the signature: `arch84_hmac` takes 544 bytes at most, and the chip not much more at once. So the tag is an HMAC over the direction, the head of the frame, its length and the chained fingerprint
 of the rest (`chain`), and its key comes from the pairing and both sessions.
+
+## Signed frames and pairing (`link.c`, `pair.c`, `arch84_keys.c`; on the PC `a84link.py`, `a84pair.py`)
+| Kind | Up or down | What |
+|---|---|---|
+| 2 DATA | both | packets, with a tag of 16 bytes |
+| 3 HELLO | up | the calculator's name. Not signed: it only asks for a session |
+| 4 WELCOME | down | the bridge's name, signed: from here on both know the session |
+| 5 NO | down | 1 not paired, 2 unknown session, 3 nobody started `--pair`. Not signed, so it changes nothing that is connected for good |
+| 6 PAIR | both | the steps of pair.c, not signed |
+
+The tag is looked at before anything else changes. It covers the direction, so a frame cannot be sent back to where it came from.
+
+- **The number** depends on both keys and both random values, and the calculator first sends only a fingerprint of its key. Whoever sits in between has to choose before seeing the rest.
+- **The record** NETKEYE / NETKEYF in the Archive holds up to 8 computers. Python gets names, never keys. It is encrypted when the files are; `cryptsetup` changes it over with them, before its "Done".
+- **C draws the question and reads the key**; not beside a job.
+
+**Tries:** the number protects one try, with one chance in a million. So the calculator begins at most 10 pairings until it is restarted (or somebody says yes), one `--pair` takes 3, and its question ends
+after 3 minutes.
+
+## Before a release has the network, and before the real calculator is paired (this blocks both)
+- **A fake calculator side.** A bad Python program can do all of the pairing itself and draw the same question. The computer then trusts the program's key. The number does not help here: it shows
+  that nobody sits in between, not who drew it. Until then: pair right after a restart. A real cure: a question that only C can start, for example from the loader before Python runs.
+- pacman, updates, git, curl and lynx have to use the signed link. Idea: the bridge's old operations as a service inside it, TCP port 84 of 10.84.0.1.
+- N needs its own signed list for updates.
 
 ## Before libslirp is connected (this blocks it)
 - The list of addresses that stay closed also needs **100.64.0.0/10** (Tailscale: this PC is in one), 0.0.0.0/8, 224.0.0.0/4 and 240.0.0.0/4.

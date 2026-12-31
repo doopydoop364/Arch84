@@ -70,6 +70,8 @@ def convert(st):
         if e is not None:
             st._put(name, e)
             st.progress and st.progress()
+    if not TI.crypt(1):             # (the keys of the network, which Python cannot see)
+        raise StorageError("the keys of the network were not written")
     TI.del_list(TODO)
 
 

@@ -8,6 +8,7 @@
 #include "lwip/netif.h"
 #include "lwip/raw.h"
 #include "lwip/timeouts.h"
+#include <string.h>
 
 static const mod_api *A;            /* of the call that runs now */
 static struct netif wire;
@@ -55,6 +56,34 @@ void link_take(uint8_t *b, uint32_t n) {
     if (!p) return;
     pbuf_take(p, b, (uint16_t)n);
     if (wire.input(p, &wire)) pbuf_free(p);
+}
+
+int link_random(uint8_t *to, uint32_t n) { return A->random(A, to, n); }
+int link_sha(const uint8_t *p, uint32_t n, uint8_t *to) { return A->sha256(A, p, n, to); }
+int link_keys(int what, mod_pair *p) { return A->keys(A, what, p); }
+typedef struct { mod_pair p; uint8_t me[8]; } pair_me;
+int link_id(uint8_t *to) {
+    pair_me x;
+    int r = link_keys(KEYS_ID, &x.p);
+    memcpy(to, x.me, 8);
+    return r;
+}
+int link_key(const uint8_t *who, uint8_t *to) {
+    pair_me x;
+    memcpy(x.p.who, who, 8);
+    int r = link_keys(KEYS_GET, &x.p);
+    if (r) memcpy(to, x.p.key, 32);
+    wipe(&x, sizeof x);
+    return r;
+}
+static int ask(const char *number, const char *who) { return A->ask(A, number, who); }
+
+static int pairing(int what) {
+    if (what == 0) { if (!pair_begin()) return NET_BAD; link_say(); return 0; }
+    if (what == 1) return pair_step();
+    int r = pair_ask(ask);
+    link_again();                       /* (a new pair counts at once) */
+    return r;
 }
 
 /* ping: one at a time */
@@ -113,12 +142,19 @@ int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
         netif_set_default(&wire);
         netif_set_link_up(&wire);
         netif_set_up(&wire);
-        uint8_t me[8];
-        if (!api->random(api, me, 8)) return NET_BAD;
-        link_up(me);
+        if (!link_up()) return NET_BAD;
         took = NET_WAIT;
         up = 1;
         return 0;
+    }
+    if (what == NET_WHO || what == NET_FORGET) {
+        pair_me x;
+        if (n < 24) return NET_BAD;
+        memcpy(x.p.who, arg, 8);
+        int r = link_keys(what == NET_WHO ? KEYS_NTH + (arg[0] & 15) : KEYS_DROP, &x.p);
+        if (r && what == NET_WHO) { memcpy(arg, x.p.who, 8); memcpy(arg + 8, x.p.name, 16); }
+        if (r && up && what == NET_FORGET) link_again();
+        return r ? 0 : NET_BAD;
     }
     if (!up) return NET_DOWN;
     int r = NET_BAD;
@@ -127,7 +163,8 @@ int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
         netif_poll(&wire);              /* (first what the last packets and the clock bring) */
         sys_check_timeouts();
         return link_out(arg, n, sys_now());
-    } else if (what == NET_TICK) r = 0;
+    } else if (what == NET_STATE) r = link_state();
+    else if (what == NET_PAIR) r = n ? pairing(arg[0]) : NET_BAD;
     else if (what == NET_PING) r = echo(arg, n);
     else if (what == NET_PONG) { netif_poll(&wire); return took; }
     netif_poll(&wire);                  /* what went to ourselves */

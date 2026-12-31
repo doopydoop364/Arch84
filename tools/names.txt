@@ -148,6 +148,7 @@ frame_rows HD
 fsize HG
 ftype FE
 getkey FZ
+give_back AL
 globs HK
 good_host IA
 grown HL
@@ -221,7 +222,6 @@ save_history KK
 saveas KL
 script_path KN
 segs KO
-serve MJ
 set_buf MC
 set_zone JW
 setting LW

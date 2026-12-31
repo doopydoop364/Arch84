@@ -12,6 +12,7 @@ plugged into (`tools/a84bridge.py`, run as a systemd user service). With it:
 | `curl URL` | print a page |
 | `ping [-c N]` | test the bridge, show the round trip |
 | `ping [-c N] ADDRESS` | the same on the calculator's own network (NETWORK_PLAN.md). So far only 10.84.0.1, the computer, answers |
+| `sudo net pair` | pair with the computer: both show a number, both have to say yes. `net pairs` lists, `sudo net unpair NAME` forgets |
 | `net` | bridge status (version, uptime, allowed hosts) |
 | `ntpdate` | set the clock (`date`) from the computer's |
 | `pacman -Sy` | download the package index from the mirror |
@@ -36,6 +37,10 @@ service. Only `http(s)` is served, redirects are re-checked against the list, bo
 2 MB, the bridge listens on no port, and the calculator can ask for nothing but "GET this URL",
 "time", "ping", "status" and "echo". The mirror used by pacman is `https://doopydoop364.github.io/arch84/pkgs`
 (change it with a one-line file `/etc/pacman.d/mirror` on the calculator; the folder is not there at first: `sudo mkdir -p /etc/pacman.d`).
+
+**Pairing** (for the calculator's own network, NETWORK_PLAN.md): `python3 tools/a84bridge.py --pair` on the computer, then `sudo net pair` on the calculator, right after a restart. The keys are in
+`~/.local/share/arch84/pairs`, which only you can read. **A paired computer refuses what is not signed: pacman, updates, git, curl and lynx stop**, until those programs use the new network. The way back:
+`python3 tools/a84bridge.py --unpair`.
 
 Several programs must never talk to the calculator over USB at the same time; every tool takes the
 shared lock `tools/usblock.py` (`/tmp/arch84-usb.lock`). Use `tools/evo` instead of `python3 evo_usb.py`

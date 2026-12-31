@@ -71,7 +71,7 @@ more	more FILE...	the same as less
 mount	mount	show the root filesystem and where it is stored
 mv	mv [-inuvT] SRC... DEST | mv -t DIR SRC...	move or rename; options as for cp
 neofetch	neofetch	show the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)
-net	net	show the PC bridge: whether it answers, its version, uptime and the hosts it may fetch from
+net	net [pair | pairs | unpair NAME]	show the PC bridge; pair with the computer, list the paired ones, forget one
 nl	nl [-b a|t|n] [FILE...]	number lines; empty ones only with -b a
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
 pacman	pacman -U FILE | -S[yu] [NAME] | -R[scdd] NAME | -Sc[c] | -Sl|-Ss W|-Si N | -Q[ilkopuedtm] [ARG]	.ar84 packages. -U file, -S repo (+deps), -Sy sync, -Su upgrade, -Sc[c] clean, -R remove, -Rs also unneeded deps, -Rc also what needs it, -Rdd anyway, -Q lists (-Qm added -Qe chosen -Qd deps -Qdt orphans). -F COMMAND: who has it. --noconfirm. Quote 'a>=1'
