@@ -104,6 +104,10 @@ class GitTests(unittest.TestCase):
                   "git rm", "git rm nosuch d/b", "ls d", "echo x > a; echo y > d/b; git add d/b; echo z > d/q; git add d/q; echo zz > d/q", "git rm a d/b d/q", "git status -s", "git rm --cached a",
                   "git rm --cached d/q", "rm d/b", "git rm -r -q d", "git status -s", "git rm -rf .", "ls"))
 
+    def test_a_folder_becomes_a_file(self):
+        self.both("git init", "echo a > a", "git add a", "git commit -m 1", "git switch -c s", "rm a; mkdir a a/e; echo q > a/q; echo r > a/e/r", "git add -A", "git commit -m dir",
+                  "git switch main", "ls; cat a", "git switch s", "ls a; cat a/q", "git checkout main", "cat a", "git checkout s", "echo u > a/u", "git switch main", "ls a", "git status -s")
+
     def test_what_would_be_lost_stays(self):
         self.both(*self.START + ("git switch -c new", "echo four >> a; echo u > u", "git add u", "git commit -am new", "git switch main", "echo mine >> a", "git switch new", "cat a", "git restore a", "echo mine > u",
                   "git switch new", "cat u", "rm u", "echo other > d/b", "git switch new", "cat d/b", "git status -s", "git merge main", "git switch main", "git merge new", "git status -s"))
