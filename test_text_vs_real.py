@@ -253,6 +253,8 @@ printf 'a\nb' > u; for s in '$a\' 'a\' '1i\' '$c\' '$!a\' '$i\ '; do sed "$s" u 
 cp g c; sed -i.bak 2d c; cat c c.bak; sed -in 's/one/X/p' c; cat c cn; sed -ni~ 1p c g; ls; cat c c~ g; cp f d/c; sed -i.b 2q d/c d/k; ls d; sed -i.b d nosuch; echo $?; sed -Ei.x 's/(X)/\1\1/' c; cat c c.x
 mkdir x m; echo 1 > x/f; echo 2 > d/f; mv x/f d/f f m; echo $?; cat m/f x/f d/f f; ls x; ls d; ls m; cp d/f f d; echo $?; cat d/f
 mkdir x m; echo 1 > x/f; echo 2 > d/f; cp x/f d/f f m; echo $?; cat m/f x/f d/f; cp f f ./f g m; echo $?; cat m/f; mv g g m; echo $?; cat m/g; cp x/f m; cat m/f; cp -n g f m; echo .; cat m/f
+mkdir x m; echo 1 > x/f; echo 2 > d/f; cp -n x/f d/f m; echo $?; cat m/f; mv -n x/f d/f m; cat m/f x/f d/f; cp -n x/f x/f m; echo $?
+mkdir x m; echo 1 > x/f; echo 2 > d/f; touch -d 2020-01-01 d/f; cp -u x/f d/f m; echo $?; cat m/f; rm m/f; touch -d 2030-01-01 d/f; cp -u x/f d/f m; echo $?; cat m/f
 mkdir -p x/s y/s m; echo 1 > x/s/q; echo 2 > y/s/q; cp -r x/s y/s m; echo $?; cat m/s/q; rm -r m/s; mv x/s y/s m; echo $?; cat m/s/q y/s/q
 cp g c; sort -o c nosuch; echo $?; cat c; sort c nosuch -o c; echo $?; cat c; sort -r nosuch g c; echo $?; sort -c nosuch; echo $?; sort -o c -r c; echo $?; cat c; sort g c nosuch | wc -l
 for o in -e -f -d -L -h -s -r -w -x; do test $o ''; echo $?; test ! $o "$NO"; echo $?; done; [[ -d $NO ]]; echo $?; [[ -e '' || -s "$NO" ]]; echo $?; [ -d "$NO" ] && echo yes; [ '' -nt nosuch ]; echo $?; test -d '' -o -z x; echo $?; [ -d . ]; echo $?
