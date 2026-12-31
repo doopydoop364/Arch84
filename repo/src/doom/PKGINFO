@@ -1,0 +1,4 @@
+version = 1.0
+desc = doom: the engine of the game from 1993 (GPL); the levels come from your computer (manual); needs EVOKER 2
+groups = games
+depends = arch84>=0.0.9
