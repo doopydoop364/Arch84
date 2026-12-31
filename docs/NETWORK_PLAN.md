@@ -90,7 +90,9 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 **Done on 2026-12-31 for the list and the packages** (`A84PN.signed`, `digest`, `A84PC.check`; `NET_SUM` and `NET_SIGNED` in C). The calculator checks the whole list after it is put
 together, also the one that is there when the computer says "nothing new" (304), and the SHA-256 of each package. A missing signature, a 404 for `index2`, or too little memory: refused.
 The key stands in `A84PN.py`. Mirrors of one's own are not signed and work as before; without the network part only the computer checks, and pacman says so.
-Open: (1) the parts of an update (`A84SF`) are still checked by the computer only. (2) An old list with its right signature can be shown again, so that a calculator does not hear
+The same for updates of Arch84 (`A84SF.lists`, `good`, `fetch_`): the signature of each list of parts, the SHA-256 of each part as it lies in flash, and the time in the header, so that an
+old version cannot be passed off as the new one. The first 2 KB of a part are written after that; without them nobody takes it for one.
+Open: (1) the optional parts do not say which version they belong to: old ones, rightly signed, would be taken. (2) An old list with its right signature can be shown again, so that a calculator does not hear
 of a newer version; that needs a date or a number in the list. (3) When `repo/arch84-testing.pub` comes, `A84PN` has to know that key, for `pkgs-testing` only (a test fails until then).
 
 ## 5. Programs

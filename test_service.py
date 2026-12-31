@@ -578,8 +578,8 @@ class ServiceTests(unittest.TestCase):
 
         def full(*a):
             raise MemoryError                                       # cannot be checked for now: then not at all
-        old, A84PN.digest = A84PN.digest, full
-        self.addCleanup(setattr, A84PN, "digest", old)
+        self.addCleanup(setattr, A84PN, "digest", A84PN.digest)
+        A84PN.digest = full
         self.files[url + "cowsay-1.1.ar84"] = good
         self.bridge.cache.clear()
         self.assertRaises(MemoryError, A84PN.fetch, self.sh, "cowsay-1.1.ar84")
