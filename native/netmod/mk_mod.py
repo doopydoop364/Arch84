@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mk_mod.py ELF OUT HEADER: the linked module -> the file for the Archive (mod.h), and a C header with its length and SHA-256 for Arch84."""
+"""mk_mod.py ELF OUT HEADER: the linked module -> the file for the Archive (mod.h), and a C header with its length and fingerprint for Arch84."""
 import hashlib, struct, sys
 from elftools.elf.elffile import ELFFile
 
@@ -34,9 +34,17 @@ def make(elf):
     return out
 
 
+def chain(b):
+    """the fingerprint, as arch84_mod.c computes it: the chip refuses 19 KB at once"""
+    h = bytes(32)
+    for i in range(0, len(b), 480):
+        h = hashlib.sha256(h + b[i:i + 480]).digest()
+    return h
+
+
 if __name__ == "__main__":
     with open(sys.argv[1], "rb") as f:
         out = make(ELFFile(f))
     open(sys.argv[2], "wb").write(out)
-    open(sys.argv[3], "w").write("/* made by mk_mod.py */\n#define MOD_LEN %du\n#define MOD_SHA {%s}\n" % (len(out), ",".join(map(str, hashlib.sha256(out).digest()))))
+    open(sys.argv[3], "w").write("/* made by mk_mod.py */\n#define MOD_LEN %du\n#define MOD_SHA {%s}\n" % (len(out), ",".join(map(str, chain(out)))))
     print("module: %d bytes, %d places to correct" % (len(out), struct.unpack_from("<I", out, 20)[0]))

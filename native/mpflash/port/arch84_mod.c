@@ -1,5 +1,5 @@
 /* arch84_mod.c: loads Arch84's own native module (the network) and calls it. docs/NETWORK_PLAN.md, "Where the C code goes".
- * Only the very module that was built together with this interpreter: its length and SHA-256 are in mod_sum.h. Its data lie in memory that is
+ * Only the very module that was built together with this interpreter: its length and fingerprint (chain, below) are in mod_sum.h. Its data lie in memory that is
  * no Python object. No Python in here: test_mod.py runs this file in an emulated processor. */
 #include <string.h>
 #include "mod.h"
@@ -7,11 +7,25 @@
 
 int arch84_sha(const void *p, uint32_t n, uint8_t *to);     /* 1: done */
 
+/* The chip takes some hundred bytes at once and refuses 19 KB (TI's code around it, 7.1.0.4421). So in a chain: the SHA-256 of the one before
+ * (32 zeros at first) and the next 480 bytes. mk_mod.py does the same. 1: done */
+static int chain(const uint8_t *p, uint32_t n, uint8_t *h) {
+    uint8_t b[32 + 480];
+    memset(b, 0, 32);
+    for (uint32_t i = 0; i < n; i += 480) {
+        uint32_t k = n - i < 480 ? n - i : 480;
+        memcpy(b + 32, p + i, k);
+        if (!arch84_sha(b, 32 + k, h)) return 0;
+        memcpy(b, h, 32);
+    }
+    return n != 0;
+}
+
 static const mod_head *is_ours(const void *file, uint32_t n) {
     static const uint8_t want[32] = MOD_SHA;
     const mod_head *h = file;
     uint8_t got[32];
-    if (n != MOD_LEN || (uintptr_t)file & 3 || !arch84_sha(file, n, got)) return NULL;
+    if (n != MOD_LEN || (uintptr_t)file & 3 || !chain(file, n, got)) return NULL;
     uint8_t bad = 0;
     for (int i = 0; i < 32; i++) bad |= got[i] ^ want[i];
     return bad || h->magic != MOD_MAGIC || h->api != MOD_API ? NULL : h;

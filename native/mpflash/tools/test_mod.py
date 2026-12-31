@@ -61,6 +61,7 @@ class Machine:
 
     def sha(self, uc, *_):
         p, n, to = (uc.reg_read(r) for r in R[:3])
+        if n > 544 or p < 0x20000000: return uc.reg_write(R[0], 0)      # (as the chip: not so much at once)
         uc.mem_write(to, hashlib.sha256(bytes(uc.mem_read(p, n))).digest())
         uc.reg_write(R[0], 1)
 
