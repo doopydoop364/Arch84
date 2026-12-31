@@ -129,6 +129,36 @@ class Command(unittest.TestCase):
         for args in (["-x"], ["-s", "0", "x"], ["a", "b"]):
             self.assertEqual(self.play(args)[2:], (2, A84QC.USAGE))
 
+    def test_the_list_on_the_screen(self):
+        # the icon on the desktop: choose, play, choose again, CLEAR
+        import A84A2
+        import A84TK
+        sh, t = mk()
+        t.rows, t.cols, t.reset = 12, 30, lambda: None
+        self.assertNotIn("CHIP-8", [x[0] for x in A84A2.apps(sh)])
+        sh.vfs.mkdir("/usr/share/chip8")
+        for n in ("ball", "worm"):
+            sh.vfs.write("/usr/share/chip8/" + n, "00E0")
+        self.assertIn(["CHIP-8", "chip8 -l"], [x[:2] for x in A84A2.apps(sh)])
+        seen, keys = [], [("enter", 1), ("enter", 0), ("clear", 0)]
+
+        def choose(ui, rows, i=0, foot="", keys_="clear"):
+            seen.append((list(rows), i, ui.msg))
+            return keys.pop(0)
+        real, played = A84QC.cmd_chip8, []
+
+        def game(sh, args):
+            if "-l" in args:
+                return real(sh, args)
+            played.append(args)
+            return len(played) - 1
+        with mock.patch.object(A84TK.App, "choose", choose), mock.patch.object(A84TK.App, "ok", lambda ui: True), \
+                mock.patch.object(A84QC, "cmd_chip8", game):
+            self.assertEqual(real(sh, ["-m", "-l"]), 0)
+        self.assertEqual(played, [["-m", "/usr/share/chip8/worm"], ["-m", "/usr/share/chip8/ball"]])
+        self.assertEqual([x[:2] for x in seen], [(["ball", "worm"], i) for i in (0, 1, 0)])
+        self.assertIn("ball", seen[2][2])
+
     def test_the_list(self):
         self.assertIn("pacman -S bricks", run(self.sh, self.t, "chip8"))
         self.sh.vfs.write("/usr/share/chip8/b", "1200")

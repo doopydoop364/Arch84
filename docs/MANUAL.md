@@ -296,7 +296,7 @@ Some teachers and exams do not allow programs like these. That is for you to fin
 | `quest` | learn Linux in 24 levels |
 | `cmatrix`, `cowsay`, `fortune` | for fun |
 
-`chip8` plays small games from the 1970s; alone it lists those you have. `evoker` lists the other programs of EVOKER 2, for example games, and `evoker NAME` starts one from here *(calculator)*. The package `gameboy` brings one that plays Game Boy games (not Color, no sound); it is on the desktop, too. The games you send yourself, from a computer: `native/gameboy/send.py`. The package `doom` is the engine of the game from 1993. Its levels come from your computer: `native/doom/build.sh --shareware OUT` downloads the free first episode, makes levels 1 to 3 small enough, and `native/doom/send.py OUT` sends them.
+`chip8` plays small games from the 1970s; alone it lists those you have, and the desktop has an icon that opens the list. `evoker` lists the other programs of EVOKER 2, for example games, and `evoker NAME` starts one from here *(calculator)*. The package `gameboy` brings one that plays Game Boy games (not Color, no sound); it is on the desktop, too. The games you send yourself, from a computer: `native/gameboy/send.py`. The package `doom` is the engine of the game from 1993. Its levels come from your computer: `native/doom/build.sh --shareware OUT` downloads the free first episode, makes levels 1 to 3 small enough, and `native/doom/send.py OUT` sends them.
 
 ## 12. Putting commands together
 

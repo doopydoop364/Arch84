@@ -1,7 +1,7 @@
 # A84QC: chip8 - plays CHIP-8 games (Arch84 module, lazily loaded). The machine is C: ti_graphics.chip8 (native/mpflash/port/arch84_chip8.c),
 # only in the native build. A game is a text of hex digits; # begins a remark (tools/c8asm.py makes them).
 from A84CD import COMMANDS
-USAGE = "usage: chip8 [-m] [-s STEPS] [GAME]"
+USAGE = "usage: chip8 [-l | [-m] [-s STEPS] [GAME]]"
 GAMES = "/usr/share/chip8"
 SIZE = 4672             # of the machine, with its 4 KB
 WHY = ("", "", "an instruction that does not exist", "calls too deep")
@@ -55,7 +55,28 @@ def play(sh, chip8, b, steps, name):
     return why
 
 
+def pick(sh, args):
+    # the program on the desktop: a list of the games, and after a game the list again
+    from A84TK import App
+    ui = App(sh, "CHIP-8")
+    if not ui.ok():
+        sh.err("chip8: -l needs the screen")
+        return 1
+    i = 0
+    while True:
+        L = sorted(sh.vfs.listdir(GAMES)) if sh.vfs.isdir(GAMES) else []
+        k, i = ui.choose(L, i, "ENTER plays, CLEAR ends")
+        if k != "enter":
+            sh.term.reset()
+            return 0
+        if cmd_chip8(sh, args + [GAMES + "/" + L[i]]):
+            ui.msg = "It stopped: chip8 " + L[i]
+        sh.term.reset()
+
+
 def cmd_chip8(sh, args):
+    if "-l" in args:
+        return pick(sh, [a for a in args if a != "-l"])
     steps, new = 11, 0
     while args and args[0][:1] == "-":
         if args[0] == "-m":
