@@ -37,6 +37,9 @@ void link_done(int n) {
 
 static err_t send_(struct netif *n, struct pbuf *p, const ip4_addr_t *to) {
     (void)n; (void)to;
+    uint8_t head[40];
+    pbuf_copy_partial(p, head, sizeof head, 0);
+    if (!wall_out(head, p->tot_len, sys_now())) return ERR_RTE;
     if (many == QUEUE) return ERR_MEM;
     struct pbuf *q = pbuf_clone(PBUF_RAW, PBUF_RAM, p);     /* (TCP keeps p and changes it for the next time) */
     if (!q) return ERR_MEM;
@@ -52,7 +55,7 @@ static err_t begin(struct netif *n) {
 }
 
 void link_take(uint8_t *b, uint32_t n) {
-    struct pbuf *p = n <= 1500 ? pbuf_alloc(PBUF_RAW, (uint16_t)n, PBUF_POOL) : NULL;
+    struct pbuf *p = n <= 1500 && wall_in(b, n, sys_now()) ? pbuf_alloc(PBUF_RAW, (uint16_t)n, PBUF_POOL) : NULL;
     if (!p) return;
     pbuf_take(p, b, (uint16_t)n);
     if (wire.input(p, &wire)) pbuf_free(p);
@@ -126,13 +129,13 @@ static int echo(const uint8_t *arg, uint32_t n) {
     took = NET_WAIT;
     err_t e = raw_sendto(ping, p, &whom);
     pbuf_free(p);
-    return e ? NET_BAD : 0;
+    return e == ERR_RTE ? NET_SHUT : e ? NET_BAD : 0;
 }
 
 int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
     A = api;
     if (what == NET_UP) {
-        if (n < 8 || up) return NET_BAD;
+        if (n < 8 || up || !wall_up(arg, arg + 4)) return NET_BAD;
         ip4_addr_t a, m, g;
         IP4_ADDR(&a, arg[0], arg[1], arg[2], arg[3]);
         IP4_ADDR(&g, arg[4], arg[5], arg[6], arg[7]);

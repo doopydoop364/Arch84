@@ -24,6 +24,11 @@ void pair_end(void);
 void link_again(void);                                          /* the pairs have changed: from the beginning */
 void link_say(void);                                            /* something new to draw */
 
+int wall_up(const uint8_t *own, const uint8_t *computer);       /* wall.c: 4 bytes each; 0: not these */
+int wall_out(const uint8_t *p, uint32_t n, uint32_t now);       /* may this packet go? p holds 40 bytes of it, or all */
+int wall_in(const uint8_t *p, uint32_t n, uint32_t now);
+int wall_public(uint32_t address);
+
 /* net.c has these: */
 int link_get(int i, uint8_t *to, uint32_t room);                /* packet i of those that wait: its length; 0: no such; -1: longer than room */
 void link_done(int n);                                          /* the first n have arrived */

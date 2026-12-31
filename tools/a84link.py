@@ -4,6 +4,7 @@ So far the router answers pings to its own address and nothing else: nothing get
 import hashlib
 import hmac
 import os
+import ipaddress
 import struct
 
 T_NET = 6
@@ -180,8 +181,20 @@ def summed(b):
     return x ^ 0xFFFF
 
 
+SHUT = [ipaddress.ip_network(n) for n in (
+    "0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "192.168.0.0/16",
+    "198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/3")]
+
+
+def public(address, own=()):
+    """may the calculator reach these 4 bytes through this computer? own: the addresses of this computer, which can be public ones"""
+    a = ipaddress.IPv4Address(bytes(address))
+    return bytes(address) not in own and not any(a in n for n in SHUT)
+
+
 class Router:
-    """10.84.0.1: answers pings. Everything else is dropped and counted."""
+    """10.84.0.1: answers pings. Everything else is dropped and counted. What will pass packets on (libslirp) has to ask public() first: the calculator's firewall
+    is the one that counts, but this side must not depend on it."""
     OWN, CALC = bytes((10, 84, 0, 1)), bytes((10, 84, 0, 2))
 
     def __init__(self, send):

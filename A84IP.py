@@ -8,6 +8,7 @@ from A84NS import CANCEL, NetError
 import A84NT
 import A84NU
 
+NET_SHUT = -5
 NET_UP, NET_IN, NET_OUT, NET_STATE, NET_PING, NET_PONG, NET_PAIR, NET_WHO, NET_FORGET = 1, 2, 3, 4, 5, 6, 7, 8, 9
 HOST = (10, 84, 0, 2)
 GATE = (10, 84, 0, 1)
@@ -168,8 +169,9 @@ def ping(sh, to, count):
         sh.out("PING " + to + "\n")
         for i in range(1, count + 1):
             t0 = now_ms()
-            if time.net(NET_PING, bytearray(who + tuple(range(56)))):
-                raise NetError("cannot send")
+            r = time.net(NET_PING, bytearray(who + tuple(range(56))))
+            if r:
+                raise NetError("the firewall does not let it out: not a public address" if r == NET_SHUT else "cannot send")
             ms = -2
             while ms < 0 and ms_since(t0) < 5000:
                 net.turn()

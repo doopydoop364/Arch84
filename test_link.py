@@ -607,11 +607,17 @@ class CalculatorTests(unittest.TestCase):
         self.assertEqual([x for x in words[i + 2:] if x][0][0], 4)
         self.assertEqual((self.log[-1] if isinstance(self.log[-1], tuple) else "", "net" in self.BUSY), ("", False))
 
+    def test_the_firewall_says_no(self):
+        old = self.IP.time.net
+        self.IP.time.net = lambda *a: -5 if a and a[0] == 5 else old(*a)
+        self.assertIn("firewall", self.run_("ping 192.168.1.1"))
+        self.IP.time.net = old
+
     def test_pair_no(self):
-        out = self.pair(yes=0)
+        out = self.pair(0)
         self.assertIn("not paired", out)
         self.assertNotIn("Waiting", out)
-        self.assertIn("--pair", self.pair(ready=2))
+        self.assertIn("--pair", self.pair(1, 2))
         self.sh.vfs.uid = 1000
         self.assertIn("only root", self.run_("net pair"))
 
@@ -693,7 +699,7 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual((os.stat(f).st_mode & 0o777, os.stat(os.path.join(d, "ask")).st_mode & 0o777), (0o600, 0o600))
             again = a84pair.Pairs(d)
             self.assertEqual((again, again.me), (pairs, pairs.me))
-            self.assertEqual(a84pair.ask(d, None, out.append, forget=True), 0)
+            self.assertEqual(a84pair.ask(d, None, out.append, True), 0)
             self.assertEqual((pairs, a84pair.Pairs(d)), ({}, {}))
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(a84pair.ask(d, None, out.append), 1)          # no bridge

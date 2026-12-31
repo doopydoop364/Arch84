@@ -193,6 +193,7 @@ def network(m, names, n):
         while draw(): send()
         return came.pop(0) if came else None
     check("nothing works before the network is up", net(PING, bytes(ME)) == -3 and net(OUT, room=1500) == -3)
+    check("not with another machine as the computer", net(UP, bytes(ME + (192, 168, 1, 1))) == -4)
     check("up; and not a second time", net(UP, bytes(ME + GW)) == 0 and net(UP, bytes(ME + GW)) == -4)
     check("not paired: nothing goes out", net(STATE) == 0 and net(PING, bytes(GW)) == 0 and draw() is None)
     link.pairing = lambda p=a84pair.Pairing(pairs, "pc"): p
@@ -217,30 +218,36 @@ def network(m, names, n):
     send(ip(FAR, ME, 1, icmp(0, ident, seq, b"hello"))); b = net(PONG)
     send(ip(GW, ME, 1, icmp(0, ident, seq, b"hello")))
     check("only the right answer counts, with its time", (a, b, net(PONG)) == (-2, -2, 37))
-    send(ip(FAR, ME, 1, icmp(8, 99, 5, b"are you there")))
+    send(ip(GW, ME, 1, icmp(8, 99, 5, b"are you there")))
     p = out()
-    check("it answers pings, also from far away", p and p[12:20] == bytes(ME + FAR) and summed(p[20:]) == 0 and p[20:] == icmp(0, 99, 5, b"are you there"))
-    send(ip(FAR, (10, 84, 0, 3), 1, icmp(8, 99, 5, b"x"))); a = out()
-    bad = bytearray(ip(FAR, ME, 1, icmp(8, 99, 5, b"x"))); bad[10] ^= 1
+    check("it answers pings of the computer", p and p[12:20] == bytes(ME + GW) and summed(p[20:]) == 0 and p[20:] == icmp(0, 99, 5, b"are you there"))
+    send(ip(GW, (10, 84, 0, 3), 1, icmp(8, 99, 5, b"x"))); a = out()
+    bad = bytearray(ip(GW, ME, 1, icmp(8, 99, 5, b"x"))); bad[10] ^= 1
     send(bytes(bad))
     check("not what is for others, not what is damaged", a is None and out() is None)
     syn = struct.pack(">HHIIBBHHH", 4000, 80, 1000, 0, 0x50, 2, 1000, 0, 0)
     pseudo = bytes(FAR + ME) + struct.pack(">BBH", 0, 6, 20)
     syn = syn[:16] + struct.pack(">H", summed(pseudo + syn)) + syn[18:]
-    send(ip(FAR, ME, 6, syn)); p = out()
-    check("a connection from outside is turned down (RST)", p and p[9] == 6 and p[33] & 4 and out() is None)
+    send(ip(FAR, ME, 6, syn)); a = out()
+    send(ip(FAR, ME, 1, icmp(8, 99, 5, b"x")))
+    check("firewall: not a word to a ping or a connection from outside", a is None and out() is None)
+    check("firewall: nothing to addresses that are not public", all(net(PING, bytes(x) + b"x") == -5 for x in ((192, 168, 1, 1), (10, 84, 0, 3), (100, 100, 1, 1), (255,) * 4)) and out() is None)
+    net(PING, bytes(FAR) + b"hello"); p = out(); m.ms += 21
+    ident, seq = struct.unpack_from(">HH", p, 24)
+    send(ip(FAR, ME, 1, icmp(0, ident, seq, b"hello")))
+    check("firewall: but a public one, and its answer", net(PONG) == 21)
     for k in range(300):
-        send(ip(FAR, ME, 1, icmp(8, 99, k, bytes(k * 3)))); p = out()
+        send(ip(GW, ME, 1, icmp(8, 99, k, bytes(k * 3)))); p = out()
         if not p or len(p) != 28 + k * 3: break
     check("300 pings of all sizes: no memory gets lost", k == 299)
-    for k in range(12): link.put(ip(FAR, ME, 1, icmp(8, 99, k, b"x")))
+    for k in range(12): link.put(ip(GW, ME, 1, icmp(8, 99, k, b"x")))
     send()                                      # (12 packets in one frame, their answers in the next)
     got = 0
     while out(): got += 1
     check("too many at once: some are lost, and it goes on", 0 < got <= 8 and net(PING, bytes(ME)) == 0 and net(PONG) == 0)
     rnd = random.Random(3)
     for k in range(3000):
-        q = bytearray(ip(FAR, ME, rnd.choice((1, 6, 17, 2)), rnd.randbytes(rnd.randrange(0, 90)))) if k % 3 else bytearray(rnd.randbytes(rnd.randrange(1, 90)))
+        q = bytearray(ip(GW if k & 1 else FAR, ME, rnd.choice((1, 6, 17, 2)), rnd.randbytes(rnd.randrange(0, 90)))) if k % 3 else bytearray(rnd.randbytes(rnd.randrange(1, 90)))
         if k % 3 == 2:
             for _ in range(3): q[rnd.randrange(20)] = rnd.randrange(256)
             q[10:12] = b"\0\0"; q[10:12] = struct.pack(">H", summed(bytes(q[:20])))
@@ -248,7 +255,7 @@ def network(m, names, n):
         while out(): pass
         m.ms += 50
     m.ms += 5000; send(); out()
-    send(ip(FAR, ME, 1, icmp(8, 99, 5, b"still there?"))); p = out()
+    send(ip(GW, ME, 1, icmp(8, 99, 5, b"still there?"))); p = out()
     check("3,000 packets of rubbish: still there", p and p[28:] == b"still there?")
     router = a84link.Router(link.put); link.got = router.packet
     a = net(PING, bytes(GW) + b"hello"); draw(); m.ms += 21; send(); b = net(PONG)

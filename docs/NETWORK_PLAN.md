@@ -62,6 +62,10 @@ bridge: checks the signature, NAT      PC
   a program in the same interpreter can replace its functions.
 - Rules are for addresses and ports, not for programs: all Python programs share one interpreter, so "which program is this" cannot be trusted.
 
+**There since 2026-12-30** (`native/netmod/wall.c`), the fixed part, on emulated calculators: out only to public addresses and to the computer (ping, names on UDP 53, the bridge's services on
+TCP 84); in only answers to what went out. IPv6 is off. The two addresses of the link are fixed in C. The computer's side has the same list (`a84link.public`). Still to do: the user's own rules,
+with the password asked in C.
+
 **What it does not stop**
 - Native programs (EVOKER apps): they can read all memory, the key too.
 - Bugs in the interpreter or our C. `MICROPY_PERSISTENT_CODE_LOAD` is on: check whether a program can load bytecode of its own, as made-up bytecode can break out.
@@ -206,8 +210,8 @@ after 3 minutes.
 - N needs its own signed list for updates.
 
 ## Before libslirp is connected (this blocks it)
-- The list of addresses that stay closed also needs **100.64.0.0/10** (Tailscale: this PC is in one), 0.0.0.0/8, 224.0.0.0/4 and 240.0.0.0/4.
-- libslirp's `disable_host_loopback` closes only 127.0.0.1. The PC's other addresses (at home, Tailscale) would stay open: the router needs the same list as the firewall.
+- Done: the closed list, on both sides, with Tailscale's 100.64.0.0/10.
+- libslirp's `disable_host_loopback` closes only 127.0.0.1. The router has to ask `a84link.public(address, own)` first, with all addresses of this PC in `own`: one of them can be a public one.
 - libslirp speaks Ethernet: the router has to add and take off the heads, and answer ARP.
 
 ## Open questions
