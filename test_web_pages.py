@@ -1,7 +1,10 @@
 """tools/a84web.py: pages for the browser, from public addresses only."""
 import gzip
 import os
+import random
+import re
 import sys
+import time
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
@@ -15,6 +18,35 @@ def lookup(host, port, type=0):
     if host not in HOSTS:
         raise OSError("Name or service not known")
     return [(0, 0, 0, "", (a, port)) for a in HOSTS[host]]
+
+
+def slim_as_before(s, site=""):
+    # slim() as it was with regular expressions, which can take hours on a page made for it: what it gives is still the measure
+    def tag(m):
+        end, name, rest = m.group(1), m.group(2).lower(), m.group(3)
+        if name in W.DROP:
+            return ""
+        if end:
+            return "</" + name + ">"
+        keep = "".join(" %s=%s" % (k.lower(), v) for k, v in W.ATTR.findall(rest) if k.lower() in W.WITH.get(name, ()))
+        if name == "div" and re.search(r"\srole=[\"']?main", rest):
+            name = "main"
+        return "<" + name + keep + ">"
+    s = re.sub(r"<!--.*?-->|<(script|style|svg|noscript|template|math|iframe|select|video|audio|canvas)\b.*?</\1\s*>|<!DOCTYPE[^>]*>", "", s, flags=re.I | re.S)
+    s = re.sub(r'<div id="p-lang-btn".*?</ul>', "", s, flags=re.S)
+    s = re.sub(r'<nav[^>]*class="vector-toc-landmark".*?</nav>', "", s, flags=re.S)
+    s = re.sub(r'<span class="mw-editsection">.*?</a>.*?</span></span>', "", s, flags=re.S)
+    s = re.sub(r"<(/?)([a-zA-Z][\w-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>", tag, s)
+    if site:
+        s = re.sub(r"""(<a href=["'])""" + re.escape(site) + r"(?=/(?!/))", r"\1", s)
+    parts = re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
+    return "".join(p if p.startswith("<pre>") else re.sub(r"\s+", " ", p) for p in parts)
+
+
+PIECES = ["<", ">", '"', "'", "<a", "<a ", "</a>", "<A href='x'>", '<a href="https://s.org/p">', "<!--", "-->", "<!DOCTYPE html>", "<!doctype", "<script>", "</script>", "</SCRIPT >",
+          "<style>", "</style", "<scriptx>", "<svg", "</svg>", "<div role=main>", "<div", " role='main'", "<pre>", "</pre>", "<pre class=x>", " ", "  ", "\n", "x", "text", "=", "<b>",
+          "</b>", '<div id="p-lang-btn"', "<ul>", "</ul>", "<nav", ' class="vector-toc-landmark"', "</nav>", '<span class="mw-editsection">', "</span></span>", "</span>",
+          "<input type=text name=q>", "<img alt='c'>", "<form action=/s method=get>", "\u00fc", "-", "/", "<1>", "</ >", "<a-b c=d>", "<math>", "</math>", "\t"]
 
 
 class Answer:
@@ -59,6 +91,21 @@ class WebTests(unittest.TestCase):
         self.assertEqual(W.slim("""<!DOCTYPE html><html lang=en><!-- <p>x --><head><title>T</title><style>a>b{}</style></head><body class="x>y"><div role="main" id=c><p style='a"b'>Some  <b>bold</b>
 text<a class=q href="/x?a=1" title="<no>">l</a><SCRIPT src=x>if (a < b) "</p>";</SCRIPT><pre class=c>a  b\n c</pre><img src=x alt='A cat'><input type="search" name=q disabled></div>"""),
                          '<head><title>T</title></head><main><p>Some bold text<a href="/x?a=1">l</a><pre>a  b\n c</pre><img alt=\'A cat\'><input type="search" name=q></div>')
+
+    def test_a_page_made_to_be_slow(self):
+        # with regular expressions 8,000 "<a " took 4.5 s, and 300 KB of them would take minutes, 1.5 MB hours: each "<" looked up to the end
+        for x in ("<a ", '<a "', "<a ''\"", "<script>", "<!--", "<!doctype", '<div id="p-lang-btn"', "<nav", '<nav class="vector-toc-landmark"',
+                  '<span class="mw-editsection"></a>', "<pre>", "<a<b", "<a '>"):
+            t = time.time()
+            W.slim(x * (300000 // len(x)), "https://site.org")
+            self.assertLess(time.time() - t, 3, x)
+
+    def test_what_comes_out_is_as_before(self):
+        r = random.Random(84)
+        for n in range(4000):
+            s = "".join(r.choice(PIECES) for _ in range(r.randint(0, 40)))
+            site = r.choice(("", "https://s.org"))
+            self.assertEqual(W.slim(s, site), slim_as_before(s, site), s)
 
     def test_links_on_the_same_site_are_short(self):
         # "//x" would be another host, and a name that only begins the same is another site
