@@ -132,6 +132,7 @@ decode_stream GF
 deepest_first GG
 delim GH
 dep_ok GI
+digest_of HC
 dnew GK
 drain MX
 dtext GM

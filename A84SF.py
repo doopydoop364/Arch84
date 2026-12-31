@@ -2,7 +2,10 @@
 # parts itself and writes them into the Archive beside those that run: there are two sets of names, MPI? and MQI?. The part
 # ?X comes last and makes the set whole; the loader takes the newest whole set (native/mploader/pick.h). So nothing is
 # lost if the cable is pulled or the power goes: what runs now stays until the new one has run once (tidy).
+# The list of parts is signed and has the SHA-256 of each: both are checked here (A84PN), whatever computer brought them. The beginning of a part is
+# written last, after that check: without it nobody takes the part for one.
 import gc
+import time
 from A84FS import TI, VFSError
 
 CLEANS = 0x78000
@@ -13,7 +16,7 @@ WITHOUT = "/var/lib/pacman/without"     # those that are not wanted
 
 def built(p):
     # the time in the header of a part ?X
-    return 0 if p is None or len(p) < 80 else p[64] | p[65] << 8 | p[66] << 16 | p[67] << 24
+    return 0 if p is None or len(p) < 80 or p[0] == 255 else p[64] | p[65] << 8 | p[66] << 16 | p[67] << 24
 
 
 def other():
@@ -42,12 +45,29 @@ def drop(o):
             TI.part(o + c, 0)
 
 
-def good(name, n, s):
+def good(name, n, s, sha="", head=None):
+    # is this part what the list says? head: how it begins, when that is not written yet. sha: its SHA-256 as well
     p = TI.part(name)
     if p is None or len(p) != n:
         return False
-    a, b = TI.adler(1, 0, p)
-    return "%x-%x" % (b, a) == s
+    k = len(head) if head else 0
+    a, b = TI.adler(1, 0, head) if head else (1, 0)
+    if k < n:
+        a, b = TI.adler(a, b, p[k:] if k else p)
+    if "%x-%x" % (b, a) != s:
+        return False
+    if not sha:
+        return True
+    from A84PN import digest_of
+    h = digest_of(pieces(p, n, head), 1)
+    return h is None or "".join(["%02x" % x for x in h]) == sha
+
+
+def pieces(p, n, head):
+    if head:
+        yield head
+    for k in range(len(head) if head else 0, n, PART):
+        yield bytes(p[k:k + PART])
 
 
 def mine(c):
@@ -62,7 +82,7 @@ def there(name):
             if TI.part() is None:       # (in a browser: no set of parts, all is in one)
                 return True
             p = TI.part(mine(c))        # (whole: its letter is in the last bytes, tools/mk_xip.py)
-            return p is not None and len(p) > 12 and p[len(p) - 8] == ord(c)
+            return p is not None and len(p) > 12 and p[len(p) - 8] == ord(c) and p[0] == 65
 
 
 def unwanted(vfs):
@@ -92,7 +112,7 @@ def folder(c):
 
 
 def listed(lines, opt=""):
-    # the list of parts, "NAME BYTES SUM ..." -> [(last letter, bytes, sum)], X at the end. opt: only these optional ones
+    # the list of parts, "NAME BYTES SUM SHA256" -> [(last letter, bytes, sum, SHA-256 or "")], X at the end. opt: only these optional ones
     out = []
     for ln in lines:
         w = ln.split(" ")
@@ -100,7 +120,7 @@ def listed(lines, opt=""):
             continue            # (one that a later version has. Until 2026-12-30 this made the whole list a wrong one)
         if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in (opt or "MPQRSTUVWYZX") or not 0 < int(w[1]) <= 65000:
             raise ValueError("list of parts")
-        out.append((w[0][3], int(w[1]), w[2]))
+        out.append((w[0][3], int(w[1]), w[2], w[3] if len(w) > 3 else ""))
     out.sort(key=lambda x: (x[0] == "X", x[0]))        # (Y and Z are packs too)
     have = [x[0] for x in out]
     if opt:
@@ -111,10 +131,10 @@ def listed(lines, opt=""):
 
 
 def load(sh, url, name, n):
-    # downloads one part into the Archive
+    # downloads one part into the Archive -> how it begins: that is not written yet
     import A84NT
     buf = bytearray()
-    st = [None, 0]
+    st = [None, 0, b""]
 
     def sink(raw):
         if st[0] is None:
@@ -125,7 +145,10 @@ def load(sh, url, name, n):
             return
         while len(buf) >= PART or st[1] + len(buf) == n and buf:
             k = min(PART, len(buf))
-            TI.part(name, st[1], buf[:k])
+            if st[1]:
+                TI.part(name, st[1], buf[:k])
+            else:
+                st[2] = buf[:k]
             st[1] += k
             buf[:] = buf[k:]
     A84NT.request(sh, A84NT.OP_GET, (url + "#+").encode(), sink, 60.0, 20.0, "update")
@@ -133,23 +156,27 @@ def load(sh, url, name, n):
         raise A84NT.NetError(A84NT.explain(st[0] or 0, bytes(buf)))
     if st[1] != n or buf:
         raise A84NT.NetError("wrong size")
+    return st[2]
 
 
-def fetch(sh, url, o, todo):
+def fetch(sh, url, o, todo, when=0):
     import A84NT
+    from A84PN import unload
     held = A84NT.hold(sh)
     try:
-        fetch_(sh, url, o, todo)
+        fetch_(sh, url, o, todo, when)
     finally:
         if held:
             A84NT.release()
+        unload()
 
 
-def fetch_(sh, url, o, todo):
+def fetch_(sh, url, o, todo, when):
+    # when: the time that the header has to have. Every list was signed once: else an old version could be passed off as the new one
     # downloads these parts, or takes them from the version that runs when they did not change
     import A84NT
     for i in range(len(todo)):
-        c, n, s, at = todo[i]
+        c, n, s, sha, at = todo[i]
         gc.collect()
         sh.k.spin("(" + str(i + 1) + "/" + str(len(todo)) + ") Arch84, " + str((n + 1023) // 1024) + " KB")
         old = mine(c)
@@ -157,13 +184,17 @@ def fetch_(sh, url, o, todo):
         TI.part(o + c, n)
         if same:
             p = TI.part(old)
-            for k in range(0, n, PART):
+            head = bytearray(p[:PART])
+            for k in range(PART, n, PART):
                 TI.part(o + c, k, bytearray(p[k:k + PART]))
                 sh.k.tick()
         else:
-            load(sh, url + at + "MPI" + c, o + c, n)
-        if not good(o + c, n, s):
-            raise A84NT.NetError("a part arrived damaged")
+            head = load(sh, url + at + "MPI" + c, o + c, n)
+        if not good(o + c, n, s, sha, head):
+            raise A84NT.NetError("a part arrived damaged, or Arch84 did not sign it")
+        if when and c == "X" and built(head) != when:
+            raise A84NT.NetError("this is another version than the list says")
+        TI.part(o + c, 0, head)
 
 
 def room(sh, todo):
@@ -183,12 +214,14 @@ def room(sh, todo):
 
 
 def lists(sh, build, core, names):
-    # -> (where the parts are, [(last letter, bytes, sum, folder)]), X at the end
+    # -> (where the parts are, [(last letter, bytes, sum, SHA-256, folder)]), X at the end
     import A84NT
-    from A84PN import mirror
+    from A84PN import mirror, ours, signed
     m = mirror(sh.vfs)
+    own = ours(m)
     url = m[:m.rfind("/")] + "/sys/" + build + "/"
     out = []
+    said = False
     for at in "opt/", "net/", "":
         cs = "".join([c for n, c in OPT if n in names and folder(c) == at])
         if not (cs if at else core):
@@ -201,7 +234,20 @@ def lists(sh, build, core, names):
                 raise
             sh.err("warning: the package network did not come: " + str(e))      # (a version without it. absent() finds it later, if there is one)
             continue
-        out += [p + (at,) for p in listed("".join(text).strip().split("\n"), cs)]
+        text = "".join(text)
+        if own:
+            sig = []
+            A84NT.fetch_text(sh, url + at + "parts.sig", sig.append, 1000, "signature")
+            ok = signed(text, "".join(sig))
+            if ok is False:
+                raise A84NT.NetError("Arch84 did not sign this list of parts")
+            if ok is None and hasattr(time, "net") and not said:
+                said = True
+                sh.err("warning: without the network part only the computer checks who signed this")
+        got = [p + (at,) for p in listed(text.strip().split("\n"), cs)]
+        if own and [p for p in got if len(p[3]) != 64]:
+            raise ValueError("list of parts")
+        out += got
     return url, out
 
 
@@ -220,7 +266,7 @@ def change(sh, build, names):
             if n not in names and TI.part(mine(c)) is not None:
                 TI.part(mine(c), 0)
         want(sh.vfs, names)
-    except (A84NT.NetError, ValueError, RuntimeError, VFSError) as e:
+    except (A84NT.NetError, ValueError, RuntimeError, MemoryError, VFSError) as e:
         sh.k.stop_spin()
         for n, c in OPT:
             if not there(n) and TI.part(mine(c)) is not None:
@@ -234,11 +280,16 @@ def change(sh, build, names):
 def install(sh, build):
     # -> exit status
     import A84NT
+    from A84PN import unload
     o = other()[0]
     no = unwanted(sh.vfs)
     try:
         url, parts = lists(sh, build, True, [n for n, c in OPT if n not in no])
-        todo = [p for p in parts if not good(o + p[0], p[1], p[2])]
+        todo = [p for p in parts if not good(o + p[0], p[1], p[2], p[3])]
+        unload()
+        when = int(build.split(".")[0])
+        if not todo and built(TI.part(o + "X")) != when:
+            raise ValueError("this is another version than the list says")
         if todo and todo[-1][0] != "X":
             todo.append(parts[-1])      # (it says that all is there: again, after the rest)
         if not room(sh, todo):
@@ -248,8 +299,8 @@ def install(sh, build):
         for n, c in OPT:
             if c not in [p[0] for p in parts] and TI.part(o + c) is not None:
                 TI.part(o + c, 0)
-        fetch(sh, url, o, todo)
-    except (A84NT.NetError, ValueError, RuntimeError) as e:
+        fetch(sh, url, o, todo, when)
+    except (A84NT.NetError, ValueError, RuntimeError, MemoryError) as e:
         sh.k.stop_spin()
         sh.err("error: not updated, this version stays: " + str(e))
         return 1
