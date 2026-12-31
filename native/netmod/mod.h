@@ -46,4 +46,4 @@ enum {
     NET_FORGET,         /* the 8 bytes: this computer is no longer paired */
 };
 enum { PAIR_NONE, PAIR_CALLS, PAIR_CLOSED, PAIR_READY, PAIR_DONE };     /* no answer yet; the bridge does not pair now; the number is there; stored */
-enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4 };
+enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4, NET_SHUT = -5 /* the firewall does not let it out */ };
