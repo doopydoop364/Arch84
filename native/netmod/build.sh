@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# build.sh OUT PYTHON: the native module -> OUT/net.bin (part N of the Archive) and OUT/mod_sum.h (its length and SHA-256, for arch84_mod.c)
+# [DK=.../arm-none-eabi-] build.sh OUT PYTHON: the native module -> OUT/net.bin (part N of the Archive) and OUT/mod_sum.h (its length and SHA-256, for arch84_mod.c)
 set -euo pipefail
-H=$(cd "$(dirname "$0")" && pwd); DK=/opt/devkitpro/devkitARM/bin/arm-none-eabi-; T=$(mktemp -d); trap 'rm -rf -- "$T"' EXIT; cd "$H"
+H=$(cd "$(dirname "$0")" && pwd); DK=${DK:-/opt/devkitpro/devkitARM/bin/arm-none-eabi-}; T=$(mktemp -d); trap 'rm -rf -- "$T"' EXIT; cd "$H"
 F="-fpic -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative -fvisibility=hidden -mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft -Os -std=c99 -ffreestanding -ffunction-sections -fdata-sections -fno-tree-loop-distribute-patterns -I. -isystem lwip/include"
 for f in mod net lib; do ${DK}gcc -c $F -Wall -Wextra -Werror $f.c -o "$T/$f.o"; done
 for f in $(find lwip/core -name '*.c' | LC_ALL=C sort); do ${DK}gcc -c $F -w "$f" -o "$T/lw_$(basename "$f" .c).o"; done

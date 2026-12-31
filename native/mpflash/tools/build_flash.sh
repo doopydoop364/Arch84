@@ -45,7 +45,7 @@ if [ -n "${KEY_HARVEST:-}" ]; then KIDEF="$KIDEF -DARCH84_KEY_HARVEST"; fi
 cd "$ROOT"
 cp "$HERE"/port/* "$PORT"/       # the MicroPython checkout is only where it is compiled
 echo ">> the native module (native/netmod): first, as its SHA-256 goes into the interpreter"
-bash "$SRC/native/netmod/build.sh" "$IMG" "$ROOT/.venv-emu/bin/python3"
+DK="$DK" bash "$SRC/native/netmod/build.sh" "$IMG" "$ROOT/.venv-emu/bin/python3"
 cp "$SRC/native/netmod/mod.h" "$IMG/mod_sum.h" "$PORT/"
 echo ">> clean stale outputs"
 rm -rf "$B" "$IMG/mpim.bin" "$IMG/mpix.bin" "$IMG/code3.bin" "$IMG/libmp_app.so"
