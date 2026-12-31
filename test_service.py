@@ -448,6 +448,12 @@ class ServiceTests(unittest.TestCase):
         self.asked, self.says = [], [1]
         self.assertEqual(self.ssh(me + "@git.example.org echo in; cat"), (0, "in\n", ""))
         self.assertEqual(self.asked, [(4, who, None)])                                  # it is asked each time
+        self.sshd("PasswordAuthentication no", "KbdInteractiveAuthentication no")       # nothing but keys, as GitHub
+        self.asked, self.says = [], [1]
+        self.assertEqual((self.ssh(me + "@git.example.org echo in"), len(self.asked)), ((0, "in\n", ""), 1))
+        self.asked, self.says = [], [0]
+        self.assertEqual((self.ssh(me + "@git.example.org echo in")[2], len(self.asked)), ("ssh: " + me + ": Permission denied", 1))
+        self.sshd()
         self.asked, self.says = [], [0, b"blue sky"]                                    # not with the key: with the password
         self.assertEqual((self.ssh(me + "@git.example.org echo in"), [a[0] for a in self.asked]), ((0, "in\n", ""), [4, 2]))
         old = self.own

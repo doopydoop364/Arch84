@@ -98,9 +98,9 @@ def talk(sh, net, user, command, b, live, word):
                 gave = 0
                 if tries < 3 and ways & 10:
                     sh.err("Permission denied, please try again.")
-            if tries == 3 or ways and not ways & 10:
+            r = NET_SHUT if tries == 3 else ask(sh, net, word)
+            if r == NET_SHUT:
                 raise NetError(user + ": Permission denied")
-            r = ask(sh, net, word)
             if r < 1:
                 raise NetError("no password")
             if r == 1:

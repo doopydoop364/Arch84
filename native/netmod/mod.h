@@ -64,7 +64,7 @@ enum {
 enum {
     SSH_BEGIN,          /* connection, port (2), "host\0user\0": from now on Python cannot read or write that connection */
     SSH_TURN,           /* -> state + 256 * why it is over (ssh.h) */
-    SSH_ASK,            /* the question that is next: is this the right server, the user's key if there is one (once; not if arg[1]), or the password. 1: yes, 2: that key signs, 3: it must not, or the server asks itself: once more */
+    SSH_ASK,            /* the question that is next: is this the right server, the user's key if there is one (once; not if arg[1]), or the password. 1: yes, 2: that key signs, 3: it must not, or the server asks itself: once more; NET_SHUT: no way is left */
     SSH_WAYS,           /* ssh_ways() + 16 * ssh_fails() */
     SSH_RUN,            /* columns (0: no terminal), rows, 0, the command and a zero; no command: a shell */
     SSH_READ,           /* what came is at arg; + 65536: errors */
