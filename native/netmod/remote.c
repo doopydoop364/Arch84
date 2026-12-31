@@ -157,6 +157,7 @@ static int ask(int word_only) {
             wipe(key, sizeof key);
             return r;
         } else if ((ssh_ways() & 10) == 8) return ssh_talk(G.user) ? 3 : 0;
+        else if (ssh_ways() && !(ssh_ways() & 2)) return NET_SHUT;
         int r = link_ask(ASK_SECRET, word, who) && ssh_password(G.user, word);
         wipe(word, sizeof word);
         return r;
