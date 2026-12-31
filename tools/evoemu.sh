@@ -19,7 +19,7 @@ s = socket.socket(socket.AF_UNIX); s.settimeout(30); s.connect(sys.argv[1]); s.s
 a = s.makefile().readline().strip(); print(a); sys.exit(a[:2] != "ok")
 P
     ;;
-  run) EVO_USB_SERIAL="$D/tty" ARCH84_USB_LOCK="$D/lock" SHOTDIR="${SHOTDIR:-$D}" exec "$@";;
+  run) EVO_USB_SERIAL="$D/tty" ARCH84_USB_LOCK="$D/lock" ARCH84_BACKUPS="$D/backups" SHOTDIR="${SHOTDIR:-$D}" exec "$@";;       # (of the automatic backups only 10 stay: these must not push out those of a real one)
   install) export SHOTDIR=$D; M=$WT/native/mpflash/tools; E=${EVOKER_ONLY:-$D}; R="$0 $D run"; cd "$WT"; export SPEED=${SPEED:-12} LIMIT=${LIMIT:-180}
     if [ -z "$EVOKER_ONLY" ]; then
       "$0" "$D" start "$1" && $R bash -c ". $M/device.sh; wait_for any && fresh_calc_screen" && $R python3 $M/install_loader.py --install &&

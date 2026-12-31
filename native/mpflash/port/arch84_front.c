@@ -88,6 +88,7 @@ MP_DEFINE_CONST_FUN_OBJ_1(arch84_cards_o, f_cards);
 
 /* time.screen() -> a copy of the screen, 30 pieces: [bits for a pixel | colours - 1 | the colours | pixels] packed (arch84_lz.c);
  * more than 16 colours in a piece: [16 | 0 | pixels]. time.screen(copy) shows it again. */
+uint16_t arch84_top(uint16_t c);        /* arch84_gfx.c */
 static mp_obj_t f_screen(size_t n, const mp_obj_t *a) {
     uint32_t *api = arch84_api();
     volatile uint16_t *fb = (volatile uint16_t *)api[0];
@@ -110,10 +111,13 @@ static mp_obj_t f_screen(size_t n, const mp_obj_t *a) {
             mp_obj_t v[6] = { it[s], MP_OBJ_NEW_SMALL_INT(2), MP_OBJ_NEW_SMALL_INT(c.len), out, MP_OBJ_NEW_SMALL_INT(0), MP_OBJ_NEW_SMALL_INT(size) };
             arch84_unlz(6, v);
             int bits = b[0], k = b[1];
-            if (bits == 16) { for (int i = 0; i < PX; i++) fb[i] = b[2 + 2 * i] | b[3 + 2 * i] << 8; continue; }
+            if (bits == 16) for (int i = 0; i < PX; i++) fb[i] = b[2 + 2 * i] | b[3 + 2 * i] << 8;
+            else {
             memcpy(col, b + 2, 2 * (k + 1));
             const uint8_t *p = b + 2 + 2 * (k + 1);
             for (int i = 0; i < PX; i++) fb[i] = col[p[i * bits >> 3] >> (i * bits & 7) & ((1 << bits) - 1)];
+            }
+            if (s * ROWS < 30) for (int i = 0; i < PX && s * ROWS + i / 320 < 30; i++) fb[i] = arch84_top(fb[i]);      /* (Python can have changed the copy) */
             continue;
         }
         int k = 0;

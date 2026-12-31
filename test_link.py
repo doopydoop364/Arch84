@@ -385,6 +385,31 @@ class Cable(unittest.TestCase):
             self.step()
         self.assertEqual((self.c.link_state(), self.went), (UP, [b"hello"]))
 
+    def test_paired_again(self):
+        # the calculator says yes first, and hello at once: the computer knows the old key then, and must not stay with it after its own yes
+        self.pairing()
+        self.say(1)
+        self.open.accept()
+        for i in range(3):
+            self.step()
+        old = dict(self.mine)
+        self.open = a84pair.Pairing(self.pairs, "my-computer")
+        self.c.link_up()
+        self.assertEqual(self.c.pair_begin(), 1)
+        self.c.link_say()
+        for i in range(4):
+            self.step()
+        self.assertEqual(self.say(1)[0], 1)
+        for i in range(2):
+            self.step()
+        self.assertNotEqual(self.c.link_state(), UP)
+        self.open.accept()
+        self.assertNotEqual(self.mine, old)
+        self.out.append(b"hello")
+        for i in range(4):
+            self.step()
+        self.assertEqual((self.c.link_state(), self.went), (UP, [b"hello"]))
+
     def test_forgotten_on_the_computer(self):
         # counts at once, not only for the next connection
         self.pairing()

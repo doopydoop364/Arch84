@@ -39,7 +39,7 @@ service. Only `http(s)` is served, redirects are re-checked against the list, bo
 "time", "ping", "status" and "echo". The mirror used by pacman is `https://doopydoop364.github.io/arch84/pkgs`
 (change it with a one-line file `/etc/pacman.d/mirror` on the calculator; the folder is not there at first: `sudo mkdir -p /etc/pacman.d`).
 
-**Pairing** (for the calculator's own network, NETWORK_PLAN.md): `python3 tools/a84bridge.py --pair` on the computer, then `sudo net pair` on the calculator, right after a restart. The keys are in
+**Pairing** (for the calculator's own network, NETWORK_PLAN.md): `python3 tools/a84bridge.py --pair` on the computer, then `sudo net pair` on the calculator. **The bar at the top of the question must be violet up to the edge of the screen**: only Arch84 itself can draw that, a program that pretends to be it cannot. The keys are in
 `~/.local/share/arch84/pairs`, which only you can read. The way back:
 `python3 tools/a84bridge.py --unpair`.
 
