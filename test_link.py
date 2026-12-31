@@ -698,6 +698,32 @@ class BridgeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(a84pair.ask(d, None, out.append), 1)          # no bridge
 
+    def test_no_place_for_the_socket(self):
+        with tempfile.NamedTemporaryFile() as f:                # (a file where the folder should be)
+            with self.assertLogs("arch84-bridge", "WARNING"):
+                self.assertIsNone(a84pair.desk({}, f.name)())
+
+    def test_only_a_few_tries(self):
+        p = a84pair.Pairing(a84pair.Pairs())
+        a = [p.step(b"\1" + NAME + bytes((i,)) * 32) is not None for i in range(6)]
+        self.assertEqual(a, [True] * 3 + [False] * 3)
+
+    def test_the_question_does_not_wait_for_ever(self):
+        old, a84pair.MINUTES = a84pair.MINUTES, 0.01
+        self.addCleanup(setattr, a84pair, "MINUTES", old)
+        with tempfile.TemporaryDirectory() as d:
+            pairs = a84pair.Pairs(d)
+            desk = a84pair.Desk(pairs, d, "pc")
+            self.addCleanup(desk.close)
+
+            def calculator():
+                while not desk.now:
+                    time.sleep(0.005)
+                desk.now.one, desk.now.key, desk.now.number = b"\1" + NAME + bytes(32), KEY, "123456"
+            threading.Thread(target=calculator).start()
+            self.assertEqual(a84pair.ask(d, lambda q: time.sleep(1) or "y", lambda x: None), 1)
+            self.assertEqual(pairs, {})
+
     def test_the_installer_takes_every_file(self):
         # what the bridge imports only when it is asked for something was forgotten once (a84web, 2026-12-30)
         import re

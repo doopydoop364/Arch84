@@ -193,8 +193,11 @@ of the rest (`chain`), and its key comes from the pairing and both sessions.
 The tag is looked at before anything else changes. It covers the direction, so a frame cannot be sent back to where it came from.
 
 - **The number** depends on both keys and both random values, and the calculator first sends only a fingerprint of its key. Whoever sits in between has to choose before seeing the rest.
-- **The record** NETKEYE / NETKEYF in the Archive holds up to 8 computers. Python gets names, never keys. It is encrypted when the files are, and changes over at the first use after `cryptsetup`.
+- **The record** NETKEYE / NETKEYF in the Archive holds up to 8 computers. Python gets names, never keys. It is encrypted when the files are; `cryptsetup` changes it over with them, before its "Done".
 - **C draws the question and reads the key**; not beside a job.
+
+**Tries:** the number protects one try, with one chance in a million. So the calculator begins at most 10 pairings until it is restarted (or somebody says yes), one `--pair` takes 3, and its question ends
+after 3 minutes.
 
 ## Before a release has the network, and before the real calculator is paired (this blocks both)
 - **A fake calculator side.** A bad Python program can do all of the pairing itself and draw the same question. The computer then trusts the program's key. The number does not help here: it shows

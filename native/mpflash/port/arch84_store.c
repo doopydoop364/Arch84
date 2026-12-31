@@ -149,8 +149,10 @@ mp_obj_t arch84_store_list(mp_obj_t name, mp_obj_t list) {
 }
 
 /* crypt(32 bytes): the key, and what is written from now on is encrypted; crypt(False), crypt(True): only the writing; crypt(None): forget it.
- * -> whether it encrypts */
+ * -> whether it encrypts. crypt(1): the record of arch84_keys.c is written as the files are now; -> whether it is */
+int arch84_keys_same(void);
 mp_obj_t arch84_crypt(mp_obj_t k) {
+    if (k == MP_OBJ_NEW_SMALL_INT(1)) return mp_obj_new_bool(arch84_keys_same());
     if (k == mp_const_true || k == mp_const_false) hide = have_key && k == mp_const_true;
     else {
         mp_buffer_info_t b = {0};

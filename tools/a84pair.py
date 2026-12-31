@@ -5,6 +5,7 @@
 import hashlib
 import hmac
 import json
+import logging
 import os
 import socket
 import socketserver
@@ -12,7 +13,8 @@ import threading
 import time
 
 HOME = os.path.expanduser("~/.local/share/arch84/pairs")
-MINUTES = 3                             # so long a calculator may ask after --pair
+MINUTES = 3                             # so long a calculator may ask after --pair, and so long the question waits
+TRIES = 3                               # different beginnings in one --pair (a calculator that was cancelled, say)
 P = 2 ** 255 - 19
 
 
@@ -74,10 +76,14 @@ class Pairing:
     def __init__(self, pairs, called="", random=os.urandom):
         self.pairs, self.called, self.random = pairs, called.encode("ascii", "replace")[:16], random
         self.one = self.number = None
+        self.tries = 0
 
     def step(self, b):
         if len(b) == 41 and b[0] == 1 and self.number is None:
             if b != self.one:
+                if self.tries == TRIES:
+                    return None
+                self.tries += 1
                 self.one, self.secret = b, self.random(32)
                 self.two = b"\2" + self.pairs.me + x25519(self.secret, bytes((9,)) + bytes(31)) + self.random(16) + self.called.ljust(16, b"\0")
             return self.two
@@ -98,6 +104,16 @@ class Pairing:
         self.pairs.keep(self.one[1:9], self.key)
 
 
+def desk(pairs, folder):
+    """-> what gives the Pairing that is allowed now. Without a place for the socket there is no pairing, but the bridge goes on"""
+    try:
+        d = Desk(pairs, folder)
+    except OSError as e:
+        logging.getLogger("arch84-bridge").warning("no pairing: %s", e)
+        return lambda: None
+    return lambda: d.now
+
+
 class Desk:
     """Where --pair and the bridge meet: a socket that only the user can open. One pairing at a time"""
     def __init__(self, pairs, folder, called=None):
@@ -111,6 +127,8 @@ class Desk:
         desk = self
 
         class Visitor(socketserver.StreamRequestHandler):
+            timeout = MINUTES * 60              # (for the yes: who sits in between has no more time than this)
+
             def handle(self):
                 desk.serve(self.rfile, self.wfile)
 
@@ -184,7 +202,12 @@ def ask(folder=HOME, read=input, out=print, forget=False):
         return 1
     out("\n    " + a[1] + "\n")
     out("From then on this computer refuses requests that are not signed: pacman, git, curl and lynx stop until they use the new network.")
-    say("yes" if read("Does the calculator show the same number, and shall they be paired? [y/N] ").strip().lower() in ("y", "yes") else "no")
-    ok = f.readline().strip() == "done"
+    yes = read("Does the calculator show the same number, and shall they be paired? [y/N] ").strip().lower() in ("y", "yes")
+    try:
+        say("yes" if yes else "no")
+        ok = f.readline().strip() == "done"
+    except OSError:                         # (the bridge waits only MINUTES)
+        out("Too late")
+        ok = False
     out("Paired. Now press ENTER on the calculator, if you have not yet" if ok else "Not paired")
     return 0 if ok else 1

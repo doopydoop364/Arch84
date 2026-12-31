@@ -21,5 +21,5 @@ t = t[:i] + body + t[k:j] + second + t[j:]
 # room for the slots of mk_mpimage2.py at the end of .data: behind .bss they would bring its zeros into the file
 i = t.index("  .data           :")
 i = t.index("}", i)
-t = t[:i] + "  . = ALIGN(4); HIDDEN(arch84_third = .); . += 8 + 720;\n  " + t[i:]
+t = t[:i] + "  . = ALIGN(4); HIDDEN(arch84_third = .); . += 8 + 760;\n  " + t[i:]
 open(sys.argv[2], "w").write(t)

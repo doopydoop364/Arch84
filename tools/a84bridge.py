@@ -884,8 +884,7 @@ def main(argv=None):
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow), kept=Kept(os.path.expanduser("~/.local/share/arch84/indexes")), pairs=Pairs(a.pairs))
-    desk = a84pair.Desk(bridge.pairs, a.pairs)
-    bridge.link.pairing = lambda: desk.now
+    bridge.link.pairing = a84pair.desk(bridge.pairs, a.pairs)
     from a84update import Updater
     bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
     bridge.uninstaller = uninstall

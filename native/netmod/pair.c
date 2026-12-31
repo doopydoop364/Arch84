@@ -2,7 +2,8 @@
  *
  * Python carries these frames, so it could sit in the middle and agree on one key with each side. Then the two numbers differ. For that to be certain it must
  * not be able to try keys until the numbers are the same: so we first send only a fingerprint of our key, the computer answers with its key, and only then we
- * show ours. Whoever sits in the middle has to choose before knowing what the number depends on: one chance in a million.
+ * show ours. Whoever sits in the middle has to choose before knowing what the number depends on: one chance in a
+ * million, each time. So both sides count: 10 tries until the next start here (arch84_keys.c), 3 for one --pair there (a84pair.py).
  *   1  calculator: 1, our name (8), SHA-256 of what comes in 3 (32)
  *   2  computer:   2, its name (8), its key (32), random (16), what it is called (16)
  *   3  calculator: 3, our key (32), random (16)

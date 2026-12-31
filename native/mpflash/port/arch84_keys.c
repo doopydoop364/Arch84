@@ -16,6 +16,10 @@ typedef struct { uint8_t me[8]; mod_pair p[MANY]; } keys_t;
 static struct { uint8_t h[8 + HEAD]; keys_t k; uint8_t end[TAG + 4]; } R;       /* (8: what the OS writes before each record) */
 static keys_t K;
 static uint8_t many, there, sealed;          /* there: K is what is stored */
+/* Each pairing costs one, until the next start: a program that sits in between could else begin again until both numbers are the same by chance. Here and not
+ * in the module, whose memory Python can have made new */
+#define TRIES 10
+static uint8_t tries;
 int arch84_hides(void);         /* arch84_store.c: are files written encrypted now? */
 
 static uint32_t name_len;
@@ -94,6 +98,14 @@ out:
     return ok;
 }
 
+/* `cryptsetup` calls this with the other files, so that the restart after it erases the readable copy of this one too */
+int arch84_keys_same(void) {
+    load();
+    int r = !there || sealed == arch84_hides() || save();
+    memset(&K, 0, sizeof K);
+    return r;
+}
+
 /* for the module (mod.h, KEYS_..); p: a mod_pair, behind it 8 bytes: our name */
 int arch84_keys(int what, mod_pair *p) {
     uint8_t *me = (uint8_t *)(p + 1);
@@ -107,6 +119,8 @@ int arch84_keys(int what, mod_pair *p) {
             if (sealed != arch84_hides()) save();           /* the files were encrypted since, or are no longer: this goes along */
         }
     } else if (what == KEYS_NEW) {
+        if (tries == TRIES) return memset(&K, 0, sizeof K), 0;
+        tries++;
         if (there) memcpy(me, K.me, 8);
         r = there || arch84_random(me, 8);
     } else if (what == KEYS_GET) {
@@ -116,6 +130,7 @@ int arch84_keys(int what, mod_pair *p) {
         memcpy(K.me, me, 8);
         K.p[i] = *p;
         if (i == many) many++;
+        tries = 0;                                          /* (somebody has said yes) */
         r = save();                                         /* (also over one that cannot be read: whoever pairs is logged in, so its key is gone) */
     } else if (what == KEYS_DROP) {
         if ((r = i < many)) {

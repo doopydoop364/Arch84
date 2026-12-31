@@ -93,7 +93,7 @@ def pair(sh):
     net = Net(sh)
     try:
         if time.net(NET_PAIR, bytearray(1)):
-            raise NetError("cannot begin")
+            raise NetError("too many tries: restart the calculator")
         say(sh, "Now on the computer: python3 tools/a84bridge.py --pair\n")
         r = net.until(NET_PAIR, 1, (2, 3), 60)
         if r != 3:

@@ -153,6 +153,27 @@ class KeyTests(unittest.TestCase):
         self.c.arch84_key(None)
         self.assertEqual(self.do(GET, b"pc000000")[2], b"\1" * 32)
 
+    def test_changes_over_with_the_files(self):
+        self.assertEqual(self.c.arch84_keys_same(), 1)      # nothing there
+        self.add(0)
+        self.c.arch84_key(b"k" * 32)
+        self.word("hides", 1)
+        self.assertEqual(self.c.arch84_keys_same(), 1)
+        live = [r for r in self.raw() if r]
+        self.assertEqual((len(live), b"\1" * 32 in live[0]), (1, False))        # before cryptsetup says Done, so before the restart cleans
+        n = len(self.raw())
+        self.assertEqual((self.c.arch84_keys_same(), len(self.raw())), (1, n))
+        self.word("hides", 0)
+        self.word("room", 100)
+        self.assertEqual(self.c.arch84_keys_same(), 0)                          # not written: cryptsetup must hear of it
+        self.assertEqual(self.do(GET, b"pc000000")[2], b"\1" * 32)
+
+    def test_ten_tries(self):
+        self.add(0)                                         # (a yes: counts from the beginning)
+        self.assertEqual([self.do(NEW)[0] for i in range(12)], [1] * 10 + [0] * 2)
+        self.add(1)
+        self.assertEqual(self.do(NEW)[0], 1)
+
     def test_power_goes_while_it_writes(self):
         for cut in range(0, 100, 3):
             self.c.wipe_all()
