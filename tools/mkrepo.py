@@ -167,6 +167,26 @@ def system_rows(sysdir, release=None, testing=False):
     return sorted(rows)
 
 
+def folder(out, site, subdir, sysdir, release, testing):
+    # one folder of packages with its signed index
+    import a84release
+    dest = os.path.join(site, subdir)
+    os.makedirs(dest, exist_ok=True)
+    for f in os.listdir(dest):                      # replace the whole folder: removed packages go too
+        if f.endswith(".ar84") or f in ("index", "index2", "index2.sig"):
+            os.remove(os.path.join(dest, f))
+    for f in os.listdir(out):
+        with open(os.path.join(out, f), "rb") as a, open(os.path.join(dest, f), "wb") as b:
+            b.write(a.read())
+    with open(os.path.join(dest, "index2"), "a", encoding="utf-8", newline="") as f:
+        f.write("".join(r + "\n" for r in system_rows(sysdir, release, testing)))
+    with open(os.path.join(dest, "index2"), "rb") as f:
+        sig = a84release.sign(f.read(), a84release.KEY)
+    with open(os.path.join(dest, "index2.sig"), "wb") as f:
+        f.write(sig)
+    git(site, "add", subdir, sysdir)
+
+
 def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository: update packages", release=None):
     import a84release
     if not os.path.isfile(a84release.KEY):
@@ -176,24 +196,14 @@ def publish(out, site, subdir="arch84/pkgs", message="Arch84 package repository:
         subprocess.run(["git", "clone", "https://github.com/doopydoop364/doopydoop364.github.io", site], check=True)
     git(site, "pull", "--rebase", "--autostash")
     testing = release is not None and release[0].channel.endswith("testing")
-    subdir += "-testing" if testing else ""
-    dest = os.path.join(site, subdir)
-    os.makedirs(dest, exist_ok=True)
-    for f in os.listdir(dest):                      # replace the whole folder: removed packages go too
-        if f.endswith(".ar84") or f in ("index", "index2", "index2.sig"):
-            os.remove(os.path.join(dest, f))
-    for f in os.listdir(out):
-        with open(os.path.join(out, f), "rb") as a, open(os.path.join(dest, f), "wb") as b:
-            b.write(a.read())
     sysdir = os.path.join(site, os.path.dirname(subdir), "sys")
-    with open(os.path.join(dest, "index2"), "a", encoding="utf-8", newline="") as f:
-        f.write("".join(r + "\n" for r in system_rows(sysdir, release, testing)))
-    with open(os.path.join(dest, "index2"), "rb") as f:
-        sig = a84release.sign(f.read())
-    with open(os.path.join(dest, "index2.sig"), "wb") as f:
-        f.write(sig)
-    git(site, "add", subdir, sysdir)
-    if not git(site, "status", "--porcelain", subdir, sysdir).strip():
+    if testing:
+        folder(out, site, subdir + "-testing", sysdir, release, True)
+    else:
+        folder(out, site, subdir, sysdir, release, False)
+        if os.path.isdir(os.path.join(site, subdir + "-testing")):      # the same packages for the channel testing (only its Arch84 is another)
+            folder(out, site, subdir + "-testing", sysdir, None, True)
+    if not git(site, "status", "--porcelain", "--untracked-files=no").strip():
         print("the site already has these packages")
         return
     git(site, "commit", "-m", message)

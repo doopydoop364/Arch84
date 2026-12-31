@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tools"))
@@ -23,6 +24,8 @@ import A84CD
 import A84IP
 import A84NT
 import A84NU
+import A84PC
+import A84PN
 import A84SS
 import test_net
 
@@ -465,6 +468,125 @@ class ServiceTests(unittest.TestCase):
         self.sshd("PasswordAuthentication no")
         self.asked, self.says = [], [1]
         self.assertEqual((self.ssh(me + "@git.example.org true"), len(self.asked)), ((255, "", "ssh: " + me + ": Permission denied"), 1))
+
+    def test_the_sum_of_a_file(self):
+        for n in 0, 1, 111, 112, 499, 500, 501, 5000:
+            text = "".join([chr(33 + i * 7 % 90) for i in range(n)]) + "\u00e9\n"
+            for data in text, [text[:n // 2], text[n // 2:]]:
+                self.assertEqual((A84PN.digest(data, 0), A84PN.digest(data, 1)), (hashlib.sha512(text.encode()).digest(), hashlib.sha256(text.encode()).digest()))
+        for bad in (2, 0), (1, 65), (3, 0), (0, 2), (0,):                              # nothing begun, or nonsense
+            self.assertEqual(time.net(A84PN.NET_SUM, bytearray(bad) + bytearray(64 if len(bad) > 1 and bad[0] else 0)), -4)
+        time.net(A84PN.NET_SUM, bytearray(2))
+        self.assertEqual(time.net(A84PN.NET_SUM, bytearray(b"\2" + bytes(62))), -4)      # no room for it
+        A84PN.unload()
+        self.assertIsNone(self.mod)
+
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "needs ssh-keygen")
+    def test_packages_are_checked_here(self):
+        # with a computer that checks nothing: the calculator refuses by itself
+        import a84release
+        with open(os.path.join(HERE, "repo", "arch84.pub")) as f:
+            self.assertEqual(base64.b64decode(f.read().split()[1])[-32:], A84PN.KEY)
+        self.assertFalse(os.path.exists(os.path.join(HERE, "repo", "arch84-testing.pub")), "A84PN has to know this key too, but for the testing mirror only")
+        keys = []
+        for name in "key", "other":
+            p = os.path.join(self.dir.name, name)
+            if not os.path.exists(p):
+                subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", p], check=True)
+            keys.append(p)
+        with open(keys[0] + ".pub") as f:
+            key = base64.b64decode(f.read().split()[1])[-32:]
+        head, real = A84PN.SIGHEAD.replace(A84PN.KEY, key), A84PN.KEY
+        A84PN.KEY, A84PN.SIGHEAD, old = key, head, A84PN.SIGHEAD
+        self.addCleanup(lambda: (setattr(A84PN, "KEY", real), setattr(A84PN, "SIGHEAD", old)))
+        self.bridge.check_index = self.bridge.check_package = lambda *a: None
+
+        def body(url):
+            if url not in self.files:
+                raise urllib.error.HTTPError(url, 404, "", None, None)
+            return self.files[url]
+        self.bridge.fetch_body = body
+        url = A84PN.MIRROR + "/"
+        vfs = self.sh.vfs
+        with open(os.path.join(HERE, "repo", "pkgs", "cowsay-1.1.ar84"), "rb") as f:
+            good = f.read()
+        row = "cowsay\t1.1\tcowsay-1.1.ar84\t%d\t%s\t\t\t100\tcowsay\ta cow\t" % (len(good.decode()), A84PN.checksum(good.decode()))
+        index = ("ARCH84-REPO 2\n" + row + hashlib.sha256(good).hexdigest() + "\n").encode()
+
+        def put(text, sig=None):
+            self.files[url + "index2"] = text
+            self.files[url + "index2.sig"] = a84release.sign(text, keys[0]) if sig is None else sig
+            self.bridge.cache.clear()
+
+        def refresh():
+            r = A84PC.refresh(self.sh)
+            self.assertFalse(vfs.isfile(A84PN.REMOTEDB + ".new"))
+            self.assertIsNone(self.mod)                             # (its memory is free again)
+            return r
+        no = (None, "Arch84 did not sign this package index")
+        for text, sig in ((index.replace(b"a cow", b"a cat"), a84release.sign(index, keys[0])), (index, a84release.sign(index, keys[1])), (index, b""),
+                          (index, a84release.sign(index, keys[0])[:-60]), (index, b"\xc3\xa9!"), (index, a84release.sign(index, keys[0]).replace(b"U1NIU0lH", b"U1NIU0lI"))):
+            put(text, sig)
+            self.assertEqual(refresh(), no)
+            self.assertFalse(vfs.isfile(A84PN.REMOTEDB))
+        with open(os.path.join(self.dir.name, "f"), "wb") as f:     # the right key, for something else
+            f.write(index)
+        subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", keys[0], "-n", "git", f.name], check=True, capture_output=True)
+        with open(f.name + ".sig", "rb") as f:
+            put(index, f.read())
+        self.assertEqual(refresh(), no)
+        put(index)
+        del self.files[url + "index2.sig"]
+        self.assertIn("404", refresh()[1])
+        put(index)
+        self.files[url + "index"] = b"ARCH84-REPO 1\n"
+        del self.files[url + "index2"]                              # not around it with the old list, which nobody signs
+        self.assertIn("404", refresh()[1])
+        self.assertFalse(vfs.isfile(A84PN.REMOTEDB))
+
+        put(index)
+        self.assertEqual(refresh(), (1, None))
+        self.assertEqual(vfs.read(A84PN.REMOTEDB).encode(), index)
+        self.assertEqual(refresh(), (1, None))                      # (304)
+        more = index + row.replace("cowsay", "cowsax").encode() + b"\n"
+        put(more)                                                   # only what changed comes, and the whole is checked
+        self.assertEqual(refresh(), (2, None))
+        put(more.replace(b"a cow", b"a cat"), a84release.sign(more, keys[0]))
+        self.assertEqual(refresh(), no)
+        self.assertEqual(vfs.read(A84PN.REMOTEDB).encode(), more)   # what was here stays
+
+        vfs.write(A84PN.REMOTEDB, index.decode().replace("a cow", "a cat"))
+        put(index.replace(b"a cow", b"a cat"), a84release.sign(index, keys[0]))
+        self.assertEqual(refresh(), no)                             # what lies here from before is not trusted because the computer says so (304)
+        put(more)
+        self.assertEqual(refresh(), (2, None))
+
+        self.files[url + "cowsay-1.1.ar84"] = good
+        self.assertEqual(vfs.read(A84PN.fetch(self.sh, "cowsay-1.1.ar84")).encode(), good)
+        self.assertIsNone(self.mod)
+        i = good.index(b"cow")                                      # the same length and the same sum of the old kind, but another program
+        bad = good[:i] + bytes((good[i] + 1, good[i + 1] - 2, good[i + 2] + 1)) + good[i + 3:]
+        self.assertEqual(A84PN.checksum(bad.decode()), A84PN.checksum(good.decode()))
+        self.files[url + "cowsay-1.1.ar84"] = bad
+        self.files[url + "cowsax-1.1.ar84"] = good                  # and one without a SHA-256 in the list
+        self.bridge.cache.clear()
+        for name in "cowsay-1.1.ar84", "cowsax-1.1.ar84":
+            with self.assertRaisesRegex(A84PN.PkgError, "not the package that Arch84 signed"):
+                A84PN.fetch(self.sh, name)
+            self.assertFalse(vfs.isfile(A84PN.REPO + "/" + name))
+
+        def full(*a):
+            raise MemoryError                                       # cannot be checked for now: then not at all
+        old, A84PN.digest = A84PN.digest, full
+        self.addCleanup(setattr, A84PN, "digest", old)
+        self.files[url + "cowsay-1.1.ar84"] = good
+        self.bridge.cache.clear()
+        self.assertRaises(MemoryError, A84PN.fetch, self.sh, "cowsay-1.1.ar84")
+        self.assertFalse(vfs.isfile(A84PN.REPO + "/cowsay-1.1.ar84"))
+        A84PN.digest = lambda *a: None                              # an Arch84 without the network part: as before, and it says so
+        said = []
+        self.sh.err = said.append
+        self.assertEqual((refresh(), len(said)), ((2, None), 1))
 
     @unittest.skipUnless(SSHD, "needs sshd")
     def test_a_server_that_asks_itself(self):
