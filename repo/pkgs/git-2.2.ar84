@@ -1,6 +1,6 @@
 AR84 1
 name git
-version 2.1
+version 2.2
 desc git: versions of a folder, as the real one: commit log diff branch merge rebase stash tag blame ...
 depends arch84>=0.0.9 diffutils git-http
 groups base-devel
@@ -132,7 +132,7 @@ F	/usr/lib/git/look	9267	2f29-eab6
 +	ow_diff(tree_of(a[0]if a else head()),e,h,g)\n else:show_diff(tree_of(a[0])if a else e,work_tree(e),h,g,True)\n\ndef cut(b):a=b.split('\\n');d=a.pop();a=[c+'\\n'for c in a];return a+[d]if d else a\ndef hunks(f,g):\n j=[]\n for h in cap('diff '+quote(f)+' '+quote(g
 +	)).split('\\n'):\n  if h[:1].isdigit():\n   for i in'acd':\n    if i in h:break\n   d=[]\n   for c in h.split(i):a,e,b=c.partition(',');d+=[int(a)-1,int(b or a)]\n   if i=='a':d[0]=d[1]\n   elif i=='d':d[2]=d[3]\n   j.append(tuple(d))\n if not j and v.read(f)!=v.rea
 +	d(g):die('fatal: diff failed (memory?)')\n return j\n
-F	/usr/lib/git/move	6272	47b7-868e
+F	/usr/lib/git/move	7082	ffc4-84a7
 +	#!/usr/bin/python\ndef fetch(e,b):\n c=T+'/'+e\n if b and(not v.isfile(obj(b[1]))):return\n if b is None:\n  if v.isfile(c):v.remove(c)\n  while'/'in e:\n   e=e[:e.rfind('/')]\n   if v.isdir(T+'/'+e)and(not v.listdir(T+'/'+e))and(sh.cwd!=T+'/'+e):v.remove(T+'/'+e)
 +	\n  return\n a=e.split('/')\n for d in range(1,len(a)):\n  f=T+'/'+'/'.join(a[:d])\n  if not v.isdir(f):v.mkdir(f)\n v.copyfile(obj(b[1]),c)\n if mode(c)!=b[0]:cap('chmod '+('+x 'if b[0]=='100755'else'-x ')+quote(c))\n\ndef move_to(f,i):\n g=tree_of(head());e=index(
 +	);d=changed(e);a=between(g,f);c=[b for b in sorted(a)if e.get(b)!=f.get(b)and(e.get(b)!=g.get(b)or b in d)]\n h=[b for b in sorted(a)if a[b]=='A'and b not in e and v.exists(T+'/'+b)and(not(v.isfile(T+'/'+b)and same(b,f[b][1])))]\n c=[b for b in c if b not in
@@ -155,9 +155,12 @@ F	/usr/lib/git/move	6272	47b7-868e
 +	r(b)+' path'+(''if b==1 else's')+' from the index')\n elif len(A)==1:go(A[0],det=True)\n else:die('usage: git checkout BRANCH | COMMIT | -b NEW | [COMMIT] -- FILE...',129)\n\ndef c_restore():b='--staged'in A;back([a for a in A if a!='--staged'and a!='--'],b)\nd
 +	ef hard(a):\n c=tree_of(a);e=index();d=changed(e)\n for b in set(list(e)+list(c)):\n  if e.get(b)!=c.get(b)or b in d:fetch(b,c.get(b))\n put_index(c);forget()\ndef c_reset():\n d=[a for a in A if a[:1]!='-'];e='--soft'in A\n if'--hard'in A or e or(not d)or('--'no
 +	t in A and(not v.exists(sh.resolve(d[0])))and(path(d[0])not in index())):\n  c=rev(d[0]if d else'HEAD');b=head()\n  if'--hard'in A:hard(c);print('HEAD is now at '+c[:7]+' '+commit_of(c)[3].split('\\n')[0])\n  elif not e:put_index(tree_of(c));forget()\n  set_hea
-+	d(c)\n  if b!=c:v.write(G+'/ORIG_HEAD',b+'\\n')\n  if not e and'--hard'not in A:loud()\n else:back(d,True);loud()\n\ndef loud():\n b=changed(index())\n if b:\n  print('Unstaged changes after reset:')\n  for a in sorted(b):print(b[a]+'\\t'+a)\ndef c_rm():\n g=index();e=
-+	'--cached'in A;f=changed(g);b=tree_of(head())\n for d in[a for a in A if a[:1]!='-']:\n  c=path(d)\n  if c not in g:die("fatal: pathspec '"+d+"' did not match any files")\n  if not e and'-f'not in A and(f.get(c)=='M'or b.get(c)!=g[c]):die("error: '"+c+"' has l
-+	ocal changes (use --cached to keep the file, or -f)",1)\n  g.pop(c)\n  if not e:fetch(c,None)\n  print("rm '"+c+"'")\n put_index(g)\n
++	d(c)\n  if b!=c:v.write(G+'/ORIG_HEAD',b+'\\n')\n  if not e and'--hard'not in A:loud()\n else:back(d,True);loud()\n\ndef loud():\n b=changed(index())\n if b:\n  print('Unstaged changes after reset:')\n  for a in sorted(b):print(b[a]+'\\t'+a)\ndef c_rm():\n n=index();f=
++	''.join([a[1:]for a in A if a[:1]=='-'and a[:2]!='--']);k='--cached'in A;q=[a for a in A if a[:1]!='-']\n if not q:die('fatal: No pathspec was given. Which files should I remove?')\n m=[]\n for h in q:\n  g=path(h);e=[b for b in sorted(n)if under(b,[g])]\n  if 
++	not e:die("fatal: pathspec '"+h+"' did not match any files")\n  if g not in n and'r'not in f:die("fatal: not removing '"+h+"' recursively without -r")\n  m+=[b for b in e if b not in m]\n m.sort()\n if'f'not in f and'--force'not in A:\n  l=changed(n);c=tree_of(
++	head());j=[b for b in m if l.get(b)=='M'and c.get(b)!=n[b]]\n  p=[b for b in m if not k and b not in l and(c.get(b)!=n[b])];o=[b for b in m if not k and l.get(b)=='M'and(c.get(b)==n[b])];i=[]\n  for b,d in((j,'staged content different from both the\\nfile and
++	 the HEAD:'),(p,'changes staged in the index:'),(o,'local modifications:')):\n   if b:\n    i.append('error: the following '+('files have 'if len(b)>1 else'file has ')+d+'\\n    '+'\\n    '.join(b)+('\\n(use -f to force removal)'if b is j else'\\n(use --cached t
++	o keep the file, or -f to force removal)'))\n  if i:die('\\n'.join(i),1)\n for g in m:\n  n.pop(g)\n  if not k:fetch(g,None)\n  if'q'not in f:print("rm '"+g+"'")\n put_index(n)\n
 F	/usr/lib/git/other	4237	fc98-f81a
 +	#!/usr/bin/python\ndef c_tag():\n c=G+'/refs/tags';h=[a for a in A if a[:1]!='-']\n if'-d'in A:\n  for g in h:\n   e=rd('/refs/tags/'+g).strip()\n   if not e:die("error: tag '"+g+"' not found.",1)\n   v.remove(c+'/'+g);print("Deleted tag '"+g+"' (was "+e[:7]+')')
 +	\n  return\n if not h or'-l'in A:\n  for g in all_refs('tags'):\n   if not h or match(h[0],g):print(g)\n  return\n f=None\n for d in('-m','-am'):\n  if d in A[:-1]:f=A[A.index(d)+1];h.remove(f)\n if'-a'in A and f is None:f=sh.ask('Message: ')or die('fatal: no tag m
@@ -176,4 +179,4 @@ F	/usr/lib/git/other	4237	fc98-f81a
 +	b in sorted(index()):\n  if under(b,c):print(b)\n\ndef c_grep():\n d=[a for a in A if a[:1]=='-'];h=[a for a in A if a[:1]!='-']\n if not h:die('usage: git grep [-n] [-i] [-l] TEXT [FILE...]',129)\n g=[path(a)for a in h[1:]];b=[e for e in sorted(index())if under
 +	(e,g)and v.isfile(T+'/'+e)];j=sh.cwd;i=False;sh.cwd=T or'/'\n try:\n  for c in range(0,len(b),20):\n   f=cap('grep -H '+' '.join([quote(a)for a in d+[h[0]]])+' -- '+' '.join([quote(e)for e in b[c:c+20]]))\n   if f:i=True;print(f)\n finally:sh.cwd=j\n if not i:ex
 +	it(1)\n\ndef c_merge_base():\n a=base_of(rev(A[0]),rev(A[1]))if len(A)==2 else die('usage: git merge-base A B',129)\n if not a:exit(1)\n print(a)\n
-END	8	500c-8da0
+END	8	f84-97f4
