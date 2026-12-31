@@ -21,8 +21,8 @@ ICMP, TCP, UDP = 1, 6, 17
 SYN, ACK, RST = 2, 16, 4
 
 
-def ip(a, b, proto, body, head=0x45, frag=0, length=None):
-    return struct.pack(">BBHHHBBH", head, 0, 20 + len(body) if length is None else length, 7, frag, 64, proto, 0) + a + b + body
+def ip(a, b, proto, body, kind=0x45, flags=0, size=None):
+    return struct.pack(">BBHHHBBH", kind, 0, 20 + len(body) if size is None else size, 7, flags, 64, proto, 0) + a + b + body
 
 
 def tcp(a, b, port, to, flags=ACK):
@@ -72,7 +72,7 @@ class WallTests(unittest.TestCase):
             if both:                            # (Python's own list lets a few through that are closed here, never the other way)
                 self.assertTrue(b.is_global, b)
         self.assertTrue(a84link.public(FAR))
-        self.assertFalse(a84link.public(FAR, own=(FAR,)))
+        self.assertFalse(a84link.public(FAR, (FAR,)))
 
     def test_the_computer_is_not_another_one(self):
         self.assertEqual([self.c.wall_up(*a) for a in ((ME, HOST), (ME, NEAR), (NEAR, HOST), (HOST, ME))], [1, 0, 0, 0])
@@ -96,7 +96,7 @@ class WallTests(unittest.TestCase):
         self.assertEqual((self.in_(tcp(FAR, ME, 443, 4000, SYN | ACK)), self.in_(udp(FAR, ME, 53, 4001)), self.in_(echo(FAR, ME, 0))), (1, 1, 1))
         other = bytes((1, 1, 1, 2))
         for p in (tcp(other, ME, 443, 4000), tcp(FAR, ME, 444, 4000), tcp(FAR, ME, 443, 4001), udp(FAR, ME, 443, 4000), udp(other, ME, 53, 4001),
-                  echo(other, ME, 0), echo(FAR, ME, 0, ident=6), tcp(FAR, HOST, 443, 4000), tcp(FAR, ME, 443, 4000, SYN), echo(FAR, ME), ip(FAR, ME, 2, bytes(40))):
+                  echo(other, ME, 0), echo(FAR, ME, 0, 6), tcp(FAR, HOST, 443, 4000), tcp(FAR, ME, 443, 4000, SYN), echo(FAR, ME), ip(FAR, ME, 2, bytes(40))):
             self.assertEqual(self.in_(p), 0, p)
         self.assertEqual((self.in_(echo(HOST, ME)), self.in_(tcp(HOST, ME, 84, 4000)), self.in_(echo(NEAR, ME))), (1, 0, 0))
 
@@ -113,7 +113,7 @@ class WallTests(unittest.TestCase):
         self.assertEqual(self.in_(said(sent)), 0)
         self.out(sent), self.out(echo(ME, FAR))
         self.assertEqual((self.in_(said(sent)), self.in_(said(sent, 11)), self.in_(said(echo(ME, FAR)))), (1, 1, 1))
-        for p in (said(sent, 5), said(sent, 12), said(sent, who=NEAR), said(udp(ME, FAR, 4002, 53)), said(udp(FAR, ME, 4001, 53)), said(sent)[:50], said(b"\x46" + sent[1:])):
+        for p in (said(sent, 5), said(sent, 12), said(sent, 3, NEAR), said(udp(ME, FAR, 4002, 53)), said(udp(FAR, ME, 4001, 53)), said(sent)[:50], said(b"\x46" + sent[1:])):
             self.assertEqual(self.in_(p), 0)
 
     def test_time_and_room(self):
@@ -135,9 +135,9 @@ class WallTests(unittest.TestCase):
         self.out(udp(ME, FAR, 4001, 53)), self.out(tcp(ME, FAR, 4000, 443, SYN))
         body = udp(FAR, ME, 53, 4001)[20:]
         good = ip(FAR, ME, UDP, body)
-        self.assertEqual((self.in_(good), self.in_(ip(FAR, ME, UDP, body, frag=0x4000))), (1, 1))
-        for p in (ip(FAR, ME, UDP, body, head=0x46), ip(FAR, ME, UDP, body, head=0x65), ip(FAR, ME, UDP, body, frag=0x2000), ip(FAR, ME, UDP, body, frag=1),
-                  ip(FAR, ME, UDP, body, length=28), good + b"!", tcp(FAR, ME, 443, 4000)[:39]):
+        self.assertEqual((self.in_(good), self.in_(ip(FAR, ME, UDP, body, flags=0x4000))), (1, 1))
+        for p in (ip(FAR, ME, UDP, body, kind=0x46), ip(FAR, ME, UDP, body, kind=0x65), ip(FAR, ME, UDP, body, flags=0x2000), ip(FAR, ME, UDP, body, flags=1),
+                  ip(FAR, ME, UDP, body, size=28), good + b"!", tcp(FAR, ME, 443, 4000)[:39]):
             self.assertEqual(self.in_(p), 0, p)
         for i in range(len(good)):
             self.assertEqual(self.in_(good[:i]), 0)
