@@ -666,8 +666,8 @@ class BridgeTests(unittest.TestCase):
             self.assertEqual((os.stat(f).st_mode & 0o777, os.stat(os.path.join(d, "ask")).st_mode & 0o777), (0o600, 0o600))
             again = a84pair.Pairs(d)
             self.assertEqual((again, again.me), (pairs, pairs.me))
-            again.drop(NAME)
-            self.assertEqual(a84pair.Pairs(d), {})
+            self.assertEqual(a84pair.ask(d, None, out.append, forget=True), 0)
+            self.assertEqual((pairs, a84pair.Pairs(d)), ({}, {}))
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(a84pair.ask(d, None, out.append), 1)          # no bridge
 

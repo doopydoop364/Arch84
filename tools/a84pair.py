@@ -51,9 +51,11 @@ class Pairs(dict):
         self[name] = self.me, key
         self.save()
 
-    def drop(self, name):
-        del self[name]
+    def forget(self):
+        n = len(self)
+        self.clear()
         self.save()
+        return n
 
     def save(self):
         if not self.file:
@@ -127,7 +129,10 @@ class Desk:
 
     def serve(self, r, w):
         say = lambda s: (w.write(s.encode() + b"\n"), w.flush())
-        if r.readline().strip() != b"pair" or not self.lock.acquire(blocking=False):
+        what = r.readline().strip()
+        if what == b"unpair":
+            return say("forgot %d" % self.pairs.forget())
+        if what != b"pair" or not self.lock.acquire(blocking=False):
             return say("busy")
         try:
             p = self.now = Pairing(self.pairs, self.called)
@@ -149,8 +154,8 @@ class Desk:
             self.lock.release()
 
 
-def ask(folder=HOME, read=input, out=print):
-    """--pair. -> 0: paired"""
+def ask(folder=HOME, read=input, out=print, forget=False):
+    """--pair -> 0: paired. --unpair (forget) -> 0: no calculator is paired any more"""
     s = socket.socket(socket.AF_UNIX)
     try:
         s.connect(os.path.join(folder, "ask"))
@@ -162,10 +167,16 @@ def ask(folder=HOME, read=input, out=print):
     def say(x):
         f.write(x + "\n")
         f.flush()
+    if forget:
+        say("unpair")
+        a = f.readline().split()
+        out("Forgotten: %s. pacman, git, curl and lynx work as before" % a[1] if a[:1] == ["forgot"] else "The bridge did not answer")
+        return 0 if a[:1] == ["forgot"] else 1
     say("pair")
     if f.readline().strip() != "wait":
         out("Somebody else is pairing already")
         return 1
+    out("Restart the calculator first and run nothing else before: a bad program could draw the question itself.")
     out("On the calculator, within %d minutes: sudo net pair" % MINUTES)
     a = f.readline().split()
     if a[:1] != ["number"]:

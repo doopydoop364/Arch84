@@ -332,7 +332,7 @@ class Bridge:
         """-> the answer: one status byte, then data."""
         if self.pairs and op in (A84NT.OP_GET, A84NT.OP_UPDATE, A84NT.OP_UNINSTALL, A84NT.OP_HTTP, A84NT.OP_WEB):
             # any program can draw such a request: with them open, the calculator's firewall would be worth nothing
-            return bytes((DENIED,)) + b"this computer is paired: only the calculator's own network"
+            return bytes((DENIED,)) + b"paired computer, and this program does not sign yet"
         if op == A84NT.OP_PING:
             return bytes((OK,)) + ("pong %s %d" % (VERSION, int(self.clock()))).encode()
         if op == A84NT.OP_TIME:
@@ -876,10 +876,11 @@ def main(argv=None):
     ap.add_argument("--keepalive", type=float, default=150.0, help="seconds between key presses (0 = off)")
     ap.add_argument("-v", "--verbose", action="store_true")
     ap.add_argument("--pair", action="store_true", help="pair a calculator with this computer, through the bridge that runs")
+    ap.add_argument("--unpair", action="store_true", help="forget all paired calculators; the old requests work again")
     ap.add_argument("--pairs", default=a84pair.HOME, metavar="DIR", help="where the keys of paired calculators are (%(default)s)")
     a = ap.parse_args(argv)
-    if a.pair:
-        return a84pair.ask(a.pairs)
+    if a.pair or a.unpair:
+        return a84pair.ask(a.pairs, forget=a.unpair)
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     bridge = Bridge(RealScreen(), RealKeys(), load_hosts(a.allow), kept=Kept(os.path.expanduser("~/.local/share/arch84/indexes")), pairs=Pairs(a.pairs))
