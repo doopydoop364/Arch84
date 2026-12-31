@@ -441,6 +441,10 @@ class Options(unittest.TestCase):
         self.assertEqual(self.r("cp -v f d"), "'f' -> '/tmp/d/f'\n")
         self.assertEqual(self.r("cp -if f d", None), "")
         self.assertEqual(self.asked, [])
+        self.r("mkdir x m; echo 1 > x/f; echo 2 > d/f")
+        self.assertEqual(self.r("cp -i x/f d/f m; cat m/f", "n"), "1\n")   # asked first, then skipped: no error
+        self.assertEqual(self.asked, ["cp: overwrite '/tmp/m/f'? "])
+        self.assertIn("just-created", self.r("rm m/f; cp -i x/f d/f m; cat m/f", "y"))
         self.assertIn("invalid option", self.r("cp -z f g"))
         self.assertIn("omitting directory", self.r("cp d e"))
         self.assertEqual(self.r("cp -r d new/; ls new"), "f\n")
