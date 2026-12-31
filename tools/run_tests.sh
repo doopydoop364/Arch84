@@ -10,6 +10,8 @@ xargs -P "${JOBS:-$(nproc)}" -I{} sh -c 'n=$(echo {} | tr " " _); case "{}" in *
   timeout 280 python3 $c > "$L/$n.log" 2>&1 || touch "$L/$n.failed"' < "$L/todo"
 n=$(cut -d" " -f1 "$L/todo" | sort -u | wc -l); bad=$(ls "$L" | sed -n 's/\.failed$//p')
 for f in $bad; do echo "=== $f"; tail -n 40 "$L/$f.log"; done
+skip=$(cd "$L" && grep -o "skipped=[0-9]*" *.log | sed 's/\.log:skipped=/ /' | tr '\n' ',')      # (a tool is missing here: on GitHub nobody saw that for a while)
+[ -z "$skip" ] || echo "tests skipped in: $skip"
 echo "$n test files, failed: ${bad:-none}" | tr '\n' ' '; echo
 [ "$(ls "$L"/*.log | wc -l)" = "$(wc -l < "$L/todo")" ] || { echo "some did not run"; exit 1; }
 [ "$n" -ge 60 ] && [ -z "$bad" ]
