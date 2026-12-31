@@ -142,6 +142,12 @@ Arch84 for the time, random numbers and SHA-256. The door takes 600 bytes of the
 - **The list of optional parts of an update must not name `N`:** versions until 2026-12-30 refuse the whole list when it has a letter they do not know. It needs a signed list of its own
   (`net/parts` beside `opt/parts`). Not built yet: so far only `send_build.sh` brings the module.
 
+**Step 2 is done** (2026-12-30): `native/netmod/net.c` with lwIP 2.2.1 (`native/netmod/lwip`, unchanged, only the files in use): 19 KB, 17 KB of memory while it is up, 616 bytes of stack. On an
+emulated calculator it pings itself (100 times in 17 ms), and its packet for the router comes out. In the emulated processor also: answers to pings from far away, refused connections, 3,000
+packets of rubbish. One finding: **the SHA-256 of the chip refuses 19 KB at once**, so the fingerprint is a chain over blocks of 480 bytes (`chain` in arch84_mod.c and mk_mod.py).
+
+TLS gets **a second module** (the owner asked, 2026-12-30): with 41 to 44 KB it does not fit beside this one below 64 KB. The same check, the same lock.
+
 Steps, each with its test: (1) a module that only adds two numbers and reads its own data, on the PC in an emulated processor (as `test_clean.py`) and on an emulated calculator; a changed byte is
 refused. (2) lwIP in it, with a wire that only loops back: `ping 10.84.0.2` answers itself. (3) the signed link and the router on the PC.
 
