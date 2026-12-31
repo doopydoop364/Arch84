@@ -204,6 +204,28 @@ The tag is looked at before anything else changes. It covers the direction, so a
 **Tries:** the number protects one try, with one chance in a million. So the calculator begins at most 10 pairings until it is restarted (or somebody says yes), one `--pair` takes 3, and its question ends
 after 3 minutes.
 
+## ssh (decided 2026-12-31)
+**Where:** all of the protocol in C, in the module `N`: Python gets no keys, no secret of a session and no password. It only draws the text, asks and sends key presses. No second module: with the
+new functions `N` has 38 KB, all of Monocypher that ssh needs brings it to about 43 KB, the protocol itself is thought to need 6 to 8 KB; the limit is 64.
+
+**The functions** are Monocypher 4.0.3 (`native/netmod/monocypher`, unchanged): X25519 (instead of the one from BearSSL), Ed25519 with SHA-512, ChaCha20, Poly1305. Not our own: 4.0.3 closed a leak
+through the time that signing takes, which no test of ours would have found. One check of a signature: 1.9 million instructions and 1.7 KB of stack. SHA-256 is the chip's.
+
+**Only one of each**, no old ones to fall back to: `curve25519-sha256`, `ssh-ed25519`, `chacha20-poly1305@openssh.com`, no compression, and the strict key exchange against Terrapin
+(`kex-strict-c-v00@openssh.com`). A server that has none of them gets a clear message.
+
+**What it asks, in C with the violet bar:** an unknown server (its name and the SHA-256 fingerprint as `ssh-keygen -l` shows it), and the password or passphrase. A changed key is refused, with no
+way past it but `ssh-keygen -R NAME`. The known servers are an own record, signed as the pairs are, not `~/.ssh/known_hosts`: a program can write to files, and could put its own key there.
+
+**The user's key** is made on the calculator (`ssh-keygen`), and locked with a passphrase (PBKDF2 as for the disk). `ssh-copy-id` shows the public half, or sends it with a password.
+
+**A server at home:** private addresses stay closed, as for everything (`wall.c`). The computer that is paired is the exception that exists already.
+
+Steps, each with its test: (1) the functions, and signatures are checked (`NET_SIGNED`): **done**. (2) Key exchange and the check of the server's key, against the real `sshd` of the PC. (3) Sign in: password, then
+key. (4) `ssh NAME COMMAND`, then a terminal line by line. (5) Single keys for full-screen programs.
+
+**The same function for packages** (section 4): `NET_SIGNED` checks the signature of `index2` and of an update on the calculator; it comes after ssh.
+
 ## Before a release has the network, and before the real calculator is paired (all done 2026-12-30)
 - (done 2026-12-30) **A fake calculator side.** A bad Python program can do all of the pairing itself and draw the same question. The computer then trusts the program's key. The number does not help
   here: it shows that nobody sits in between, not who drew it. **The cure: a violet bar that only C can draw.** In the bar, the first 30 rows of the screen, Python only gets shades of grey (`arch84_top` in

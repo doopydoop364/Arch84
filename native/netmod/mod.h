@@ -52,6 +52,8 @@ enum {
     NET_READ,           /* number -> what came is at arg; 0: that was all; NET_WAIT: nothing now */
     NET_END,            /* number, then 0: we send nothing more; 1: forget it */
     NET_LEFT,           /* how many connections still have something that the other side has not confirmed */
+    /* mod.c; the network need not be up */
+    NET_SIGNED,         /* an Ed25519 key, 32 bytes, a signature, 64, what was signed: 0: it is right, NET_BAD */
 };
 enum { PAIR_NONE, PAIR_CALLS, PAIR_CLOSED, PAIR_READY, PAIR_DONE };     /* no answer yet; the bridge does not pair now; the number is there; stored */
 enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4, NET_SHUT = -5 /* the firewall does not let it out */, NET_CUT = -6 /* the connection broke, or never came up */ };

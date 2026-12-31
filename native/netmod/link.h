@@ -12,7 +12,7 @@ int link_state(void);
 int hmac(const uint8_t *key, const uint8_t *p, uint32_t n, uint8_t *to);        /* of up to 448 bytes; 1: done */
 int same(const uint8_t *a, const uint8_t *b, uint32_t n);       /* takes the same time wherever they differ */
 
-int x25519(unsigned char *point, const unsigned char *k);       /* c25519.c: point = k * point, 32 bytes each; 0: the result is nothing but zeros */
+int x25519(unsigned char *point, const unsigned char *k);       /* pair.c: point = k * point, 32 bytes each; 0: the result is nothing but zeros */
 void wipe(void *p, uint32_t n);                                 /* pair.c */
 int pair_begin(void);
 int pair_step(void);                                            /* PAIR_.. (mod.h) */

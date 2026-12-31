@@ -42,7 +42,7 @@ class ServiceTests(unittest.TestCase):
         cls.so = os.path.join(cls.dir.name, "mod.so")
         own = [f for f in glob.glob(os.path.join(NET, "*.c")) if os.path.basename(f) != "lib.c"]
         subprocess.run([CC, "-shared", "-fPIC", "-O1", "-w", "-fvisibility=hidden", "-I", NET, "-I", os.path.join(NET, "lwip", "include"), "-o", cls.so, *own,
-                        *glob.glob(os.path.join(NET, "lwip", "core", "*.c")), *glob.glob(os.path.join(NET, "lwip", "core", "*", "*.c"))], check=True)
+                        *glob.glob(os.path.join(NET, "monocypher", "*.c")), *glob.glob(os.path.join(NET, "lwip", "core", "*.c")), *glob.glob(os.path.join(NET, "lwip", "core", "*", "*.c"))], check=True)
         cls.many = 0
 
     def load(self):

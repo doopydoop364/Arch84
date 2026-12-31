@@ -19,6 +19,8 @@ import a84pair
 import A84NS
 
 NET = os.path.join(HERE, "native", "netmod")
+sys.path.insert(0, NET)
+from ed25519_examples import RFC, wrong
 CC = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
 ROOM = 2880
 BAD = -4
@@ -40,7 +42,7 @@ class Cable(unittest.TestCase):
                     "int link_random(uint8_t *to, uint32_t n) { return r(to, n); }\nint link_sha(const uint8_t *p, uint32_t n, uint8_t *to) { return s(p, n, to); }\n"
                     "int (*q)(int, void *); int link_keys(int what, void *p) { return q(what, p); }\n"
                     "int link_id(uint8_t *to) { return i(to); }\nint link_key(const uint8_t *c, uint8_t *to) { return k(c, to); }\n")
-        subprocess.run([CC, "-shared", "-fPIC", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-I", NET, "-o", so, stub, *[os.path.join(NET, f) for f in ("link.c", "pair.c", "c25519.c")]], check=True)
+        subprocess.run([CC, "-shared", "-fPIC", "-O1", "-Wall", "-Wextra", "-Werror", "-Wno-unused-function", "-I", NET, "-o", so, stub, *[os.path.join(NET, f) for f in ("link.c", "pair.c", "monocypher/monocypher.c", "monocypher/monocypher-ed25519.c")]], check=True)
         cls.c = ctypes.CDLL(so)
         cls.keep = []
         for name, kind, f in (("g", ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32), lambda i, to, r: cls.now.get(i, to, r)),
@@ -338,6 +340,19 @@ class Cable(unittest.TestCase):
         for u in (bytes(32), b"\1" + bytes(31), b"\xed" + b"\xff" * 30 + b"\x7f"):         # these give everybody the same secret
             p = ctypes.create_string_buffer(u, 32)
             self.assertEqual((self.c.x25519(p, rnd.randbytes(32)), p.raw), (0, bytes(32)))
+
+    def test_signatures(self):
+        # Ed25519 as in RFC 8032: what ssh and the check of packages need. What was changed is refused, also the second way to write the same signature
+        for secret, public, message, sig in RFC:
+            both, pub, out = (ctypes.create_string_buffer(n) for n in (64, 32, 64))
+            self.c.crypto_ed25519_key_pair(both, pub, ctypes.create_string_buffer(secret, 32))
+            self.assertEqual((both.raw, pub.raw), (secret + public, public))
+            self.c.crypto_ed25519_sign(out, both, message, ctypes.c_size_t(len(message)))
+            self.assertEqual(out.raw, sig)
+            check = lambda p, m, s: self.c.crypto_ed25519_check(s, p, m, ctypes.c_size_t(len(m)))
+            self.assertEqual(check(public, message, sig), 0)
+            for p, m, s in wrong(public, message, sig):
+                self.assertNotEqual(check(p, m, s), 0)
 
     ASK = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p)
 
