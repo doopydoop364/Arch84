@@ -22,8 +22,8 @@ typedef int (*mod_entry)(const mod_api *api, int what, void *arg, uint32_t n);
 enum {
     MOD_TEST,           /* mod.c */
     NET_UP,             /* our address, the router's, 4 bytes each */
-    NET_IN,             /* a packet has come: its bytes */
-    NET_OUT,            /* the next packet that wants to go out, into arg: its length, 0: none */
+    NET_IN,             /* a frame of the bridge, changed in place: packets in it */
+    NET_OUT,            /* the next frame to draw, into arg: its length, 0: nothing new */
     NET_TICK,           /* now and then: what lwIP has to repeat or to give up */
     NET_PING,           /* address, 4 bytes, then what to send (at most 64) */
     NET_PONG,           /* the answer: milliseconds, NET_WAIT: not yet */

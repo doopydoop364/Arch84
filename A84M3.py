@@ -2,42 +2,43 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
+    "sed\tsed [-nEis] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file (-i.bak keeps the old one as FILE.bak), -s starts at line 1 in every file\n"
     'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
     'seq\tseq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them\n'
     'set\tset [-eux] [-o NAME] [--] [ARG...]\t-o pipefail: a pipeline fails when any part of it does (set -o: the list); -e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
-    'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
-    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
 )
 PAGES.append(
+    'setenv\tsetenv NAME=VALUE...\tset variables system-wide: updates /etc/environment (read at every startup) and this session\n'
+    'sh\tsh [-eux] FILE [ARG...] | -c COMMANDS | -n FILE\trun a script; -n only checks it. Scripts know if for while until case functions $(...) $((1+2)) ${X:-y} << * ? [a-z] {a,b}. Hold CLEAR to stop one\n'
     'shift\tshift [N]\tdrop the first N arguments\n'
     'sleep\tsleep SECONDS\twait (1.5, 2m); hold CLEAR to stop\n'
     'snapshot\tsnapshot [list | create [TEXT] | diff N | show N FILE | restore N [FILE...] | delete N...]\ttime travel for all files. diff: what changed since then (+ new, - gone, c changed). restore without FILE: everything, and what is there now becomes a snapshot first. pacman makes one before each change\n'
-    'software\tsoftware\tthe Store (also in startx): all packages in a list, to read about, install and remove\n'
-    'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
 )
 PAGES.append(
+    'software\tsoftware\tthe Store (also in startx): all packages in a list, to read about, install and remove\n'
+    'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
     "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
     'startx\tstartx\tthe desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)\n'
     'stat\tstat FILE...\tsize, mode, owner and date of files\n'
     "su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then\n"
-    'sudo\tsudo [-u USER] COMMAND | -i | -k\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once\n'
 )
 PAGES.append(
+    'sudo\tsudo [-u USER] COMMAND | -i | -k\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once\n'
     'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
     'systemctl\tsystemctl [--now] VERB [UNIT...]\tin /etc/systemd/system: x.service: ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple stays, Restart=always. x.timer runs it: OnCalendar=Mon..Fri 07:30, OnUnitActiveSec=5min. Verbs: enable disable start stop restart status cat list-units list-timers\n'
     'tail\ttail [-qv] [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
     'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
-    'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
 )
 PAGES.append(
+    'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
     'theme\ttheme [NAME]\tthe colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme\n'
     'time\ttime COMMAND\thow long COMMAND takes\n'
     "timedatectl\ttimedatectl [status | set-ntp true | set-timezone ZONE | set-time 'YYYY-MM-DD HH:MM']\tshow the clock, take it from the computer, or set it by hand; ZONE is like UTC-5 or UTC+5:30, or local for the computer's\n"
     'timeout\ttimeout SECONDS COMMAND\tstop COMMAND after that time (1.5, 2m); $? is 124 then\n'
     "touch\ttouch [-c] [-d 'YYYY-MM-DD HH:MM' | -t [[CC]YY]MMDDhhmm | -r FILE] FILE...\tcreate empty files, or set the date of files to now, to -d, -t or to that of -r; -c creates nothing\n"
-    'tr\ttr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET\ttranslate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \\n \\t \\012\n'
 )
 PAGES.append(
+    'tr\ttr [-cst] SET1 SET2   or   tr -d [-c] SET   or   tr -s [-c] SET\ttranslate, delete (-d) or shorten runs of (-s) characters read from standard input; -c all but SET1, -t only as many as SET2 has; sets may use a-z, [:upper:] [:digit:] ... and \\n \\t \\012\n'
     "trap\ttrap [COMMAND] SIGNAL...\trun COMMAND when a script ends (EXIT), when CLEAR is held (INT) or when a command fails (ERR). - takes it back, '' ignores, -p shows\n"
     'true\ttrue\tdo nothing, successfully\n'
     'tty\ttty\tthe name of the terminal\n'
@@ -45,18 +46,18 @@ PAGES.append(
     'typeset\ttypeset [-aAilurx] [-p] [NAME[=VALUE]...]\tthe same as declare\n'
     'umount\tumount PATH\tonly reports that / is busy: nothing else can be mounted\n'
     'unalias\tunalias -a | NAME...\tremove aliases; -a all\n'
-    'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
-    'uninstall\tuninstall\ttake Arch84 off this calculator: programs, packages and files. Needs the PC bridge, which keeps a copy of the files on the computer\n'
 )
 PAGES.append(
+    'uname\tuname [-asnrvmo]\tsystem name, host, release, build, machine\n'
+    'uninstall\tuninstall\ttake Arch84 off this calculator: programs, packages and files. Needs the PC bridge, which keeps a copy of the files on the computer\n'
     'uniq\tuniq [-cdui] [-f N] [-s N] [-w N] [FILE]\tcollapse repeated neighbouring lines; -c counts, -d only repeated ones, -u only the others, -i ignore case; -f skip N fields, -s skip N characters, -w compare N characters\n'
     'unset\tunset [-fv] NAME...\tremove variables or functions (-f) from this session only\n'
     'unsetenv\tunsetenv NAME...\tremove variables from /etc/environment and this session\n'
     'uptime\tuptime [-p]\ttime since Arch84 started and the calculator tick counter\n'
     'useradd\tuseradd [-G wheel] NAME\tadd a user and /home/NAME. From the first one on modes and owners count: system files need sudo. -G wheel: may use sudo\n'
-    'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
 )
 PAGES.append(
+    'userdel\tuserdel [-r] NAME\tremove a user; -r: their home too. Without other users, modes stop to count\n'
     'wait\twait [%JOB|PID...]\twait until jobs have ended; the status is that of the last one. Hold CLEAR to stop waiting\n'
     'watch\twatch [-n SECONDS] COMMAND\trun COMMAND again and again; hold CLEAR to stop\n'
     'wc\twc [-lwcmL] [FILE...]\tlines, words, bytes; -m characters, -L the longest line\n'
@@ -64,10 +65,10 @@ PAGES.append(
     'whatis\twhatis COMMAND...\twhat a command does, in one line\n'
     'whereis\twhereis NAME...\tevery place a command is found\n'
     'which\twhich [-a] NAME...\twhat a command name refers to (alias, built-in, or a file on PATH); -a all of them\n'
+)
+PAGES.append(
     'who\twho\twho is logged in\n'
     'whoami\twhoami\tshow the user name\n'
     'xargs\txargs [-n COUNT] [-I MARK] [COMMAND...]\trun COMMAND with the words read from the input\n'
-)
-PAGES.append(
     'yes\tyes [WORD...]\tprint a line for ever; hold CLEAR to stop\n'
 )

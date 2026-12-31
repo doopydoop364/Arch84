@@ -58,28 +58,27 @@ PAGES.append(
 )
 PAGES.append(
     'passwd\tpasswd [-d] [USER]\tset your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves: man cryptsetup\n'
-    'ping\tping [-c COUNT]\ttest the PC bridge and show the round-trip time\n'
+    "ping\tping [-c COUNT] [ADDRESS]\ttest the PC bridge, or an address on the calculator's own network\n"
     'pkginst\tpkginst [=|+]FILE...\tthe second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory\n'
     "plot3d\tplot3d [-n CELLS] 'x^2-y^2' [FROM TO]\ta surface z = f(x, y) for x and y FROM -3 TO 3. The arrows turn it, ENTER lets it turn by itself, CLEAR ends. -n: how fine, 20 cells a side, 40 at most\n"
     'popd\tpopd\tback to the directory pushd remembered\n'
-    'poweroff\tpoweroff\tsave and leave Arch84. On battery power this happens by itself after 5 minutes without a key: IdleActionSec=10min in /etc/systemd/logind.conf changes it, 0 is never\n'
 )
 PAGES.append(
+    'poweroff\tpoweroff\tsave and leave Arch84. On battery power this happens by itself after 5 minutes without a key: IdleActionSec=10min in /etc/systemd/logind.conf changes it, 0 is never\n'
     'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'
     'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
     'pushd\tpushd [DIR]\tgo to DIR and remember this one; alone: swap with the last remembered one\n'
     'pwd\tpwd\tprint the current directory\n'
     'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'
+)
+PAGES.append(
     'read\tread [-r] [-p PROMPT] [NAME...]\tread a line into variables (typed, from a pipe or a file)\n'
     'readarray\treadarray [-t] [-n COUNT] [-s SKIP] [NAME]\tthe same as mapfile\n'
     'readlink\treadlink [-f] FILE...\twhere a link points; -f the full path with no links in it\n'
-)
-PAGES.append(
     'readonly\treadonly [NAME[=VALUE]...]\tvariables that cannot be changed or unset; without a name: the list\n'
     'reboot\treboot\tsave and restart Arch84\n'
     'return\treturn [N]\tleave a function with status N\n'
     'rev\trev [FILE...]\treverse each line\n'
     'rm\trm [-rfiIvd] PATH...\tremove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too\n'
     'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
-    "sed\tsed [-nEis] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file (-i.bak keeps the old one as FILE.bak), -s starts at line 1 in every file\n"
 )

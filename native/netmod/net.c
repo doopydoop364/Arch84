@@ -1,5 +1,6 @@
-/* net.c: lwIP in the module: one wire without hardware addresses. Packets come and go through NET_IN and NET_OUT; who carries them is not known here. */
+/* net.c: lwIP in the module: one wire without hardware addresses. link.c puts its packets into frames and takes them out. */
 #include "mod.h"
+#include "link.h"
 #include "lwip/icmp.h"
 #include "lwip/inet_chksum.h"
 #include "lwip/init.h"
@@ -20,6 +21,19 @@ uint32_t mod_rand(void) { uint32_t x; return A->random(A, &x, 4) ? x : A->ms(A) 
 static struct pbuf *out[QUEUE];
 static uint8_t first, many;
 
+int link_get(int i, uint8_t *to, uint32_t room) {
+    if (i >= many) return 0;
+    struct pbuf *p = out[(first + i) % QUEUE];
+    return p->tot_len > room ? -1 : pbuf_copy_partial(p, to, p->tot_len, 0);
+}
+
+void link_done(int n) {
+    for (; n-- && many; many--) {
+        pbuf_free(out[first]);
+        first = (first + 1) % QUEUE;
+    }
+}
+
 static err_t send_(struct netif *n, struct pbuf *p, const ip4_addr_t *to) {
     (void)n; (void)to;
     if (many == QUEUE) return ERR_MEM;
@@ -34,6 +48,13 @@ static err_t begin(struct netif *n) {
     n->output = send_;
     n->mtu = 1200;
     return ERR_OK;
+}
+
+void link_take(uint8_t *b, uint32_t n) {
+    struct pbuf *p = n <= 1500 ? pbuf_alloc(PBUF_RAW, (uint16_t)n, PBUF_POOL) : NULL;
+    if (!p) return;
+    pbuf_take(p, b, (uint16_t)n);
+    if (wire.input(p, &wire)) pbuf_free(p);
 }
 
 /* ping: one at a time */
@@ -92,29 +113,20 @@ int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
         netif_set_default(&wire);
         netif_set_link_up(&wire);
         netif_set_up(&wire);
+        uint8_t me[8];
+        if (!api->random(api, me, 8)) return NET_BAD;
+        link_up(me);
         took = NET_WAIT;
         up = 1;
         return 0;
     }
     if (!up) return NET_DOWN;
     int r = NET_BAD;
-    if (what == NET_IN) {
-        struct pbuf *p = n && n <= 1500 ? pbuf_alloc(PBUF_RAW, (uint16_t)n, PBUF_POOL) : NULL;
-        if (p) {
-            pbuf_take(p, arg, (uint16_t)n);
-            if (wire.input(p, &wire)) pbuf_free(p);
-            r = 0;
-        }
-    } else if (what == NET_OUT) {
-        r = 0;
-        if (many) {
-            struct pbuf *p = out[first];
-            if (p->tot_len > n) return NET_BAD;
-            r = pbuf_copy_partial(p, arg, p->tot_len, 0);
-            pbuf_free(p);
-            first = (first + 1) % QUEUE;
-            many--;
-        }
+    if (what == NET_IN) r = link_in(arg, n);
+    else if (what == NET_OUT) {
+        netif_poll(&wire);              /* (first what the last packets and the clock bring) */
+        sys_check_timeouts();
+        return link_out(arg, n, sys_now());
     } else if (what == NET_TICK) r = 0;
     else if (what == NET_PING) r = echo(arg, n);
     else if (what == NET_PONG) { netif_poll(&wire); return took; }

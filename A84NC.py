@@ -78,17 +78,30 @@ def cmd_curl(sh, args):
 
 
 def cmd_ping(sh, args):
-    n = 1
-    if len(args) == 2 and args[0] == "-c":
+    n = 0
+    to = None
+    if args[:1] == ["-c"]:
         try:
             n = int(args[1])
-        except ValueError:
-            n = 0
-    elif args:
-        n = 0
-    if n < 1 or n > 20:
-        sh.err("ping: usage: ping [-c COUNT]")
+        except (ValueError, IndexError):
+            n = 99
+        args = args[2:]
+    if len(args) == 1 and args[0][:1] != "-":
+        to = args[0]
+        args = ()
+    if args or n < 0 or n > 20:
+        sh.err("ping: usage: ping [-c COUNT] [ADDRESS]")
         return 1
+    if to:
+        try:
+            import A84IP
+            return A84IP.ping(sh, to, n or 4)
+        except NetError as e:
+            sh.err("ping: " + str(e))
+            return 1
+        finally:
+            A84NT.drop("A84IP")
+    n = n or 1
     bad = 0
     for k in range(n):
         t0 = now_ms()
