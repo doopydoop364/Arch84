@@ -36,7 +36,8 @@ int tls_read(uint8_t *to, uint32_t n);
 int tls_write(const uint8_t *p, uint32_t n);            /* -> how much of it was taken */
 void tls_close(void);                                   /* we send nothing more */
 
-/* cert.c: is this the server that we want? */
+/* cert.c: is this the server that we want? The reasons of cert_end() are BearSSL's (32 to 62) and two of our own */
+enum { CERT_CLOCK = 1, CERT_NAME = 2, CERT_EXPIRED = 54 /* or not valid yet */, CERT_HOST = 56 /* it is for another name */, CERT_WEAK = 60, CERT_UNKNOWN = 62 /* leads to none of our roots */ };
 void cert_begin(const char *host);
 void cert_next(uint32_t n);                             /* a certificate of n bytes; the server's own comes first */
 void cert_add(const uint8_t *p, uint32_t n);
@@ -45,6 +46,7 @@ int cert_end(void);                                     /* 0: we trust it, and i
 int cert_signed(int how, const uint8_t *text, uint32_t n, const uint8_t *sig, uint32_t len);    /* how: RFC 8446, 4.2.3. 1: the first certificate's key made this */
 
 /* of the module */
+uint32_t tls_time(void);                                /* seconds since 1970; 0: there is no clock */
 int tls_random(uint8_t *to, uint32_t n);                /* 1: done */
 void wipe(void *p, uint32_t n);
 int same(const uint8_t *a, const uint8_t *b, uint32_t n);
