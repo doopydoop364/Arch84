@@ -307,6 +307,9 @@ The one that did not answer (gnu.org) did not answer to anything. archlinux.org,
 - **Roots:** ISRG X1 and X2, GlobalSign, DigiCert Global G2, USERTrust and Sectigo cover the sites above (check each chain again when the list is made). In the module, so that they are signed and updated with it.
 - **The name and the time are checked**, and a wrong clock says that it is the clock. No "continue anyway" at first.
 - **Not in it:** client certificates, session tickets, 0-RTT, compression. A HelloRetryRequest is refused with its own message (X25519 is what everybody takes).
+- **Steps 1 and 2 are done** (2026-12-31, `native/tlsmod/tls.c`, 4.3 KB of code, 19.2 KB of RAM; `test_tls.py`): the values of RFC 8448, `openssl s_server` with an ECDSA and an RSA certificate, new keys
+  in between, 700 KB, changed bits, 30,000 messages against the rules. From the PC, 30 of 30 real sites of the list above answered to it. The certificate is NOT checked yet (`cert.c` is missing), and nothing of
+  it is on the calculator.
 - **Steps, each with its test:** (1) key schedule and records against the traces of RFC 8448; (2) handshake against `openssl s_server` on the PC, then broken and changed messages by the thousand, with
   the sanitizers; (3) certificates: wrong name, expired, unknown root, wrong signature, each refused; (4) the module `T` and its place in updates (a signed list of its own, as `net/`); (5) curl, then
   lynx, git and pacman.
