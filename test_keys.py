@@ -229,6 +229,8 @@ class KeyTests(unittest.TestCase):
             self.assertEqual((r, b.value.decode(), b.raw[129:]), (1, w, b"\xff" * 11))
             self.assertNotIn(w, said)
             self.assertIn("eli@example.org", said)
+        r, said = self.ask(2, b, b"eli@example.org\nVerification code: ", 48, 47, 9)
+        self.assertEqual((r, b.value, "This server asks you:\neli@example.org\n" in said, "\nVerification code: \n" in said), (1, b"a", True, True))
         self.assertEqual((self.ask(2, b, b"a@b", 48, 47, 48, 47, 56, 9)[0], b.value), (1, b"a"))         # DEL
         self.assertEqual((self.ask(2, b, b"a@b", 54, 48, 47, 47, 48, 34, 9)[0], b.value), (1, b"aa1"))   # 2nd, alpha: stays; alpha: off
         self.assertEqual((self.ask(2, b, b"a@b", 40, 48, 40, 47, 40, 48, 54, 40, 47, 9)[0], b.value), (1, b"aA"))      # the bridge's key: nobody pressed it

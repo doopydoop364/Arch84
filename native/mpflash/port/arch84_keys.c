@@ -182,11 +182,11 @@ static int show(const char *s, int y) {
     char a[32];
     for (int row = 0; row < 2; row++, y += 18) {
         int n = 0;
-        while (n < 31 && *s) { a[n++] = *s >= 32 && *s < 127 ? *s : '?'; s++; }
+        while (n < 31 && *s && *s != '\n') { a[n++] = *s >= 32 && *s < 127 ? *s : '?'; s++; }
         a[n] = 0;
         arch84_say(a, 0, y, 0x07FF);
     }
-    return !*s;
+    return !*s || *s == '\n';
 }
 
 /* what somebody types: into to (room for `most` and a zero), on the screen only stars. 1: ENTER, 0: CLEAR, or nobody for two minutes */
@@ -230,7 +230,7 @@ static int type(char *to, uint32_t most) {
     return r;
 }
 
-/* ASK_PAIR: code: the number, who: the computer. ASK_HOST: code: the 32 bytes of the fingerprint, who: the server. ASK_SECRET: who: "user@server"; what was typed goes
+/* ASK_PAIR: code: the number, who: the computer. ASK_HOST: code: the 32 bytes of the fingerprint, who: the server. ASK_SECRET: who: "user@server", or also "\n" and what the server asks; what was typed goes
  * to code (ASK_ROOM bytes). ASK_FORGET: who: the server. ASK_KEY: who: "user@server": may the user's
  * key sign there? ASK_RENEW: a new one? The user must see the whole name, so one that is too long gets a no */
 int arch84_ask(int kind, char *code, const char *who) {
@@ -276,8 +276,13 @@ int arch84_ask(int kind, char *code, const char *who) {
         arch84_say("ENTER  make a new one", 0, 150, 0xFFFF);
     } else {
         memset(code, 0, ASK_ROOM);
-        arch84_say("Password for", 0, 38, 0xFFFF);
+        const char *q = strchr(who, '\n');
+        arch84_say(q ? "This server asks you:" : "Password for", 0, 38, 0xFFFF);
         if (!show(who, 56)) r = 0;
+        if (q) {
+            strncpy(big, q + 1, 31);
+            arch84_say(big, 0, 92, 0xFFFF);
+        }
         arch84_say("ENTER  send it", 0, 150, 0xFFFF);
     }
     arch84_say("CLEAR  no", 0, 176, 0xFFFF);

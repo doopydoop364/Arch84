@@ -36,11 +36,14 @@ def text(sh, b, end, bad):
     return b[k:]
 
 
-def ask(sh, word=0):
+def ask(sh, net, word=0):
     # word: the password, also if there is a key. -> 1: yes, 2: the key signs, 3: it must not; else no
     if hasattr(sh.term, "job"):
         raise NetError("not in the background: it asks something")
     sh.flush_out()
+    t0 = now_ms()
+    while ms_since(t0) < 400:           # the bridge hears that we have it all: else it says it again, with a key press each time, into what is typed
+        net.turn()
     r = door(SSH_ASK, bytes((word, 0, 0)))
     A84NT.give_back(sh.term)            # (C has drawn over the text)
     return r
@@ -48,7 +51,7 @@ def ask(sh, word=0):
 
 def talk(sh, net, user, command, b, live, word):
     # b: what the command gets to read -> the number it ended with
-    tries = 0
+    tries = gave = 0            # gave: how many times it will have said no if this password is wrong
     t0 = now_ms()
     left = [b"", b""]
     buf = bytearray(1100)
@@ -86,18 +89,22 @@ def talk(sh, net, user, command, b, live, word):
             elif not ended:
                 ended = door(SSH_EOF) == 1
         elif s == ASKS:
-            ask(sh)                     # (a no: the next turn says so)
+            ask(sh, net)                     # (a no: the next turn says so)
             t0 = now_ms()
         elif s == READY:
             ways = door(SSH_WAYS)
-            if tries == 3 or ways and not ways & 2:
+            if gave and ways >> 4 >= gave:      # (a server may ask more than one thing: only a no counts)
+                tries += 1
+                gave = 0
+                if tries < 3 and ways & 10:
+                    sh.err("Permission denied, please try again.")
+            if tries == 3 or ways and not ways & 10:
                 raise NetError(user + ": Permission denied")
-            if tries:
-                sh.err("Permission denied, please try again.")
-            r = ask(sh, word)
+            r = ask(sh, net, word)
             if r < 1:
                 raise NetError("no password")
-            tries += r == 1
+            if r == 1:
+                gave = (ways >> 4) + 1
             t0 = now_ms()
         elif s == IN:
             if live:

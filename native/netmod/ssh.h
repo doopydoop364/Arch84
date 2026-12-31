@@ -38,7 +38,11 @@ void ssh_trust(int yes);
 /* these: 1: it is on its way, 0: not now, or too long */
 int ssh_password(const char *user, const char *password);       /* neither is kept */
 int ssh_key(const char *user, const uint8_t *key);              /* Ed25519: 32 bytes secret, 32 public, as in OpenSSH's files */
-int ssh_ways(void);                                             /* how one can sign in: 1 with a key, 2 with a password; 4 is always there after a try; 0: nobody has tried yet */
+int ssh_none(const char *user);                                 /* ask how one can sign in */
+int ssh_talk(const char *user);                                 /* the server shall ask: SSH_READY again, and then */
+const char *ssh_question(void);                                 /* what it asks (ssh_password() is the answer), or NULL */
+int ssh_ways(void);                                             /* how one can sign in: 1 with a key, 2 with a password, 8: it asks itself; 4 is always there after a try; 0: nobody has tried yet */
+int ssh_fails(void);                                            /* how often the server said no (also to ssh_none) */
 int ssh_run(const char *command, int columns, int rows);        /* NULL: a shell. With columns: in a terminal */
 int ssh_read(uint8_t *to, uint32_t n, int *kind);               /* what the program wrote: bytes; kind 0: output, 1: errors */
 int ssh_write(const uint8_t *p, uint32_t n);                    /* -> how much of it was taken */
