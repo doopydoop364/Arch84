@@ -7,6 +7,7 @@ import gzip
 import http.server
 import os
 import shutil
+import subprocess
 import io
 import contextlib
 import random
@@ -540,6 +541,46 @@ class ProtocolTests(unittest.TestCase):
         while self.rig.bridge.served < 3 and time.time() - t0 < 5:      # (the calculator is done before the bridge knows)
             time.sleep(0.01)
         self.assertEqual(self.rig.bridge.served, 3)
+
+
+class PublishTests(unittest.TestCase):
+    def test_testing_gets_the_packages_too(self):
+        # its list was forgotten once: without the fingerprints that came later nothing could be installed there
+        import a84release, a84update, mkrepo
+        with tempfile.TemporaryDirectory() as d:
+            j = lambda *p: os.path.join(d, *p)
+            run = lambda *a: subprocess.run(a, check=True, capture_output=True)
+            for who in "key", "test":
+                run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", j(who))
+            run("git", "init", "-q", "--bare", "-b", "main", j("origin"))
+            run("git", "clone", "-q", j("origin"), j("site"))
+            for k, v in ("user.name", "t"), ("user.email", "t@example.org"), ("commit.gpgsign", "false"):
+                run("git", "-C", j("site"), "config", k, v)
+            for p, text in (("pkgs-testing/index2", "old\n"), ("pkgs-testing/old-1.0.ar84", "old"), ("sys/rows", "arch84\t1\tb1\t9\tnative\n"), ("sys/rows-testing", "arch84\t2\tb2\t9\tnative-testing\n")):
+                os.makedirs(os.path.dirname(j("site", "arch84", p)), exist_ok=True)
+                with open(j("site", "arch84", p), "w") as f:
+                    f.write(text)
+            run("git", "-C", j("site"), "add", "-A")
+            run("git", "-C", j("site"), "commit", "-q", "-m", "x")
+            run("git", "-C", j("site"), "push", "-q", "-u", "origin", "main")
+            os.mkdir(j("out"))
+            for p, text in ("index2", "ARCH84-REPO 2\n"), ("new-1.0.ar84", "new"):
+                with open(j("out", p), "w") as f:
+                    f.write(text)
+            with mock.patch.object(a84release, "KEY", j("key")), contextlib.redirect_stdout(io.StringIO()):
+                mkrepo.publish(j("out"), j("site"))
+                mkrepo.publish(j("out"), j("site"))         # (nothing new: no commit)
+                self.assertEqual(run("git", "-C", j("origin"), "rev-list", "--count", "main").stdout, b"2\n")
+                for name, row in ("pkgs", "b1"), ("pkgs-testing", "b2"):
+                    self.assertEqual(sorted(os.listdir(j("site", "arch84", name))), ["index2", "index2.sig", "new-1.0.ar84"])
+                    with open(j("site", "arch84", name, "index2"), "rb") as f, open(j("site", "arch84", name, "index2.sig"), "rb") as g:
+                        text = f.read()
+                        a84update.verify(text, g.read(), j("key.pub"))
+                    self.assertEqual([r.split(b"\t")[2] for r in text.splitlines()[1:]], [row.encode()])
+                rel = type("R", (), {"channel": "native-testing"})
+                a84release.KEY = j("test")                  # the key for testing: the list for everyone stays as it is
+                mkrepo.publish(j("out"), j("site"), release=(rel, "arch84\t3\tb3\t9\tnative-testing", []))
+            self.assertEqual(run("git", "-C", j("site"), "show", "--name-only", "--format=", "HEAD").stdout.split(), [b"arch84/pkgs-testing/index2", b"arch84/pkgs-testing/index2.sig", b"arch84/sys/rows-testing"])
 
 
 class PackageTests(unittest.TestCase):

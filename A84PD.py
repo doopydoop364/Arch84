@@ -46,7 +46,7 @@ def index_data(vfs):
 
 
 def remote_rows(vfs, names=None):
-    # yields (name, version, file, size, sum, depends list, desc, groups, needs, commands) of the downloaded
+    # yields (name, version, file, size, sum, depends list, desc, groups, needs, commands, SHA-256) of the downloaded
     # mirror index, one row at a time (the index can be large and lives in lists: nothing holds all the rows);
     # lines that do not check out are skipped. Layouts 1 and 2: see A84PM. names: only these packages: checking all the
     # other lines, for each package anew, took the calculator minutes
@@ -76,7 +76,7 @@ def remote_rows(vfs, names=None):
             if not ok_dep(x):
                 ok = False
         if ok:
-            yield (f[0], f[1], f[2], size, f[4], deps) + ((unesc(f[9]), f[6], f[7], f[8]) if two else (unesc(f[6]), "", "", ""))
+            yield (f[0], f[1], f[2], size, f[4], deps) + ((unesc(f[9]), f[6], f[7], f[8], f[10] if len(f) > 10 else "") if two else (unesc(f[6]), "", "", "", ""))
 
 
 def db_lines(vfs, name):

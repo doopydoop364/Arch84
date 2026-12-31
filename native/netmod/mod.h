@@ -60,6 +60,8 @@ enum {
     /* mod.c; the network need not be up */
     NET_SIGNED,         /* an Ed25519 key, 32 bytes, a signature, 64, what was signed: 0: it is right, NET_BAD */
     NET_SSH,            /* first byte: SSH_BEGIN .. (remote.c) */
+    NET_SUM,            /* first byte: 0 begin (second byte: 0 SHA-512, 1 SHA-256), 1 what follows is more of it, 2 the end -> its length, the sum is at arg (64 bytes of room).
+                           One at a time (mod.c; the network need not be up) */
 };
 enum {
     SSH_BEGIN,          /* connection, port (2), "host\0user\0": from now on Python cannot read or write that connection */

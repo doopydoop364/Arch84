@@ -5,9 +5,19 @@
 from A84FS import VFSError, dlen, dpieces
 from A84PM import MIRROR, MIRRORCONF, REMOTEDB, REPO, PkgError, Sum
 from A84PD import mkdirs, remote_rows
+from A84CD import BUSY
 import gc
+import time
 gc.collect()                # (one more clean start for the compiler)
 import A84NT
+
+
+NET_SIGNED, NET_SUM = 17, 19
+B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+# the public key that signs the lists of packages: repo/arch84.pub. A key for testing gets its place here when there is one
+KEY = b"\x08\x4c\x22\x6f\x5c\x92\x49\x2b\x29\x1b\x52\xca\x68\x4e\x96\x82\x50\x09\x18\x2b\x43\x26\x63\x17\x65\xb7\xe6\x20\x47\xd3\xf0\xa0"
+SIGHEAD = (b"SSHSIG\0\0\0\x01\0\0\0\x33\0\0\0\x0bssh-ed25519\0\0\0 " + KEY + b"\0\0\0\x06arch84\0\0\0\0\0\0\0\x06sha512"
+           b"\0\0\0S\0\0\0\x0bssh-ed25519\0\0\0@")
 
 
 def mirror(vfs):
@@ -25,6 +35,61 @@ def checksum(data):
     for piece in dpieces(data):
         s.add(piece)
     return s.hex()
+
+
+def digest(data, small):
+    # the SHA-512 (small: SHA-256) of a file's data, made in C -> bytes; None: this Arch84 came without the network part
+    if not hasattr(time, "net"):
+        return None
+    try:
+        time.net(NET_SUM, bytearray((0, small)))
+    except OSError:
+        return None
+    for piece in dpieces(data):
+        for i in range(0, len(piece), 500):
+            time.net(NET_SUM, bytearray(b"\1" + piece[i:i + 500].encode()))
+    b = bytearray(64)
+    b[0] = 2
+    n = time.net(NET_SUM, b)
+    return bytes(b[:n])
+
+
+def unload():
+    # the C part and its 42 KB, unless the network is using it
+    if hasattr(time, "net") and "net" not in BUSY:
+        time.net()
+
+
+def signed(data, sig):
+    # is `sig` (the text of a file that `ssh-keygen -Y sign` made) Arch84's signature of data? -> None: cannot be checked here.
+    # Everything in it except the last 64 bytes has to be just what we expect: nobody can bring a key of their own
+    b = bytearray()
+    n = k = 0
+    for line in sig.split("\n"):
+        if line[:1] != "-":
+            for c in line.strip().rstrip("="):
+                i = B64.find(c)
+                if i < 0:
+                    return False
+                n = (n << 6 | i) & 0xFFFF
+                k += 6
+                if k > 7:
+                    k -= 8
+                    b.append(n >> k & 255)
+    try:
+        h = digest(data, 0)
+        if h is None:
+            return None
+        if len(b) != len(SIGHEAD) + 64 or bytes(b[:-64]) != SIGHEAD:
+            return False
+        return time.net(NET_SIGNED, bytearray(KEY + bytes(b[-64:]) + b"SSHSIG\0\0\0\x06arch84\0\0\0\0\0\0\0\x06sha512\0\0\0@" + h)) == 0
+    finally:
+        unload()
+
+
+def ours(url):
+    # our own mirrors are signed; what somebody runs for themself is not
+    return url == MIRROR or url == MIRROR + "-testing"
 
 
 def writer(vfs):
@@ -53,6 +118,18 @@ def fetch(sh, file):
     finally:
         sh.k.stop_spin()
     data = vfs._file(path).data
+    if ours(mirror(vfs)):
+        # the list is signed and names the SHA-256 of each package. (The sum below is against accidents: anybody can make a file that fits it)
+        good = False
+        try:
+            h = digest(data, 1)
+            good = h is None or "".join(["%02x" % c for c in h]) == row[10]
+        finally:
+            unload()
+            if not good:
+                vfs.remove(path)
+        if not good:
+            raise PkgError(file + ": not the package that Arch84 signed")
     if dlen(data) != row[3] or checksum(data) != row[4]:
         vfs.remove(path)
         raise PkgError(file + ": corrupted download (size or checksum does not match the index)")
