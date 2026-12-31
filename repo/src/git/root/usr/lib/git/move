@@ -97,6 +97,26 @@ def older(a, b):
     return False
 
 
+def behind(was, i):
+    # the commits of was that no branch, tag, stash or i has, newest first
+    keep = set()
+    todo = [i] + rd("/stash").split() + [peel(rd("/refs/" + d + "/" + n).strip()[:40]) for d in ("heads", "tags", "remotes") for n in all_refs(d)]
+    while todo:
+        c = todo.pop()
+        if c and c not in keep:
+            keep.add(c)
+            todo += parents(c)
+            sh.poll()
+    out = set()
+    todo = [was]
+    while todo:
+        c = todo.pop()
+        if c and c not in keep and c not in out:
+            out.add(c)
+            todo += parents(c)
+    return sorted(out, key=lambda c: -ctime(c))
+
+
 def mine():
     # what was changed and came along
     ix = index()
@@ -128,7 +148,17 @@ def go(n, new=False, at=None, det=False):
     v.write(G + "/HEAD", "ref: refs/heads/" + n + "\n" if is_b else i + "\n")
     mine()
     if was and was != i:
-        sh.err("Previous HEAD position was " + was[:7] + " " + commit_of(was)[3].split("\n")[0])
+        lost = behind(was, i)
+        if lost:                    # (only a detached HEAD had them: say so, before they are hard to find)
+            x = ["  " + c[:7] + " " + commit_of(c)[3].split("\n")[0] for c in lost[:4]]
+            if len(lost) == 5:
+                x.append("  " + lost[4][:7] + " " + commit_of(lost[4])[3].split("\n")[0])
+            elif len(lost) > 5:
+                x.append(" ... and " + str(len(lost) - 4) + " more.")
+            sh.err("Warning: you are leaving " + str(len(lost)) + " commit" + ("s" if len(lost) > 1 else "") + " behind, not connected to\nany of your branches:\n\n"
+                   + "\n".join(x) + "\n")
+        else:
+            sh.err("Previous HEAD position was " + was[:7] + " " + commit_of(was)[3].split("\n")[0])
     sh.err("Switched to branch '" + n + "'" if is_b else "HEAD is now at " + i[:7] + " " + commit_of(i)[3].split("\n")[0])
 
 
