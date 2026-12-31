@@ -6,12 +6,12 @@ depends arch84>=0.0.8
 groups base-extra
 needs 20000
 D	/usr/bin
-F	/usr/bin/cal	1073	2d08-495d
+F	/usr/bin/cal	1079	c0eb-4bb1
 +	#!/usr/bin/python\nfrom A84C5 import civil_from_days,clock_now,days_from_civil;o,r=options('my')\nN=('January','February','March','April','May','June','July','August','September','October','November','December');y=m=0;today=clock_now(sh)\nif today[0]is not No
 +	ne:y,m=civil_from_days(today[0])[:2]\ntry:\n if r:\n  y=int(r[-1]);m=0\n  if len(r)>1:\n   m=int(r[0])\n   if not 1<=m<=12:raise ValueError()\n if not 1<=y<=9999:raise ValueError()\nexcept ValueError:sh.err('usage: cal [[MONTH] YEAR]   (or set the date: date -s ..
-+	.)');exit(1)\n\nif'y'in o:m=0\ndef mid(c,b):a=(b-len(c)+1)//2;return' '*a+c+' '*(b-len(c)-a)\ndef month(e,g):\n a=days_from_civil(y,e,1);f=days_from_civil(y+e//12,e%12+1,1)-a;c=(a+(3 if'm'in o else 4))%7\n b=['  ']*c+['%2d'%(d+1)for d in range(f)];b+=['  ']*(42-
-+	len(b))\n h=[mid(g,20),'Mo Tu We Th Fr Sa Su'if'm'in o else'Su Mo Tu We Th Fr Sa'];return h+[' '.join(b[d:d+7])for d in range(0,42,7)]\n\nif m:\n for ln in month(m,N[m-1]+' '+str(y)):print(ln)\nelse:\n print(mid(str(y),20))\n for i in range(12):\n  for ln in month
-+	(i+1,N[i]):\n   if ln.strip():print(ln)\n  print()\n
++	.)');exit(1)\n\nif'y'in o:m=0\ndef mid(c,b):a=(b-len(c)+1)//2;return' '*a+c+' '*(b-len(c)-a)\ndef month(e,head):\n a=days_from_civil(y,e,1);f=days_from_civil(y+e//12,e%12+1,1)-a;c=(a+(3 if'm'in o else 4))%7\n b=['  ']*c+['%2d'%(d+1)for d in range(f)];b+=['  ']*(
++	42-len(b))\n g=[mid(head,20),'Mo Tu We Th Fr Sa Su'if'm'in o else'Su Mo Tu We Th Fr Sa'];return g+[' '.join(b[d:d+7])for d in range(0,42,7)]\n\nif m:\n for ln in month(m,N[m-1]+' '+str(y)):print(ln)\nelse:\n print(mid(str(y),20))\n for i in range(12):\n  for ln in
++	 month(i+1,N[i]):\n   if ln.strip():print(ln)\n  print()\n
 F	/usr/bin/column	501	4015-9abb
 +	#!/usr/bin/python\no,r=options('ts:o:');s=o.get('s');g=o.get('o','  ');a=[]\nfor f in r or['-']:\n for ln in lines(f):\n  if s:\n   for c in s:ln=ln.replace(c,s[0])\n   w=ln.split(s[0])\n  else:w=ln.split()\n  if ln.strip():a.append(w)\nif't'not in o:\n a=[x for w i
 +	n a for x in w]\n for x in a:print(x)\n exit(0)\nn=max([len(w)for w in a]+[0]);z=[max([len(w[i])for w in a if i<len(w)])for i in range(n)]\n\nfor w in a:w=w+['']*(n-len(w));print(g.join([w[i]+(' '*(z[i]-len(w[i]))if i<n-1 else'')for i in range(n)]))\n
@@ -24,4 +24,4 @@ F	/usr/bin/look	165	e5ee-33ce
 F	/usr/bin/uuidgen	273	698d-5468
 +	#!/usr/bin/python\nfrom A84PF import rand;b=list(rand(16))\nif not b:sh.err('uuidgen: no random numbers here (Arch84 runs in the Python app)');exit(1)\nb[6]=b[6]&15|64;b[8]=b[8]&63|128;h=''.join(['%02x'%c for c in b]);print('-'.join([h[:8],h[8:12],h[12:16],h[
 +	16:20],h[20:]]))\n
-END	6	b69-be0c
+END	6	7785-c0e5

@@ -21,8 +21,8 @@ ICMP, TCP, UDP = 1, 6, 17
 SYN, ACK, RST = 2, 16, 4
 
 
-def ip(a, b, proto, body, first=0x45, piece=0, length=None):
-    return struct.pack(">BBHHHBBH", first, 0, 20 + len(body) if length is None else length, 7, piece, 64, proto, 0) + a + b + body
+def ip(a, b, proto, body, head=0x45, frag=0, length=None):
+    return struct.pack(">BBHHHBBH", head, 0, 20 + len(body) if length is None else length, 7, frag, 64, proto, 0) + a + b + body
 
 
 def tcp(a, b, port, to, flags=ACK):
@@ -135,8 +135,8 @@ class WallTests(unittest.TestCase):
         self.out(udp(ME, FAR, 4001, 53)), self.out(tcp(ME, FAR, 4000, 443, SYN))
         body = udp(FAR, ME, 53, 4001)[20:]
         good = ip(FAR, ME, UDP, body)
-        self.assertEqual((self.in_(good), self.in_(ip(FAR, ME, UDP, body, piece=0x4000))), (1, 1))
-        for p in (ip(FAR, ME, UDP, body, first=0x46), ip(FAR, ME, UDP, body, first=0x65), ip(FAR, ME, UDP, body, piece=0x2000), ip(FAR, ME, UDP, body, piece=1),
+        self.assertEqual((self.in_(good), self.in_(ip(FAR, ME, UDP, body, frag=0x4000))), (1, 1))
+        for p in (ip(FAR, ME, UDP, body, head=0x46), ip(FAR, ME, UDP, body, head=0x65), ip(FAR, ME, UDP, body, frag=0x2000), ip(FAR, ME, UDP, body, frag=1),
                   ip(FAR, ME, UDP, body, length=28), good + b"!", tcp(FAR, ME, 443, 4000)[:39]):
             self.assertEqual(self.in_(p), 0, p)
         for i in range(len(good)):
