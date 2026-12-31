@@ -1,0 +1,5 @@
+version = 1.0
+desc = formulas: your own formula sheet that solves for the missing value
+groups = apps
+needs = 40000
+depends = arch84>=0.0.8 edit units

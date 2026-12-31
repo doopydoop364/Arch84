@@ -27,7 +27,7 @@ class ManualTests(unittest.TestCase):
         sys.meta_path.insert(0, finder)
         self.addCleanup(sys.meta_path.remove, finder)
         sh, t = mk()
-        install(sh, "calc", "solve", "convert", "school", "chem")
+        install(sh, "calc", "solve", "convert", "school", "chem", "units", "formulas")
         blocks = re.findall(r"^```console\n(.*?)^```", self.text, re.M | re.S)
         self.assertGreater(len(blocks), 6)
         for b in blocks:

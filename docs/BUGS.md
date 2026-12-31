@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B108**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B109**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -85,6 +85,7 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B105** `<ol><li>first<li>second</ol>`. lynx shows `* first`, `* second`; real lynx numbers them: `1. first`, `2. second`, so "step 3" in a page can't be found. `repo/src/lynx`
 - **B106** `x<sup>2</sup>`, `H<sub>2</sub>O`. lynx shows `x2` and `H2O`; real lynx `x^2` and `H[2]O`. The bridge drops both tags (`DROP` in `tools/a84web.py`), so the calculator can't tell
 - **B107** `Type: <textarea>hello</textarea><button>Send</button> now`. lynx shows `Type: helloSend now`, the two run together; real lynx: `hello____`, `(BUTTON) Send`. The bridge drops `<button>`; the calculator puts nothing between them
+- **B108** EVOKER 1, after another program was used: `formulas ohm` (or `table` from `chem`), CLEAR, then `sudo pacman -Sy stats`: `error: out of memory`, also when `ash` tries again, with 57 KB free. Right after a start (68 KB free) it installs. Emulator, December 31, main fb780b1. Perhaps the same as B42: no large piece left. `A84PC.py`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
