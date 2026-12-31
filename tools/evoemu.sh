@@ -25,11 +25,11 @@ P
       "$0" "$D" start "$1" && $R bash -c ". $M/device.sh; wait_for any && fresh_calc_screen" && $R python3 $M/install_loader.py --install &&
       $R python3 native/evoemu/evoker.py && "$0" "$D" ctl save "$D/evoker.flash" "$D/evoker.state" || exit 1
     else "$0" "$D" start "$E/evoker.flash" "$E/evoker.state" || exit 1; fi
-    $R bash -c ". $M/device.sh; wait_for any" && $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 3; wait_for prompt" &&
+    $R bash -c ". $M/device.sh; wait_for any" && $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 6; shot w; is w arch84 || key 9 3; wait_for prompt" &&
     "$0" "$D" ctl save "$D/new.flash" "$D/new.state";;
   install2) export SHOTDIR=$D; M=$WT/native/mpflash/tools; R="$0 $D run"; cd "$WT"; export SPEED=${SPEED:-8} LIMIT=${LIMIT:-180}
     I="$R python3 $M/install_evoker2.py --install --loader $D/mploader.evapp --backup $D"; A=${APPS---apps game2048}
-    sh native/build2.sh "$D/mploader.evapp" && { [ -z "$1" ] || "$0" "$D" start "$1"; } && $I/before $A && $I/between &&      # (twice: also over itself)
-    $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 3; wait_for prompt" && "$0" "$D" ctl save "$D/new.flash" "$D/new.state";;
+    sh native/build2.sh "$D/mploader.evapp" && { [ -z "$1" ] || "$0" "$D" start "$1"; } && $I/before $A && $I/between &&      # (twice: also over itself. The first ENTER in the list can get lost)
+    $R bash $M/send_build.sh && $R bash -c ". $M/device.sh; key 9 6; shot w; is w arch84 || key 9 3; wait_for prompt" && "$0" "$D" ctl save "$D/new.flash" "$D/new.state";;
   *) sed -n 2,10p "$0"; exit 2;;
 esac

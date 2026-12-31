@@ -54,7 +54,7 @@ class Link:
 
     def begin(self, theirs, name):
         self.theirs, self.mine = theirs, self.random(8)
-        self.us, self.key = self.pairs[name]
+        self.name, (self.us, self.key) = name, self.pairs[name]
         self.packets = []
         self.counter = self.first = self.want = self.seen = 0
         self.sent = 0                   # of self.packets: how many are on their way
@@ -96,6 +96,8 @@ class Link:
             return new
         if kind != DATA or len(payload) < HEAD.size + TAG:
             return False
+        if self.theirs and self.name not in self.pairs:
+            self.theirs, self.packets = None, []            # (forgotten since)
         if theirs != self.theirs or mine != self.mine:
             return self.no(theirs, 2, counter)
         if not hmac.compare_digest(tag(self.key, b"u", payload[:-TAG]), payload[-TAG:]):
@@ -193,15 +195,17 @@ def public(address, own=()):
 
 
 class Router:
-    """10.84.0.1: answers pings. Everything else is dropped and counted. What will pass packets on (libslirp) has to ask public() first: the calculator's firewall
-    is the one that counts, but this side must not depend on it."""
+    """10.84.0.1: answers pings. Everything else is for `world` (a84nat.Nat), or dropped and counted"""
     OWN, CALC = bytes((10, 84, 0, 1)), bytes((10, 84, 0, 2))
 
     def __init__(self, send):
         self.send = send
         self.answered = self.dropped = 0
+        self.world = None
 
     def packet(self, p):
+        if self.world and len(p) >= 28 and (p[16:20] != self.OWN or p[9] != 1):
+            return self.world.packet(p)
         n = (p[0] & 15) * 4 if p else 0
         if (len(p) < 20 or p[0] >> 4 != 4 or n < 20 or len(p) < n + 8 or struct.unpack_from(">H", p, 2)[0] != len(p) or summed(p[:n])
                 or p[12:16] != self.CALC or p[16:20] != self.OWN or p[9] != 1 or p[6] & 0x3F or p[7] or p[n] != 8 or p[n + 1] or summed(p[n:])):

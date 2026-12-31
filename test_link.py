@@ -385,6 +385,23 @@ class Cable(unittest.TestCase):
             self.step()
         self.assertEqual((self.c.link_state(), self.went), (UP, [b"hello"]))
 
+    def test_forgotten_on_the_computer(self):
+        # counts at once, not only for the next connection
+        self.pairing()
+        self.say(1)
+        self.open.accept()
+        for i in range(4):
+            self.step()
+        self.out.append(b"one")
+        self.step()
+        self.assertEqual((self.c.link_state(), self.went), (UP, [b"one"]))
+        self.link.pairing = lambda: None
+        self.pairs.forget()
+        self.out.append(b"two")
+        for i in range(5):
+            self.step()
+        self.assertEqual((self.c.link_state(), self.went, self.link.theirs), (REFUSED, [b"one"], None))
+
     def test_no_on_the_calculator(self):
         self.pairing()
         self.assertEqual(self.say(0)[0], 0)

@@ -43,6 +43,7 @@ import A84NT
 from A84NT import T_FAST, T_REQ, T_STATUS, T_DATA, T_FIN
 from a84link import Link, Router, T_NET
 import a84pair
+from a84nat import Nat
 from a84pair import Pairs
 
 VERSION = "2.0"
@@ -255,6 +256,8 @@ class Bridge:
         self.pairs = Pairs() if pairs is None else pairs        # the calculators that are paired with this computer
         self.link = Link(A84NT.build, self.router.packet, self.pairs)
         self.heard = 0
+        self.world = self.router.world = Nat(self.link.put, lambda: len(self.link.packets) < 8)
+        self.session = None
 
     # ---------------------------------------------------------------- network
     def http_get(self, url, limit=0):
@@ -523,6 +526,10 @@ class Bridge:
         now = self.clock()
         if self.link.frame(payload):
             self.heard = now
+        if self.link.theirs != self.session:
+            self.session = self.link.theirs
+            self.world.clear()          # (connections of a time before must not send into this one)
+        self.world.turn()
         out = self.link.frames(now)
         if out:
             self.keys.send_frames(out)

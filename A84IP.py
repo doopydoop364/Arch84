@@ -1,6 +1,6 @@
 # A84IP: the calculator's own network (Arch84 module, lazily loaded). TCP/IP is C code of its own (native/netmod, called with time.net);
 # this only carries its frames: what NET_OUT gives is drawn, what usb_frame finds goes to NET_IN. Nothing in here looks into them.
-# And it cannot make one: they are signed, and the key stays in C (native/netmod/link.c, pair.c). docs/NETWORK_PLAN.md. So far the computer answers pings and lets nothing further: first comes the firewall.
+# And it cannot make one: they are signed, and the key stays in C (native/netmod/link.c, pair.c). docs/NETWORK_PLAN.md.
 import time
 from A84FS import TI, ms_since, now_ms
 from A84CD import BUSY
