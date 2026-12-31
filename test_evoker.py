@@ -73,6 +73,19 @@ class Evoker(unittest.TestCase):
         self.assertIn("Reached target Reboot", out)
         self.assertEqual((self.ran, self.lent, self.sh.running, self.sh.reboot, self.sh.vfs.dirty), ([0], 0, False, True, False))
 
+    def test_from_a_script_right_after_it(self):
+        # the packages doom and gameboy are scripts, and a script must not end Arch84
+        self.fail = MemoryError()
+        asked = []
+        self.sh.ask = lambda q: asked.append(q) or ""
+        self.sh.vfs.write("/tmp/game", "#!/bin/sh\nevoker connect 4\necho after\n")
+        out = self.r("sh /tmp/game")
+        self.assertIn("after", out)
+        self.assertNotIn("not allowed", out)
+        self.assertEqual((asked, self.lent, self.sh.then, self.sh.running, self.sh.status), ([], None, "evoker connect 4", True, 0))
+        self.r(self.sh.then)
+        self.assertEqual((len(asked), self.lent, self.sh.reboot), (1, 1, True))
+
     def test_not_when_the_user_says_no(self):
         self.fail = MemoryError()
         for answer in ("n", None):

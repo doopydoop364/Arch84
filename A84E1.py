@@ -15,6 +15,10 @@ def lend(sh, apps, i, name):
     except (MemoryError, TypeError):    # (TypeError: an interpreter from before this)
         sh.err("evoker: " + name + " needs more memory than there is")
         return 1
+    if sh._depth and not sh._starting and not sh.then:
+        apps(-1, 1)
+        sh.then = "evoker " + name      # (a script cannot end Arch84, like that of the package doom: from the prompt, right after it)
+        return 0
     done = False
     try:
         if sh.ask(name + " needs all the memory: Arch84 closes and starts again afterwards. Go on? [Y/n] ") in ("", "y", "Y", "yes"):

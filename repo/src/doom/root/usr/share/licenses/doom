@@ -1,0 +1,5 @@
+Doom's engine: (C) 1993-1996 id Software, 2005-2014 Simon Howard and others.
+Free software, GNU GPL 2 or later, without any warranty.
+Licence: https://doopydoop364.github.io/arch84/pkgs/doom-LICENSE.txt
+Source: https://github.com/Adamkadaban/rEVOluTIon (commit 7484db93), apps/doom,
+changed by https://github.com/doopydoop364/Arch84, native/doom/doom.patch

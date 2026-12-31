@@ -1,28 +1,33 @@
---- a/apps/doom/src/r_defs.h
-+++ b/apps/doom/src/r_defs.h
-@@ -49,7 +49,7 @@
- #define SIL_TOP			2
- #define SIL_BOTH		3
+diff --git a/apps/doom/Makefile b/apps/doom/Makefile
+index 2cb1aa6..dd081bd 100644
+--- a/apps/doom/Makefile
++++ b/apps/doom/Makefile
+@@ -5,7 +5,7 @@ ICON = icon.png
+ FILE_PREFIX = DOOM
+ USE_LIBC = 1
+ DIRECT_SCREEN = 1
+-HEAP_MIN = 0x26800
++HEAP_MIN = 0x1FC00
+ STACK_SIZE = 0x1800
+ CFLAGS = -Isrc -Wno-format-truncation
+ include ../../api/project.mk
+diff --git a/apps/doom/src/d_main.c b/apps/doom/src/d_main.c
+index d448033..e4de5f4 100644
+--- a/apps/doom/src/d_main.c
++++ b/apps/doom/src/d_main.c
+@@ -134,6 +134,7 @@ void D_Display (void)
+ 		R_ExecuteSetViewSize ();
+ 		oldgamestate = -1;                      // force background redraw
+ 		borderdrawcount = 3;
++		redrawsbar = true;
+     }
  
--#define MAXDRAWSEGS		256
-+#define MAXDRAWSEGS		128
- 
- 
- 
-@@ -379,8 +379,8 @@
- // together and lent to the saved game writer (R_ScratchBuffer). Vanilla has 128
- // planes and 64 openings per column. The shareware levels stay below 45 planes
- // and 1800 openings in total; beyond the limits, planes and walls are left out.
--#define MAXVISPLANES	72
--#define MAXOPENINGS	(SCREENWIDTH*16)
-+#define MAXVISPLANES	56      // Arch84: most ever used 39, 1709 openings, 83 drawsegs (test/host.c, levels)
-+#define MAXOPENINGS	(SCREENWIDTH*12)
- 
- typedef struct
- {
+     // save the current screen if about to wipe
+diff --git a/apps/doom/src/g_game.c b/apps/doom/src/g_game.c
+index 3d6ec12..82211e6 100644
 --- a/apps/doom/src/g_game.c
 +++ b/apps/doom/src/g_game.c
-@@ -1091,6 +1091,15 @@
+@@ -1091,6 +1091,15 @@ void G_SecretExitLevel (void)
      gameaction = ga_completed; 
  } 
   
@@ -38,7 +43,7 @@
  void G_DoCompleted (void) 
  { 
      int             i; 
-@@ -1196,6 +1205,21 @@
+@@ -1196,6 +1205,21 @@ void G_DoCompleted (void)
  	} 
  	else 
  	    wminfo.next = gamemap;          // go to next level 
@@ -60,9 +65,19 @@
      }
  		 
      wminfo.maxkills = totalkills; 
+@@ -1357,6 +1381,7 @@ void G_DoSaveGame (void)
+     P_WriteSaveGameEOF();
+ 	 
+     result = P_FinishSaveGame (savegameslot);
++    setsizeneeded = true;	// draw all of the screen again (R_ScratchBuffer)
+ 
+     gameaction = ga_nothing;
+     M_StringCopy(savedescription, "", sizeof(savedescription));
+diff --git a/apps/doom/src/p_saveg.c b/apps/doom/src/p_saveg.c
+index 7be93a6..4e32aa5 100644
 --- a/apps/doom/src/p_saveg.c
 +++ b/apps/doom/src/p_saveg.c
-@@ -1628,10 +1628,12 @@
+@@ -1628,10 +1628,12 @@ void P_UnArchiveThinkers (void)
      {
  	next = currentthinker->next;
  	
@@ -77,14 +92,90 @@
  
  	currentthinker = next;
      }
---- a/apps/doom/Makefile
-+++ b/apps/doom/Makefile
-@@ -5,7 +5,7 @@
- FILE_PREFIX = DOOM
- USE_LIBC = 1
- DIRECT_SCREEN = 1
--HEAP_MIN = 0x26800
-+HEAP_MIN = 0x20000
- STACK_SIZE = 0x1800
- CFLAGS = -Isrc -Wno-format-truncation
- include ../../api/project.mk
+diff --git a/apps/doom/src/r_data.c b/apps/doom/src/r_data.c
+index 184ee09..d7bb8d7 100644
+--- a/apps/doom/src/r_data.c
++++ b/apps/doom/src/r_data.c
+@@ -44,7 +44,7 @@ static const unsigned int *texoffsets;
+ // In RAM, because the inner loops read it for every pixel.
+ lighttable_t colormaps[NUMCOLORMAPS_ALL * 256];
+ 
+-#define CACHE_COLUMNS 128               // power of two
++#define CACHE_COLUMNS 32                // power of two (Arch84: 128 saves 1.4 % of the work)
+ #define COLUMN_HEIGHT 128               // R_DrawColumn wraps at 128 rows
+ 
+ static struct
+diff --git a/apps/doom/src/r_defs.h b/apps/doom/src/r_defs.h
+index 6acf016..738a0c1 100644
+--- a/apps/doom/src/r_defs.h
++++ b/apps/doom/src/r_defs.h
+@@ -49,7 +49,7 @@
+ #define SIL_TOP			2
+ #define SIL_BOTH		3
+ 
+-#define MAXDRAWSEGS		256
++#define MAXDRAWSEGS		96
+ 
+ 
+ 
+@@ -379,8 +379,8 @@ typedef struct
+ // together and lent to the saved game writer (R_ScratchBuffer). Vanilla has 128
+ // planes and 64 openings per column. The shareware levels stay below 45 planes
+ // and 1800 openings in total; beyond the limits, planes and walls are left out.
+-#define MAXVISPLANES	72
+-#define MAXOPENINGS	(SCREENWIDTH*16)
++#define MAXVISPLANES	45      // Arch84: most ever used 39, 83 drawsegs (test/host.c); OPENINGS: 9 rows change two pictures of the demo
++#define MAXOPENINGS	(SCREENWIDTH*10)
+ 
+ typedef struct
+ {
+diff --git a/apps/doom/src/r_plane.c b/apps/doom/src/r_plane.c
+index 2093f33..7496144 100644
+--- a/apps/doom/src/r_plane.c
++++ b/apps/doom/src/r_plane.c
+@@ -30,6 +30,7 @@
+ #include "doomdef.h"
+ #include "doomstat.h"
+ 
++#include "port.h"
+ #include "r_local.h"
+ #include "r_sky.h"
+ 
+@@ -49,8 +50,9 @@ visplane_t*		lastvisplane;
+ // Memory that is only used while drawing.
+ byte *R_ScratchBuffer (byte **end)
+ {
+-    *end = (byte *) (&rendermem + 1);
+-    return (byte *) &rendermem;
++    // Arch84: rendermem got too small for the third level (42 KB); the picture is drawn again after saving.
++    *end = I_VideoBuffer + SCREENWIDTH * SCREENHEIGHT;
++    return I_VideoBuffer;
+ }
+ 
+ visplane_t*		floorplane;
+diff --git a/apps/doom/src/r_things.h b/apps/doom/src/r_things.h
+index 7db6148..0e6edbe 100644
+--- a/apps/doom/src/r_things.h
++++ b/apps/doom/src/r_things.h
+@@ -22,7 +22,7 @@
+ 
+ 
+ 
+-#define MAXVISSPRITES  	128
++#define MAXVISSPRITES  	96
+ 
+ extern vissprite_t	vissprites[MAXVISSPRITES];
+ extern vissprite_t*	vissprite_p;
+diff --git a/apps/doom/src/w_wad.c b/apps/doom/src/w_wad.c
+index 72d0df5..0d58278 100644
+--- a/apps/doom/src/w_wad.c
++++ b/apps/doom/src/w_wad.c
+@@ -33,7 +33,7 @@ void W_Init (void)
+         }
+     }
+     if (!count)
+-        I_Error ("Game data is not installed. Run the installer with --doom and your WAD file.");
++        I_Error ("The game itself is not here: a computer has to send it. See Arch84's manual, doom.");
+     I_Error ("Game data is incomplete. Install the WAD file again.");
+ }
+ 
