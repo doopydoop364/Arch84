@@ -286,3 +286,28 @@ The bridge ends the calculator's TCP itself and opens an ordinary connection for
 - A Python program that replaces functions of `sudo` or the firewall command: the rules stay
 - A wrong signature on index, package and update part: nothing is installed
 - ssh: a changed host key is refused
+
+## TLS: decided 2026-12-31
+**Only TLS 1.3, one cipher (ChaCha20-Poly1305 with SHA-256), one exchange (X25519).** No TLS 1.2, so not the TLS part of BearSSL. Of 32 sites tried with `openssl s_client`:
+
+| | sites that answer |
+|---|---|
+| TLS 1.2 with ChaCha20 (what was planned first) | 21 |
+| TLS 1.2 with AES-GCM | 26 |
+| **TLS 1.3 with ChaCha20 and X25519** | **31** |
+
+The one that did not answer (gnu.org) did not answer to anything. archlinux.org, codeberg.org and stackoverflow.com take 1.3 only. It is also the smaller job: one way through the handshake.
+
+- **The protocol** is a file of ours, as `ssh.c` is: a state machine, bytes in, bytes out, no memory but its own. **The encryption is not ours**: X25519, ChaCha20 and Poly1305 from Monocypher,
+  the check of certificates from BearSSL 0.6 (`x509_minimal`, ECDSA with P-256 and P-384, RSA, SHA-256 to SHA-512). Measured, built for the calculator: **20 KB, 3.6 KB of RAM**.
+  BearSSL 0.6 has no RSA-PSS, and TLS 1.3 wants it: about half of the sites sign with it. That check has to be written on top of `br_rsa_i31_public` (RFC 8017, 9.1.2), with the test vectors of others.
+- **A module of its own, `T`**, about 35 to 40 KB with a second copy of Monocypher's parts. `N` has 12 KB left. It does not know the network: Python carries the encrypted bytes between
+  `N` and `T`. What TLS protects is the way through the computer and the internet, not one program on the calculator from another.
+- **RAM:** a record can have 16 KB, so about 21 KB while a page loads.
+- **Roots:** ISRG X1 and X2, GlobalSign, DigiCert Global G2, USERTrust and Sectigo cover the sites above (check each chain again when the list is made). In the module, so that they are signed and updated with it.
+- **The name and the time are checked**, and a wrong clock says that it is the clock. No "continue anyway" at first.
+- **Not in it:** client certificates, session tickets, 0-RTT, compression. A HelloRetryRequest is refused with its own message (X25519 is what everybody takes).
+- **Steps, each with its test:** (1) key schedule and records against the traces of RFC 8448; (2) handshake against `openssl s_server` on the PC, then broken and changed messages by the thousand, with
+  the sanitizers; (3) certificates: wrong name, expired, unknown root, wrong signature, each refused; (4) the module `T` and its place in updates (a signed list of its own, as `net/`); (5) curl, then
+  lynx, git and pacman.
+- Later, for both ssh and TLS: X25519 together with ML-KEM-768, against quantum computers.
