@@ -276,6 +276,22 @@ def loud():
             print(ch[p] + "\t" + p)
 
 
+def changes(ix, hit, cached):
+    # what git rm would lose: all of it is said at once
+    ch = changed(ix)
+    h = tree_of(head())
+    both = [f for f in hit if ch.get(f) == "M" and h.get(f) != ix[f]]
+    staged = [f for f in hit if not cached and f not in ch and h.get(f) != ix[f]]
+    local = [f for f in hit if not cached and ch.get(f) == "M" and h.get(f) == ix[f]]
+    bad = []
+    for f, k in (both, "staged content different from both the\nfile and the HEAD:"), (staged, "changes staged in the index:"), (local, "local modifications:"):
+        if f:
+            bad.append("error: the following " + ("files have " if len(f) > 1 else "file has ") + k + "\n    " + "\n    ".join(f)
+                       + ("\n(use -f to force removal)" if f is both else "\n(use --cached to keep the file, or -f to force removal)"))
+    if bad:
+        die("\n".join(bad), 1)
+
+
 def c_rm():
     ix = index()
     o = "".join([a[1:] for a in A if a[:1] == "-" and a[:2] != "--"])
@@ -294,18 +310,7 @@ def c_rm():
         hit += [f for f in m if f not in hit]
     hit.sort()
     if "f" not in o and "--force" not in A:
-        ch = changed(ix)
-        h = tree_of(head())
-        both = [f for f in hit if ch.get(f) == "M" and h.get(f) != ix[f]]
-        staged = [f for f in hit if not cached and f not in ch and h.get(f) != ix[f]]
-        local = [f for f in hit if not cached and ch.get(f) == "M" and h.get(f) == ix[f]]
-        bad = []
-        for f, k in (both, "staged content different from both the\nfile and the HEAD:"), (staged, "changes staged in the index:"), (local, "local modifications:"):
-            if f:
-                bad.append("error: the following " + ("files have " if len(f) > 1 else "file has ") + k + "\n    " + "\n    ".join(f)
-                           + ("\n(use -f to force removal)" if f is both else "\n(use --cached to keep the file, or -f to force removal)"))
-        if bad:
-            die("\n".join(bad), 1)
+        changes(ix, hit, cached)
     for p in hit:
         ix.pop(p)
         if not cached:
