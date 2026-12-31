@@ -242,6 +242,7 @@ $ echo "2^100" | bc
 | `stats` | `stats 4 8 15 16` | mean, median, quartiles; lines through points |
 | `convert` | `convert 5 km mi` | units of everyday life |
 | `units` | `units '60 km/h' m/s` | calculating with units, constants of physics |
+| `formulas` | `formulas kinetic E=50 m=2` | your own formula sheet, solves for the missing value |
 
 ```console
 $ calc 1/3+1/6
@@ -265,6 +266,7 @@ $ convert 5 km mi
 | `chem` | `table`, `element`, `molar` | the periodic table, molar mass |
 | `timer` | `timer`, `stopwatch`, `pomodoro` | big digits, flashes at the end |
 | `clock` | `clock` | the time, large |
+| `formulas` | `formulas` | your own formula sheet, solves for the missing value |
 | `qr` | `qr` | text or a link for the camera of a phone |
 
 In `grade`, `92:2` counts twice, and `want 90` asks what the next one has to be:
@@ -283,6 +285,22 @@ H2O: 18.015 g/mol
     $ timer 25                       minutes
 
 A set of flashcards is a text file in `~/cards`, with `question = answer` in each line.
+
+`formulas` keeps the formulas of your class and does the solving: open one, type the numbers you know, and the missing one appears. `formulas -n` makes a sheet with 40 examples to start with. The same works at the prompt:
+
+```console
+$ formulas -n
+~/formulas has examples now. Change it: edit ~/formulas
+$ formulas kinetic E=50 m=2
+E = m*v^2/2
+v = 7.071068 m/s
+or -7.071068 m/s
+$ formulas kinetic v='72 km/h' m=1500
+E = m*v^2/2
+E = 300000 J
+```
+
+The sheet is the text file `~/formulas`, with one formula in each line: `kinetic energy: E = m*v^2/2 in J, m in kg, v in m/s`. The words before the `:` are for finding it. The rest is optional: the units after `in` (they have to fit together, as m, s and m/s do), `v > 0` when only such answers count, `g = 1.62` for a number to start with. `g = 9.81 in m/s^2` on a line of its own is known in every formula. Write `m*a` or `m a`, because `ma` is one name, as `v0` is. Angles are in degrees; below a line `rad` they are in radians.
 
 Some teachers and exams do not allow programs like these. That is for you to find out before the test.
 

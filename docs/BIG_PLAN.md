@@ -401,7 +401,7 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
 
 ## B11. Duet's ideas (2026-12-31)
 
-Three ideas from Duet, the owner's assistant in Claude Duet, for a calculator used in class. Nothing here is built. The owner decides whether any of them goes ahead.
+Three ideas from Duet, the owner's assistant in Claude Duet, for a calculator used in class. The owner decides which of them go ahead. Built so far: B11c.
 
 ### B11a. Web pages to read in class: `lynx` keeps them
 - [ ] **What:** at home, with the bridge plugged in, `lynx -keep URL` (or `k` on a page) saves the page as text in `~/web`. `lynx -keep` alone brings every kept page up to date.
@@ -423,7 +423,10 @@ Three ideas from Duet, the owner's assistant in Claude Duet, for a calculator us
   emulator before building. Turned off with one setting for those who find it distracting.
 
 ### B11c. A formula sheet that calculates: `formulas`
-- [ ] **What:** `~/formulas` is a text file, one formula a line with words to find it: `kinetic energy: E = m*v^2/2`. `formulas kinetic` shows it, asks for the values that
+- [x] **DONE 2026-12-31: package `formulas`** (`repo/src/formulas`, `test_formulas.py`), with a solver of its own instead of `cas`: `cas` takes `vf` for v times f, knows angles in radians only,
+  and looks for decimals from -100 to 100. So it does not need `cas`, and starts in about a second. Numbers can be typed with a unit (`72 km/h`, by way of the package `units`); `v > 0` in a line
+  keeps only such answers; `g = 9.81` on a line of its own is known in all formulas. The plan was:
+- [x] **What:** `~/formulas` is a text file, one formula a line with words to find it: `kinetic energy: E = m*v^2/2`. `formulas kinetic` shows it, asks for the values that
   are known (Enter for the one to find) and gives the missing one: E = 50, m = 2 gives v = 7.07 (and -7.07).
 - **Why:** physics and chemistry homework is mostly "find the formula, put in the numbers, solve for the one that's missing". The sheet is the student's own, written as the class goes.
   `calc` and smart notes (`.calc` files) work forwards only; `solve` and `cas` solve, but the formula has to be typed again each time.

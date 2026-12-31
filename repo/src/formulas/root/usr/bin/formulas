@@ -1,0 +1,790 @@
+#!/usr/bin/python
+# formulas: an app. formulas WORD...: the formulas with these words. formulas WORD... E=50 m=2: gives the value that is missing.
+# formulas -n: a sheet to start with. The sheet is ~/formulas: words: formula, notes (/usr/share/formulas/example explains it)
+import math
+v = sh.vfs
+F = sh.resolve("~/formulas")
+EXAMPLE = "/usr/share/formulas/example"
+FN = "sqrt sin cos tan asin acos atan ln log exp abs".split(" ")
+K = [1.0]               # an angle times this is in radians
+TOP = [0.0]             # the largest number in a sum: what is far below it is only rounding
+
+
+class Bad(Exception):
+    pass
+
+
+# ---- reading. A formula is a tree: 2.0, "m", ("sin", a) or ("*", a, b)
+def plain(s):
+    # signs that only come from a computer
+    for a, b in (("\u00b2", "^2"), ("\u00b3", "^3"), ("\u00b7", "*"), ("\u00d7", "*"), ("\u2212", "-"), ("\u03c0", "pi"), ("**", "^")):
+        s = s.replace(a, b)
+    return s
+
+
+def letter(c):
+    return c.isalpha() or c == "_" or c > "\x7f"
+
+
+def cut(s):
+    # numbers, names, signs
+    out = []
+    i = 0
+    while i < len(s):
+        c = s[i]
+        j = i + 1
+        if c.isdigit() or c == ".":
+            while s[j:j + 1].isdigit() or s[j:j + 1] == ".":
+                j += 1
+            k = j + 2 if s[j + 1:j + 2] in ("-", "+") else j + 1
+            if s[j:j + 1] in ("e", "E") and s[k:k + 1].isdigit():
+                while s[k:k + 1].isdigit():
+                    k += 1
+                j = k
+        elif letter(c):
+            while j < len(s) and (letter(s[j]) or s[j].isdigit()):
+                j += 1
+        if c not in " \t":
+            out.append(s[i:j])
+        i = j
+    out.append("")
+    return out
+
+
+class Reader:
+    # sum: product {+- product}; product: sign {*/ sign | sign}; sign: [-] item [^ sign]
+    def __init__(self, s):
+        self.w = cut(plain(s))
+
+    def take(self, c):
+        if self.w[0] == c:
+            return self.w.pop(0)
+
+    def sum(self):
+        a = self.product()
+        while self.w[0] in ("+", "-"):
+            a = (self.w.pop(0), a, self.product())
+        return a
+
+    def product(self):
+        a = self.sign()
+        while True:
+            c = self.w[0]
+            if c == "/" or c == "*":
+                a = (self.w.pop(0), a, self.sign())
+            elif c == "(" or c and (letter(c[0]) or c[0].isdigit() or c[0] == "."):
+                a = ("*", a, self.sign())           # 2 m v, 2(a+b)
+            else:
+                return a
+
+    def sign(self):
+        if self.take("-"):
+            a = self.sign()
+            return -a if isinstance(a, float) else ("-", 0.0, a)
+        if self.take("+"):
+            return self.sign()
+        a = self.item()
+        if self.take("^"):
+            b = self.sign()
+            if a == "e" and not isinstance(b, float):
+                return "exp", b                     # e^(k t), but in e^2 it is a letter
+            a = ("^", a, b)
+        return a
+
+    def item(self):
+        c = self.w.pop(0)
+        if c == "(":
+            a = self.sum()
+            if not self.take(")"):
+                raise Bad(") is missing")
+            return a
+        if c[:1].isdigit() or c[:1] == ".":
+            try:
+                return float(c)
+            except ValueError:
+                raise Bad("not a number: " + c)
+        if c in FN:
+            if self.w[0] != "(":
+                raise Bad(c + " needs ( )")
+            return c, self.item()
+        if c and letter(c[0]):
+            return math.pi if c == "pi" else c
+        raise Bad("unexpected " + c if c else "something is missing")
+
+
+def read(s):
+    r = Reader(s)
+    a = r.sum()
+    if r.w[0]:
+        raise Bad("unexpected " + r.w[0])
+    return a
+
+
+def names(t, out):
+    # the letters in the order they are written, each as often as it is there
+    if isinstance(t, str):
+        out.append(t)
+    elif not isinstance(t, float):
+        for a in t[1:]:
+            names(a, out)
+    return out
+
+
+# ---- numbers
+def ev(t, V):
+    if isinstance(t, float):
+        return t
+    if isinstance(t, str):
+        return V[t]
+    o = t[0]
+    a = ev(t[1], V)
+    if len(t) == 2:
+        return fun(o, a)
+    b = ev(t[2], V)
+    if o == "*":
+        return a * b
+    if o == "/":
+        return a / b
+    if o == "^":
+        if a < 0 and b != int(b):
+            raise ValueError
+        return a ** b
+    return plus(a, b if o == "+" else -b)
+
+
+def plus(a, b):
+    r = a + b
+    TOP[0] = max(TOP[0], abs(a), abs(b))
+    return 0.0 if abs(r) < 1e-12 * abs(a) else r
+
+
+def fun(o, a):
+    if o in ("sin", "cos", "tan"):
+        y = getattr(math, o)(a * K[0])
+        if abs(y) > 1e14:
+            raise ValueError
+        return 0.0 if abs(y) < 1e-15 else y
+    if o in ("asin", "acos", "atan"):
+        return getattr(math, o)(a if abs(abs(a) - 1) > 1e-12 or o == "atan" else 1.0 if a > 0 else -1.0) / K[0]
+    if o == "log":
+        return math.log(a) / math.log(10)
+    return abs(a) if o == "abs" else getattr(math, "log" if o == "ln" else o)(a)
+
+
+def undo(o, y):
+    # f(a) = y -> what a can be
+    if o in ("sqrt", "abs"):
+        return [] if y < 0 else [y * y] if o == "sqrt" else [y, -y]
+    if o == "ln" or o == "exp":
+        return [math.exp(y) if o == "ln" else math.log(y)]
+    if o == "log":
+        return [10.0 ** y]
+    if o[0] == "a":
+        return [fun(o[1:], y)]
+    a = fun("a" + o, y)
+    return [a, math.pi / K[0] - a] if o == "sin" else [a]
+
+
+def undo2(o, y, k, left):
+    # a o k = y (left) or k o a = y -> what a can be
+    if o == "+":
+        return [plus(y, -k)]
+    if o == "-":
+        return [plus(y, k) if left else plus(k, -y)]
+    if o == "*":
+        if k == 0 and y == 0:
+            raise Bad("Any number fits.")
+        return [y / k]
+    if o == "/":
+        return [y * k if left else k / y]
+    if not left:
+        return [math.log(y) / math.log(k)]
+    if y < 0 and k % 2 != 1:
+        return []
+    a = math.sqrt(y) if k == 2 else abs(y) ** (1 / k)
+    return [a, -a] if k % 2 == 0 else [-a if y < 0 else a]
+
+
+def back(t, x, ys, V):
+    # x is in t once: everything around it goes to the other side, one step after the other
+    while t != x:
+        left = x in names(t[1], [])
+        k = ev(t[2] if left else t[1], V) if len(t) > 2 else 0
+        r = []
+        for y in ys:
+            try:
+                r += undo2(t[0], y, k, left) if len(t) > 2 else undo(t[0], y)
+            except (ValueError, ZeroDivisionError, OverflowError):
+                pass
+        ys = r
+        t = t[1] if left else t[2]
+    return ys
+
+
+# ---- x more than once: a polynomial above and one below (number, times x, times x^2...)
+def pmul(p, q):
+    r = [0.0] * (len(p) + len(q) - 1)
+    for i in range(len(p)):
+        for j in range(len(q)):
+            r[i + j] = plus(r[i + j], p[i] * q[j])
+    return r
+
+
+def padd(p, q, k):
+    n = max(len(p), len(q))
+    p = p + [0.0] * (n - len(p))
+    q = q + [0.0] * (n - len(q))
+    return [plus(p[i], k * q[i]) for i in range(n)]
+
+
+def poly(t, x, V):
+    if t == x:
+        return [0.0, 1.0], [1.0]
+    if x not in names(t, []):
+        return [ev(t, V)], [1.0]
+    if len(t) == 2:
+        return None
+    o = t[0]
+    a = poly(t[1], x, V)
+    if o == "^":
+        k = t[2]
+        k = ev(k, V) if x not in names(k, []) else 0.5
+        if not a or k != int(k) or not 0 < abs(k) < 7:
+            return None
+        p = q = [1.0]
+        for i in range(int(abs(k))):
+            p = pmul(p, a[0])
+            q = pmul(q, a[1])
+        return (p, q) if k > 0 else (q, p)
+    b = poly(t[2], x, V)
+    if not a or not b:
+        return None
+    if o == "*" or o == "/":
+        c, d = b if o == "*" else (b[1], b[0])
+        return pmul(a[0], c), pmul(a[1], d)
+    k = 1 if o == "+" else -1
+    if a[1] == b[1]:
+        return padd(a[0], b[0], k), a[1]
+    return padd(pmul(a[0], b[1]), pmul(b[0], a[1]), k), pmul(a[1], b[1])
+
+
+def roots(c):
+    # the real zeros
+    while c and not c[-1]:
+        c = c[:-1]
+    n = len(c) - 1
+    if n < 2:
+        return [-c[0] / c[1]] if n == 1 else []
+    if n == 2:
+        D = plus(c[1] * c[1], -4 * c[2] * c[0])
+        if D < 0:
+            return []
+        q = (c[1] + math.sqrt(D) * (-1 if c[1] < 0 else 1)) / -2
+        return [q / c[2], c[0] / q] if q else [0.0]
+    far = 2 * max([abs(c[i] / c[n]) ** (1 / (n - i)) for i in range(n)])
+
+    def f(x):
+        r = 0.0
+        for k in reversed(c):
+            r = plus(r * x, k)
+        return r
+    at = [-far] + sorted(roots([i * c[i] for i in range(1, n + 1)])) + [far]
+    return [r for i in range(n) if i + 1 < len(at) for r in between(f, at[i], at[i + 1])] if far else [0.0]
+
+
+def between(f, a, b):
+    # a zero from a to b, when the sign changes there
+    u, w = f(a), f(b)
+    if u is None or w is None or u and w and (u > 0) == (w > 0):
+        return []
+    if not u or not w:
+        return [a if not u else b] if u or w else []
+    for i in range(200):
+        m = (a + b) / 2
+        if m == a or m == b:
+            break
+        w = f(m)
+        if w is None:
+            return []
+        if (w > 0) == (u > 0):
+            a = m
+        else:
+            b = m
+    return [a]
+
+
+def search(f, turn):
+    # no other way: look where the sign changes. Angles once around; else from 1e-7 to 1e7 on both sides
+    if turn:
+        r = look(f, [2 * math.pi / K[0] * i / 180 for i in range(181)])
+        if r:
+            return r
+    at = [10 ** (i / 8 + .01) for i in range(-56, 57)]      # (not 1 itself: 1/(1 - x))
+    return look(f, [-a for a in reversed(at)] + [0.0] + at)
+
+
+def look(f, at):
+    return [r for i in range(len(at) - 1) for r in between(f, at[i], at[i + 1])]
+
+
+# ---- one formula
+class Formula:
+    def __init__(self, s, k, const):
+        # s: "E = m*v^2/2 in J, m in kg, v > 0, g = 1.62"; const: {name: (number, unit)} of the sheet
+        a = plain(s).split(",")
+        self.text, z, u = a[0].partition(" in ")
+        self.text = self.text.strip()
+        w = self.text.split("=")
+        if len(w) != 2:
+            raise Bad("a formula has one =")
+        self.k = k
+        self.sides = read(w[0]), read(w[1])
+        self.all = names(self.sides[1], names(self.sides[0], []))
+        self.names = [n for i, n in enumerate(self.all) if n not in self.all[:i]]
+        if not self.names:
+            raise Bad("no letter in it")
+        self.unit = dict([(n, const[n][1]) for n in const])
+        self.start = dict([(n, const[n][0]) for n in const if n in self.names])
+        self.sheet = list(self.start)
+        self.above = {}
+        if u:
+            self.unit[self.names[0]] = u.strip()
+        for t in a[1:]:
+            self.note(t.strip())
+
+    def note(self, t):
+        if not t:
+            return
+        n, z, u = t.partition(" in ")
+        for c in ("=", ">"):
+            if c in n:
+                n, z, x = n.partition(c)
+                x = read(x)
+                if names(x, []):
+                    raise Bad("a number goes here: " + t)
+                (self.start if c == "=" else self.above)[n.strip()] = ev(x, {})
+        n = n.strip()
+        if n not in self.names or not z:
+            raise Bad("what is this: " + t)
+        if u:
+            self.unit[n] = u.strip()
+        if n in self.sheet and n in self.start:
+            self.sheet.remove(n)
+
+    def name(self, w):
+        # E may be typed as e when there is no e
+        a = [n for n in self.names if n == w] or [n for n in self.names if n.lower() == w.lower()]
+        return a[0] if len(a) == 1 else None
+
+    def number(self, n, s):
+        # what was typed for n: 50, 3/4, 72 km/h
+        t = read(s)
+        K[0] = 1.0 if self.k else math.pi / 180
+        try:
+            if not names(t, []):
+                return ev(t, {})
+        except (ValueError, ZeroDivisionError, OverflowError):
+            raise Bad("not a number: " + s)
+        u = self.unit.get(n)
+        if not u:
+            raise Bad("the sheet has no unit for " + n)
+        s = s.strip()
+        if u == "K" and s[-1] == "C":
+            return self.number(n, s[:-1]) + 273.15
+        from A84SX import capture
+        from A84TK import quoted
+        r = capture(sh, "units " + quoted(s) + " " + quoted(u) + " 2>&1")
+        try:
+            return float(r.split(" ")[0])
+        except ValueError:
+            raise Bad(s + " is not in " + u if " fit:" in r else r[7:] if r[:7] == "units: " else r)
+
+    def fits(self, x, r, V):
+        W = dict(V)
+        W[x] = r
+        try:
+            TOP[0] = 0.0
+            a, b = ev(self.sides[0], W), ev(self.sides[1], W)
+        except (ValueError, ZeroDivisionError, OverflowError):
+            return False
+        return abs(a - b) <= max(1e-9 * max(abs(a), abs(b)), 1e-13 * TOP[0])
+
+    def solve(self, x, V):
+        # -> the answers, those above 0 first
+        L, R = self.sides
+        try:
+            if self.all.count(x) == 1:
+                if x in names(R, []):
+                    L, R = R, L
+                a = back(L, x, [ev(R, V)], V)
+            else:
+                a = self.hard(x, V)
+        except (ValueError, ZeroDivisionError, OverflowError):
+            a = []
+        out = []
+        for r in sorted(a, key=lambda r: (r < 0, abs(r))):
+            if r - r == 0 and self.fits(x, r, V) and not (out and abs(out[-1] - r) <= 1e-7 * abs(r)):
+                out.append(r + 0.0)
+        return out
+
+    def hard(self, x, V):
+        d = ("-", self.sides[0], self.sides[1])
+        p = poly(d, x, V)
+        if p:
+            if not any(p[0]):
+                raise Bad("Any number fits.")
+            return roots(p[0])
+        W = dict(V)
+
+        def f(r):
+            W[x] = r
+            try:
+                return ev(d, W)
+            except (ValueError, ZeroDivisionError, OverflowError):
+                return None
+        return search(f, turning(d, x))
+
+    def find(self, V):
+        # V: the numbers so far -> (the one that was missing, answers, what to say)
+        K[0] = 1.0 if self.k else math.pi / 180
+        x = [n for n in self.names if n not in V]
+        if not x:
+            # everything is there: maybe it is the constant of the sheet that is asked for
+            x = [n for n in self.sheet if V[n] == self.start[n]]
+            if len(x) != 1:
+                x = self.names[0]
+                return None, [], "It fits." if self.fits(x, V[x], V) else "These do not fit together."
+        if len(x) != 1:
+            return None, [], ""
+        x = x[0]
+        V = dict([(n, V[n]) for n in V if n != x])
+        try:
+            a = self.solve(x, V)
+        except Bad as e:
+            return x, [], str(e)
+        b = [r for r in a if x not in self.above or r > self.above[x]]
+        if a and not b:
+            return x, [], "No " + x + " > " + num(self.above[x]) + " fits: " + num(a[0])
+        return x, b, "" if b else "No " + x + " fits these numbers."
+
+
+def turning(t, x):
+    # is x in a sin, cos or tan?
+    if not isinstance(t, tuple):
+        return False
+    return t[0] in ("sin", "cos", "tan") and x in names(t, []) or bool([1 for a in t[1:] if turning(a, x)])
+
+
+def num(x):
+    n = int(round(x)) if abs(x) < 1e10 else 0
+    return str(n) if n and abs(x - n) <= 1e-11 * abs(x) or not x else ("%.7g" % x).replace("e+", "e").replace("e0", "e").replace("e-0", "e-")
+
+
+# ---- the sheet
+class Sheet:
+    def __init__(self):
+        self.rows = []          # [number of the line, heading, words, formula, radians]
+        self.const = {}
+        head = ""
+        rad = False
+        i = -1
+        for s in v.lines(F) if v.isfile(F) else ():
+            i += 1
+            s = s.strip()
+            if not s or s[0] == "#":
+                continue
+            if s in ("rad", "deg"):
+                rad = s == "rad"
+                continue
+            w, z, f = s.partition(":")
+            if z and not f.strip():
+                head = w.strip()
+                continue
+            if "=" in w and "=" not in f:           # E = m c^2: energy
+                w, f = f, w
+            w = w.strip()
+            f = f.strip()
+            c = constant(f)
+            if c:
+                self.const[c[0]] = c[1:]
+            else:
+                self.rows.append([i, head, w, f, rad])
+
+    def found(self, words):
+        # those with all the words, or below such a heading
+        for k in (line, lambda r: r[1]):
+            a = [r for r in self.rows if not [1 for x in words if x.lower() not in k(r).lower()]]
+            if a:
+                return a
+        return []
+
+    def one(self, words):
+        # as found, but when one is called so, or the only one that starts so, only that
+        a = self.found(words)
+        w = " ".join(words).lower()
+        for b in [r for r in a if r[2].lower() == w], [r for r in a if r[2].lower().startswith(w)]:
+            if len(b) == 1:
+                return b
+        return a
+
+    def open(self, r):
+        return Formula(r[3], r[4], self.const)
+
+
+def constant(f):
+    # "g = 9.81 in m/s^2" -> ("g", 9.81, "m/s^2")
+    n, z, x = f.partition("=")
+    n = n.strip()
+    x, z, u = x.partition(" in ")
+    if not n or [1 for c in n if not letter(c) and not c.isdigit()] or not x.strip()[:1] in tuple("0123456789.-"):
+        return None
+    try:
+        t = read(x)
+        return None if names(t, []) else (n, ev(t, {}), u.strip())
+    except (Bad, ValueError, ZeroDivisionError, OverflowError):
+        return None
+
+
+def change(n, s):
+    # line n of the sheet becomes s (None: a new one at the end)
+    a = list(v.lines(F)) if v.isfile(F) else []
+    if n is None:
+        a.append(s)
+    else:
+        a[n] = s
+    v.write(F, "\n".join(a) + "\n")
+
+
+def example():
+    v.write(F, text(EXAMPLE))
+
+
+def line(r):
+    return (r[2] + ": " if r[2] else "") + r[3].split(",")[0].split(" in ")[0].strip()
+
+
+def answers(f, x, a):
+    u = " " + f.unit[x] if f.unit.get(x) else ""
+    return [("or " if i else x + " = ") + num(a[i]) + u for i in range(len(a))]
+
+
+# ---- the app
+def write_line(ui, n, s, say="words: formula, notes"):
+    # a formula to type or to change, until it is right -> was there one?
+    ui.title = say
+    while True:
+        s = ui.ask("> ", s)
+        if s is None or not s.strip():
+            return False
+        s = plain(s.strip())
+        w, z, f = s.partition(":")
+        try:
+            if s[0] != "#" and s not in ("deg", "rad") and (not z or f.strip()) and not constant(f if z else s):
+                Formula((f if "=" in f else w).strip(), False, {})
+        except Bad as e:
+            ui.title = str(e)
+            continue
+        change(n, s)
+        return True
+
+
+def form(ui, sheet, r):
+    # the letters of one formula: numbers go in, the missing one comes out. -> was the line changed?
+    try:
+        f = sheet.open(r)
+    except Bad as e:
+        return write_line(ui, r[0], (r[2] + ": " if r[2] else "") + r[3], str(e))
+    V = dict(f.start)
+    i = -1
+    while True:
+        ui.title = r[2] or f.text
+        rows = []
+        at = []
+        t = f.text
+        while t:
+            rows.append((t[:ui.w - 2], "b"))
+            at.append(None)
+            t = t[ui.w - 2:]
+        x, a, say = f.find(V)
+        for n in f.names:
+            if n == x and a:
+                b = [(t, "g") for t in answers(f, x, a)]
+            elif n in V and n != x:
+                b = [(n + " = " + num(V[n]) + (" " + f.unit[n] if f.unit.get(n) else ""), "d" if V[n] == f.start.get(n) else "w")]
+            else:
+                b = [(n + " = ?" + ("  in " + f.unit[n] if f.unit.get(n) else ""), "y")]
+            rows += b
+            at += [n] * len(b)
+        if say:
+            rows += ["", (say, "g" if say == "It fits." else "r")]
+            at += [None, None]
+        if i < 0:
+            i = ([at.index(n) for n in f.names if n not in V] or [len(at) - len(f.names)])[0]
+        k, i = ui.choose(rows, i, "type a number  < clears  CLEAR", "clear left 0 1 2 3 4 5 6 7 8 9 . -")
+        if k == "clear":
+            return False
+        n = at[i]
+        if n is None:
+            if k == "enter" and i < len(at) - 2 and write_line(ui, r[0], (r[2] + ": " if r[2] else "") + r[3]):
+                return True
+            continue
+        if k == "left":
+            V.pop(n, None)
+            continue
+        i = typed(ui, f, V, n, "" if k == "enter" else k, i, at)
+
+
+def typed(ui, f, V, n, s, i, at):
+    # asks for the number of n -> the row to go on with
+    ui.title = f.text
+    while True:
+        s = ui.ask(n + (" in " + f.unit[n] if f.unit.get(n) else "") + " = ", s)
+        if s is None:
+            return i
+        if not s.strip():
+            V.pop(n, None)
+            return i
+        try:
+            V[n] = f.number(n, s)
+            break
+        except Bad as e:
+            ui.title = str(e)
+    a = [m for m in f.names if m not in V]
+    return at.index(a[0]) if len(a) > 1 else i          # (the last one is the answer: here the next number can be tried)
+
+
+def app(words):
+    if not hasattr(sh.term, "translate"):
+        return False
+    from A84TK import App
+    ui = App(sh, "Formulas")
+    if not ui.ok():
+        return False
+    if not v.isfile(F):
+        k, i = ui.choose(["A sheet with examples", "An empty one"], 0, "You have no sheet yet")
+        if k == "clear":
+            ui.close()
+            return True
+        if i:
+            v.write(F, "")
+        else:
+            example()
+    sheet = Sheet()
+    i = 0
+    one = sheet.one(words) if words else []
+    if len(one) == 1:
+        form(ui, sheet, one[0])
+        ui.close()
+        return True
+    while True:
+        found = sheet.found(words)
+        rows = []
+        at = []
+        head = ""
+        for r in found:
+            if r[1] != head:
+                head = r[1]
+                rows.append((head, "b"))
+                at.append(None)
+            rows.append(line(r))
+            at.append(r)
+        n = len(rows)
+        i = i or int(n > 0 and not at[0])        # (not on the heading)
+        ui.title = "Formulas" + (": " + " ".join(words) if words else "")
+        k, i = ui.choose(rows + [("+ formula", "g"), ("edit the sheet", "g")], i, "ENTER opens  / find  CLEAR", "clear /")
+        if k == "clear":
+            if not words:
+                break
+            words = []
+            i = 0
+        elif k == "/":
+            words = (ui.ask("Find: ") or "").split()
+            i = 0
+        elif i < n:
+            if at[i] and form(ui, sheet, at[i]):
+                sheet = Sheet()
+        else:
+            if i == n:
+                write_line(ui, None, "")
+            else:
+                ui.run("edit ~/formulas")
+            sheet = Sheet()
+    ui.close()
+    return True
+
+
+# ---- the prompt
+def fail(s):
+    sh.err("formulas: " + s)
+    exit(1)
+
+
+def value(words, sets):
+    # formulas kinetic E=50 m=2
+    sheet = Sheet()
+    good = []
+    bad = None
+    for r in sheet.one(words):
+        try:
+            f = sheet.open(r)
+        except Bad as e:
+            bad = line(r) + ": " + str(e)
+            continue
+        if not [1 for n, s in sets if not f.name(n)]:
+            good.append((r, f))
+    if len(good) > 1:
+        # several: the ones where this is all that is needed
+        a = [(r, f) for r, f in good if len([n for n in f.names if n not in f.start and n not in [f.name(m) for m, s in sets if s != "?"]]) < 2]
+        good = a or good
+    if len(good) > 1:
+        sh.err("formulas: which one?")
+        for r, f in good:
+            sh.err("  " + line(r))
+        exit(1)
+    if not good:
+        fail(bad or "no formula with " + " ".join(words + [n for n, s in sets]))
+    f = good[0][1]
+    V = dict(f.start)
+    for n, s in sets:
+        n = f.name(n)
+        V.pop(n, None)
+        if s.strip() != "?":
+            try:
+                V[n] = f.number(n, s)
+            except Bad as e:
+                fail(str(e))
+    print(f.text)
+    x, a, say = f.find(V)
+    for t in answers(f, x, a):
+        print(t)
+    if say == "It fits.":
+        print(say)
+    elif say or not a:
+        fail(say or "still missing: " + ", ".join([n for n in f.names if n not in V]))
+
+
+a = argv[1:]
+if a == ["-n"]:
+    if v.exists(F):
+        fail("~/formulas is there already")
+    example()
+    print("~/formulas has examples now. Change it: edit ~/formulas")
+    exit(0)
+if a and a[0][:1] == "-":
+    sh.err("usage: formulas [WORD...] [NAME=NUMBER...] | -n\n  formulas kinetic E=50 m=2")
+    exit(2)
+sets = [x.partition("=") for x in a if "=" in x]
+sets = [(n.strip(), s) for n, z, s in sets]
+words = [w for x in a if "=" not in x for w in x.split()]
+if not sets and sh.stdin is None and app(words):
+    exit(0)
+if not v.isfile(F):
+    fail("you have no ~/formulas yet. formulas -n makes one with examples")
+if sets:
+    value(words, sets)
+else:
+    a = Sheet().found(words)
+    for r in a:
+        print(line(r))
+    if not a:
+        fail("no formula with " + " ".join(words) if words else "~/formulas has no formula yet")
