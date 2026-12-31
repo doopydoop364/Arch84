@@ -16,6 +16,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tools"))
@@ -587,6 +588,82 @@ class ServiceTests(unittest.TestCase):
         said = []
         self.sh.err = said.append
         self.assertEqual((refresh(), len(said)), ((2, None), 1))
+
+    @unittest.skipUnless(shutil.which("ssh-keygen"), "needs ssh-keygen")
+    def test_updates_are_checked_here(self):
+        import a84nrelease, a84release
+        import A84SF
+        import test_update as T
+        k = [os.path.join(self.dir.name, n) for n in ("upkey", "upother")]
+        for p in k:
+            if not os.path.exists(p):
+                subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", p], check=True)
+        with open(k[0] + ".pub") as f:
+            key = base64.b64decode(f.read().split()[1])[-32:]
+        self.addCleanup(lambda *a: (setattr(A84PN, "KEY", a[0]), setattr(A84PN, "SIGHEAD", a[1])), A84PN.KEY, A84PN.SIGHEAD)
+        A84PN.KEY, A84PN.SIGHEAD = key, A84PN.SIGHEAD.replace(A84PN.KEY, key)
+        self.bridge.check_index = self.bridge.check_package = self.bridge.check_part = lambda *a: None
+
+        def body(url):
+            if url not in self.files:
+                raise urllib.error.HTTPError(url, 404, "", None, None)
+            return self.files[url]
+        self.bridge.fetch_body = body
+        old = A84SF.TI
+        self.addCleanup(lambda: setattr(A84SF, "TI", old))
+        make = lambda when, seed: T.InFlashTests.parts(None, when, seed)
+        opt = {"MPI" + c: b"APK1" + c.encode() * 200 for c in "CHNK"}
+        build, said = "1700000002.bbbbbbb", []
+        self.sh.err = said.append
+        self.sh.vfs.mkdir("/var/lib/pacman") if not self.sh.vfs.isdir("/var/lib/pacman") else None
+
+        def site(new, signer=k[0]):
+            with tempfile.TemporaryDirectory() as d:
+                a84nrelease.write(d, new, key=signer, opt=opt)
+                return {A84PN.MIRROR[:-5] + "/sys/" + build + "/" + os.path.relpath(os.path.join(p, f), d): open(os.path.join(p, f), "rb").read() for p, _, fs in os.walk(d) for f in fs}
+
+        def go(files, running=None):
+            self.files.clear()
+            self.files.update(files)
+            self.bridge.cache.clear()
+            p = T.InFlashTests.Parts()
+            p.d.update(running or make(1700000001, 1))
+            A84SF.TI = type("TI", (), {"part": staticmethod(p.part), "archive_free": staticmethod(lambda: p.free),
+                                       "adler": staticmethod(lambda a, b, data: (lambda x: (x & 65535, x >> 16))(zlib.adler32(bytes(data), b << 16 | a)))})
+            del said[:]
+            r = A84SF.install(self.sh, build)
+            self.assertIsNone(self.mod)
+            self.assertEqual(A84SF.waiting(), r == 0)
+            return r, "".join(said), p
+        at = lambda name: next(f for f in good if f.endswith("/" + name))
+        good = site(make(1700000002, 2))
+        r, err, p = go(good)
+        self.assertEqual((r, err), (0, ""))
+        self.assertEqual({n[3]: bytes(b) for n, b in p.d.items() if n[1] == "Q"}, {n[3]: b for n, b in dict(make(1700000002, 2), **opt).items()})
+        self.assertIn("did not sign this list", go(site(make(1700000002, 2), k[1]))[1])             # somebody else's key
+        for name in "parts.sig", "opt/parts.sig", "net/parts.sig":
+            self.assertIn("404", go({f: b for f, b in good.items() if f != at(build + "/" + name)})[1])
+        for name in "parts", "opt/parts", "net/parts":
+            f = at(build + "/" + name)
+            self.assertIn("did not sign this list", go(dict(good, **{f: good[f].replace(b" ", b"  ", 1)}))[1])
+        self.assertIn("another version", go(site(make(1600000000, 5)))[1])                          # an old one, rightly signed, as the new one
+        for name in "MPIM", "MPIP", "MPIX", "MPIN", "MPIC":     # the same length and the same sum, but not what was signed
+            b = bytearray(good[at(name)])
+            i = next(i for i in range(100, len(b) - 20) if b[i] < 255 and b[i + 1] > 1 and b[i + 2] < 255)
+            b[i], b[i + 1], b[i + 2] = b[i] + 1, b[i + 1] - 2, b[i + 2] + 1
+            self.assertEqual(zlib.adler32(b), zlib.adler32(good[at(name)]))
+            r, err, p = go(dict(good, **{at(name): bytes(b)}))
+            self.assertEqual((r, "did not sign it" in err), (1, True), name)
+            self.assertEqual(p.d["MQI" + name[3]][:1], b"\xff")                                    # it never had a beginning
+            # an optional one for the version that runs: gone, and not taken for one meanwhile
+            if name == "MPIC":
+                p.d.pop("MPIC", None)
+                self.assertEqual(A84SF.change(self.sh, build, ["cas"]), 1)
+                self.assertNotIn("MPIC", p.d)
+                self.files[at(name)] = good[at(name)]
+                self.bridge.cache.clear()
+                self.assertEqual((A84SF.change(self.sh, build, ["cas"]), bytes(p.d["MPIC"])), (0, opt["MPIC"]))
+                self.assertIsNone(self.mod)
 
     @unittest.skipUnless(SSHD, "needs sshd")
     def test_a_server_that_asks_itself(self):

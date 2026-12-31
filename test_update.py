@@ -629,7 +629,7 @@ class InFlashTests(N.FastTests):
         p.opt = opt
         p.d.update(self.parts(1700000001, 1))
         r.ti.part, r.ti.archive_free = p.part, lambda: p.free
-        r.ti.adler = lambda a, b, data: (zlib.adler32(bytes(data)) & 65535, zlib.adler32(bytes(data)) >> 16)
+        r.ti.adler = lambda a, b, data: (lambda x: (x & 65535, x >> 16))(zlib.adler32(bytes(data), b << 16 | a))
         import A84SF
         for m in (A84SF, sys.modules["A84FS"]):
             q = mock.patch.object(m, "TI", r.ti)
@@ -897,7 +897,7 @@ class InFlashTests(N.FastTests):
     def test_an_optional_part_of_the_future_is_left_out(self):
         import A84SF
         ok = ["MPIC 100 1-1 x", "MPIN 60 2-2 x", "MPIK 200 3-3 x"]
-        self.assertEqual(A84SF.listed(ok, "CHK"), [("C", 100, "1-1"), ("K", 200, "3-3")])
+        self.assertEqual(A84SF.listed(ok, "CHK"), [("C", 100, "1-1", "x"), ("K", 200, "3-3", "x")])
         for bad in ("MPI", "XPIC 1 1-1", "MPIC 0 1-1", "MPIC 70000 1-1", "MPIC 5", ""):
             with self.assertRaises((ValueError, IndexError), msg=bad):
                 A84SF.listed(ok + [bad], "CHK")

@@ -37,17 +37,29 @@ def checksum(data):
     return s.hex()
 
 
+def halves(data):
+    for piece in dpieces(data):
+        for i in range(0, len(piece), 500):
+            yield piece[i:i + 500].encode()
+
+
 def digest(data, small):
-    # the SHA-512 (small: SHA-256) of a file's data, made in C -> bytes; None: this Arch84 came without the network part
+    # the SHA-512 (small: SHA-256) of a file's data -> bytes, or None
+    return digest_of(halves(data), small)
+
+
+def digest_of(pieces, small):
+    # of pieces of bytes, made in C; None: this Arch84 came without the network part
     if not hasattr(time, "net"):
         return None
     try:
         time.net(NET_SUM, bytearray((0, small)))
     except OSError:
         return None
-    for piece in dpieces(data):
-        for i in range(0, len(piece), 500):
-            time.net(NET_SUM, bytearray(b"\1" + piece[i:i + 500].encode()))
+    for piece in pieces:
+        b = bytearray(b"\1")
+        b.extend(piece)
+        time.net(NET_SUM, b)
     b = bytearray(64)
     b[0] = 2
     n = time.net(NET_SUM, b)
