@@ -88,9 +88,9 @@ static bool whole(const byte *b, const uint32_t *first, char letter) {
 
 bool arch84_is_optional(uint32_t letter) {
     for (const char *c = OPTIONAL; *c; c++) if ((byte)*c == letter) return true;
-    return letter == 'N';           /* the network: no pack of modules (arch84_mod.c) */
+    return letter == 'N' || letter == 'L';      /* the network and TLS: no packs of modules (arch84_mod.c) */
 }
-const uint32_t *arch84_net_file(void) { return arch84_beside((const uint32_t *)core, 'N'); }
+const uint32_t *arch84_mod_file(int which) { return arch84_beside((const uint32_t *)core, which ? 'L' : 'N'); }
 
 /* looks for them again: one came or went */
 void arch84_optional(void) {

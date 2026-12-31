@@ -467,6 +467,8 @@ static mp_obj_t c_sha1(mp_obj_t b) {
 static MP_DEFINE_CONST_FUN_OBJ_1(c_sha1_o, c_sha1);
 mp_obj_t arch84_net_call(size_t, const mp_obj_t *);         /* arch84_mod.c */
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_net_o, 0, 2, arch84_net_call);
+mp_obj_t arch84_tls_call(size_t, const mp_obj_t *);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_tls_o, 0, 2, arch84_tls_call);
 #endif
 extern const mp_obj_fun_builtin_var_t arch84_front_o, arch84_screen_o;
 extern const mp_obj_fun_builtin_fixed_t arch84_cards_o;
@@ -476,6 +478,7 @@ static const mp_rom_map_elem_t c_tab[] = {
 #ifndef ARCH84_WEB
     { MP_ROM_QSTR(MP_QSTR_sha1), MP_ROM_PTR(&c_sha1_o) },
     { MP_ROM_QSTR(MP_QSTR_net), MP_ROM_PTR(&c_net_o) },
+    { MP_ROM_QSTR(MP_QSTR_tls), MP_ROM_PTR(&c_tls_o) },
     { MP_ROM_QSTR(MP_QSTR_front), MP_ROM_PTR(&arch84_front_o) },
     { MP_ROM_QSTR(MP_QSTR_cards), MP_ROM_PTR(&arch84_cards_o) },
 #endif

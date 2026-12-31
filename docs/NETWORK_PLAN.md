@@ -314,8 +314,12 @@ The one that did not answer (gnu.org) did not answer to anything. archlinux.org,
   to be written). Wrong name, expired, not valid yet, no clock, unknown root, a false root with a true name, a leaf that signs, short keys, SHA-1, every byte changed: all refused. Wycheproof: 785 RSA-PSS
   vectors all as they should be; of 988 for ECDSA, 8 signatures were taken whose numbers are right but written in an unusual way (harmless here). 38 of 40 real sites are believed; the other two (microsoft.com,
   bing.com) give OpenSSL no answer with this encryption either. **Not checked:** certificates that were called back, and what a certificate is for ("extended key usage").
-- **For step 4** (built for the calculator, linked for a trial): 41.5 KB, 22.9 KB of RAM, and about **4.4 KB of stack** at the deepest place (the RSA check inside the reading of a certificate; module `N` needs
-  1.4 KB). Look at how much stack there is before anything calls it.
+- **Step 4, the first half, is done** (2026-12-31): the module, letter **L** (T is a pack), `native/tlsmod/tmod.c` and `build.sh`; `time.tls(what, bytearray)` beside `time.net` (`arch84_mod.c` now knows two
+  modules); `native/mpflash/tools/test_tlsmod.py`. 40.5 KB in the Archive, 24 KB of memory while it is loaded, 4.6 KB of stack: before each call the interpreter looks whether 5.5 KB are left.
+  Tried on an emulated calculator over its own network (a test program, 38 lines): github.com, certificate checked with the real roots, open 2.2 s after the connection, then about 7 KB a second (stopped after 300 KB). The same server under another
+  name is refused after a second; en.wikipedia.org opens too, and ends properly. (After a refusal SEC_IN takes nothing any more: whoever carries the bytes has to look at the state, else it never ends.)
+  **Missing:** the part in updates and as a package (put it into `net/` with N: updaters that read that list pass over letters they do not know), and a module of Python for the programs.
+- The time that certificates are checked with comes from the calculator's clock, and that can come from the computer: a computer that lies about it can only bring back a certificate that has run out.
 - **Steps, each with its test:** (1) key schedule and records against the traces of RFC 8448; (2) handshake against `openssl s_server` on the PC, then broken and changed messages by the thousand, with
   the sanitizers; (3) certificates: wrong name, expired, unknown root, wrong signature, each refused; (4) the module `T` and its place in updates (a signed list of its own, as `net/`); (5) curl, then
   lynx, git and pacman.

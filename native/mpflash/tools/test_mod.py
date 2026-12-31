@@ -37,6 +37,7 @@ def sh(*a): subprocess.run([str(x) for x in a], check=True)
 
 def build(t):
     sh("bash", ROOT / "native/netmod/build.sh", t, sys.executable)
+    sh("bash", ROOT / "native/tlsmod/build.sh", t, sys.executable)
     (t / "stubs.c").write_text(STUBS)
     sh(CC + "gcc", *CPU, "-Wno-unused-parameter", "-DMOD_ALONE", "-fno-builtin", "-fno-ipa-icf", "-nostdlib", "-I", ROOT / "native/netmod", "-I", t, ROOT / "native/mpflash/port/arch84_mod.c", t / "stubs.c",
        "-Wl,-Ttext=%#x" % CODE, "-Wl,-e,arch84_mod_load", "-o", t / "door.elf")
@@ -121,9 +122,9 @@ def main():
     head = struct.unpack_from("<8I", mod)
     size = head[3] + head[4]
     m = Machine(door, names, mod)
-    check("it knows its own module, and how much memory it wants", m.call("arch84_mod_size", FILE, n) == size)
+    check("it knows its own module, and how much memory it wants", m.call("arch84_mod_size", FILE, n, 0) == size)
     ram, arg, api = RAM + 0x1000, RAM + 0x18000, RAM + 0x19000
-    check("loads", m.call("arch84_mod_load", FILE, n, ram) == 1)
+    check("loads", m.call("arch84_mod_load", FILE, n, ram, 0) == 1)
     around = bytes(m.uc.mem_read(ram - 64, 64)) + bytes(m.uc.mem_read(ram + size, 64))
     check("writes nothing beside its memory", around == b"\xaa" * 128)
     m.uc.mem_write(api, struct.pack("<6I", 0, names["clock_ms"] | 1, names["random_"] | 1, names["sha_"] | 1, names["keys_"] | 1, names["ask_"] | 1))
@@ -146,17 +147,17 @@ def main():
     check("a signature is right (%d bytes of stack, about %.1f million instructions)" % (deep, ticks[0] / 2.8e6), ok and deep < 3000)
     check("the others too, and none of the changed ones", all(signed(*r[1:]) and not any(signed(*x) for x in wrong(*r[1:])) for r in RFC))
     check("too short for one", m.call("arch84_mod_call", FILE, ram, api, 17, arg, 95) == 0xFFFFFFFC)
-    m.call("arch84_mod_load", FILE, n, ram + 0x2000)
+    m.call("arch84_mod_load", FILE, n, ram + 0x2000, 0)
     check("loaded a second time: from the beginning, elsewhere", m.call("arch84_mod_call", FILE, ram + 0x2000, api, 0, arg, 20) == 41)
 
     def refused(bad, length):
         x = Machine(door, names, bad)
-        return x.call("arch84_mod_size", FILE, length) == 0 and x.call("arch84_mod_load", FILE, length, ram) == 0 and bytes(x.uc.mem_read(ram, size)) == b"\xaa" * size
+        return x.call("arch84_mod_size", FILE, length, 0) == 0 and x.call("arch84_mod_load", FILE, length, ram, 0) == 0 and bytes(x.uc.mem_read(ram, size)) == b"\xaa" * size
     rnd = random.Random(1)
     check("a changed byte is refused, wherever, and nothing is written", all(refused(mod[:i] + bytes([mod[i] ^ 1 << rnd.randrange(8)]) + mod[i + 1:], n) for i in list(range(400)) + rnd.sample(range(n), 200) + [n - 1]))
     check("so is a shorter or a longer one", refused(mod, n - 4) and refused(mod + bytes(4), n + 4) and refused(mod, 0))
     m.uc.mem_write(FILE + 0x1002, mod)
-    check("and one at an odd place", m.call("arch84_mod_size", FILE + 0x1002, n) == 0)
+    check("and one at an odd place", m.call("arch84_mod_size", FILE + 0x1002, n, 0) == 0)
     network(Machine(door, names, mod), names, n)
 
 
@@ -183,7 +184,7 @@ def network(m, names, n):
     ME, GW, FAR = (10, 84, 0, 2), (10, 84, 0, 1), (93, 184, 215, 14)
     ram, arg, api = RAM + 0x1000, RAM + 0x18000, RAM + 0x19000
     m.uc.mem_write(api, struct.pack("<6I", 0, names["clock_ms"] | 1, names["random_"] | 1, names["sha_"] | 1, names["keys_"] | 1, names["ask_"] | 1))
-    assert m.call("arch84_mod_load", FILE, n, ram) == 1
+    assert m.call("arch84_mod_load", FILE, n, ram, 0) == 1
 
     def net(what, data=b"", room=None):
         m.uc.mem_write(arg, data or b"\0")
@@ -278,7 +279,7 @@ def network(m, names, n):
     net(PING, bytes(FAR) + b"hello"); draw(); send()
     check("and nobody farther away does", net(PONG) == -2 and router.dropped == 1)
     talks(m, net, link, router, draw, send, lambda k: bytes(m.uc.mem_read(arg, k)))
-    size = m.call("arch84_mod_size", FILE, n)
+    size = m.call("arch84_mod_size", FILE, n, 0)
     check("and nothing was written beside its memory", bytes(m.uc.mem_read(ram - 256, 256)) == b"\xaa" * 256 and bytes(m.uc.mem_read(ram + size, 256)) == b"\xaa" * 256)
     low = next(i for i in range(0x3F00) if m.uc.mem_read(STACK + i, 1) != b"\0")
     print("stack used: %d bytes" % (0x3F00 - low))

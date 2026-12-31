@@ -5,7 +5,7 @@
 #define MOD_TEXT 0x08000000u            /* where mk_mod.py links the code, and the data: the loader corrects the words that point there */
 #define MOD_DATA 0x20000000u
 
-/* the file: this, then `fix` places (u16, words from the start of the data), padding to 4, the code, the first contents of the data, an "N" and 7 zeros */
+/* the file: this, then `fix` places (u16, words from the start of the data), padding to 4, the code, the first contents of the data, its letter (N, or L: native/tlsmod) and 7 zeros */
 typedef struct { uint32_t magic, api, code, data, zero, fix, entry, got; } mod_head;
 
 /* everything of Arch84 that the module may call. The first argument is always this table: `home` is Arch84's r9, which each of them needs back */
@@ -74,6 +74,15 @@ enum {
     SSH_EOF, SSH_EXIT,
     SSH_FORGET,         /* 0, port (2), "host\0": its key, after a question. 0: done, NET_BAD: not known, NET_SHUT: a no. The network need not be up */
     SSH_MINE            /* 36 bytes -> the public half of the user's key at arg + 4; arg[1]: make one first (a question if there is one). 0: done, NET_BAD: there is none, NET_SHUT: a no */
+};
+/* the module L, native/tlsmod/tmod.c: one TLS connection. The states and reasons are in tls.h */
+enum {
+    SEC_BEGIN,          /* the time (seconds since 1970, 4 bytes), "host\0" */
+    SEC_STATE,          /* -> state | reason << 8 | the server's no << 16 */
+    SEC_IN,             /* what came from the server -> how much of it was taken */
+    SEC_OUT,            /* -> so much at arg has to go to the server */
+    SEC_READ, SEC_WRITE,    /* what is said, in the clear -> how much */
+    SEC_CLOSE           /* we say nothing more */
 };
 enum { PAIR_NONE, PAIR_CALLS, PAIR_CLOSED, PAIR_READY, PAIR_DONE };     /* no answer yet; the bridge does not pair now; the number is there; stored */
 enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4, NET_SHUT = -5 /* the firewall does not let it out */, NET_CUT = -6 /* the connection broke, or never came up */ };
