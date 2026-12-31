@@ -463,17 +463,18 @@ def times(lib):
         assert g.bc >> 8 == n, (k, n, g.bc >> 8)
     g = machine(lib, rom_of(bytes.fromhex("0E00 3E08 E0FF AF E00F E001 FB 3E81 E002 0C F002 07 38FA F001 57 F04D 5F F015 67 F026 6F 18FE".replace(" ", "")), at={0x58: b"\x04\xD9"}))
     lib.gb_frame(g, LINE(), None)
-    assert (g.de, g.hl, g.io[2]) == (0xFFFF, 0xFFF0, 1) and abs((g.bc & 255) - 1024 // 9) < 4, (hex(g.de), hex(g.hl), g.bc & 255)
-    # the timer goes on DIV's beat: from a write to DIV on, a count each 4 cycles, and the interrupt when it runs over
-    g = machine(lib, rom_of(bytes.fromhex("3E05 E007 AF E005 E004 00 00 00 F005 57 AF E004 F005 5F 18FE".replace(" ", ""))))
+    assert (g.de, g.hl, g.io[2]) == (0xFFFF, 0xFFF0, 1) and abs((g.bc & 255) - 1024 // 8) < 4, (hex(g.de), hex(g.hl), g.bc & 255)
+    # the timer goes on DIV's beat: DIV written at 0, TIMA at 3, read at 9: it counted at 4 and 8. DIV again at 14: counted at 12, and once more
+    # as the write takes the bit away (14 has it); read 3 later, before the next beat
+    g = machine(lib, rom_of(bytes.fromhex("3E05 E007 AF E004 E005 00 00 00 F005 57 AF E004 F005 5F 18FE".replace(" ", ""))))
     lib.gb_frame(g, LINE(), None)
-    assert g.de == 0x0102, hex(g.de)
+    assert g.de == 0x0204, hex(g.de)
     # HALT with an interrupt that waits, but is not let in: the next byte counts twice
     g = machine(lib, rom_of(bytes.fromhex("F3 0600 3E01 E0FF E00F 76 04 18FE".replace(" ", ""))))
     lib.gb_frame(g, LINE(), None)
     assert g.bc >> 8 == 2, g.bc >> 8
     # the window begins when LY is WY, and then stays; a WY that is already over: not in this picture
-    for wy, want in ((40, 100), (200, 0)):
+    for wy, want in ((40, 104), (200, 0)):
         g = machine(lib, rom_of(b"\x18\xFE"))
         for i in range(16):
             g.vram[16 + i] = 255

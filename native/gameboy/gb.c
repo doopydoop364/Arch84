@@ -75,7 +75,7 @@ static void compare(gb *g) {            /* LY and LYC */
 
 /* bits that read as 1. NR52 says that no channel plays: a game that waits for the end of a sound goes on */
 static const uint8_t none[48] = { [2] = 0x7E, 255, [8] = 255, 255, 255, 255, 255, 255, 255,
-    [16] = 0x80, 0x3F, 0, 255, 0xBF, 255, 0x3F, 0, 255, 0xBF, 0x7F, 255, 0x9F, 255, 0xBF, 255, 255, 0, 0, 0xBF, 0, 0, 0x7F, 255, 255, 255, 255, 255, 255, 255, 255, 255 };
+    [16] = 0x80, 0x3F, 0, 255, 0xBF, 255, 0x3F, 0, 255, 0xBF, 0x7F, 255, 0x9F, 255, 0xBF, 255, 255, 0, 0, 0xBF, 0, 0, 0x70, 255, 255, 255, 255, 255, 255, 255, 255, 255 };
 
 uint8_t gb_io_read(gb *g, uint16_t a) {
     if (a < 0xF000) return g->mbc == 2 && g->ram_on ? g->ram[a & 511] | 0xF0 : 255;      /* cartridge RAM that is off */
@@ -136,6 +136,7 @@ void gb_io_write(gb *g, uint16_t a, uint8_t v) {
         LCDC = v;
         break;
     case 0x41: STAT = (STAT & 7) | (v & 0x78); break;
+    case 0x26: IO(0xFF26) = v & 0x80; break;
     case 0x44: break;
     case 0x45: IO(0xFF45) = v; if (LCDC & 0x80) compare(g); break;
     case 0x46:
