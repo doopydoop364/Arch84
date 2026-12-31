@@ -51,6 +51,8 @@ Archive until they are deleted there; Arch84 no longer looks at them. `a84update
   running system, at the next prompt; no restart. Arch84 starts without them, and leaves out one that is damaged or of another version (`arch84_optional` in `port/pack.c`).
   They are listed in `sys/BUILD/opt/parts`, signed on its own, because updaters before them refuse a list with names they do not know. So after an update by
   such an older one they are missing: `pacman -Syu` once more brings them. `/var/lib/pacman/without` names those that are not wanted. Which modules: `OPT` in `build_flash.sh`.
+- **`network`** is an optional part as well, `MPIN`: no pack but C code (`native/netmod`), which belongs to one build. Its list is `sys/BUILD/net/parts`: updaters until 2026-12-30 refuse one in `opt/`
+  with an N. A version without that list installs too, with a warning.
 - There are two sets of names, `MPI?` and `MQI?`: the new
   version is written to the set that does not run, `?X` last, which makes it whole. A pulled cable leaves the running version as it was; `-Syu` again goes on.
 - A part that did not change is copied from the running version. A small change is 2 of 8 parts (126 KB of 498, 24 s); a new name in the code

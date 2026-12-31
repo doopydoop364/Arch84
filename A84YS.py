@@ -4,6 +4,8 @@
 import A84FS
 from A84FS import VERSION
 
+APART = "cas", "man-db", "network", "selftest"       # (OPT in A84SF: each its own piece in flash)
+
 TABLE = """arch84|||The core: start-up, files, shell, pacman, network, basic commands
 archive||AX AR AE|archive: move files to the Archive and back
 bc||BC BX|bc: a calculator for very long numbers
@@ -30,6 +32,7 @@ def rows():
             yield n, needs.split(), mods.split(), desc
     if native():
         yield "cas", [], [], "cas edit -c plot3d: algebra"
+        yield "network", [], [], "The calculator's own signed network, with a firewall"
 
 
 def native():
@@ -39,7 +42,7 @@ def native():
 
 def here(name):
     # is this part installed?
-    if native() and name in ("cas", "man-db", "selftest") and here("archiso"):
+    if native() and name in APART and here("archiso"):
         from A84SF import there
         return there(name)
     return " " + name + " " not in A84FS.LEFT
@@ -98,7 +101,7 @@ def change(sh, op, names):
         if A84FS.TI.part() is None:
             raise PkgError("the system cannot be changed here")
         for n in names:
-            if n not in ("cas", "man-db", "selftest"):
+            if n not in APART:
                 raise PkgError(n + " is in the core, which is one piece")
     if op == "S":
         want = list(names)

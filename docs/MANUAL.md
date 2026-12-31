@@ -202,7 +202,8 @@ The calculator gets its internet from the computer it is plugged into, where the
 | `pacman -Ss game` | search |
 | `pacman -Q` | what is installed |
 
-Three parts of Arch84 are packages too and can be removed to save space in the Archive: `cas` (algebra), `man-db` (the manual pages) and `selftest`.
+Four parts of Arch84 are packages too and can be removed to save space in the Archive: `cas` (algebra), `man-db` (the manual pages), `network` (the signed network
+of a paired calculator) and `selftest`.
 
 ## 9. Maths
 

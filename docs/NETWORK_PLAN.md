@@ -146,7 +146,7 @@ Arch84 for the time, random numbers and SHA-256. The door takes 600 bytes of the
 - **After the check nobody may write to `N`.** Python can write to bytes of an optional part that are still 0xFF, and so it could have changed the module after its check. Now a loaded one is locked
   (`arch84_mod_busy`).
 - **The list of optional parts of an update must not name `N`:** versions until 2026-12-30 refuse the whole list when it has a letter they do not know. It needs a signed list of its own
-  (`net/parts` beside `opt/parts`). Not built yet: so far only `send_build.sh` brings the module.
+  (`net/parts` beside `opt/parts`): **done**, the package `network`.
 
 **Step 2 is done** (2026-12-30): `native/netmod/net.c` with lwIP 2.2.1 (`native/netmod/lwip`, unchanged, only the files in use): 19 KB, 17 KB of memory while it is up, 616 bytes of stack. On an
 emulated calculator it pings itself (100 times in 17 ms), and its packet for the router comes out. In the emulated processor also: answers to pings from far away, refused connections, 3,000
@@ -209,7 +209,7 @@ after 3 minutes.
   that nobody sits in between, not who drew it. Until then: pair right after a restart. A real cure: a question that only C can start, for example from the loader before Python runs.
 - (done 2026-12-30) pacman, updates, git, curl and lynx use the signed link when the calculator is paired: the bridge's old operations as a service inside it, TCP port 84 of 10.84.0.1
   (`a84bridge.serve`, `A84IP.ask`). Each request begins the network anew: about 2.5 s more. To do: keep it for the next request of the same command (several packages, a large git push).
-- N needs its own signed list for updates.
+- (done 2026-12-30) N needs its own signed list for updates.
 
 ## Through the computer (`tools/a84nat.py`, 2026-12-30)
 The bridge ends the calculator's TCP itself and opens an ordinary connection for each; the same with UDP and ping. Names (UDP 53 of 10.84.0.1) are asked with the computer's own means.

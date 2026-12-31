@@ -31,7 +31,7 @@ def make(elf):
     assert len(code) % 4 == 0 and len(data) % 4 == 0 and zero % 4 == 0
     out = struct.pack("<8I", 0x4D343841, API, len(code), len(data), zero, len(fix), elf.header.e_entry - TEXT, (got["sh_addr"] - DATA) if got else 0)
     out += struct.pack("<%dH" % len(fix), *sorted(fix))
-    out += bytes(-len(out) % 4) + code + data
+    out += bytes(-len(out) % 4) + code + data + b"N" + bytes(7)      # (its letter at the end, as mk_xip.py does it for a pack: it is whole)
     assert len(out) <= 64800, "%d bytes: too large for one record" % len(out)
     return out
 

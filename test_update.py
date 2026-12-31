@@ -587,7 +587,7 @@ class InFlashTests(N.FastTests):
             assert name[:3] in ("MPI", "MQI")
             if at is None:
                 return self.d.get(name)
-            assert name[:3] == "MQI" or name[3] in "CHK", "what runs is changed"
+            assert name[:3] == "MQI" or name[3] in "CHKN", "what runs is changed"
             if b is None:
                 self.d.pop(name, None)
                 if at:
@@ -615,7 +615,7 @@ class InFlashTests(N.FastTests):
         new = self.parts(1700000002, 2)
         d = tempfile.TemporaryDirectory()
         self.addCleanup(d.cleanup)
-        opt = {"MPI" + c: b"APK1" + c.encode() * 200 for c in "CHK"}
+        opt = {"MPI" + c: b"APK1" + c.encode() * 200 for c in "CHNK"}
         size = a84nrelease.write(d.name, new, key="", opt=opt)
         files = {"/sys/" + build + "/" + str(f.relative_to(d.name)): f.read_bytes() for f in Path(d.name).rglob("*") if f.is_file()}
         change(files)
@@ -723,15 +723,15 @@ class InFlashTests(N.FastTests):
         ent = lambda i: ("enter", i)
         r, p, new, st, did = self.archinstall([ent(6), ent(1), ent(9)])
         self.assertEqual((st, did[-1]), (0, "reboot"), r.t.text)
-        self.assertIn("Packages: core\n", r.t.text)
+        self.assertIn("Packages: core network\n", r.t.text)
         self.assertIn("Password: none\n", r.t.text)
-        self.assertEqual({n for n in p.d if n[1] == "Q"}, {"MQ" + n[2:] for n in new})
+        self.assertEqual({n for n in p.d if n[1] == "Q"}, {"MQ" + n[2:] for n in new} | {"MQIN"})
         self.assertEqual(r.sh.vfs.read("/var/lib/pacman/without"), "cas man-db selftest\n")
 
     def test_what_the_extras_need(self):
         import A84IA
-        self.assertEqual(A84IA.needed([], ["quest"]), ["man-db"])
-        self.assertEqual(A84IA.needed(["selftest"], []), ["man-db", "selftest"])
+        self.assertEqual(A84IA.needed([], ["quest"]), ["man-db", "network"])
+        self.assertEqual(A84IA.needed(["selftest"], []), ["man-db", "network", "selftest"])
         self.assertEqual(A84IA.PARTS, [n for n, c in sys.modules["A84SF"].OPT])
 
     def test_archinstall_changes_the_parts_of_a_whole_system(self):
@@ -808,7 +808,7 @@ class InFlashTests(N.FastTests):
                  "arch-chroot /mnt", "echo by-hand > /etc/hostname", "timedatectl set-timezone UTC-5", "theme nord", "exit", "arch-chroot /mnt hostname", "hostname", "reboot"]
         r, p, new, st, did = self.archinstall([], lines=lines)
         self.assertEqual(st, [1, 1] + [0] * 12, r.t.text)
-        p.opt = {"MPIH": p.opt["MPIH"]}              # (base is only the core)
+        p.opt = {n: p.opt[n] for n in ("MPIH", "MPIN")}      # (base is only the core and the network)
         self.assertTrue(self.whole(p, new))
         v = r.sh.vfs
         self.assertEqual((v.read("/etc/hostname"), v.read("/etc/theme")), ("by-hand\n", "nord\n"))
@@ -897,10 +897,10 @@ class InFlashTests(N.FastTests):
     def test_an_optional_part_of_the_future_is_left_out(self):
         import A84SF
         ok = ["MPIC 100 1-1 x", "MPIN 60 2-2 x", "MPIK 200 3-3 x"]
-        self.assertEqual(A84SF.listed(ok, True), [("C", 100, "1-1"), ("K", 200, "3-3")])
+        self.assertEqual(A84SF.listed(ok, "CHK"), [("C", 100, "1-1"), ("K", 200, "3-3")])
         for bad in ("MPI", "XPIC 1 1-1", "MPIC 0 1-1", "MPIC 70000 1-1", "MPIC 5", ""):
             with self.assertRaises((ValueError, IndexError), msg=bad):
-                A84SF.listed(ok + [bad], True)
+                A84SF.listed(ok + [bad], "CHK")
 
     def test_optional_parts_with_sudo(self):
         # they change at the next prompt, when sudo is over: that ended Arch84 with "Permission denied"
@@ -917,7 +917,7 @@ class InFlashTests(N.FastTests):
         self.pacman(r, "sudo pacman -S --noconfirm cas")
         self.assertEqual((opt(), v.uid), ("C", 1000), r.t.text)
         self.pacman(r, "sudo pacman -R --noconfirm cas")
-        self.assertEqual((opt(), v.uid, v.read("/var/lib/pacman/without")), ("", 1000, "cas man-db selftest\n"))
+        self.assertEqual((opt(), v.uid, v.read("/var/lib/pacman/without")), ("", 1000, "cas man-db network selftest\n"))
 
     def test_optional_parts_come_and_go(self):
         r, p, new = self.update_rig()
@@ -928,11 +928,10 @@ class InFlashTests(N.FastTests):
         self.assertIn("cas", self.pacman(r, "pacman -Q"))
         self.assertNotIn("man-db", self.pacman(r, "pacman -Q"))
         self.pacman(r, "pacman -S --noconfirm selftest")        # (it needs the manual)
-        self.assertEqual(opt(), "CHK")
-        self.assertFalse(r.sh.vfs.exists("/var/lib/pacman/without"))
+        self.assertEqual((opt(), r.sh.vfs.read("/var/lib/pacman/without")), ("CHK", "network\n"))
         self.assertIn("required by selftest", self.pacman(r, "pacman -R --noconfirm man-db"))
         self.pacman(r, "pacman -R --noconfirm cas")
-        self.assertEqual((opt(), r.sh.vfs.read("/var/lib/pacman/without")), ("HK", "cas\n"))
+        self.assertEqual((opt(), r.sh.vfs.read("/var/lib/pacman/without")), ("HK", "cas network\n"))
         self.assertEqual({n: bytes(b) for n, b in p.d.items() if n in new}, new)
 
     def test_in_a_browser_all_is_in_one(self):
@@ -970,12 +969,35 @@ class InFlashTests(N.FastTests):
     def test_after_the_update_from_a_version_that_had_them_inside(self):
         r, p, new = self.update_rig()
         p.d = {n: bytearray(b) for n, b in new.items()}
-        r.sh.vfs.write("/var/lib/pacman/without", "man-db selftest\n")
+        r.sh.vfs.write("/var/lib/pacman/without", "man-db network selftest\n")
         with mock.patch.object(sys.modules["A84FS"], "BUILD", "1700000002.bbbbbbb"):
             st, out = self.update(r)
             self.assertEqual((st, out), (0, "Packages: cas\n"))
             self.assertIn("up to date", self.update(r)[1])
         self.assertEqual({n for n in p.d if n[3] in "CHK"}, {"MPIC"})
+
+    def test_the_network_comes_after_an_older_updater(self):
+        # it has a list of its own, that an older one does not ask for
+        r, p, new = self.update_rig()
+        p.d = {n: bytearray(b) for n, b in dict(new, **p.opt).items() if n != "MPIN"}
+        with mock.patch.object(sys.modules["A84FS"], "BUILD", "1700000002.bbbbbbb"):
+            self.assertEqual(self.update(r), (0, "Packages: network\n"))
+            self.assertEqual({n: bytes(b) for n, b in p.d.items()}, dict(new, **p.opt))
+        self.assertIn("network", self.pacman(r, "pacman -Q"))
+        self.pacman(r, "pacman -R --noconfirm network")
+        self.assertNotIn("MPIN", p.d)
+        self.pacman(r, "pacman -S --noconfirm network")
+        self.assertEqual(bytes(p.d["MPIN"]), p.opt["MPIN"])
+
+    def test_a_version_without_the_network(self):
+        # it installs too; what lies there from an update that was given up is not taken for its network
+        r, p, new = self.update_rig(lambda f: [f.pop(n) for n in list(f) if "/net/" in n])
+        p.d["MQIN"] = bytearray(b"old" + b"N" + bytes(7))
+        st, out = self.update(r)
+        self.assertEqual(st, 0, out)
+        self.assertIn("warning: the package network did not come", out)
+        del p.opt["MPIN"]
+        self.assertTrue(self.whole(p, new))
 
     def test_an_optional_part_that_arrives_damaged(self):
         def change(f):
@@ -988,9 +1010,10 @@ class InFlashTests(N.FastTests):
     def test_older_updaters_never_see_them(self):
         import a84nrelease
         with tempfile.TemporaryDirectory() as d:
-            a84nrelease.write(d, {"MPIM": b"x"}, key="", opt={"MPIC": b"APK1"})
-            self.assertEqual(sorted(str(f.relative_to(d)) for f in Path(d).rglob("*") if f.is_file()), ["MPIM", "opt/MPIC", "opt/parts", "parts"])
+            a84nrelease.write(d, {"MPIM": b"x"}, key="", opt={"MPIC": b"APK1", "MPIN": b"A84M"})
+            self.assertEqual(sorted(str(f.relative_to(d)) for f in Path(d).rglob("*") if f.is_file()), ["MPIM", "net/MPIN", "net/parts", "opt/MPIC", "opt/parts", "parts"])
             self.assertNotIn("MPIC", Path(d, "parts").read_text())
+            self.assertNotIn("MPIN", Path(d, "parts").read_text() + Path(d, "opt/parts").read_text())
 
     def test_ten_packs(self):
         # Y and Z are packs as well: the header X is still the last, and all of them go again
@@ -1050,7 +1073,7 @@ class InFlashTests(N.FastTests):
         real = r.bridge.fetch_body
         r.bridge.fetch_body = lambda u: (asked.append(u.rsplit("/", 1)[1]), real(u))[1]
         self.assertEqual(self.update(r)[0], 0)
-        self.assertEqual(sorted(asked), ["MPIC", "MPIH", "MPIK", "MPIM", "MPIQ", "MPIX", "parts", "parts"])
+        self.assertEqual(sorted(asked), ["MPIC", "MPIH", "MPIK", "MPIM", "MPIN", "MPIQ", "MPIX", "parts", "parts", "parts"])
         self.assertTrue(self.whole(p, new))
 
     def test_a_damaged_part_never_makes_a_whole_set(self):

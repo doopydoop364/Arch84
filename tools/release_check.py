@@ -195,6 +195,7 @@ def update(build, keep):
         c.type("clear; sudo pacman -Syu --noconfirm", 5)        # (the updater of an older version does not know the optional parts)
         c.settle(200)
         c.ask("optional parts", '[ "$(cas 2x+3x)" = "= 5x" ] && man ls > /dev/null && pacman -Q | grep -q "^selftest "', 30)
+        c.ask("the network module", "net pairs > /dev/null && pacman -Q | grep -q '^network '", 60)
         c.ask("self-test", "selftest > /dev/null", 240)
         if keep:
             # the base of the next check: as it was, but updated
