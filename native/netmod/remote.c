@@ -5,12 +5,13 @@
 #include "mod.h"
 #include "link.h"
 #include "ssh.h"
+#include "monocypher/monocypher-ed25519.h"
 
 int link_keys(int what, mod_pair *p);
 int link_ask(int what, char *code, const char *who);        /* net.c */
 
 static struct {
-    uint8_t on, talk, looked, why;
+    uint8_t on, talk, looked, why, signed_;    /* signed_: the user was asked about the key */
     uint16_t at, many;
     uint8_t who[8];
     char user[65], host[72];            /* host: with its port, unless that is 22 */
@@ -97,7 +98,36 @@ static int turn(void) {
     return G.why == SSH_LEFT ? SSH_OVER | SSH_LEFT << 8 : state();
 }
 
-static int ask(void) {
+/* the user's key as ssh_key() wants it: 32 bytes secret, 32 public. 1: there is one */
+static const char MINE[8] = "ed25519";
+static int mine(uint8_t *key) {
+    pair_me x;
+    uint8_t pub[32];
+    memcpy(x.p.who, MINE, 8);
+    int r = link_keys(KEYS_OWN + KEYS_GET, &x.p);
+    if (r) crypto_ed25519_key_pair(key, pub, x.p.key);      /* (wipes the seed) */
+    wipe(&x, sizeof x);
+    return r;
+}
+
+int remote_mine(uint8_t *arg, uint32_t n) {
+    uint8_t key[64];
+    if (n < 36) return NET_BAD;
+    int have = mine(key);
+    if (arg[1]) {
+        pair_me x;
+        if (have && !link_ask(ASK_RENEW, (char *)arg, "")) { wipe(key, sizeof key); return NET_SHUT; }
+        memset(&x, 0, sizeof x);
+        memcpy(x.p.who, MINE, 8);
+        have = link_random(x.p.key, 32) && link_keys(KEYS_OWN + KEYS_KEEP, &x.p) && mine(key);
+        wipe(&x, sizeof x);
+    }
+    if (have) memcpy(arg + 4, key + 32, 32);
+    wipe(key, sizeof key);
+    return have ? 0 : NET_BAD;
+}
+
+static int ask(int word_only) {
     if (ssh_state() == SSH_ASKS && G.looked) {
         pair_me x;
         memset(&x, 0, sizeof x);
@@ -111,10 +141,17 @@ static int ask(void) {
     }
     if (ssh_state() == SSH_READY) {
         char word[ASK_ROOM], who[138], *p = who;
+        uint8_t key[64];
         strcpy(p, G.user);
         p += strlen(p);
         *p++ = '@';
         strcpy(p, G.host);
+        if (!word_only && !G.signed_ && (!ssh_ways() || ssh_ways() & 1) && mine(key)) {     /* (each time: else any program could sign in with it, unseen) */
+            G.signed_ = 1;
+            int r = link_ask(ASK_KEY, word, who) ? ssh_key(G.user, key) ? 2 : 0 : 3;
+            wipe(key, sizeof key);
+            return r;
+        }
         int r = link_ask(ASK_SECRET, word, who) && ssh_password(G.user, word);
         wipe(word, sizeof word);
         return r;
@@ -150,7 +187,7 @@ int remote(uint8_t *arg, uint32_t n) {
     int kind;
     switch (arg[0]) {
     case SSH_TURN: return turn();
-    case SSH_ASK: return ask();
+    case SSH_ASK: return ask(arg[1]);
     case SSH_WAYS: return ssh_ways();
     case SSH_RUN: return arg[n - 1] ? NET_BAD : ssh_run(n > 5 ? (const char *)arg + 4 : NULL, arg[1], arg[2]);
     case SSH_READ: n = (uint32_t)ssh_read(arg, n, &kind); return n ? (int)n | kind << 16 : 0;

@@ -68,6 +68,7 @@ CASES2 = [
     ("net: net usage", ["net x"], "~usage"),
     ("net: nc usage", ["nc x"], "~usage"),
     ("net: ssh usage", ["ssh"], "~usage"),
+    ("net: ssh-copy-id usage", ["ssh-copy-id"], "~usage"),
     ("net: ssh-keygen usage", ["ssh-keygen x"], "~usage"),
     ("net: ntpdate usage", ["ntpdate x"], "~usage"),
     ("net: uninstall usage", ["uninstall x"], "~usage"),

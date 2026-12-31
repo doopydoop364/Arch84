@@ -161,6 +161,7 @@ int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
         return r ? 0 : NET_BAD;
     }
     if (what == NET_SSH && n && arg[0] == SSH_FORGET) return remote_forget(arg, n);
+    if (what == NET_SSH && n && arg[0] == SSH_MINE) return remote_mine(arg, n);
     if (!up) return NET_DOWN;
     int r = NET_BAD;
     if (what == NET_IN) r = link_in(arg, n);

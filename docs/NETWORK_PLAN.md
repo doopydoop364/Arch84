@@ -224,11 +224,14 @@ A server whose key has changed is refused until
 `ssh-keygen -R HOST` (asked in C too: a program must not make the calculator forget a server). Without a command it is a shell in a
 "dumb" terminal, a line at a time (`A84SS.Live`): the line editor stays as it is and only the keyboard under it is another one, which carries the network on while it waits for a key. CLEAR sends
 Ctrl+C, `~.` hangs up. A question with "assword" or "assphrase" in it hides what is typed, but that line does pass through Python, unlike the password of ssh itself. No vim or htop: they need single
-keys and a whole terminal. While such a shell is open the calculator does not switch itself off. Still missing: the user's own key,
+keys and a whole terminal. After 15 minutes without a key it
+hangs up. Still missing:
 `keyboard-interactive`. OpenSSH 10 writes a warning to its log that curve25519 alone is not safe against quantum computers (it wants mlkem768x25519): for later, with TLS 1.3.
 In the emulator: `uname -a` 8.4 s with the typing of the password, 3,000 lines 12.7 s.
 
-**The user's key** is made on the calculator (`ssh-keygen`), and locked with a passphrase (PBKDF2 as for the disk). `ssh-copy-id` shows the public half, or sends it with a password.
+**The user's key** (2026-12-31): `ssh-keygen` makes it in C, in a third record NETOWNE / NETOWNF; Python gets the public half. Each use is a question under the violet bar, or any program could
+sign in with it unseen. No passphrase, other than first planned: typed each time it would be no better than a password. It is encrypted with the files (`cryptsetup`); without that a hint says that whoever
+has the calculator has the key. `ssh-copy-id` signs in with the password and adds it to `authorized_keys`. A server that refuses the key is asked for the password.
 
 **A server at home:** private addresses stay closed, as for everything (`wall.c`). The computer that is paired is the exception that exists already.
 

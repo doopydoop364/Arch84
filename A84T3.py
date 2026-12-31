@@ -69,4 +69,5 @@ CASES = [
     'list: archive create\x1f^archived 1 files\x1fmkdir -p projects/demo\x1fecho hi > projects/demo/f\x1farchive create demo projects',
     'list: archive list\x1f~demo: 1 files\x1fmkdir -p projects/demo\x1fecho hi > projects/demo/f\x1farchive create demo projects\x1farchive list',
     'list: archive check\x1fdemo: ok\n\x1fmkdir -p projects/demo\x1fecho hi > projects/demo/f\x1farchive create demo projects\x1farchive check',
+    'list: archive takes files out\x1f\x1fmkdir -p projects/demo\x1fecho hi > projects/demo/f\x1farchive create demo projects\x1fls',
 ]
