@@ -2,6 +2,7 @@
 
 The address of a name is looked up here, has to be a public one, and the connection goes to exactly that address: a name that has another
 address a moment later (DNS rebinding) or a redirect to 192.168.... gets nowhere. No cookies, no passwords, nothing is kept."""
+import bisect
 import http.client
 import ipaddress
 import re
@@ -76,17 +77,148 @@ def text(data, kind):
         return data.decode("utf-8", "replace")
 
 
-GONE = re.compile(r"<!--.*?-->|<(script|style|svg|noscript|template|math|iframe|select|video|audio|canvas)\b.*?</\1\s*>|<!DOCTYPE[^>]*>", re.I | re.S)
-TAG = re.compile(r"<(/?)([a-zA-Z][\w-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>")
+GONE = ("script", "style", "svg", "noscript", "template", "math", "iframe", "select", "video", "audio", "canvas")      # with what they hold
+OPEN = re.compile(r"<(?:(!--)|(" + "|".join(GONE) + r")\b|(!doctype))", re.I)
+NAME = re.compile(r"<(/?)([a-zA-Z][\w-]*)")
 ATTR = re.compile(r"\s(href|alt|name|type|value|action|method|placeholder|role)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>\"']+)", re.I)
 WITH = {"a": ("href",), "img": ("alt",), "input": ("name", "type", "value", "placeholder"), "form": ("action", "method")}
 DROP = set("span b i em strong small u font abbr cite code sup sub time label wbr ins del kbd var samp mark q bdi bdo picture source link meta body html tbody thead tfoot col colgroup button".split())
 
+# A page can be made so that a regular expression with ".*?" or a repeated group tries again from every "<" up to the end: 8,000
+# unclosed "<a " took 4.5 s, a page of 1.5 MB would take hours. So everything here goes through the page once, and an end that is
+# not there is looked for only once. The results are those of the expressions in the comments.
+
+
+def gone(s):
+    # <!--.*?-->|<(script|style|...)\b.*?</\1\s*>|<!DOCTYPE[^>]*>   (re.I, re.S): away
+    out, at, k = [], 0, 0
+    dead = set()                # what has no end after here, so none later either
+    while True:
+        m = OPEN.search(s, k)
+        if m is None:
+            break
+        p = m.start()
+        if m.group(1):
+            what, e = "--", -1 if "--" in dead else s.find("-->", p + 4)
+            e = e if e < 0 else e + 3
+        elif m.group(2):
+            what = m.group(2).lower()
+            c = None if what in dead else re.compile(r"</" + what + r"\s*>", re.I).search(s, m.end())
+            e = c.end() if c else -1
+        else:
+            what, e = "!", -1 if "!" in dead else s.find(">", m.end())
+            e = e if e < 0 else e + 1
+        if e < 0:
+            dead.add(what)
+            k = p + 1
+            continue
+        out.append(s[at:p])
+        at = k = e
+    out.append(s[at:])
+    return "".join(out)
+
+
+def tags(s, tag):
+    # <(/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>  ->  tag(end, name, rest). After the name: plain text, quoted texts, then ">".
+    # Where that comes out, from a given > " or ', is the same whichever tag got there: it is worked out once
+    at = {c: [m.start() for m in re.finditer(c, s)] for c in ">\"'"}
+    every = sorted(at[">"] + at['"'] + at["'"])
+    known = {}
+
+    def after(c, i):
+        # the first c at i or later, or -1
+        x = at[c] if c in at else every
+        j = bisect.bisect_left(x, i)
+        return x[j] if j < len(x) else -1
+
+    def end(i):
+        seen = []
+        while True:
+            j = after("", i)
+            if j < 0 or j in known:
+                e = known[j] if j in known else -1
+                break
+            seen.append(j)
+            if s[j] == ">":
+                e = j
+                break
+            i = after(s[j], j + 1)
+            if i < 0:
+                e = -1
+                break
+            i += 1
+        for j in seen:
+            known[j] = e
+        return e
+    out, k = [], 0
+    while True:
+        m = NAME.search(s, k)
+        if m is None:
+            break
+        e = end(m.end())
+        if e < 0:
+            out.append(s[k:m.start() + 1])
+            k = m.start() + 1
+            continue
+        out.append(s[k:m.start()])
+        out.append(tag(m.group(1), m.group(2), s[m.end():e]))
+        k = e + 1
+    out.append(s[k:])
+    return "".join(out)
+
+
+def cut(s, first, *ends):
+    # first.*?ends[0].*?ends[1]... (re.S): away. first: a text, or a function that finds one from i -> (start, end) or None
+    out, at = [], 0
+    while True:
+        m = first(s, at) if callable(first) else (lambda p: (p, p + len(first)) if p >= 0 else None)(s.find(first, at))
+        if m is None:
+            break
+        e = m[1]
+        for x in ends:
+            e = s.find(x, e)
+            if e < 0:
+                break
+            e += len(x)
+        if e < 0:
+            break               # (a later start would not find an end either)
+        out.append(s[at:m[0]])
+        at = e
+    out.append(s[at:])
+    return "".join(out)
+
+
+def pres(s):
+    # re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
+    out, at = [], 0
+    while True:
+        p = s.find("<pre>", at)
+        e = s.find("</pre>", p + 5) if p >= 0 else -1
+        if e < 0:
+            break
+        out += [s[at:p], s[p:e + 6]]
+        at = e + 6
+    out.append(s[at:])
+    return out
+
+
+def toc(s, at):
+    # <nav[^>]*class="vector-toc-landmark": the last such class before the next ">"
+    k = s.find("<nav", at)
+    while k >= 0:
+        r = s.find(">", k + 4)
+        r = len(s) if r < 0 else r
+        c = s.rfind('class="vector-toc-landmark"', k + 4, r)
+        if c >= 0:
+            return k, c + 27
+        k = s.find("<nav", r)       # (each <nav before r has no such class either)
+    return None
+
 
 def slim(s, site=""):
     """a page without what the text browser does not show: a Wikipedia page of 175 KB has some 30 then. The calculator could read the whole one too"""
-    def tag(m):
-        end, name, rest = m.group(1), m.group(2).lower(), m.group(3)
+    def tag(end, name, rest):
+        name = name.lower()
         if name in DROP:
             return ""
         if end:
@@ -95,15 +227,14 @@ def slim(s, site=""):
         if name == "div" and re.search(r"\srole=[\"']?main", rest):
             name = "main"
         return "<" + name + keep + ">"
-    s = GONE.sub("", s)
-    s = re.sub(r'<div id="p-lang-btn".*?</ul>', "", s, flags=re.S)                        # Wikipedia: 120 languages before the article,
-    s = re.sub(r'<nav[^>]*class="vector-toc-landmark".*?</nav>', "", s, flags=re.S)         # its contents twice,
-    s = re.sub(r'<span class="mw-editsection">.*?</a>.*?</span></span>', "", s, flags=re.S)     # and [edit] behind each heading
-    s = TAG.sub(tag, s)
+    s = gone(s)
+    s = cut(s, '<div id="p-lang-btn"', "</ul>")                         # Wikipedia: 120 languages before the article,
+    s = cut(s, toc, "</nav>")                                           # its contents twice,
+    s = cut(s, '<span class="mw-editsection">', "</a>", "</span></span>")      # and [edit] behind each heading
+    s = tags(s, tag)
     if site:                # links that stay on this site without its name: a long article has a thousand, and each lies in the calculator's memory
         s = re.sub(r"""(<a href=["'])""" + re.escape(site) + r"(?=/(?!/))", r"\1", s)
-    parts = re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
-    return "".join(p if p.startswith("<pre>") else re.sub(r"\s+", " ", p) for p in parts)
+    return "".join(p if p.startswith("<pre>") else re.sub(r"\s+", " ", p) for p in pres(s))
 
 
 def page(url, lookup=socket.getaddrinfo, connect=Pinned, home=()):
