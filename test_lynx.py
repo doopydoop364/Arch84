@@ -61,6 +61,11 @@ class LynxTests(unittest.TestCase):
         for self.step in (1200, 7, 1, 64):
             self.assertEqual(self.dump("https://a.org/lt"), "If a < b and c > d then the rest\n\n1<2 and 3 > 2, <x and 5 <\n\n[1 > 0] link[0] end <\n\nLinks:\n0 https://a.org/z\n", self.step)
 
+    def test_named_letters(self):
+        # &ntilde; and the other names of letters from 0xa0 to 0xff stayed as typed; the font has few of them, so most lose their accent
+        PAGES["https://a.org/n"] = ("200", "text/html", "<p>Espa&ntilde;a, gar&ccedil;on, &Aacute;frica, &frac12; &pound;5 &plusmn;1 x&sup2; &le; 3 &ne; 4 &ouml;l &deg;C x &hearts;</p>")
+        self.assertEqual(self.dump("https://a.org/n"), "Espana, garcon, Africa, 1/2 GBP5 +-1 x^2 <= 3 != 4 \u00f6l \u00b0C x &hearts;\n")
+
     def test_the_menu_comes_last(self):
         PAGES["https://a.org/m"] = ("200", "text/html", "<ul><li><a href=/home>Home</a></ul><main><h1>News</h1><p>It works<a href=/more>more</a></main><footer>End</footer>")
         self.assertEqual(self.dump("https://a.org/m").split("\nLinks")[0].rstrip(), "News\n\nIt worksmore[1]\nEnd\n\n-- Menu --\n* Home[0]")
