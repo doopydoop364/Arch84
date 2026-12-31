@@ -20,22 +20,9 @@
 #include "py/runtime.h"
 #include "py/objlist.h"
 #include "arch84_crypt.h"
+#include "arch84_ar.h"
 
-#define U32(a) (*(volatile uint32_t *)(a))
-#define CLS 0x11u               /* the class of mpim, mpix and the packs */
 #define MAXN 100
-#define SPARE 4096u             /* leave this much of the Archive alone */
-
-/* OS 7.1.0.4421 (rEVOluTIon evoker/tools/profiles.py; both languages have the same addresses) */
-#define FW(a) ((a) | 1u)
-#define ar_lookup ((uint32_t (*)(uint32_t, const void *, uint32_t))FW(0x15B42Cu))
-#define ar_describe ((void (*)(uint32_t, uint32_t *))FW(0x103D3Cu))
-#define ar_retire ((int (*)(uint32_t, const void *, uint32_t, int collect))FW(0x103F98u))
-#define ar_create ((int (*)(uint32_t, const void *, uint32_t, uint32_t len, uint32_t inner, int collect, void *))FW(0x1039B0u))
-#define ar_write ((int (*)(uint32_t, const void *, uint32_t, uint32_t off, const void *, uint32_t))FW(0x10405Cu))
-#define ar_free ((uint32_t (*)(void))FW(0x103BB0u))        /* bytes left without collecting */
-#define ar_base U32(0x20014898u)
-#define ar_size U32(0x200136E0u)
 
 /* record: 8 bytes as the OS writes them, then ours: 'A' '8' turn count, count x 5 bytes, sum.
  * Encrypted: 'A' '9' turn count, 12 random bytes, count x 5 bytes, TAG bytes that only the key can make, sum. The sum tells a record that
@@ -46,6 +33,7 @@
 static uint8_t rec[8 + HEAD9 + MAXN * 5 + TAG + 4];
 static uint8_t plain[MAXN * 5];
 static uint8_t have_key, hide;          /* hide: what is written now is encrypted */
+int arch84_hides(void) { return hide; }
 
 typedef struct { uint16_t tok[8]; uint32_t len; } name_t;
 

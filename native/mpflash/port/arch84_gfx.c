@@ -56,6 +56,10 @@ static void text(const char *s, size_t n, int x, int y) {
     }
 }
 
+/* for arch84_keys.c */
+void arch84_say(const char *s, int x, int y, uint16_t c) { uint16_t was = color; color = c; text(s, strlen(s), x, y); color = was; flush(); }
+void arch84_blank(int y0, int y1) { uint16_t was = color; color = 0; fill(0, y0, W, y1 - y0); color = was; flush(); }
+
 #define RGB(r, g, b) (uint16_t)(((r) & 0xF8) << 8 | ((g) & 0xFC) << 3 | (b) >> 3)
 
 #define GREY RGB(80, 84, 80)

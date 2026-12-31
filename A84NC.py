@@ -122,8 +122,14 @@ def cmd_ping(sh, args):
 
 def cmd_net(sh, args):
     if args:
-        sh.err("net: usage: net")
-        return 1
+        try:
+            import A84IP
+            return A84IP.command(sh, args)
+        except NetError as e:
+            sh.err("net: " + str(e))
+            return 1
+        finally:
+            A84NT.drop("A84IP")
     try:
         status, data = A84NT.call(sh, A84NT.OP_STAT, b"", 25.0)
     except NetError as e:

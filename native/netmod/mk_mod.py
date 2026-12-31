@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """mk_mod.py ELF OUT HEADER: the linked module -> the file for the Archive (mod.h), and a C header with its length and fingerprint for Arch84."""
-import hashlib, struct, sys
+import hashlib, re, struct, sys
+from pathlib import Path
 from elftools.elf.elffile import ELFFile
 
+API = int(re.search(r"MOD_API (\d+)u", (Path(__file__).parent / "mod.h").read_text()).group(1))
 TEXT, DATA = 0x08000000, 0x20000000
 
 
@@ -27,7 +29,7 @@ def make(elf):
                 assert TEXT <= v <= TEXT + len(code) or DATA <= v <= DATA + len(data) + zero, "%#x points nowhere" % v
                 fix.append(at // 4)
     assert len(code) % 4 == 0 and len(data) % 4 == 0 and zero % 4 == 0
-    out = struct.pack("<8I", 0x4D343841, 1, len(code), len(data), zero, len(fix), elf.header.e_entry - TEXT, (got["sh_addr"] - DATA) if got else 0)
+    out = struct.pack("<8I", 0x4D343841, API, len(code), len(data), zero, len(fix), elf.header.e_entry - TEXT, (got["sh_addr"] - DATA) if got else 0)
     out += struct.pack("<%dH" % len(fix), *sorted(fix))
     out += bytes(-len(out) % 4) + code + data
     assert len(out) <= 64800, "%d bytes: too large for one record" % len(out)

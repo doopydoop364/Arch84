@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
 import A84NS
 import a84link
+import a84pair
 CC = "/opt/devkitpro/devkitARM/bin/arm-none-eabi-"
 CPU = "-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft -Os -std=c99 -Wall -Wextra -Werror -ffreestanding".split()
 CODE, FILE, RAM, STACK, RET = 0x24000000, 0x00B00000, 0x24100000, 0x24200000, 0x10000000
@@ -23,6 +24,9 @@ void *memset(void *a, int c, size_t n) { uint8_t *x = a; while (n--) *x++ = (uin
 __attribute__((naked)) int arch84_sha(const void *p, uint32_t n, uint8_t *to) { __asm__("nop\\n bx lr"); }
 __attribute__((naked)) uint32_t clock_ms(void) { __asm__("nop\\n bx lr"); }
 __attribute__((naked)) int random_(void) { __asm__("nop\\n bx lr"); }
+__attribute__((naked)) int sha_(void) { __asm__("nop\\n bx lr"); }
+__attribute__((naked)) int keys_(void) { __asm__("nop\\n bx lr"); }
+__attribute__((naked)) int ask_(void) { __asm__("nop\\n bx lr"); }
 """
 
 
@@ -32,7 +36,7 @@ def sh(*a): subprocess.run([str(x) for x in a], check=True)
 def build(t):
     sh("bash", ROOT / "native/netmod/build.sh", t, sys.executable)
     (t / "stubs.c").write_text(STUBS)
-    sh(CC + "gcc", *CPU, "-Wno-unused-parameter", "-DMOD_ALONE", "-fno-builtin", "-nostdlib", "-I", ROOT / "native/netmod", "-I", t, ROOT / "native/mpflash/port/arch84_mod.c", t / "stubs.c",
+    sh(CC + "gcc", *CPU, "-Wno-unused-parameter", "-DMOD_ALONE", "-fno-builtin", "-fno-ipa-icf", "-nostdlib", "-I", ROOT / "native/netmod", "-I", t, ROOT / "native/mpflash/port/arch84_mod.c", t / "stubs.c",
        "-Wl,-Ttext=%#x" % CODE, "-Wl,-e,arch84_mod_load", "-o", t / "door.elf")
     sh(CC + "objcopy", "-O", "binary", t / "door.elf", t / "door.bin")
     names = {}
@@ -55,12 +59,34 @@ class Machine:
         uc.mem_write(FILE, file)
         uc.mem_write(RAM, b"\xaa" * 0x20000)
         self.ms, self.rnd = 1234, random.Random(7)
-        for n, f in ("arch84_sha", self.sha), ("clock_ms", lambda uc, *_: uc.reg_write(R[0], self.ms)), ("random_", self.random):
+        self.pairs, self.asked, self.yes = {}, [], 1
+        for n, f in ("arch84_sha", self.sha), ("clock_ms", lambda uc, *_: uc.reg_write(R[0], self.ms)), ("random_", self.random), ("sha_", self.sha2), ("keys_", self.keys), ("ask_", self.ask):
             uc.hook_add(UC_HOOK_CODE, f, begin=names[n] & ~1, end=names[n] & ~1)
 
     def random(self, uc, *_):
         uc.mem_write(uc.reg_read(R[1]), self.rnd.randbytes(uc.reg_read(R[2])))
         uc.reg_write(R[0], 1)
+
+    def sha2(self, uc, *_):
+        p, n, to = (uc.reg_read(r) for r in R[1:4])
+        uc.reg_write(R[0], int(n <= 544))
+        if n <= 544: uc.mem_write(to, hashlib.sha256(bytes(uc.mem_read(p, n))).digest())
+
+    def keys(self, uc, *_):
+        what, p = uc.reg_read(R[1]), uc.reg_read(R[2])
+        b, r = bytes(uc.mem_read(p, 64)), 0
+        if what < 2:
+            r = what or bool(self.pairs)
+            uc.mem_write(p + 56, b"calcname")
+        elif what == 2 and b[:8] in self.pairs: uc.mem_write(p, self.pairs[b[:8]]); r = 1
+        elif what == 3: self.pairs[b[:8]] = b[:56]; r = 1
+        elif what == 4: r = self.pairs.pop(b[:8], None) is not None
+        elif what - 5 < len(self.pairs): uc.mem_write(p, list(self.pairs.values())[what - 5]); r = 1
+        uc.reg_write(R[0], int(r))
+
+    def ask(self, uc, *_):
+        self.asked.append((bytes(uc.mem_read(uc.reg_read(R[1]), 6)).decode(), bytes(uc.mem_read(uc.reg_read(R[2]), 16)).rstrip(b"\0").decode()))
+        uc.reg_write(R[0], self.yes)
 
     def sha(self, uc, *_):
         p, n, to = (uc.reg_read(r) for r in R[:3])
@@ -98,7 +124,7 @@ def main():
     check("loads", m.call("arch84_mod_load", FILE, n, ram) == 1)
     around = bytes(m.uc.mem_read(ram - 64, 64)) + bytes(m.uc.mem_read(ram + size, 64))
     check("writes nothing beside its memory", around == b"\xaa" * 128)
-    m.uc.mem_write(api, struct.pack("<4I", 0, names["clock_ms"] | 1, names["random_"] | 1, 0))
+    m.uc.mem_write(api, struct.pack("<6I", 0, names["clock_ms"] | 1, names["random_"] | 1, names["sha_"] | 1, names["keys_"] | 1, names["ask_"] | 1))
     m.uc.mem_write(arg, struct.pack("<5I", 20, 3, 0, 0, 0))
     got = [m.call("arch84_mod_call", FILE, ram, api, 0, arg, 20)] + list(struct.unpack("<5I", m.uc.mem_read(arg, 20)))
     check("runs: data, zeros, both kinds of pointers, a call back", got == [41, 20, 3, 23, ord("8") << 8 | ord("4"), 1234])
@@ -138,10 +164,10 @@ def icmp(kind, ident, seq, data):
 
 
 def network(m, names, n):
-    UP, IN, OUT, TICK, PING, PONG = range(1, 7)
+    UP, IN, OUT, STATE, PING, PONG, PAIR, WHO, FORGET = range(1, 10)
     ME, GW, FAR = (10, 84, 0, 2), (10, 84, 0, 1), (93, 184, 215, 14)
     ram, arg, api = RAM + 0x1000, RAM + 0x10000, RAM + 0x11000
-    m.uc.mem_write(api, struct.pack("<4I", 0, names["clock_ms"] | 1, names["random_"] | 1, 0))
+    m.uc.mem_write(api, struct.pack("<6I", 0, names["clock_ms"] | 1, names["random_"] | 1, names["sha_"] | 1, names["keys_"] | 1, names["ask_"] | 1))
     assert m.call("arch84_mod_load", FILE, n, ram) == 1
 
     def net(what, data=b"", room=None):
@@ -150,7 +176,8 @@ def network(m, names, n):
         return x - (x >> 31 << 32)
 
     came = []                                   # its packets, one by one, as the bridge finds them in the frames
-    link = a84link.Link(A84NS.build, came.append, m.rnd.randbytes)
+    pairs = a84pair.Pairs()
+    link = a84link.Link(A84NS.build, came.append, pairs, m.rnd.randbytes)
 
     def draw():
         k = net(OUT, room=2880)
@@ -167,7 +194,19 @@ def network(m, names, n):
         return came.pop(0) if came else None
     check("nothing works before the network is up", net(PING, bytes(ME)) == -3 and net(OUT, room=1500) == -3)
     check("up; and not a second time", net(UP, bytes(ME + GW)) == 0 and net(UP, bytes(ME + GW)) == -4)
-    check("it and the bridge get to know each other, then it is quiet", out() is None and link.mine and not draw())
+    check("not paired: nothing goes out", net(STATE) == 0 and net(PING, bytes(GW)) == 0 and draw() is None)
+    link.pairing = lambda p=a84pair.Pairing(pairs, "pc"): p
+    a = net(PAIR, b"\0")
+    for _ in range(4): draw(); send(); m.ms += 1000
+    b = net(PAIR, b"\1"), net(PAIR, b"\2")
+    check("pairing: both have the same number", (a, b, m.asked) == (0, (3, 1), [(link.pairing().number, "pc")]))
+    link.pairing().accept()
+    check("and the same key", pairs[b"calcname"][1] == m.pairs[pairs.me][8:40])
+    a = net(WHO, bytes(24)), bytes(m.uc.mem_read(arg, 24)), net(WHO, b"\1" + bytes(23))
+    check("Python gets the names of the pairs", a == (0, pairs.me + b"pc".ljust(16, b"\0"), -4))
+    link.packets.clear(); m.ms += 1000
+    out(); out(); came.clear()
+    check("it and the bridge get to know each other, then it is quiet", net(STATE) == 3 and not draw())
     check("ping to itself, and nothing goes out", net(PING, bytes(ME) + b"hello") == 0 and net(PONG) == 0 and out() is None)
     check("ping to the router: on its way, no answer yet", net(PING, bytes(GW) + b"hello") == 0 and net(PONG) == -2)
     p = out()

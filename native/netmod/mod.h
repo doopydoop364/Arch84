@@ -1,7 +1,7 @@
 /* mod.h: the door between Arch84 and its native module (docs/NETWORK_PLAN.md, "Where the C code goes"). Both sides include it. */
 #include <stdint.h>
 #define MOD_MAGIC 0x4D343841u           /* "A84M" */
-#define MOD_API 1u                      /* one more whenever mod_api or the meaning of a number below changes */
+#define MOD_API 2u                      /* one more whenever mod_api or the meaning of a number below changes */
 #define MOD_TEXT 0x08000000u            /* where mk_mod.py links the code, and the data: the loader corrects the words that point there */
 #define MOD_DATA 0x20000000u
 
@@ -10,11 +10,25 @@ typedef struct { uint32_t magic, api, code, data, zero, fix, entry, got; } mod_h
 
 /* everything of Arch84 that the module may call. The first argument is always this table: `home` is Arch84's r9, which each of them needs back */
 typedef struct mod_api mod_api;
+
+/* a computer that we are paired with. Behind it the caller keeps 8 bytes more: our own name */
+typedef struct { uint8_t who[8], key[32]; char name[16]; } mod_pair;
+enum {
+    KEYS_ID,            /* our name, if we are paired with anybody */
+    KEYS_NEW,           /* our name, a new one if we have none (it is stored with the first pair) */
+    KEYS_GET,           /* by who: the rest */
+    KEYS_KEEP,          /* store it */
+    KEYS_DROP,          /* by who */
+    KEYS_NTH            /* and more: number 0, 1, .. without the key */
+};
+
 struct mod_api {
     uint32_t home;
     uint32_t (*ms)(const mod_api *);
     int (*random)(const mod_api *, void *to, uint32_t n);                       /* 1: done */
     int (*sha256)(const mod_api *, const void *p, uint32_t n, uint8_t *to);     /* 1: done */
+    int (*keys)(const mod_api *, int what, mod_pair *);                         /* arch84_keys.c; 1: done */
+    int (*ask)(const mod_api *, const char *code, const char *who);             /* the question on the screen; 1: yes */
 };
 
 /* n: bytes at arg (4-aligned). What comes back: 0 or more, or below 0 */
@@ -24,8 +38,12 @@ enum {
     NET_UP,             /* our address, the router's, 4 bytes each */
     NET_IN,             /* a frame of the bridge, changed in place: packets in it */
     NET_OUT,            /* the next frame to draw, into arg: its length, 0: nothing new */
-    NET_TICK,           /* now and then: what lwIP has to repeat or to give up */
+    NET_STATE,          /* 0 never paired, 1 looks for the bridge, 2 this computer is not paired, 3 connected */
     NET_PING,           /* address, 4 bytes, then what to send (at most 64) */
     NET_PONG,           /* the answer: milliseconds, NET_WAIT: not yet */
+    NET_PAIR,           /* 0: begin; 1: how far is it (PAIR_..); 2: ask now: the screen shows the number until somebody decides, 1: yes, and it is stored */
+    NET_WHO,            /* number of a pair -> 8 bytes that stand for the computer, 16 of its name; NET_BAD: no more */
+    NET_FORGET,         /* the 8 bytes: this computer is no longer paired */
 };
+enum { PAIR_NONE, PAIR_CALLS, PAIR_CLOSED, PAIR_READY, PAIR_DONE };     /* no answer yet; the bridge does not pair now; the number is there; stored */
 enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4 };
