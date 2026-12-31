@@ -119,6 +119,24 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
   cipher. BearSSL has no TLS 1.3. For "any public website" that has to be solved: AES-GCM first, then see how many are left.
 - GitHub's certificates lead to ISRG Root X2 (ECDSA) and Sectigo R46 (RSA): a short list of roots is enough for git.
 
+## Where the C code goes (decided 2026-12-30, nothing built yet)
+Not a fourth part of the interpreter: the three parts are linked as one program (`mk_mpimage2.py`), so every build would need the network's code, and it could not be left out.
+Instead **a native module of its own**, as `arch84_evapp.c` runs programs of EVOKER, but as a library:
+
+- **The file**: optional part `N` (`MPIN`, beside C, H and K): a header (magic, version, sizes of code, data and zeros, entry, number of places to correct), the places, the code. Linked on
+  its own, position independent, with r9 as its own base. Below 64 KB, or two parts.
+- **It runs where it lies** in the Archive. Its data are in one block from Python's heap. That block is held by a root pointer in C and never becomes a Python object, so a program cannot
+  read the keys in it. It is taken at the first use of the network and given back when the network goes down.
+- **One door in**: `int entry(const api *, void *data, int what, void *arg)`, called by a small function in part three that switches r9 and back. **One way out**: a table of our functions
+  (random numbers, the clock, SHA-256 by the hardware, drawing the strip, reading a USB frame, a look at CLEAR). The module calls nothing else.
+- **Only our own module.** Part three has the size and the SHA-256 of `N` built in, and compares before each start of the network. Otherwise the door would run any bytes that Python
+  can write into an Archive record, and then the firewall is worth nothing. So `N` is built first, and belongs to one build.
+- **Its stack is that of the caller.** BearSSL needs some KB: measure it, before a job with 20 KB runs it.
+- Python never calls it from two jobs at once (`BUSY`, as today).
+
+Steps, each with its test: (1) a module that only adds two numbers and reads its own data, on the PC in an emulated processor (as `test_clean.py`) and on an emulated calculator; a changed byte is
+refused. (2) lwIP in it, with a wire that only loops back: `ping 10.84.0.2` answers itself. (3) the signed link and the router on the PC.
+
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?
 - **More upwards:** several shades instead of black and nearly black would carry more in a picture. Does the screenshot keep them exactly?
