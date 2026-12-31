@@ -399,6 +399,39 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   does not count for it, and its code runs where it lies. They are built together with the system and use its one table of names: a name must have the same number everywhere. Other packages stay
   text at first, because their names would make that table larger and change most packs with every fix of a package (to be measured). Not in `main` before the real calculator runs 1798648368
 
+## B11. Duet's ideas (2026-12-31)
+
+Three ideas from Duet, the owner's assistant in Claude Duet, for a calculator used in class. Nothing here is built. The owner decides whether any of them goes ahead.
+
+### B11a. Web pages to read in class: `lynx` keeps them
+- [ ] **What:** at home, with the bridge plugged in, `lynx -keep URL` (or `k` on a page) saves the page as text in `~/web`. `lynx -keep` alone brings every kept page up to date.
+  In class, unplugged, `lynx` opens the kept copy and shows when it was saved. A link to another kept page opens that copy; a link to one that isn't kept says so.
+- **Why:** the network only works while the PC is there, and class is where there is time to read: a Wikipedia article for a report, a guide, the day's assignment page.
+  `lynx -dump URL > file` already gives the text, but its links are gone and nothing updates it.
+- **How:** store what `Page` already makes (the packed rows and the list of links) as a file, so that showing it again needs no parsing. A remembered page (`a`) is the list to keep.
+  Most of it is in the package; the bridge needs nothing new.
+- **In the way:** room in the Archive. A long article after the bridge's cleaning is about 30 KB (the bridge's own measure of a 175 KB Wikipedia page); a guess is 10 articles in about
+  300 KB. So `lynx -keep` should say how much it takes, and remove pages not opened for a month, after asking. Pages that need a sign-in or JavaScript stay as empty as they are in lynx today.
+
+### B11b. Fewer key presses: the next word, while typing in `edit`
+- [ ] **What:** in `edit` and `notes`, after two or three letters, up to three words that start with them appear under the line, from the words already in the file and in the
+  other files of the same folder. One key takes the first. Like the suggestions under the shell's prompt (`A84FZ`), but for writing.
+- **Why:** letters are slow on the calculator: one press each with the alpha lock (2ND, ALPHA), two without, on keys in no keyboard order. "photosynthesis" in biology notes
+  is 14 to 28 presses; with this, three letters and one key: 4 to 7. Notes for one subject repeat the same long words.
+- **How:** when a file is opened, a set of its words of 5 letters and more; the other files of the folder are read only when they are small. Nothing is saved, so no data format.
+- **In the way:** memory and time when opening a large file. A guess: a 10 KB note has about 1,500 words, of which some hundreds are different, a few KB as a set. To measure on the
+  emulator before building. Turned off with one setting for those who find it distracting.
+
+### B11c. A formula sheet that calculates: `formulas`
+- [ ] **What:** `~/formulas` is a text file, one formula a line with words to find it: `kinetic energy: E = m*v^2/2`. `formulas kinetic` shows it, asks for the values that
+  are known (Enter for the one to find) and gives the missing one: E = 50, m = 2 gives v = 7.07 (and -7.07).
+- **Why:** physics and chemistry homework is mostly "find the formula, put in the numbers, solve for the one that's missing". The sheet is the student's own, written as the class goes.
+  `calc` and smart notes (`.calc` files) work forwards only; `solve` and `cas` solve, but the formula has to be typed again each time.
+- **How:** put the known numbers into the formula's text and give it to `cas`, which solves for the one left. Tried on the PC with `cas84/core.py` on 2026-12-31: `50=2*v^2/2`
+  gives `v = -5sqrt(2) ~ -7.07` and `v = 5sqrt(2) ~ 7.07`, and `1.5=2*pi*sqrt(L/9.81)` gives `L ~ 0.559`. A package that needs `cas`.
+- **In the way:** units. `cas` has none, so the sheet would note them as words (`E in J`), and the `units` package converts. Formulas with several answers need a word on which one counts
+  (a length is not negative). `cas` is an optional part of the system: without it, `formulas` can only work forwards.
+
 ---
 
 # Part C: rules for an unattended night
