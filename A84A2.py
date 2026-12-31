@@ -38,6 +38,8 @@ def apps(sh):
                             a[("Name", "Exec", "Icon").index(k)] = t
                     if a[1] and a[1] != "software":         # (a package once, now of the system)
                         out.append(a)
+    if v.isdir("/usr/share/chip8") and v.listdir("/usr/share/chip8"):
+        out.append(["CHIP-8", "chip8 -l", "ow484kw48c4w4oc4wm84kww84kwm8e4wmge4wmoe4"])
     own = [x.split("|") for x in SYSTEM.split("\n")]
     from A84SF import there
     if not (hasattr(TI, "part") and there("cas")):

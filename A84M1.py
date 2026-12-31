@@ -31,7 +31,7 @@ PAGES.append(
     "cas\tcas [-s] [QUESTION]\talgebra: cas 'x^2-9=0' solves, 'd(x^3)' 'int(x e^x)' 'lim(sin(x)/x,x,0)' 'x^2<4' 'x+y=3,x-y=1'. -s shows the steps. Without a question it asks (steps, ans, quit). -n FILE: a smart note with its answers\n"
     'cat\tcat [-nbsE] [FILE...]\tprint files, or the input. -n numbers the lines, -b not the empty ones, -s joins empty lines, -E shows line ends. cat > FILE writes what you type; CLEAR on an empty line ends it\n'
     'cd\tcd [DIR | -]\tchange directory (default: home; -: the one before)\n'
-    'chip8\tchip8 [-m] [-s STEPS] [GAME]\tplays CHIP-8 games, or lists them. Keys: 0-9, A-F where those letters are printed; the arrows are 2 4 6 8, ENTER is 5; CLEAR ends. -m: as SUPER-CHIP, for newer games. -s: steps each 1/60 s (11)\n'
+    'chip8\tchip8 [-l | [-m] [-s STEPS] [GAME]]\tplays CHIP-8 games, or lists them (-l: choose from the list). Keys: 0-9, A-F where those letters are printed; the arrows are 2 4 6 8, ENTER is 5; CLEAR ends. -m: as SUPER-CHIP, for newer games. -s: steps each 1/60 s (11)\n'
 )
 PAGES.append(
     'chmod\tchmod [-R] MODE FILE...\tchange modes: 644, u+x, go-w, a=r; -R for all below. They count once there are users (man useradd)\n'
