@@ -508,7 +508,7 @@ class LeftOutTests(unittest.TestCase):
         from A84PD import db_write
         from unittest import mock
         every = sorted(n for n in (r[0] for r in A84YS.rows()) if n != "arch84")
-        for line, there in (("base", []), ("/mnt base gawk", ["gawk"]), ("base bc bc", ["bc"]), ("base selftest", [n for n in every if n not in ("curl", "desktop")])):
+        for line, there in (("base", []), ("/mnt base gawk", ["gawk"]), ("base bc bc", ["bc"]), ("base selftest", [n for n in every if n not in ("curl", "desktop", "openssh")])):
             with mock.patch.object(A84PU, "follow") as f:
                 self.r("pacstrap " + line)
             self.assertEqual(sorted(f.call_args[0][3]), [n for n in every if n not in there], line)

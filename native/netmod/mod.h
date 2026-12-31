@@ -1,7 +1,7 @@
 /* mod.h: the door between Arch84 and its native module (docs/NETWORK_PLAN.md, "Where the C code goes"). Both sides include it. */
 #include <stdint.h>
 #define MOD_MAGIC 0x4D343841u           /* "A84M" */
-#define MOD_API 3u                      /* one more whenever mod_api or the meaning of a number below changes */
+#define MOD_API 5u                      /* one more whenever mod_api or the meaning of a number below changes */
 #define MOD_TEXT 0x08000000u            /* where mk_mod.py links the code, and the data: the loader corrects the words that point there */
 #define MOD_DATA 0x20000000u
 
@@ -19,8 +19,12 @@ enum {
     KEYS_GET,           /* by who: the rest */
     KEYS_KEEP,          /* store it */
     KEYS_DROP,          /* by who */
-    KEYS_NTH            /* and more: number 0, 1, .. without the key */
+    KEYS_NTH,           /* and more: number 0, 1, .. without the key */
+    KEYS_HOSTS = 256    /* + KEYS_GET to KEYS_NTH: the same for the servers that ssh knows (key: theirs, 32 bytes) */
 };
+
+enum { ASK_PAIR, ASK_HOST, ASK_SECRET };    /* arch84_keys.c */
+#define ASK_ROOM 129u                       /* of a password, with its zero */
 
 struct mod_api {
     uint32_t home;
@@ -28,7 +32,7 @@ struct mod_api {
     int (*random)(const mod_api *, void *to, uint32_t n);                       /* 1: done */
     int (*sha256)(const mod_api *, const void *p, uint32_t n, uint8_t *to);     /* 1: done */
     int (*keys)(const mod_api *, int what, mod_pair *);                         /* arch84_keys.c; 1: done */
-    int (*ask)(const mod_api *, const char *code, const char *who);             /* the question on the screen; 1: yes */
+    int (*ask)(const mod_api *, int what, char *code, const char *who);         /* a question on the screen, ASK_..; 1: yes */
 };
 
 /* n: bytes at arg (4-aligned). What comes back: 0 or more, or below 0 */
@@ -54,6 +58,16 @@ enum {
     NET_LEFT,           /* how many connections still have something that the other side has not confirmed */
     /* mod.c; the network need not be up */
     NET_SIGNED,         /* an Ed25519 key, 32 bytes, a signature, 64, what was signed: 0: it is right, NET_BAD */
+    NET_SSH,            /* first byte: SSH_BEGIN .. (remote.c) */
+};
+enum {
+    SSH_BEGIN,          /* connection, port (2), "host\0user\0": from now on Python cannot read or write that connection */
+    SSH_TURN,           /* -> state + 256 * why it is over (ssh.h) */
+    SSH_ASK,            /* the question that is next: is this the right server, or the password. 1: yes */
+    SSH_WAYS, SSH_RUN,  /* columns (0: no terminal), rows, 0, the command and a zero; no command: a shell */
+    SSH_READ,           /* what came is at arg; + 65536: errors */
+    SSH_WRITE,          /* 3 bytes nothing, what to send -> how much of it was taken */
+    SSH_EOF, SSH_EXIT
 };
 enum { PAIR_NONE, PAIR_CALLS, PAIR_CLOSED, PAIR_READY, PAIR_DONE };     /* no answer yet; the bridge does not pair now; the number is there; stored */
 enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4, NET_SHUT = -5 /* the firewall does not let it out */, NET_CUT = -6 /* the connection broke, or never came up */ };

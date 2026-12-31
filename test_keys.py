@@ -1,5 +1,7 @@
 # The record with the keys of the network (native/mpflash/port/arch84_keys.c), compiled for the PC, over a pretend Archive that is as strict as the real one
 import ctypes
+import sys
+import base64
 import hashlib
 import os
 import random
@@ -54,7 +56,7 @@ int arch84_hides(void) { return hides; }
 int (*sha_)(const void *, uint32_t, void *), (*rnd_)(void *, uint32_t);
 int arch84_sha(const void *p, uint32_t k, uint8_t *to) { return sha_(p, k, to); }
 int arch84_random(void *to, uint32_t k) { return rnd_(to, k); }
-void arch84_say(const char *s, int x, int y, uint16_t c) { (void)s; (void)x; (void)y; (void)c; }
+char said[4000]; void arch84_say(const char *s, int x, int y, uint16_t c) { (void)x; (void)y; (void)c; if (strlen(said) < 3000) { strcat(said, s); strcat(said, "\n"); } }
 void arch84_blank(int a, int b) { (void)a; (void)b; }
 void arch84_asks(const char *s) { (void)s; }
 static uint32_t now; static unsigned keys_[1024]; static int kn, ki; static unsigned key(void) { return ki < kn ? keys_[ki++] : 0; }
@@ -204,11 +206,59 @@ class KeyTests(unittest.TestCase):
     def test_question(self):
         def ask(*k):
             self.c.press((ctypes.c_uint * len(k))(*k), len(k))
-            return self.c.arch84_ask(b"123456", b"pc")
+            return self.c.arch84_ask(0, b"123456", b"pc")
         quiet = [0] * 150
         self.assertEqual((ask(*quiet, 9), ask(*quiet, 15), ask(*quiet, 40, 3, 9)), (1, 0, 1))
         self.assertEqual(ask(9), 0)                 # typed before the question: does not count, and then nobody answers
         self.assertEqual(ask(*[15] * 1000), 0)      # 2nd + ON: every question for a key gets CLEAR
+
+    def ask(self, kind, code, who, *k):
+        self.c.press((ctypes.c_uint * 1024)(*[0] * 150 + list(k)), 150 + len(k))
+        said = (ctypes.c_char * 4000).in_dll(self.c, "said")
+        said.value = b""
+        return self.c.arch84_ask(kind, code, who), said.value.decode()
+
+    def test_a_password(self):
+        # each letter as the shell has it on its keys: typekeys.py gets them from A84UI
+        tool = os.path.join(HERE, "native", "mpflash", "tools", "typekeys.py")
+        every = "".join(chr(c) for c in range(32, 127))
+        b = ctypes.create_string_buffer(b"\xff" * 140, 140)
+        for w in every[:48], every[48:], "Blue Sky 7!", "x" * 128:
+            k = [int(x) for x in subprocess.run([sys.executable, tool, w], capture_output=True, text=True, check=True).stdout.split()]
+            r, said = self.ask(2, b, b"eli@example.org", *k, 9)
+            self.assertEqual((r, b.value.decode(), b.raw[129:]), (1, w, b"\xff" * 11))
+            self.assertNotIn(w, said)
+            self.assertIn("eli@example.org", said)
+        self.assertEqual((self.ask(2, b, b"a@b", 48, 47, 48, 47, 56, 9)[0], b.value), (1, b"a"))         # DEL
+        self.assertEqual((self.ask(2, b, b"a@b", 54, 48, 47, 47, 48, 34, 9)[0], b.value), (1, b"aa1"))   # 2nd, alpha: stays; alpha: off
+        self.assertEqual((self.ask(2, b, b"a@b", *[48, 47] * 140, 9)[0], b.value), (1, b"a" * 128))
+        self.assertEqual((self.ask(2, b, b"a@b", 48, 47, 15)[0], b.raw[:129]), (0, bytes(129)))
+        self.assertEqual(self.ask(2, b, b"x" * 63, 48, 47, 9)[0], 0)        # a name that is not all on the screen
+
+    def test_an_unknown_server(self):
+        code = bytes(range(200, 232))
+        r, said = self.ask(1, code, b"git.example.org", 9)
+        shown = base64.b64encode(code).decode().rstrip("=")
+        self.assertEqual(r, 1)
+        self.assertIn("\n" + shown[:22] + "\n" + shown[22:] + "\n", said)
+        self.assertIn("\ngit.example.org\n", said)
+        self.assertEqual((self.ask(1, code, b"h", 15)[0], self.ask(1, code, b"h", 40, 9)[0], self.ask(1, code, b"h" * 63, 9)[0]), (0, 1, 0))
+
+    def test_servers_are_a_record_of_their_own(self):
+        H = 256
+        self.add(1)
+        self.assertEqual(self.do(H + KEEP, b"server-1", b"\x11" * 32, b"example.org")[0], 1)
+        self.assertEqual(self.do(H + GET, b"server-1")[2], b"\x11" * 32)
+        self.assertEqual((self.do(H + GET, b"server-2")[0], self.do(GET, b"server-1")[0]), (0, 0))
+        self.assertEqual((self.do(H + ID)[0], self.do(H + NEW)[0]), (0, 0))
+        before = self.do(NTH)[1:4]
+        self.assertEqual(self.do(H + DROP, b"server-1")[0], 1)
+        self.assertEqual((self.do(H + GET, b"server-1")[0], self.do(NTH)[1:4]), (0, before))
+        self.do(H + KEEP, b"server-1", b"\x11" * 32, b"example.org")
+        self.word("hides", 1)                       # `cryptsetup encrypt`: both go along
+        self.assertEqual(self.c.arch84_keys_same(), 1)
+        self.assertEqual((self.do(H + GET, b"server-1")[2], self.do(NTH)[1:4]), (b"\x11" * 32, before))
+        self.assertNotIn(b"\x11" * 32, b"".join(self.raw()))
 
 
 if __name__ == "__main__":

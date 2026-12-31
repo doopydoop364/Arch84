@@ -1,0 +1,138 @@
+/* remote.c: ssh.c over one of the TCP connections of talk.c, for Python (A84SS.py). Python opens the connection and says to whom; from then on only this file reads and
+ * writes there. Passwords, and whether a server is the right one, are asked by C (arch84_keys.c): Python hears yes or no. That Python says a wrong name for an address is
+ * no danger: a server is known by its key. */
+#include <string.h>
+#include "mod.h"
+#include "link.h"
+#include "ssh.h"
+
+int link_keys(int what, mod_pair *p);
+int link_ask(int what, char *code, const char *who);        /* net.c */
+
+static struct {
+    uint8_t on, talk, looked, why;
+    uint16_t at, many;
+    uint8_t who[8];
+    char user[65], host[72];            /* host: with its port, unless that is 22 */
+    uint8_t b[600];                     /* has come, and ssh.c has not taken it yet */
+} G;
+
+typedef struct { mod_pair p; uint8_t me[8]; } pair_me;
+
+static int begin(const uint8_t *arg, uint32_t n) {
+    /* [1] the connection, [2] [3] the port, then "host\0user\0" */
+    if (G.on || n < 8 || arg[n - 1]) return NET_BAD;
+    const char *host = (const char *)arg + 4, *user = host + strlen(host) + 1;
+    uint32_t port = (uint32_t)arg[2] << 8 | arg[3], k = (uint32_t)strlen(host);
+    if (user >= (const char *)arg + n || !k || k > 62 || !*user || strlen(user) > 64) return NET_BAD;
+    for (const char *p = host; *p; p++) if (*p <= ' ' || *p > 126 || *p == ':' || *p == '@' || (*p >= 'A' && *p <= 'Z')) return NET_BAD;     /* (small letters: one name, one key) */
+    if (!talk_hold(arg[1])) return NET_BAD;
+    memset(&G, 0, sizeof G);
+    G.on = 1;
+    G.talk = arg[1];
+    memcpy(G.host, host, k + 1);
+    strcpy(G.user, user);
+    if (port != 22) {
+        char d[6];
+        int i = 0;
+        G.host[k++] = ':';
+        do { d[i++] = (char)('0' + port % 10); port /= 10; } while (port);
+        while (i) G.host[k++] = d[--i];
+        G.host[k] = 0;
+    }
+    uint8_t h[32];
+    if (!link_sha((const uint8_t *)G.host, k, h)) { G.on = 0; return NET_BAD; }
+    memcpy(G.who, h, 8);
+    ssh_begin();
+    return 0;
+}
+
+/* a server that we know is trusted at once; one that has another key now never is */
+static void look(void) {
+    pair_me x;
+    uint8_t now[32];
+    G.looked = 1;
+    memcpy(x.p.who, G.who, 8);
+    if (!link_keys(KEYS_HOSTS + KEYS_GET, &x.p)) return;
+    ssh_print(now);
+    if (same(now, x.p.key, 32)) ssh_trust(1);
+    else { G.why = SSH_CHANGED; ssh_trust(0); }
+}
+
+static int state(void) { return ssh_state() | (G.why ? G.why : ssh_why()) << 8; }
+
+/* bytes both ways, as many as go now */
+static int turn(void) {
+    for (int i = 0; i < 8; i++) {
+        const uint8_t *p;
+        uint32_t n = ssh_out(&p);
+        int r = n ? talk_write(G.talk, p, n) : 0, moved = r > 0;
+        if (r > 0) ssh_sent((uint32_t)r);
+        if (G.at == G.many) {
+            r = talk_read(G.talk, G.b, sizeof G.b);
+            G.at = 0;
+            G.many = (uint16_t)(r > 0 ? r : 0);
+        } else r = 1;
+        if (G.at < G.many) {
+            uint32_t k = ssh_in(G.b + G.at, G.many - G.at);
+            G.at = (uint16_t)(G.at + k);
+            moved |= k > 0;
+        } else if ((!r || r == NET_CUT) && ssh_state() < SSH_DONE) {       /* it hung up without a word */
+            ssh_end();
+            G.why = SSH_LEFT;
+            return SSH_OVER | SSH_LEFT << 8;
+        }
+        if (ssh_state() == SSH_ASKS && !G.looked) { look(); moved = 1; }
+        if (!moved) break;
+    }
+    return G.why == SSH_LEFT ? SSH_OVER | SSH_LEFT << 8 : state();
+}
+
+static int ask(void) {
+    if (ssh_state() == SSH_ASKS && G.looked) {
+        pair_me x;
+        memset(&x, 0, sizeof x);
+        ssh_print(x.p.key);
+        if (!link_ask(ASK_HOST, (char *)x.p.key, G.host)) { ssh_trust(0); return 0; }
+        memcpy(x.p.who, G.who, 8);
+        for (int i = 0; i < 16 && G.host[i]; i++) x.p.name[i] = G.host[i];
+        link_keys(KEYS_HOSTS + KEYS_KEEP, &x.p);        /* (no room for it: then it is asked again next time) */
+        ssh_trust(1);
+        return 1;
+    }
+    if (ssh_state() == SSH_READY) {
+        char word[ASK_ROOM], who[138], *p = who;
+        strcpy(p, G.user);
+        p += strlen(p);
+        *p++ = '@';
+        strcpy(p, G.host);
+        int r = link_ask(ASK_SECRET, word, who) && ssh_password(G.user, word);
+        wipe(word, sizeof word);
+        return r;
+    }
+    return NET_BAD;
+}
+
+void remote_end(int i) {
+    if (!G.on || G.talk != i) return;
+    ssh_end();
+    wipe(&G, sizeof G);
+}
+
+int remote(uint8_t *arg, uint32_t n) {
+    if (n < 4) return NET_BAD;
+    if (arg[0] == SSH_BEGIN) return begin(arg, n);
+    if (!G.on) return NET_BAD;
+    int kind;
+    switch (arg[0]) {
+    case SSH_TURN: return turn();
+    case SSH_ASK: return ask();
+    case SSH_WAYS: return ssh_ways();
+    case SSH_RUN: return arg[n - 1] ? NET_BAD : ssh_run(n > 5 ? (const char *)arg + 4 : NULL, arg[1], arg[2]);
+    case SSH_READ: n = (uint32_t)ssh_read(arg, n, &kind); return n ? (int)n | kind << 16 : 0;
+    case SSH_WRITE: return ssh_write(arg + 4, n - 4);
+    case SSH_EOF: return ssh_eof();
+    case SSH_EXIT: return ssh_exit();
+    }
+    return NET_BAD;
+}

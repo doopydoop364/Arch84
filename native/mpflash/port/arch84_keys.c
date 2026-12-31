@@ -1,5 +1,7 @@
 /* arch84_keys.c: which computers this calculator is paired with (docs/NETWORK_PLAN.md, "Pairing"), and the question on the screen that decides it.
  *
+ * And which servers `ssh` knows, by their keys: the same kind of record, NETSSH, where `who` is the start of the SHA-256 of "name:port" (KEYS_HOSTS + ..).
+ *
  * One record in the Archive, NETKEY, that no function of Python can read, write, delete or list: those end every name with A to D (arch84_store.c) or take only
  * the parts MP?? (arch84_part), and lists() looks for "A8" and "A9". Its last letter is E or F by turns, as with the lists: the new one is written and read back
  * before the old one goes. The keys never become a Python object: arch84_mod.c hands them to the network module.
@@ -16,6 +18,8 @@ typedef struct { uint8_t me[8]; mod_pair p[MANY]; } keys_t;
 static struct { uint8_t h[8 + HEAD]; keys_t k; uint8_t end[TAG + 4]; } R;       /* (8: what the OS writes before each record) */
 static keys_t K;
 static uint8_t many, there, sealed;          /* there: K is what is stored */
+static uint8_t hosts;                        /* which record: 0 NETKEY, 1 NETSSH */
+#define LABEL (hosts ? "ssh" : "net")        /* (it is in what is signed: one cannot be put in the place of the other) */
 /* Each pairing costs one, until the next start: a program that sits in between could else begin again until both numbers are the same by chance. Here and not
  * in the module, whose memory Python can have made new */
 #define TRIES 10
@@ -25,7 +29,7 @@ int arch84_hides(void);         /* arch84_store.c: are files written encrypted n
 static uint32_t name_len;
 static const uint16_t *name(int s) {
     static uint16_t n[7];
-    static const char w[] = "NETKEYE";
+    const char *w = hosts ? "NETSSHE" : "NETKEYE";
     for (int i = 0; i < 7; i++) n[i] = (uint16_t)(0xE800u + w[i] - 'A');
     n[6] = (uint16_t)(n[6] + s);
     name_len = sizeof n;
@@ -63,7 +67,7 @@ static void load(void) {
     uint32_t n = 8 + p[3] * sizeof(mod_pair);
     sealed = p[1] == '2';
     if (!sealed) memcpy(&K, p + HEAD, n);
-    else if (!arch84_open("net", 3, p, HEAD, n, (uint8_t *)&K)) return;     /* (the files are locked, or have another key now) */
+    else if (!arch84_open(LABEL, 3, p, HEAD, n, (uint8_t *)&K)) return;     /* (the files are locked, or have another key now) */
     many = p[3];
     there = 1;
 }
@@ -81,7 +85,7 @@ static int save(void) {
     R.h[0] = 1; R.h[4] = 1; R.h[5] = CLS;
     b[0] = 'K'; b[1] = hide ? '2' : '1'; b[2] = turn; b[3] = many;
     memcpy(b + HEAD, &K, n);
-    if (hide && !(arch84_random(b + 4, 12) && arch84_seal("net", 3, b, HEAD, n))) goto out;
+    if (hide && !(arch84_random(b + 4, 12) && arch84_seal(LABEL, 3, b, HEAD, n))) goto out;
     x = sum(b, len - 4);
     memcpy(b + len - 4, &x, 4);
     const uint16_t *nm = name(to);
@@ -100,15 +104,21 @@ out:
 
 /* `cryptsetup` calls this with the other files, so that the restart after it erases the readable copy of this one too */
 int arch84_keys_same(void) {
-    load();
-    int r = !there || sealed == arch84_hides() || save();
-    memset(&K, 0, sizeof K);
+    int r = 1;
+    for (hosts = 0; hosts < 2; hosts++) {
+        load();
+        r &= !there || sealed == arch84_hides() || save();
+        memset(&K, 0, sizeof K);
+    }
     return r;
 }
 
 /* for the module (mod.h, KEYS_..); p: a mod_pair, behind it 8 bytes: our name */
 int arch84_keys(int what, mod_pair *p) {
     uint8_t *me = (uint8_t *)(p + 1);
+    hosts = what >= KEYS_HOSTS;
+    if (hosts) what -= KEYS_HOSTS;
+    if (hosts && what < KEYS_GET) return 0;
     load();
     int r = 0;
     uint32_t i = 0;
@@ -127,10 +137,10 @@ int arch84_keys(int what, mod_pair *p) {
         if ((r = i < many)) *p = K.p[i];
     } else if (what == KEYS_KEEP) {
         if (i == many && many == MANY) memmove(K.p, K.p + 1, (--many) * sizeof *p), i = many;           /* the oldest goes */
-        memcpy(K.me, me, 8);
+        if (!hosts) memcpy(K.me, me, 8);
         K.p[i] = *p;
         if (i == many) many++;
-        tries = 0;                                          /* (somebody has said yes) */
+        if (!hosts) tries = 0;                                          /* (somebody has said yes) */
         r = save();                                         /* (also over one that cannot be read: whoever pairs is logged in, so its key is gone) */
     } else if (what == KEYS_DROP) {
         if ((r = i < many)) {
@@ -153,25 +163,105 @@ void arch84_blank(int y0, int y1);
 void *arch84_api(void);
 void arch84_asks(const char *s);
 uint32_t arch84_ms(void);
-int arch84_ask(const char *code, const char *who) {
-    unsigned (*key)(void) = (unsigned (*)(void))((void **)arch84_api())[7];     /* (offset 28: the next key, 0: none) */
-    char big[8] = {0}, nm[17] = {0};
-    for (int i = 0; i < 6; i++) big[i] = code[i];
-    for (int i = 0; i < 16 && who[i]; i++) nm[i] = who[i] >= 32 && who[i] < 127 ? who[i] : '?';
+/* the letters on the keys, by the number of the key: as A84UI has them (test_keys.py compares). \1: none */
+static const char keys[3][58] = {
+    "\1\1\1\1\1\1\1\1\1\1 +-*/\1\1_369);&\1.258(<\1~0147,|\1\1\1\1\1\1\\^>\1=>$'\"\1\1\1",
+    "\1\1\1\1\1\1\1\1\1\1\"wrmh\1\1\?\1vqlg\1\1:zupkfc\1 ytojeb\1\1xsnida\1\1\1\1\1\1\1\1\1",
+    "\1\1\1\1\1\1\1\1\1\1\1][\1\1\1\1\1#\1\1}\1\1\1\1@%\1{\1\1\1\1!\1\1\1&\1\1\1\1\1\1\1\1>\1\1\1\1`\1\1\1\1"};
+
+static unsigned next_key(void) { return ((unsigned (*)(void))((void **)arch84_api())[7])() & 0xFFFF; }      /* (offset 28; 0: none) */
+
+/* A name for the screen, over two rows. 1: all of it is there */
+static int show(const char *s, int y) {
+    char a[32];
+    for (int row = 0; row < 2; row++, y += 18) {
+        int n = 0;
+        while (n < 31 && *s) { a[n++] = *s >= 32 && *s < 127 ? *s : '?'; s++; }
+        a[n] = 0;
+        arch84_say(a, 0, y, 0x07FF);
+    }
+    return !*s;
+}
+
+/* what somebody types: into to (room for `most` and a zero), on the screen only stars. 1: ENTER, 0: CLEAR, or nobody for two minutes */
+static int type(char *to, uint32_t most) {
+    static const char *const how[] = {"   ", "2nd", "a  ", "A  ", "a a", "A a"};
+    uint32_t n = 0, t = arch84_ms();
+    int mode = 0, up = 0, r = -1;               /* mode: 1 2nd, 2 alpha for one letter, 3 alpha until it is pressed again */
+    for (;;) {
+        char a[32];
+        uint32_t k = n < 30 ? n : 30;
+        memset(a, '*', k);
+        a[k] = '_'; a[k + 1] = 0;
+        arch84_blank(110, 126);
+        arch84_say(a, 0, 110, 0xFFE0);
+        arch84_blank(200, 216);
+        arch84_say(how[mode < 2 ? mode : 2 * mode - 2 + up], 0, 200, 0xFFFF);
+        do k = next_key(); while (!k && arch84_ms() - t < 120000);
+        if (!k || k == 15) r = 0;
+        else if (k == 9) r = 1;
+        if (r >= 0) break;
+        t = arch84_ms();
+        if (k == 54) { if (mode > 1) up = 1; else mode = !mode; }
+        else if (k == 48) { mode = mode == 1 ? 3 : mode ? 0 : 2; up = 0; }
+        else if (k == 56) { if (n) to[--n] = 0; if (mode < 3) mode = up = 0; }
+        else if (k < 57) {
+            char c = keys[mode < 2 ? 0 : 1][k];
+            if (mode == 1 && keys[2][k] != 1) c = keys[2][k];
+            if (mode > 1 && c == 1) c = keys[0][k];
+            if (up && c >= 'a' && c <= 'z') c = (char)(c - 32);
+            if (mode < 3) mode = 0;
+            if (c == 1) continue;
+            up = 0;
+            if (n < most) to[n++] = c;
+        }
+    }
+    to[r > 0 ? n : 0] = 0;
+    if (r < 1) memset(to, 0, most);
+    return r;
+}
+
+/* ASK_PAIR: code: the number, who: the computer. ASK_HOST: code: the 32 bytes of the fingerprint, who: the server. ASK_SECRET: who: "user@server"; what was typed goes
+ * to code (ASK_ROOM bytes). The user must see the whole name, so one that is too long gets a no */
+int arch84_ask(int kind, char *code, const char *who) {
+    char big[33] = {0};
+    int r = -1;
     arch84_blank(30, 228);
     arch84_asks("ARCH84 ASKS");             /* violet: no program can do that */
-    arch84_say("Pairing with the computer", 0, 38, 0xFFFF);
-    arch84_say(nm, 10, 60, 0x07FF);
-    arch84_say("Does it show this number?", 0, 90, 0xFFFF);
-    arch84_say(big, 130, 118, 0xFFE0);
-    arch84_say("ENTER  yes, the same", 0, 150, 0xFFFF);
-    arch84_say("CLEAR  no", 0, 172, 0xFFFF);
+    if (kind == ASK_PAIR) {
+        for (int i = 0; i < 16 && who[i]; i++) big[i] = who[i] >= 32 && who[i] < 127 ? who[i] : '?';
+        arch84_say("Pairing with the computer", 0, 38, 0xFFFF);
+        arch84_say(big, 10, 60, 0x07FF);
+        arch84_say("Does it show this number?", 0, 90, 0xFFFF);
+        memset(big, 0, sizeof big);
+        memcpy(big, code, 6);
+        arch84_say(big, 130, 118, 0xFFE0);
+        arch84_say("ENTER  yes, the same", 0, 150, 0xFFFF);
+    } else if (kind == ASK_HOST) {
+        static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        arch84_say("First time on this server:", 0, 38, 0xFFFF);
+        if (!show(who, 56)) r = 0;
+        arch84_say("Its key (ED25519, SHA256):", 0, 96, 0xFFFF);
+        for (int i = 0; i < 43; i++) {
+            int at = i * 6, j = at >> 3;
+            unsigned w = (unsigned)(uint8_t)code[j] << 8 | (j < 31 ? (uint8_t)code[j + 1] : 0);
+            big[i % 22] = b64[w >> (10 - (at & 7)) & 63];
+            if (i == 21 || i == 42) { big[i % 22 + 1] = 0; arch84_say(big, 0, i == 21 ? 114 : 132, 0xFFE0); }
+        }
+        arch84_say("ENTER  it is the right one", 0, 158, 0xFFFF);
+    } else {
+        memset(code, 0, ASK_ROOM);
+        arch84_say("Password for", 0, 38, 0xFFFF);
+        if (!show(who, 56)) r = 0;
+        arch84_say("ENTER  send it", 0, 150, 0xFFFF);
+    }
+    arch84_say("CLEAR  no", 0, 176, 0xFFFF);
     uint32_t t = arch84_ms();
-    int r = -1;
-    for (uint32_t t0 = t; arch84_ms() - t < 400 && arch84_ms() - t0 < 3000;) if (key() & 0xFFFF) t = arch84_ms();       /* what was typed before the question does not count */
+    for (uint32_t t0 = t; arch84_ms() - t < 400 && arch84_ms() - t0 < 3000;) if (next_key()) t = arch84_ms();       /* what was typed before the question does not count */
+    if (r < 0 && kind == ASK_SECRET) r = type(code, ASK_ROOM - 1);
     t = arch84_ms();
     while (r < 0) {
-        unsigned k = key() & 0xFFFF;
+        unsigned k = next_key();
         if (k == 9) r = 1;                          /* the numbers of the keys: gk in arch84_gfx.c */
         else if (k == 15 || arch84_ms() - t > 120000) r = 0;
     }

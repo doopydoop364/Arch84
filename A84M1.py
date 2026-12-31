@@ -71,3 +71,11 @@ PAGES.append(
     'false\tfalse\tdo nothing, unsuccessfully\n'
     'fg\tfg [%JOB|pN]\tshow what a job prints until it has ended; hold CLEAR to end it. Also shows the output of one that has ended. Without a job: back to the program left with 2nd + mode, if there is one\n'
 )
+PAGES.append(
+    'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
+    'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
+    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
+    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
+    'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
+    'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
+)

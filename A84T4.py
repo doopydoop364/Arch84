@@ -14,6 +14,7 @@ CASES = [
     'net: ping usage\x1f~usage\x1fping -c x',
     'net: net usage\x1f~usage\x1fnet x',
     'net: nc usage\x1f~usage\x1fnc x',
+    'net: ssh usage\x1f~usage\x1fssh x',
     'net: ntpdate usage\x1f~usage\x1fntpdate x',
     'net: uninstall usage\x1f~usage\x1funinstall x',
     'sh: X=5 $(( ))\x1f5 11\n\x1fX=5; echo $X $((X*2+1))',

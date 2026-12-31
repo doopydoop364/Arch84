@@ -67,6 +67,7 @@ Script DT
 SedError DU
 StorageError DV
 TEXT_DY MW
+Talk GA
 Transaction DW
 UNITS FT
 UNSIGNED CV

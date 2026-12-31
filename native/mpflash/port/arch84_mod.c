@@ -78,9 +78,9 @@ uint32_t arch84_ms(void);
 int arch84_keys(int what, mod_pair *p);
 
 bool arch84_job(void);
-int arch84_ask(const char *code, const char *who);
+int arch84_ask(int kind, char *code, const char *who);
 /* not beside another job: it would stand still for as long, and it could have drawn something there */
-__attribute__((used, noinline)) static int asks(const char *code, const char *who) { return !arch84_job() && arch84_ask(code, who); }
+__attribute__((used, noinline)) static int asks(int kind, char *code, const char *who) { return !arch84_job() && arch84_ask(kind, code, who); }
 
 /* The module calls these with its own r9 */
 #define HOME(name, real) __attribute__((naked)) static void name(void) { __asm__ volatile ( \
@@ -101,7 +101,7 @@ bool arch84_mod_busy(const void *p) { return p && p == loaded; }
 static void table(mod_api *api) {
     *api = (mod_api){ 0, (uint32_t (*)(const mod_api *))home_ms, (int (*)(const mod_api *, void *, uint32_t))home_random,
                       (int (*)(const mod_api *, const void *, uint32_t, uint8_t *))home_sha, (int (*)(const mod_api *, int, mod_pair *))home_keys,
-                      (int (*)(const mod_api *, const char *, const char *))home_ask };
+                      (int (*)(const mod_api *, int, char *, const char *))home_ask };
     __asm__ volatile ("mov %0, r9" : "=r" (api->home));
 }
 

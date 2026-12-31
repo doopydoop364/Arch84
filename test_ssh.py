@@ -20,7 +20,7 @@ NET = os.path.join(HERE, "native", "netmod")
 CC = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
 SSHD = next((os.path.realpath(p) for p in ("/usr/bin/sshd", "/usr/sbin/sshd") if os.path.exists(p)), None)     # (it wants its whole path)
 NONE, HELLO, KEYS, ASKS, OPENS, READY, SIGNS, IN, STARTS, RUNS, DONE, OVER = range(12)
-FINE, NOT_SSH, OLD, FORGED, ODD, LONG, LEFT, REFUSED, CANNOT = range(9)
+FINE, NOT_SSH, OLD, FORGED, ODD, LONG, LEFT, REFUSED, CHANGED, CANNOT = range(10)
 ME = pwd.getpwuid(os.getuid()).pw_name
 
 
