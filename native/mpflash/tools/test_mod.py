@@ -8,6 +8,9 @@ from unicorn import *
 from unicorn.arm_const import *
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
+import A84NS
+import a84link
 CC = "/opt/devkitpro/devkitARM/bin/arm-none-eabi-"
 CPU = "-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft -Os -std=c99 -Wall -Wextra -Werror -ffreestanding".split()
 CODE, FILE, RAM, STACK, RET = 0x24000000, 0x00B00000, 0x24100000, 0x24200000, 0x10000000
@@ -146,38 +149,53 @@ def network(m, names, n):
         x = m.call("arch84_mod_call", FILE, ram, api, what, arg, len(data) if room is None else room)
         return x - (x >> 31 << 32)
 
+    came = []                                   # its packets, one by one, as the bridge finds them in the frames
+    link = a84link.Link(A84NS.build, came.append, m.rnd.randbytes)
+
+    def draw():
+        k = net(OUT, room=2880)
+        f = A84NS.parse(bytes(m.uc.mem_read(arg, k))) if k > 0 else None
+        if f: link.frame(f[2])
+        return f
+
+    def send(p=None):
+        if p: link.put(p)
+        for f in link.frames(m.ms / 1000): net(IN, f + bytes(-len(f) % 4))
+
     def out():
-        k = net(OUT, room=1500)
-        return bytes(m.uc.mem_read(arg, k)) if k > 0 else None
+        while draw(): send()
+        return came.pop(0) if came else None
     check("nothing works before the network is up", net(PING, bytes(ME)) == -3 and net(OUT, room=1500) == -3)
     check("up; and not a second time", net(UP, bytes(ME + GW)) == 0 and net(UP, bytes(ME + GW)) == -4)
+    check("it and the bridge get to know each other, then it is quiet", out() is None and link.mine and not draw())
     check("ping to itself, and nothing goes out", net(PING, bytes(ME) + b"hello") == 0 and net(PONG) == 0 and out() is None)
     check("ping to the router: on its way, no answer yet", net(PING, bytes(GW) + b"hello") == 0 and net(PONG) == -2)
     p = out()
     ident, seq = struct.unpack_from(">HH", p, 24)
     check("the packet is right", summed(p[:20]) == 0 and summed(p[20:]) == 0 and p[12:20] == bytes(ME + GW) and p[9] == 1 and p[20] == 8 and p[28:] == b"hello" and out() is None)
     m.ms += 37
-    net(IN, ip(GW, ME, 1, icmp(0, ident, seq ^ 1, b"hello"))); a = net(PONG)
-    net(IN, ip(FAR, ME, 1, icmp(0, ident, seq, b"hello"))); b = net(PONG)
-    net(IN, ip(GW, ME, 1, icmp(0, ident, seq, b"hello")))
+    send(ip(GW, ME, 1, icmp(0, ident, seq ^ 1, b"hello"))); a = net(PONG)
+    send(ip(FAR, ME, 1, icmp(0, ident, seq, b"hello"))); b = net(PONG)
+    send(ip(GW, ME, 1, icmp(0, ident, seq, b"hello")))
     check("only the right answer counts, with its time", (a, b, net(PONG)) == (-2, -2, 37))
-    net(IN, ip(FAR, ME, 1, icmp(8, 99, 5, b"are you there")))
+    send(ip(FAR, ME, 1, icmp(8, 99, 5, b"are you there")))
     p = out()
     check("it answers pings, also from far away", p and p[12:20] == bytes(ME + FAR) and summed(p[20:]) == 0 and p[20:] == icmp(0, 99, 5, b"are you there"))
-    net(IN, ip(FAR, (10, 84, 0, 3), 1, icmp(8, 99, 5, b"x"))); a = out()
+    send(ip(FAR, (10, 84, 0, 3), 1, icmp(8, 99, 5, b"x"))); a = out()
     bad = bytearray(ip(FAR, ME, 1, icmp(8, 99, 5, b"x"))); bad[10] ^= 1
-    net(IN, bytes(bad))
+    send(bytes(bad))
     check("not what is for others, not what is damaged", a is None and out() is None)
     syn = struct.pack(">HHIIBBHHH", 4000, 80, 1000, 0, 0x50, 2, 1000, 0, 0)
     pseudo = bytes(FAR + ME) + struct.pack(">BBH", 0, 6, 20)
     syn = syn[:16] + struct.pack(">H", summed(pseudo + syn)) + syn[18:]
-    net(IN, ip(FAR, ME, 6, syn)); p = out()
+    send(ip(FAR, ME, 6, syn)); p = out()
     check("a connection from outside is turned down (RST)", p and p[9] == 6 and p[33] & 4 and out() is None)
     for k in range(300):
-        net(IN, ip(FAR, ME, 1, icmp(8, 99, k, bytes(k * 3)))); p = out()
+        send(ip(FAR, ME, 1, icmp(8, 99, k, bytes(k * 3)))); p = out()
         if not p or len(p) != 28 + k * 3: break
     check("300 pings of all sizes: no memory gets lost", k == 299)
-    for k in range(12): net(IN, ip(FAR, ME, 1, icmp(8, 99, k, b"x")))
+    for k in range(12): link.put(ip(FAR, ME, 1, icmp(8, 99, k, b"x")))
+    send()                                      # (12 packets in one frame, their answers in the next)
     got = 0
     while out(): got += 1
     check("too many at once: some are lost, and it goes on", 0 < got <= 8 and net(PING, bytes(ME)) == 0 and net(PONG) == 0)
@@ -187,11 +205,17 @@ def network(m, names, n):
         if k % 3 == 2:
             for _ in range(3): q[rnd.randrange(20)] = rnd.randrange(256)
             q[10:12] = b"\0\0"; q[10:12] = struct.pack(">H", summed(bytes(q[:20])))
-        net(IN, bytes(q))
+        send(bytes(q))
         while out(): pass
         m.ms += 50
-    net(IN, ip(FAR, ME, 1, icmp(8, 99, 5, b"still there?"))); p = out()
+    m.ms += 5000; send(); out()
+    send(ip(FAR, ME, 1, icmp(8, 99, 5, b"still there?"))); p = out()
     check("3,000 packets of rubbish: still there", p and p[28:] == b"still there?")
+    router = a84link.Router(link.put); link.got = router.packet
+    a = net(PING, bytes(GW) + b"hello"); draw(); m.ms += 21; send(); b = net(PONG)
+    check("the router of the bridge answers its ping", (a, b, router.answered) == (0, 21, 1))
+    net(PING, bytes(FAR) + b"hello"); draw(); send()
+    check("and nobody farther away does", net(PONG) == -2 and router.dropped == 1)
     size = m.call("arch84_mod_size", FILE, n)
     check("and nothing was written beside its memory", bytes(m.uc.mem_read(ram - 256, 256)) == b"\xaa" * 256 and bytes(m.uc.mem_read(ram + size, 256)) == b"\xaa" * 256)
     low = next(i for i in range(0x3F00) if m.uc.mem_read(STACK + i, 1) != b"\0")

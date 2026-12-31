@@ -17,7 +17,7 @@ DEST = os.path.expanduser("~/.local/share/arch84/bridge")
 UNIT = os.path.expanduser("~/.config/systemd/user/arch84-bridge.service")
 FILES = ["evo_usb.py", "deploy.py", "A84NT.py", "A84NS.py", "A84ST.py", "A84FS.py", "A84CZ.py", "A84CM.py", "A84CV.py", "A84CY.py",
          "A84BL.py", "A84BT.py", "A84CD.py", "A84CG.py", "A84KN.py", "A84MS.py", "tools/a84backup.py", "tools/a84rescue.py", "tools/a84uninstall.py", "tools/a84native.py",
-         "repo/arch84.pub", *(["repo/arch84-testing.pub"] if os.path.isfile(os.path.join(ROOT, "repo", "arch84-testing.pub")) else []), "tools/a84bridge.py", "tools/a84update.py", "tools/a84screen.py", "tools/glyphs.json",
+         "repo/arch84.pub", *(["repo/arch84-testing.pub"] if os.path.isfile(os.path.join(ROOT, "repo", "arch84-testing.pub")) else []), "tools/a84bridge.py", "tools/a84link.py", "tools/a84web.py", "tools/a84update.py", "tools/a84screen.py", "tools/glyphs.json",
          "tools/csc.py", "tools/usblock.py"]
 SERVICE = """[Unit]
 Description=Arch84 network bridge for the TI-84 Evo (screen in, key presses out)
@@ -44,7 +44,7 @@ def copy(dest=DEST):
         os.makedirs(os.path.dirname(os.path.join(new, f)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, f), os.path.join(new, f))
     # it must start on its own, before it replaces the one that works
-    r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path[:0] = [%r, %r]; import a84bridge, a84update, a84screen, deploy, "
+    r = subprocess.run([sys.executable, "-I", "-c", "import sys; sys.path[:0] = [%r, %r]; import a84bridge, a84link, a84web, a84update, a84screen, deploy, "
                         "csc, usblock, a84backup, a84rescue, a84uninstall, a84native, A84BL, A84BT, A84CG, A84KN, A84MS; from A84CZ import lz_decompress" % (new + "/tools", new)], capture_output=True, text=True)
     if r.returncode:
         sys.exit("a file is missing in FILES:\n" + r.stderr)

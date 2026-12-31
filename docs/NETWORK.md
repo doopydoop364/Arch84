@@ -11,6 +11,7 @@ plugged into (`tools/a84bridge.py`, run as a systemd user service). With it:
 | `wget [-q] [-O FILE] URL` | download a page or file into the filesystem |
 | `curl URL` | print a page |
 | `ping [-c N]` | test the bridge, show the round trip |
+| `ping [-c N] ADDRESS` | the same on the calculator's own network (NETWORK_PLAN.md). So far only 10.84.0.1, the computer, answers |
 | `net` | bridge status (version, uptime, allowed hosts) |
 | `ntpdate` | set the clock (`date`) from the computer's |
 | `pacman -Sy` | download the package index from the mirror |

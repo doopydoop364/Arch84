@@ -152,6 +152,40 @@ TLS gets **a second module** (the owner asked, 2026-12-30): with 41 to 44 KB it 
 Steps, each with its test: (1) a module that only adds two numbers and reads its own data, on the PC in an emulated processor (as `test_clean.py`) and on an emulated calculator; a changed byte is
 refused. (2) lwIP in it, with a wire that only loops back: `ping 10.84.0.2` answers itself. (3) the signed link and the router on the PC.
 
+**Step 3, first half** (branch `claude/net-link`): the frames, carried both ways, and a router that answers pings (`tools/a84link.py`). No signature and no way out of the PC yet.
+On an emulated calculator: `ping 10.84.0.1` is answered in 0.3 to 0.7 s, the first one in 1.7 s (the bridge looks less often when nothing happens); 8.8.8.8 is not.
+
+## The frames
+The C part makes and reads the **whole** frame (`native/netmod/link.c`); Python (`A84IP.py`) only carries it: `NET_OUT` gives what `TI.bar` draws, `usb_frame` what `NET_IN` reads. So the
+firewall and the tag go in behind these two, and there is never a function that signs what a program made up.
+
+A frame of `A84NS` with type 6 (a bridge from before does not know it and does nothing). Its payload, high byte first:
+
+| Bytes | What |
+|---|---|
+| 1 | version, 1 |
+| 1 | mask: every byte behind it is changed by it |
+| 8 + 8 | the calculator's session, the bridge's: random numbers of this time |
+| 4 | counter, one more in each frame |
+| 2 | number of the first packet in here |
+| 2 | number of the packet that is wanted next (confirms all before it) |
+| 2 + n | a packet, and so on |
+
+- **Upwards the strip is a letter box for one frame**, and the calculator does not learn when it was emptied. So each frame holds all packets that are not confirmed: a new one never loses what was
+  in the old one. If nobody confirms it, it is drawn again after a second.
+- **Downwards** up to 8 frames follow each other; what is not confirmed after 0.5 s is sent again from there.
+- **Mask:** a USB message doubles bytes below 32, 126 and 127, so a packet of 1,200 zeros would need 2,400 characters where 1,786 fit, and it would never arrive. 34 of 256 bytes are doubled on
+  average over all masks, so the best one always gets 1,500 bytes through.
+- Packets in the first frames do not count before both know the session of the other. The signature will need that: an old frame from another time is worth nothing.
+
+For the signature: `arch84_hmac` takes 544 bytes at most, and the chip not much more at once. So the tag is an HMAC over the direction, the head of the frame, its length and the chained fingerprint
+of the rest (`chain`), and its key comes from the pairing and both sessions.
+
+## Before libslirp is connected (this blocks it)
+- The list of addresses that stay closed also needs **100.64.0.0/10** (Tailscale: this PC is in one), 0.0.0.0/8, 224.0.0.0/4 and 240.0.0.0/4.
+- libslirp's `disable_host_loopback` closes only 127.0.0.1. The PC's other addresses (at home, Tailscale) would stay open: the router needs the same list as the firewall.
+- libslirp speaks Ethernet: the router has to add and take off the heads, and answer ARP.
+
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?
 - **More upwards:** several shades instead of black and nearly black would carry more in a picture. Does the screenshot keep them exactly?

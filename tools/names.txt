@@ -152,7 +152,6 @@ globs HK
 good_host IA
 grown HL
 having HM
-heard GA
 hist FV
 hist_file HN
 hist_max HO

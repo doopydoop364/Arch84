@@ -41,6 +41,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 import A84NT
 from A84NT import T_FAST, T_REQ, T_STATUS, T_DATA, T_FIN
+from a84link import Link, Router, T_NET
 
 VERSION = "2.0"
 KEEPALIVE_KEY = 0x28        # positional 32: not mapped by any Arch84 key table, not a symbol key
@@ -248,6 +249,9 @@ class Bridge:
         self.served = 0
         self.lost = 0               # chunks the calculator did not get at first
         self.busy = False           # an answer is on its way: no other key presses now
+        self.router = Router(lambda p: self.link.put(p))        # the calculator's own network
+        self.link = Link(A84NT.build, self.router.packet)
+        self.heard = 0
 
     # ---------------------------------------------------------------- network
     def http_get(self, url, limit=0):
@@ -467,6 +471,8 @@ class Bridge:
     def poll_once(self):
         """Serve the request on the screen, if there is a new one. True when one was handled."""
         fr, self.next = self.next or self.screen.frame(), None
+        if fr is not None and fr[0] == T_NET:
+            return self.carry(fr[2])
         if fr is None or fr[0] not in (T_REQ, T_FAST) or fr[1] == self.last_seq or len(fr[2]) < 1:
             return False
         seq, payload = fr[1], fr[2]
@@ -505,6 +511,17 @@ class Bridge:
                 finally:
                     self.busy = False
         return True
+
+    def carry(self, payload):
+        """The calculator's own network is up (a84link.py): take its packets, send what waits for it. True: look again at once"""
+        now = self.clock()
+        if self.link.frame(payload):
+            self.heard = now
+        out = self.link.frames(now)
+        if out:
+            self.keys.send_frames(out)
+            self.heard = now
+        return now - self.heard < 3
 
     def send_frame(self, ftype, seq, payload):
         self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload) + (
