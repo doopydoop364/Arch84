@@ -87,15 +87,25 @@ def install(sh, files, asdep, down):
     came = []           # copies of what came with Arch84: they cost 1.2 KB of memory for 485 characters, so they never stay
     try:
         # download first, while the network code is loaded, then drop it: the installer needs the room
-        for f in files:
-            if f[:4] == "net:":
-                gc.collect()
-                p = shipped(sh, f[4:])
-                if p:
-                    came.append(p)
-                paths.append(p or (sys.modules.get("A84PN") or net()).fetch(sh, f[4:]))
-            else:
-                paths.append(f)
+        held = None
+        try:
+            for f in files:
+                if f[:4] == "net:":
+                    gc.collect()
+                    p = shipped(sh, f[4:])
+                    if p:
+                        came.append(p)
+                    else:
+                        n = sys.modules.get("A84PN") or net()
+                        if not held and n.A84NT.hold(sh):
+                            held = n.A84NT
+                        p = n.fetch(sh, f[4:])
+                    paths.append(p)
+                else:
+                    paths.append(f)
+        finally:
+            if held:
+                held.release()
         if down:
             drop_net()
         lighten("refresh agreed net drop_net take_lock shipped remote_rows index_data shipped_index", __name__)

@@ -753,6 +753,7 @@ class BridgeTests(unittest.TestCase):
     def test_old_requests_stop_when_paired(self):
         b = a84bridge.Bridge(None, None, fetch=lambda url: self.fail("fetched"))
         b.pairs[NAME] = PC, KEY
+        b.signed = True                                     # (the calculator that is plugged in is the paired one)
         N = a84bridge.A84NT
         for op in (N.OP_GET, N.OP_UPDATE, N.OP_UNINSTALL, N.OP_HTTP, N.OP_WEB):
             self.assertEqual(b.handle(op, b"x")[0], a84bridge.DENIED)

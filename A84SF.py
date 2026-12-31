@@ -131,6 +131,16 @@ def load(sh, url, name, n):
 
 
 def fetch(sh, url, o, todo):
+    import A84NT
+    held = A84NT.hold(sh)
+    try:
+        fetch_(sh, url, o, todo)
+    finally:
+        if held:
+            A84NT.release()
+
+
+def fetch_(sh, url, o, todo):
     # downloads these parts, or takes them from the version that runs when they did not change
     import A84NT
     for i in range(len(todo)):

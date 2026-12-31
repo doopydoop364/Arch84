@@ -60,9 +60,14 @@ class Tcp:
         self.up, self.down = bytearray(), bytearray()       # to the internet; to the calculator, from `first` on
         self.open = self.ended = self.closed = self.shut = False    # connected; the calculator's end came; the other one's; and that was passed on
         self.tell, self.tries, self.sent, self.seen = False, 0, 0, nat.clock()
-        self.s = nat.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if self.to == OWN:                      # a service of the bridge: a thread at the other end of a pair of sockets
+            self.s, far = socket.socketpair()
+            threading.Thread(target=nat.services[self.dport], args=(far,), daemon=True).start()
+        else:
+            self.s = nat.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.s.setblocking(False)
-        self.s.connect_ex((socket.inet_ntoa(self.to), self.dport))
+        if self.to != OWN:
+            self.s.connect_ex((socket.inet_ntoa(self.to), self.dport))
 
     def put(self, flags, seq, data=b"", more=b""):
         self.tell = False
@@ -232,6 +237,7 @@ class Nat:
         self.send, self.room, self.allowed, self.clock, self.look, self.random = send, room, allowed, clock, look, random or os.urandom
         self.socket = socket.socket
         self.flows = {}
+        self.services = {}                      # of the computer itself (OWN): {port: function(socket)}, called in a thread
         self.answers, self.asking = [], 0       # of the threads that look up names
         self.ident = self.refused = 0
 
@@ -266,9 +272,10 @@ class Nat:
         if to == OWN:
             if proto == UDP and dport == 53 and len(b) == struct.unpack_from(">H", b, 4)[0]:
                 return self.name(port, b[8:])
-            if proto == TCP:                    # (nothing is offered here yet)
+            if proto != TCP:
+                raise Refused("the computer itself")
+            if dport not in self.services:
                 return self.reset(to, port, dport, b)
-            raise Refused("the computer itself")
         if proto == ICMP:
             if b[:2] != b"\x08\0":
                 raise Refused("a ping only")
@@ -278,7 +285,7 @@ class Nat:
         if f is None:
             if proto == TCP and (b[13] & (SYN | ACK | RST | FIN)) != SYN:
                 return self.reset(to, port, dport, b)
-            if not dport and proto != ICMP or not self.allowed(to):
+            if not dport and proto != ICMP or to != OWN and not self.allowed(to):
                 raise Refused("%s port %d" % (socket.inet_ntoa(to), dport))
             same = [x for x in self.flows.values() if isinstance(x, Tcp) == (proto == TCP)]
             if len(same) >= MANY:
@@ -286,7 +293,7 @@ class Nat:
                     return self.reset(to, port, dport, b)
                 min(same, key=lambda x: x.seen).end()
             f = self.flows[key] = Tcp(self, key, struct.unpack_from(">I", b, 4)[0], self.mss(b)) if proto == TCP else Other(self, key[1:], proto)
-            log.info("network: %s %s port %d", {TCP: "TCP", UDP: "UDP", ICMP: "ping"}[proto], socket.inet_ntoa(to), dport)
+            log.log(logging.DEBUG if to == OWN else logging.INFO, "network: %s %s port %d", {TCP: "TCP", UDP: "UDP", ICMP: "ping"}[proto], socket.inet_ntoa(to), dport)
         if proto != TCP:
             return f.send(b[8:] if proto == UDP else b)
         n = (b[12] >> 4) * 4

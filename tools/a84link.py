@@ -47,6 +47,7 @@ class Link:
     def __init__(self, build, got, pairs, random=os.urandom):
         self.build, self.got, self.pairs, self.random = build, got, pairs, random
         self.theirs = None              # its session
+        self.met = False                # it has signed something in this session
         self.lost = self.refused = 0
         self.packets = []
         self.answer = self.hello = None # a frame that is no DATA; the last hello

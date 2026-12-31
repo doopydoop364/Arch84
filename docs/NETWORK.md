@@ -40,7 +40,7 @@ service. Only `http(s)` is served, redirects are re-checked against the list, bo
 (change it with a one-line file `/etc/pacman.d/mirror` on the calculator; the folder is not there at first: `sudo mkdir -p /etc/pacman.d`).
 
 **Pairing** (for the calculator's own network, NETWORK_PLAN.md): `python3 tools/a84bridge.py --pair` on the computer, then `sudo net pair` on the calculator, right after a restart. The keys are in
-`~/.local/share/arch84/pairs`, which only you can read. **A paired computer refuses what is not signed: pacman, updates, git, curl and lynx stop**, until those programs use the new network. The way back:
+`~/.local/share/arch84/pairs`, which only you can read. The way back:
 `python3 tools/a84bridge.py --unpair`.
 
 Several programs must never talk to the calculator over USB at the same time; every tool takes the
@@ -167,3 +167,10 @@ without large files (`filter blob:limit`), unpacks it (`ti_system.inflate`, delt
 Operation 9 (`op_web`, `tools/a84web.py`) gets a page for `lynx`: from any public address, by http or https, up to 1.5 MB. The name is looked up on the computer, all of its addresses have to be public,
 and the connection goes to the one that was checked; the same for each redirect. So a page cannot send the browser into the network at home. What may be opened there:
 `web_home = nas.lan 10.0.0.68` in `~/.config/arch84/bridge.conf`. No cookies, no passwords, nothing is kept. Styles, scripts and most attributes are left out on the way (`slim`).
+
+## Paired calculators
+A calculator that is paired with this computer (`sudo net pair`) sends all of this over its own signed network instead, to port 84 of 10.84.0.1. Any other calculator, or a paired one on another
+computer, still works as described above. The prompt then says, after the first request and at most once an hour, that pairing would be better.
+
+Once the plugged-in calculator has signed something, the computer refuses downloads, updates, git, web pages and `uninstall` that are only drawn: that would be a program that goes round the
+calculator's firewall. After `net unpair` on the calculator: unplug it for a moment.

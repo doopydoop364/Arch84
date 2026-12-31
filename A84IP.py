@@ -3,7 +3,7 @@
 # And it cannot make one: they are signed, and the key stays in C (native/netmod/link.c, pair.c). docs/NETWORK_PLAN.md.
 import time
 from A84FS import TI, ms_since, now_ms
-from A84CD import BUSY
+from A84CD import BUSY, HELD, UNSIGNED
 from A84NS import CANCEL, NetError
 import A84NT
 import A84NU
@@ -25,6 +25,11 @@ def address(s):
         if not x.isdigit() or len(x) > 3 or int(x) > 255:
             return None
     return tuple([int(x) for x in p])
+
+
+class NotHere(NetError):
+    # no signed link with this computer, and nothing was sent yet
+    pass
 
 
 class Net:
@@ -78,8 +83,10 @@ class Net:
     def connect(self):
         r = self.until(NET_STATE, 0, (0, 2, 3), 8)
         if r != 3:
-            raise NetError("no answer from the bridge: is arch84-bridge running on the computer?" if r is None else
-                           "not paired with this computer: sudo net pair")
+            if r is None:
+                UNSIGNED[0] = now_ms()
+            raise NotHere("no answer from the bridge: is arch84-bridge running on the computer?" if r is None else
+                          "not paired with this computer: sudo net pair")
 
     def find(self, name):
         # -> the address of a name, or of "1.2.3.4"
@@ -140,8 +147,115 @@ class Talk:
         # we send nothing more; what the other side says still comes
         time.net(NET_END, bytearray((self.i, 0, 0, 0)))
 
+    def settle(self):
+        # until the other side has confirmed everything
+        t0 = now_ms()
+        while time.net(NET_LEFT, self.net.buf) > 0 and ms_since(t0) < 5000:
+            self.net.turn()
+
     def close(self):
         time.net(NET_END, bytearray((self.i, 1, 0, 0)))
+
+
+def paired():
+    # with any computer; None: this Arch84 cannot. (The network must be free: A84NT.free)
+    try:
+        return not time.net(NET_WHO, bytearray(24)) if hasattr(time, "net") else None
+    except OSError:
+        return None
+    finally:
+        if hasattr(time, "net"):
+            time.net()
+
+
+def ask(sh, op, args, sink, wait, idle):
+    # what A84NT.request does, over the signed link: port 84 of the computer (tools/a84bridge.py, serve)
+    mine = HELD[0] if HELD and HELD[0][0] is sh.term else [None, None]
+    t = mine[1]
+    mine[1] = None
+    if t and ms_since(t.used) > 40000:
+        shut(t)                         # (the bridge has forgotten it, or will soon)
+        t = None
+    b = bytes(((len(args) + 1) >> 24, (len(args) + 1) >> 16 & 255, (len(args) + 1) >> 8 & 255, (len(args) + 1) & 255, op)) + args
+    if t:
+        try:
+            t.write(b"")
+        except NetError:
+            shut(t)
+            t = None
+    if not t:
+        net = Net(sh)
+        try:
+            net.connect()
+            t = Talk(net, GATE, 84)
+        except BaseException:
+            net.close()
+            raise
+    try:
+        answer(t, b, sink, wait, idle)
+        if op in (A84NT.OP_UPDATE, A84NT.OP_UNINSTALL):         # the bridge goes on only when it knows that we have the answer
+            t.write(b"k")
+            t.end()
+            t.settle()
+        elif mine[0]:
+            for i in range(3):          # (it hears that all came)
+                t.net.turn()
+            t.used = now_ms()
+            mine[1] = t
+    finally:
+        if not mine[1]:
+            shut(t)
+
+
+def shut(t):
+    t.close()
+    t.net.close()
+
+
+def answer(t, b, sink, wait, idle):
+    # sends b; the pieces that come back go to sink
+    from A84CZ import lz_decompress
+    H = A84NT.HISTORY
+    past = bytearray(H + 1200)
+    got = b""
+    t0 = now_ms()
+    flag = 0
+    while not flag & 64:
+        if b:
+            n = t.write(b)
+            if n:
+                b = b[n:]
+                t0 = now_ms()
+        t.net.turn()
+        x = t.read()
+        if x is None:
+            if ms_since(t0) > (wait or idle) * 1000:
+                raise NetError("no answer from the bridge" if wait else "the answer stalled")
+            continue
+        if not x:
+            raise NetError("the answer ended too early")
+        wait = 0
+        got += x
+        x = None
+        while len(got) > 1:
+            n = 2 + (got[0] << 8 | got[1])
+            if len(got) < n:
+                break
+            flag = got[4]
+            ln = got[5] << 8 | got[6]
+            if n < 7 or ln > 1200:
+                raise NetError("the answer is damaged")
+            if flag & 3:
+                try:
+                    lz_decompress(got, ln, 7, n, past, H)
+                except ValueError:
+                    raise NetError("the answer is damaged")
+            else:
+                past[H:H + ln] = got[7:n]
+            got = got[n:]
+            sink(bytes(past[H:H + ln]))
+            past[0:H] = past[ln:ln + H]
+        t0 = now_ms()                   # (writing it can take a while)
 
 
 def nc(sh, to, port, b, half):
@@ -181,9 +295,7 @@ def nc(sh, to, port, b, half):
                 if not x:
                     break
             t.end()
-            t0 = now_ms()
-            while time.net(NET_LEFT, net.buf) > 0 and ms_since(t0) < 5000:
-                net.turn()
+            t.settle()
         finally:
             t.close()
     finally:

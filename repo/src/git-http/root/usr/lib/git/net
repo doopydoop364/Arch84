@@ -15,6 +15,7 @@ def http(method, url, heads, body=b""):
     out = (method + " " + url + "\n" + "".join([h + "\n" for h in heads]) + "\n").encode() + body
     got = bytearray()
     many = True
+    held = hasattr(A84NT, "hold") and A84NT.hold(sh)    # (one connection for all of it, if this calculator is paired)
     try:
         k = 0
         n = PIECE
@@ -44,6 +45,9 @@ def http(method, url, heads, body=b""):
         got = None
         gc.collect()
         die("fatal: too much for the memory of the calculator: a smaller --depth, or another repository")
+    finally:
+        if held:
+            A84NT.release()
     if not got or got[0]:
         die("fatal: unable to access '" + url + "': " + (A84NT.explain(got[0], bytes(got[1:])) if got else "no answer"))
     k = 1

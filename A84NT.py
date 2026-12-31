@@ -13,7 +13,7 @@
 # (chunks it has, done flag, the same round number) and the bridge resends from the first missing one.
 # Short cut: a DATA frame with flag 64 is the last one, the calculator clears the screen and needs no FIN.
 from A84FS import TI, ms_since, now_ms
-from A84CD import BUSY
+from A84CD import BUSY, HELD, NOTES, UNSIGNED
 from A84NS import (ALPHA, KEYS, CANCEL, MAGIC, T_REQ, T_FAST, T_STATUS, T_DATA, T_FIN, SYNC, ROWS, COLS, MAXFRAME,
                    MAXPAYLOAD, MAXCHUNK, MAXSYM, OP_PING, OP_TIME, OP_GET, OP_ECHO, OP_STAT, OP_UPDATE, OP_UNINSTALL, OP_HTTP, OP_WEB, MAXFASTREQ, MAXDENSE, STATUS, NetError, NoNet,
                    to_symbols, from_symbols, checksum, build, parse, frame_symbols, frame_rows, utf8_split, show,
@@ -235,14 +235,47 @@ def free(sh, what="net"):
                 raise NetError("cancelled")
 
 
+def hold(sh):
+    # what comes next asks more than once: a paired calculator keeps its connection until release(). -> False: somebody has done so already
+    if HELD:
+        return False
+    HELD.append([sh.term, None])
+    return True
+
+
+def release():
+    t = HELD.pop()[1]
+    if t:
+        t.close()
+        t.net.close()
+
+
 def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
     # sends one request and streams the answer through sink(bytes)
-    free(sh)
+    held = HELD and HELD[0][0] is sh.term and HELD[0][1]
+    can = None
+    if not held:
+        free(sh)
+    if fast():
+        import A84IP
+        try:
+            can = held or A84IP.paired()
+            if held or can and (UNSIGNED[0] is None or ms_since(UNSIGNED[0]) > 300000):
+                try:
+                    return A84IP.ask(sh, op, args, sink, wait, idle)
+                except A84IP.NotHere:
+                    pass                # another computer, or an old bridge: as if there were no pairing
+        finally:
+            drop("A84IP")
     BUSY.append("net")
     try:
         ask(sh, op, args, sink, wait, idle, label)
     finally:
         BUSY.remove("net")
+    if can is not None and (UNSIGNED[1] is None or ms_since(UNSIGNED[1]) > 3600000):
+        # the first time, then once an hour, and only at the next prompt
+        UNSIGNED[1] = now_ms()
+        NOTES.append("This calculator and this computer are not paired: what they say to each other is not signed. Better: sudo net pair")
 
 
 def ask(sh, op, args, sink, wait, idle, label):

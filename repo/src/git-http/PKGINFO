@@ -1,4 +1,4 @@
-version = 1.0
+version = 1.1
 desc = git-http: clone, fetch, pull, push and login for git
 groups = base-devel
 needs = 100000
