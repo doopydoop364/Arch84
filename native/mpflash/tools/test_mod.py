@@ -87,7 +87,7 @@ class Machine:
         uc.reg_write(R[0], int(r))
 
     def ask(self, uc, *_):
-        self.asked.append((bytes(uc.mem_read(uc.reg_read(R[1]), 6)).decode(), bytes(uc.mem_read(uc.reg_read(R[2]), 16)).rstrip(b"\0").decode()))
+        self.asked.append((bytes(uc.mem_read(uc.reg_read(R[2]), 6)).decode(), bytes(uc.mem_read(uc.reg_read(R[3]), 16)).rstrip(b"\0").decode()))
         uc.reg_write(R[0], self.yes)
 
     def sha(self, uc, *_):

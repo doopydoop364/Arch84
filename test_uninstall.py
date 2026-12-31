@@ -131,7 +131,7 @@ class NativeTests(unittest.TestCase):
         self.lists = self.system("echo hello > a", "sync")
         self.ours = {n + "A": stored(N.record(v, 3)) for n, v in self.lists.items()}
         self.ours["A84B"] = stored(N.record([1.5], 2))              # the side before this one
-        self.ours.update({"MPIM": stored(b"code"), "MPIX": stored(b"MPX3" + bytes(80)), "MPIP": stored(b"APK1 pack"), "MPIN": stored(b"A84M module"),
+        self.ours.update({"MPIM": stored(b"code"), "MPIX": stored(b"MPX3" + bytes(80)), "MPIP": stored(b"APK1 pack"), "MPIN": stored(b"A84M module"), "NETKEYE": stored(b"K1 computers"), "NETSSHF": stored(b"K2 servers"),
                           "EVPZ": stored(b"ARCH84 filler, may be deleted..."), "EVPC": stored(bytes(12) + b"MPLOADER" + bytes(20))})
         self.theirs = {"EVPA": stored(bytes(12) + b"PONG" + bytes(20)), "EVPB": stored(b""), "MPIA": stored(b"somebody else's"),
                        "X0030A": stored(b"mine"), "EVOA": stored(b"EVOKER")}

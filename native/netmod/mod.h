@@ -1,7 +1,7 @@
 /* mod.h: the door between Arch84 and its native module (docs/NETWORK_PLAN.md, "Where the C code goes"). Both sides include it. */
 #include <stdint.h>
 #define MOD_MAGIC 0x4D343841u           /* "A84M" */
-#define MOD_API 3u                      /* one more whenever mod_api or the meaning of a number below changes */
+#define MOD_API 4u                      /* one more whenever mod_api or the meaning of a number below changes */
 #define MOD_TEXT 0x08000000u            /* where mk_mod.py links the code, and the data: the loader corrects the words that point there */
 #define MOD_DATA 0x20000000u
 
@@ -19,8 +19,12 @@ enum {
     KEYS_GET,           /* by who: the rest */
     KEYS_KEEP,          /* store it */
     KEYS_DROP,          /* by who */
-    KEYS_NTH            /* and more: number 0, 1, .. without the key */
+    KEYS_NTH,           /* and more: number 0, 1, .. without the key */
+    KEYS_HOSTS = 256    /* + KEYS_GET to KEYS_NTH: the same for the servers that ssh knows (key: theirs, 32 bytes) */
 };
+
+enum { ASK_PAIR, ASK_HOST, ASK_SECRET };    /* arch84_keys.c */
+#define ASK_ROOM 129u                       /* of a password, with its zero */
 
 struct mod_api {
     uint32_t home;
@@ -28,7 +32,7 @@ struct mod_api {
     int (*random)(const mod_api *, void *to, uint32_t n);                       /* 1: done */
     int (*sha256)(const mod_api *, const void *p, uint32_t n, uint8_t *to);     /* 1: done */
     int (*keys)(const mod_api *, int what, mod_pair *);                         /* arch84_keys.c; 1: done */
-    int (*ask)(const mod_api *, const char *code, const char *who);             /* the question on the screen; 1: yes */
+    int (*ask)(const mod_api *, int what, char *code, const char *who);         /* a question on the screen, ASK_..; 1: yes */
 };
 
 /* n: bytes at arg (4-aligned). What comes back: 0 or more, or below 0 */

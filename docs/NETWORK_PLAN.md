@@ -217,6 +217,9 @@ through the time that signing takes, which no test of ours would have found. One
 **What it asks, in C with the violet bar:** an unknown server (its name and the SHA-256 fingerprint as `ssh-keygen -l` shows it), and the password or passphrase. A changed key is refused, with no
 way past it but `ssh-keygen -R NAME`. The known servers are an own record, signed as the pairs are, not `~/.ssh/known_hosts`: a program can write to files, and could put its own key there.
 
+**Done of it** (2026-12-31, `arch84_keys.c`): both questions, and the record of the known servers NETSSHE / NETSSHF (up to 8, the oldest goes; encrypted and changed over as NETKEY is). A password shows
+only stars; a server's name that does not fit on the screen gets a no. The module does not call them yet.
+
 **The user's key** is made on the calculator (`ssh-keygen`), and locked with a passphrase (PBKDF2 as for the disk). `ssh-copy-id` shows the public half, or sends it with a password.
 
 **A server at home:** private addresses stay closed, as for everything (`wall.c`). The computer that is paired is the exception that exists already.

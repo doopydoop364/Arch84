@@ -79,7 +79,7 @@ int link_key(const uint8_t *who, uint8_t *to) {
     wipe(&x, sizeof x);
     return r;
 }
-static int ask(const char *number, const char *who) { return A->ask(A, number, who); }
+static int ask(const char *number, const char *who) { return A->ask(A, ASK_PAIR, (char *)(uintptr_t)number, who); }
 
 static int pairing(int what) {
     if (what == 0) { if (!pair_begin()) return NET_BAD; link_say(); return 0; }
