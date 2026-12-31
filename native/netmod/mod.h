@@ -17,5 +17,15 @@ struct mod_api {
     int (*sha256)(const mod_api *, const void *p, uint32_t n, uint8_t *to);     /* 1: done */
 };
 
+/* n: bytes at arg (4-aligned). What comes back: 0 or more, or below 0 */
 typedef int (*mod_entry)(const mod_api *api, int what, void *arg, uint32_t n);
-enum { MOD_TEST = 0 };
+enum {
+    MOD_TEST,           /* mod.c */
+    NET_UP,             /* our address, the router's, 4 bytes each */
+    NET_IN,             /* a packet has come: its bytes */
+    NET_OUT,            /* the next packet that wants to go out, into arg: its length, 0: none */
+    NET_TICK,           /* now and then: what lwIP has to repeat or to give up */
+    NET_PING,           /* address, 4 bytes, then what to send (at most 64) */
+    NET_PONG,           /* the answer: milliseconds, NET_WAIT: not yet */
+};
+enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4 };

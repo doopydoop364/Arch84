@@ -100,6 +100,6 @@ mp_obj_t arch84_net_call(size_t n, const mp_obj_t *a) {
     mod_api api = { 0, (uint32_t (*)(const mod_api *))home_ms, (int (*)(const mod_api *, void *, uint32_t))home_random,
                     (int (*)(const mod_api *, const void *, uint32_t, uint8_t *))home_sha };
     __asm__ volatile ("mov %0, r9" : "=r" (api.home));
-    return mp_obj_new_int(arch84_mod_call(loaded, MP_STATE_PORT(arch84_net_ram), &api, mp_obj_get_int(a[0]), b.buf, b.len / 4));
+    return mp_obj_new_int(arch84_mod_call(loaded, MP_STATE_PORT(arch84_net_ram), &api, mp_obj_get_int(a[0]), b.buf, b.len));
 }
 #endif
