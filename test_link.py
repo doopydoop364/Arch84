@@ -607,6 +607,12 @@ class CalculatorTests(unittest.TestCase):
         self.assertEqual([x for x in words[i + 2:] if x][0][0], 4)
         self.assertEqual((self.log[-1] if isinstance(self.log[-1], tuple) else "", "net" in self.BUSY), ("", False))
 
+    def test_the_firewall_says_no(self):
+        old = self.IP.time.net
+        self.IP.time.net = lambda *a: -5 if a and a[0] == 5 else old(*a)
+        self.assertIn("firewall", self.run_("ping 192.168.1.1"))
+        self.IP.time.net = old
+
     def test_pair_no(self):
         out = self.pair(yes=0)
         self.assertIn("not paired", out)
