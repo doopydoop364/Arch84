@@ -1,11 +1,14 @@
 # The bridge's operations over the signed link: the calculator's Python (A84NT, A84IP), its real C part with lwIP (native/netmod, compiled for the PC),
 # the frames, the bridge's router and its service. Only the cable is pretended
+import base64
 import ctypes
 import glob
 import hashlib
 import os
+import pwd
 import random
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -20,17 +23,19 @@ import A84CD
 import A84IP
 import A84NT
 import A84NU
+import A84SS
 import test_net
 
 NET = os.path.join(HERE, "native", "netmod")
 CC = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
 NAME, PC, KEY = b"calc-one", b"computer", bytes(range(32))
+SSHD = next((os.path.realpath(p) for p in ("/usr/bin/sshd", "/usr/sbin/sshd") if os.path.exists(p)), None)
 P, U, I = ctypes.c_void_p, ctypes.c_uint32, ctypes.c_int
 
 
 class Api(ctypes.Structure):
     _fields_ = [("home", U), ("ms", ctypes.CFUNCTYPE(U, P)), ("random", ctypes.CFUNCTYPE(I, P, P, U)), ("sha", ctypes.CFUNCTYPE(I, P, P, U, P)),
-                ("keys", ctypes.CFUNCTYPE(I, P, I, P)), ("ask", ctypes.CFUNCTYPE(I, P, P, P))]
+                ("keys", ctypes.CFUNCTYPE(I, P, I, P)), ("ask", ctypes.CFUNCTYPE(I, P, I, P, P))]
 
 
 @unittest.skipUnless(CC, "needs a C compiler")
@@ -57,8 +62,17 @@ class ServiceTests(unittest.TestCase):
         self.strip, self.queue, self.mine, self.loads, self.mod = None, [], {PC: PC + KEY + b"pc".ljust(16, b"\0")}, 0, None
         self.lose, rnd = 0.0, random.Random(4)
 
+        self.hosts, self.asked, self.says = {}, [], []
+
         def keys(_, what, p):
             who = ctypes.string_at(p, 8)
+            if what == 256 + 3:
+                self.hosts[who] = ctypes.string_at(p, 56)
+            if what >= 256:
+                b = self.hosts.get(who)
+                if b:
+                    ctypes.memmove(p, b, 56)
+                return bool(b)
             if what < 2:
                 ctypes.memmove(p + 56, NAME, 8)
                 return bool(self.mine) or what
@@ -71,8 +85,14 @@ class ServiceTests(unittest.TestCase):
         def give(to, b):
             ctypes.memmove(to, b, len(b))
             return 1
+
+        def question(_, what, code, who):
+            # as arch84_keys.c: the fingerprint is at code, or the password goes there
+            self.asked.append((what, ctypes.string_at(who), ctypes.string_at(code, 32) if what == 1 else None))
+            answer = self.says.pop(0) if self.says else 0
+            return give(code, answer + b"\0") if isinstance(answer, bytes) else answer
         self.api = Api(0, Api._fields_[1][1](lambda _: int(time.monotonic() * 1000) & 0xFFFFFFFF), Api._fields_[2][1](lambda _, to, n: give(to, rnd.randbytes(n))),
-                       Api._fields_[3][1](lambda _, p, n, to: give(to, hashlib.sha256(ctypes.string_at(p, n)).digest())), Api._fields_[4][1](keys), Api._fields_[5][1](lambda *a: 0))
+                       Api._fields_[3][1](lambda _, p, n, to: give(to, hashlib.sha256(ctypes.string_at(p, n)).digest())), Api._fields_[4][1](keys), Api._fields_[5][1](question))
 
         def net(*a):
             if not a:
@@ -299,6 +319,93 @@ class ServiceTests(unittest.TestCase):
                 self.bridge.serve(z)
                 self.assertEqual(a.recv(10), b"")
         self.assertEqual(self.bridge.done, [])
+
+    def sshd(self, *more, key="one"):
+        # a real sshd (as in test_ssh.py) for each connection to 93.184.215.14; its only password is "blue sky"
+        d, me = self.dir.name, pwd.getpwuid(os.getuid()).pw_name
+        so, conf, k = os.path.join(d, "pw.so"), os.path.join(d, "conf"), os.path.join(d, "host-" + key)
+        if not os.path.exists(so):
+            h = subprocess.run(["openssl", "passwd", "-6", "blue sky"], capture_output=True, text=True, check=True).stdout.strip()
+            with open(so + ".c", "w") as f:
+                f.write('#include <shadow.h>\nstruct spwd *getspnam(const char *n) { static struct spwd s = {.sp_pwdp = "%s", .sp_lstchg = 20000, .sp_max = -1, .sp_warn = -1, '
+                        '.sp_inact = -1, .sp_expire = -1}; s.sp_namp = (char *)n; return &s; }\n' % h)
+            subprocess.run([CC, "-shared", "-fPIC", "-o", so, so + ".c"], check=True)
+        if not os.path.exists(k):
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", k], check=True)
+        with open(conf, "w") as f:
+            f.write("HostKey %s\nUsePAM no\nPidFile none\nStrictModes no\nPasswordAuthentication yes\nPubkeyAuthentication no\n" % k + "".join([x + "\n" for x in more]))
+
+        class Socket(socket.socket):
+            def connect_ex(s, to):
+                self.assertEqual(to, ("93.184.215.14", 22))
+                a, b = socket.socketpair()
+                p = subprocess.Popen([SSHD, "-i", "-f", conf], env={**os.environ, "LD_PRELOAD": so}, stdin=b, stdout=b, stderr=subprocess.DEVNULL)
+                self.addCleanup(p.wait)
+                self.addCleanup(p.kill)
+                b.close()
+                os.dup2(a.fileno(), s.fileno())
+                a.close()
+                s.setblocking(False)
+                return 0
+        self.bridge.world.socket = Socket
+        self.bridge.world.look = lambda *a: [(2, 1, 6, "", ("93.184.215.14", 0))]
+        with open(k + ".pub") as f:
+            return me, hashlib.sha256(base64.b64decode(f.read().split()[1])).digest()
+
+    def ssh(self, line, stdin=None):
+        out, err = [], []
+        self.sh.out, self.sh.err = out.append, err.append
+        self.sh.stdin = stdin
+        r = A84SS.cmd_ssh(self.sh, line.split(" "))
+        self.assertEqual((self.mod, "net" in A84CD.BUSY), (None, False))
+        return r, "".join(out), "\n".join(err)
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_ssh(self):
+        me, print_ = self.sshd()
+        self.says = [1, b"blue sky"]
+        self.assertEqual(self.ssh(me + "@git.example.org echo hello; echo oh >&2; exit 7"), (7, "hello\n", "oh"))
+        who = b"git.example.org"
+        self.assertEqual(self.asked, [(1, who, print_), (2, me.encode() + b"@" + who, None)])
+        self.asked, self.says = [], [b"red", b"green", b"blue sky"]                     # it is known now, and two wrong passwords
+        r = self.ssh(me + "@GIT.example.org seq 3000")
+        self.assertEqual(r[:2], (0, "".join("%d\n" % i for i in range(1, 3001))))
+        self.assertEqual((r[2].count("try again"), [a[0] for a in self.asked]), (2, [2, 2, 2]))
+        self.says = [b"red"] * 4
+        self.assertEqual(self.ssh(me + "@git.example.org true")[0::2], (255, "Permission denied, please try again.\n" * 2 + "ssh: " + me + ": Permission denied"))
+        self.says = [b"blue sky"]
+        self.assertEqual(self.ssh(me + "@git.example.org wc -c", ["ab\n" * 1500]), (0, "4500\n", ""))
+        self.says = [b"blue sky"]
+        self.assertEqual(self.ssh(me + "@git.example.org " + "x" * 600)[2], "ssh: the command is too long")
+        self.says = []                                          # CLEAR
+        self.assertEqual(self.ssh(me + "@git.example.org true"), (255, "", "ssh: no password"))
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_another_key_than_the_last_time(self):
+        me, print_ = self.sshd()
+        self.assertEqual(self.ssh(me + "@h.example.org true")[2], "ssh: Host key verification failed.")
+        self.assertEqual((len(self.asked), self.hosts), (1, {}))                        # a no: not kept, and no password asked
+        self.says = [1, b"blue sky"]
+        self.assertEqual(self.ssh(me + "@h.example.org true")[0], 0)
+        self.sshd(key="two")
+        self.asked, self.says = [], [1, b"blue sky"]
+        r = self.ssh(me + "@h.example.org true")
+        self.assertEqual((r[0], self.asked), (255, []))
+        self.assertIn("HAS CHANGED", r[2])
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_python_cannot_touch_the_connection(self):
+        me, _ = self.sshd()
+        net = A84IP.Net(self.sh)
+        self.addCleanup(net.close)
+        net.connect()
+        t = A84IP.Talk(net, (93, 184, 215, 14), 22)
+        self.assertEqual(A84SS.door(A84SS.SSH_BEGIN, bytes((t.i, 0, 22)) + b"h\0me\0"), 0)
+        self.assertEqual((time.net(A84IP.NET_WRITE, bytearray((t.i, 0, 0, 0, 65))), time.net(A84IP.NET_READ, bytearray((t.i, 0, 0, 0)))), (-4, -4))
+        for bad in b"h\0me\0", b"H\0me\0", b"h\0\0", b"h@x\0me\0", b"h" * 63 + b"\0me\0", b"h\0me":        # (one at a time; and names that are none)
+            self.assertEqual(A84SS.door(A84SS.SSH_BEGIN, bytes((t.i, 0, 22)) + bad), -4)
+        t.close()
+        self.assertEqual(A84SS.door(A84SS.SSH_TURN), -4)
 
 
 if __name__ == "__main__":

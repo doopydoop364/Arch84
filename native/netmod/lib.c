@@ -15,6 +15,7 @@ void *memmove(void *a, const void *b, size_t n) {
 }
 void *memset(void *a, int c, size_t n) { uint8_t *x = a; while (n--) *x++ = (uint8_t)c; return a; }
 int memcmp(const void *a, const void *b, size_t n) { const uint8_t *x = a, *y = b; for (; n--; x++, y++) if (*x != *y) return *x - *y; return 0; }
+char *strcpy(char *restrict a, const char *restrict b) { char *x = a; while ((*x++ = *b++)) ; return a; }
 size_t strlen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 int strcmp(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return (uint8_t)*a - (uint8_t)*b; }
 int strncmp(const char *a, const char *b, size_t n) { for (; n && *a && *a == *b; n--) a++, b++; return n ? (uint8_t)*a - (uint8_t)*b : 0; }

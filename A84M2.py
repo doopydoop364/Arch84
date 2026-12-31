@@ -2,14 +2,6 @@
 # One line per page: name TAB usage TAB description.
 PAGES = []
 PAGES.append(
-    'fgrep\tfgrep TEXT [FILE...]\tgrep -F: plain text\n'
-    'file\tfile FILE...\tsay what is in a file: text, script, folder, link, empty\n'
-    'find\tfind [PATH...] [-name|-iname|-path PATTERN] [-type f|d|l] [-size [+-]N[ckM]] [-mtime|-mmin [+-]N] [-newer FILE] [-perm MODE] [-empty] [-maxdepth N] [-mindepth N] [-depth] [-prune] [-delete] [-exec CMD {} \\;|+] [-quit]\tlist files below PATH that fit; join tests with -a -o ! \\( \\). +N is more than N, -N less\n'
-    'free\tfree [-hbkml]\theap memory: total, used, free; -h in K, -l the largest free piece\n'
-    'fsck\tfsck [-r]\tcheck the saved filesystem, archives, packages and system files; -r repairs what is safe\n'
-    'genfstab\tgenfstab [-U] /mnt\ton the starter, after pacstrap: the line for /mnt/etc/fstab\n'
-)
-PAGES.append(
     'getopts\tgetopts OPTIONS NAME [ARG...]\tthe next option of a script or function into NAME, its value into $OPTARG: while getopts ab: o; do case $o in ... esac; done; shift $((OPTIND-1)). b: takes a value, a leading : is quiet\n'
     'grep\tgrep [-EFivwxncloqrhHs] [-m N] [-A N] [-B N] [-C N] [-e] PATTERN [-f FILE] [--include=GLOB] [FILE...]\tprint lines that match. Patterns: . [a-z] * ^ $ \\(a\\|b\\); -E: + ? {2,3} ( | ) without \\. -i any case, -v others, -w words, -c count, -o only the match, -r folders, -C 2 lines around, --color matches red\n'
     'groups\tgroups [USER]\tthe groups of a user\n'
@@ -82,4 +74,10 @@ PAGES.append(
     'rev\trev [FILE...]\treverse each line\n'
     'rm\trm [-rfiIvd] PATH...\tremove files; -r directories too (not /etc, /home and the others the system needs), -f ignores missing names, -i asks, -I asks once, -v tells, -d empty directories too\n'
     'rmdir\trmdir [-pv] DIR...\tremove empty directories; -p their parents too\n'
+)
+PAGES.append(
+    "sed\tsed [-nEis] SCRIPT [FILE...]\tedit lines: 's/old/new/g' '2,5d' '/a/,/b/p' '$!d' '3q' '2a text' 'y/abc/xyz/' = n h H g G x. & and \\1 in new. -n prints only with p, -E as in grep, -i changes the file (-i.bak keeps the old one as FILE.bak), -s starts at line 1 in every file\n"
+    'selftest\tselftest\trun the built-in tests in a sandbox (needs free memory; reboot first)\n'
+    'seq\tseq [-w | -f FORMAT] [-s STRING] [FIRST [STEP]] LAST\tprint numbers (at most 2000), also decimals; -w all equally wide, -f as %g %.2f %03g, -s what is between them\n'
+    'set\tset [-eux] [-o NAME] [--] [ARG...]\t-o pipefail: a pipeline fails when any part of it does (set -o: the list); -e stop a script at the first error, -u unknown variables are errors, -x show commands (+e turns off); ARGs become $1 $2...\n'
 )

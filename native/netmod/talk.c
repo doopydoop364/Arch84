@@ -10,7 +10,7 @@
 #define TALKS 3
 static struct talk {
     struct tcp_pcb *p;                      /* NULL: lwIP has it no more, or goes on alone */
-    uint8_t used, open, ended, shut, broken;    /* ended: nothing more comes; shut: we send nothing more */
+    uint8_t used, open, ended, shut, broken, held;      /* held: remote.c has it; ended: nothing more comes; shut: we send nothing more */
     uint16_t at, many;
     uint8_t b[TCP_WND];
 } C[TALKS];
@@ -155,6 +155,10 @@ static int look(const uint8_t *arg, uint32_t n) {
     return 0;
 }
 
+int talk_hold(int i) { return i < TALKS && C[i].used && !C[i].held && (C[i].held = 1); }
+int talk_read(int i, uint8_t *to, uint32_t n) { return read_(&C[i], to, n); }
+int talk_write(int i, const uint8_t *b, uint32_t n) { return write_(&C[i], b, n); }
+
 int talk(int what, uint8_t *arg, uint32_t n) {
     if (what == NET_LOOK) return look(arg, n);
     if (what == NET_OPEN) return open_(arg, n);
@@ -166,6 +170,8 @@ int talk(int what, uint8_t *arg, uint32_t n) {
     }
     if (n < 4 || arg[0] >= TALKS || !C[arg[0]].used) return NET_BAD;
     struct talk *c = &C[arg[0]];
+    if (what == NET_END && arg[1]) remote_end(arg[0]);
+    else if (c->held) return NET_BAD;
     if (what == NET_WRITE) return write_(c, arg + 4, n - 4);
     if (what == NET_READ) return read_(c, arg, n);
     if (what == NET_END) return end(c, arg[1]);

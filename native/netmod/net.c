@@ -79,7 +79,8 @@ int link_key(const uint8_t *who, uint8_t *to) {
     wipe(&x, sizeof x);
     return r;
 }
-static int ask(const char *number, const char *who) { return A->ask(A, ASK_PAIR, (char *)(uintptr_t)number, who); }
+int link_ask(int what, char *code, const char *who) { return A->ask(A, what, code, who); }
+static int ask(const char *number, const char *who) { return link_ask(ASK_PAIR, (char *)(uintptr_t)number, who); }
 
 static int pairing(int what) {
     if (what == 0) { if (!pair_begin()) return NET_BAD; link_say(); return 0; }
@@ -170,6 +171,7 @@ int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
     else if (what == NET_PAIR) r = n ? pairing(arg[0]) : NET_BAD;
     else if (what == NET_PING) r = echo(arg, n);
     else if (what == NET_PONG) { netif_poll(&wire); return took; }
+    else if (what == NET_SSH) r = remote(arg, n);
     else if (what >= NET_LOOK && what <= NET_LEFT) r = talk(what, arg, n);
     netif_poll(&wire);                  /* what went to ourselves */
     sys_check_timeouts();

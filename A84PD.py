@@ -13,7 +13,7 @@ from A84PM import DBDIR, INDEXOF, REMOTEDB, PkgError, esc, ok_dep, ok_name, ok_v
 
 
 # the parts of the system (A84YS.TABLE): their names are enough here, loading the table took the room that a plan needs
-OWN = " arch84 archive bc curl desktop edit findutils gawk grep less makepkg man-db sed selftest vm "
+OWN = " arch84 archive bc curl desktop edit findutils gawk grep less makepkg man-db openssh sed selftest vm "
 
 
 def db_names(vfs):

@@ -30,6 +30,11 @@ int wall_in(const uint8_t *p, uint32_t n, uint32_t now);
 int wall_public(uint32_t address);
 int wall_tcp(uint32_t to, uint16_t port);                       /* may a connection go there? */
 int talk(int what, uint8_t *arg, uint32_t n);                  /* talk.c: names and TCP */
+int talk_hold(int i);                                           /* connection i is ours now, not Python's; 1: done */
+int talk_read(int i, uint8_t *to, uint32_t n);                  /* as NET_READ, NET_WRITE */
+int talk_write(int i, const uint8_t *b, uint32_t n);
+int remote(uint8_t *arg, uint32_t n);                           /* remote.c: ssh */
+void remote_end(int i);                                         /* connection i goes */
 
 /* net.c has these: */
 int link_get(int i, uint8_t *to, uint32_t room);                /* packet i of those that wait: its length; 0: no such; -1: longer than room */

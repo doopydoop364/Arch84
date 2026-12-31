@@ -23,6 +23,7 @@ enum {
     SSH_LONG,           /* a message that does not fit */
     SSH_LEFT,           /* it has ended the connection */
     SSH_REFUSED,        /* ssh_trust(0) */
+    SSH_CHANGED,        /* remote.c: the server has another key than the last time */
     SSH_CANNOT          /* the server does not start that (no terminal, no command, no channel) */
 };
 void ssh_begin(void);
