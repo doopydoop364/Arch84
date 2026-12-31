@@ -38,10 +38,14 @@ def parts(image=IMAGE):
 
 
 def optional(image=IMAGE):
-    """-> {name: bytes} of the parts that Arch84 runs without (algebra, self-test, manual); they are in opt/, with a signed list of their own,
-    because older updaters refuse a list with names they do not know"""
+    """-> {name: bytes} of the parts that Arch84 runs without (algebra, self-test, manual, network); they are in opt/, with a signed list of their own,
+    because older updaters refuse a list with names they do not know. For the same reason the network, N, is not there but in net/"""
     out = {"MPI" + p.stem[-1]: p.read_bytes() for p in sorted(image.glob("opt_?.bin"))}
-    assert all(b[:4] == b"APK1" and len(b) <= 65000 for b in out.values())
+    assert all(b[:4] == b"APK1" for b in out.values())
+    if (image / "net.bin").exists():
+        out["MPIN"] = (image / "net.bin").read_bytes()
+        assert out["MPIN"][:4] == b"A84M"
+    assert all(len(b) <= 65000 and b[-8] == ord(n[3]) for n, b in out.items())
     return out
 
 
@@ -54,7 +58,11 @@ def listing(p):
 
 def write(out, p, key=None, opt=None):
     if opt:
-        return write(out, p, key) + write(os.path.join(out, "opt"), opt, key)
+        n = write(out, p, key)
+        for at in "opt", "net":
+            q = {k: b for k, b in opt.items() if (k == "MPIN") == (at == "net")}
+            n += write(os.path.join(out, at), q, key) if q else 0
+        return n
     os.makedirs(out, exist_ok=True)
     text = listing(p)
     files = dict(p, parts=text)

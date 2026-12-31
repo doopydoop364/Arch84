@@ -7,7 +7,7 @@ from A84FS import TI, VFSError
 
 CLEANS = 0x78000
 PART = 2048         # written at a time
-OPT = (("cas", "C"), ("man-db", "H"), ("selftest", "K"))        # Arch84 runs without these (OPTIONAL in port/pack.c)
+OPT = (("cas", "C"), ("man-db", "H"), ("network", "N"), ("selftest", "K"))        # Arch84 runs without these (OPTIONAL in port/pack.c; N: native/netmod)
 WITHOUT = "/var/lib/pacman/without"     # those that are not wanted
 
 
@@ -37,7 +37,7 @@ def tidy():
 
 def drop(o):
     TI.part(o + "X", 0)             # (first: without it the rest is nothing)
-    for c in "MPQRSTUVWYZCHK":
+    for c in "MPQRSTUVWYZCHNK":
         if TI.part(o + c) is not None:
             TI.part(o + c, 0)
 
@@ -86,14 +86,19 @@ def absent(vfs):
     return [n for n, c in OPT if n not in no and not there(n)]
 
 
-def listed(lines, opt=False):
-    # the list of parts, "NAME BYTES SUM ..." -> [(last letter, bytes, sum)], X at the end
+def folder(c):
+    # where a version has this optional part. The network has a list of its own: updaters until 2026-12-30 refuse one with an N
+    return "net/" if c == "N" else "opt/"
+
+
+def listed(lines, opt=""):
+    # the list of parts, "NAME BYTES SUM ..." -> [(last letter, bytes, sum)], X at the end. opt: only these optional ones
     out = []
     for ln in lines:
         w = ln.split(" ")
-        if opt and len(w) > 2 and len(w[0]) == 4 and w[0][:3] == "MPI" and w[0][3] not in "CHK":
+        if opt and len(w) > 2 and len(w[0]) == 4 and w[0][:3] == "MPI" and w[0][3] not in opt:
             continue            # (one that a later version has. Until 2026-12-30 this made the whole list a wrong one)
-        if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in ("CHK" if opt else "MPQRSTUVWYZX") or not 0 < int(w[1]) <= 65000:
+        if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in (opt or "MPQRSTUVWYZX") or not 0 < int(w[1]) <= 65000:
             raise ValueError("list of parts")
         out.append((w[0][3], int(w[1]), w[2]))
     out.sort(key=lambda x: (x[0] == "X", x[0]))        # (Y and Z are packs too)
@@ -184,12 +189,19 @@ def lists(sh, build, core, names):
     m = mirror(sh.vfs)
     url = m[:m.rfind("/")] + "/sys/" + build + "/"
     out = []
-    for at in ("opt/", "") if core and names else ("",) if core else ("opt/",):
+    for at in "opt/", "net/", "":
+        cs = "".join([c for n, c in OPT if n in names and folder(c) == at])
+        if not (cs if at else core):
+            continue
         text = []
-        A84NT.fetch_text(sh, url + at + "parts", text.append, 4000, "update")
-        for p in listed("".join(text).strip().split("\n"), at != ""):
-            if at == "" or p[0] in [c for n, c in OPT if n in names]:
-                out.append(p + (at,))
+        try:
+            A84NT.fetch_text(sh, url + at + "parts", text.append, 4000, "update")
+        except A84NT.NetError as e:
+            if at != "net/" or not core:
+                raise
+            sh.err("warning: the package network did not come: " + str(e))      # (a version without it. absent() finds it later, if there is one)
+            continue
+        out += [p + (at,) for p in listed("".join(text).strip().split("\n"), cs)]
     return url, out
 
 
@@ -234,7 +246,7 @@ def install(sh, build):
         if todo:
             TI.part(o + "X", 0)
         for n, c in OPT:
-            if n in no and TI.part(o + c) is not None:
+            if c not in [p[0] for p in parts] and TI.part(o + c) is not None:
                 TI.part(o + c, 0)
         fetch(sh, url, o, todo)
     except (A84NT.NetError, ValueError, RuntimeError) as e:

@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B100**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B102**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -78,6 +78,9 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B97** `git commit --amend` of the first commit. Says `[main (root-commit) 42795e4]`; the real git: `[main 42795e4]`. `repo/src/git`
 - **B98** `git checkout v1; git status`. `HEAD detached at fc47190`; the real git names the tag: `HEAD detached at v1`. `repo/src/git`
 - **B99** `git commit -am x` while a merge has a conflict. Refused: `Committing is not possible because you have unmerged files`. The real git takes the files as they are, with the `<<<<<<<` lines, and commits. Ours is the safer one; maybe keep it and only say what to do. `repo/src/git`
+- **B100** `uninstall` of an encrypted calculator with 752 records: listing them took 19 minutes on an emulated one, and the backup then asks for all of them again. The names are asked one by one, four sides
+  each. The calculator says nothing meanwhile. `saves()` in `tools/a84native.py`
+- **B101** The same `uninstall` says "not made by Arch84, stays: A84KA", but that record is ours and on the list to delete: the search for programs finds it by the same name. `remove()` in `tools/a84uninstall.py`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 

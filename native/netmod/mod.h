@@ -5,7 +5,7 @@
 #define MOD_TEXT 0x08000000u            /* where mk_mod.py links the code, and the data: the loader corrects the words that point there */
 #define MOD_DATA 0x20000000u
 
-/* the file: this, then `fix` places (u16, words from the start of the data), padding to 4, the code, the first contents of the data */
+/* the file: this, then `fix` places (u16, words from the start of the data), padding to 4, the code, the first contents of the data, an "N" and 7 zeros */
 typedef struct { uint32_t magic, api, code, data, zero, fix, entry, got; } mod_head;
 
 /* everything of Arch84 that the module may call. The first argument is always this table: `home` is Arch84's r9, which each of them needs back */

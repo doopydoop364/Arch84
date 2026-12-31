@@ -47,16 +47,16 @@ def set_desktop(sh, on, home):
         v.write(rc, "".join([ln + "\n" for ln in have if ln != "startx"] + (["startx\n"] if on else [])))
 
 
-PARTS = ["cas", "man-db", "selftest"]       # (OPT in A84SF)
+PARTS = ["cas", "man-db", "network", "selftest"]        # (OPT in A84SF)
 
 
 def needed(want, extra):
-    # these parts, and those that the extras need: in this order
+    # these parts, those that the extras need, and always the network: in this order
     for x in EXTRA.split():
         x = x.split(":")
         if x[0] in extra:
             want = want + x[1:]
-    return [n for n in PARTS if n in want or n == "man-db" and "selftest" in want]
+    return [n for n in PARTS if n in want or n == "network" or n == "man-db" and "selftest" in want]
 
 
 def release(sh):
@@ -251,7 +251,7 @@ def archinstall(sh):
         elif i == 6:
             key, j = ui.choose(["Standard: cas, man, selftest", "Minimal: only the core", "Pick"], 0, "CLEAR back")
             if key == "enter":
-                a = [PARTS, [], pick(ui, parts, PARTS) if j == 2 else None][j]
+                a = [PARTS, [], pick(ui, parts, [n for n in PARTS if n != "network"]) if j == 2 else None][j]
                 if a is not None:
                     parts = needed(a, [])
         elif i == 7:
@@ -268,7 +268,7 @@ def archinstall(sh):
         else:
             break
     ui.close()
-    parts = needed(parts, extra)
+    parts = [n for n in needed(parts, extra) if live or n != "network" or n in parts0]     # (only settings: nothing comes that nobody asked for)
     sh.out("Host name: " + host + "\nUser name: " + user + "\nPassword: " + ("as it is" if pw is None and v.isfile("/etc/shadow") else "yes" if pw else "none") + "\nTime zone: " + (zone or "the computer's") + "\nTheme: " + theme + "\nStart with: " + ("the desktop" if desk else "the shell")
            + "\nPackages: " + (" ".join(["core"] + parts)) + "\nExtras: " + (" ".join(extra) or "none") + "\nEncryption: " + ("yes, the first start asks for a passphrase" if crypt != have else "yes" if crypt else "no") + ("\nArch84 " + o[0] + (", " if parts == PARTS else ", up to ") + str(o[2] // 1024) + " KB\n" if live else "\n"))
     a = sh.ask("Install? [y/N] ")
