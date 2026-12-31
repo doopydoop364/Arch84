@@ -5,6 +5,7 @@ from A84FS import ms_since, now_ms
 from A84CD import COMMANDS
 import A84NT
 from A84NT import NetError
+from A84NS import CANCEL
 
 NET_SSH, NET_SHUT = 18, -5
 SSH_BEGIN, SSH_TURN, SSH_ASK, SSH_WAYS, SSH_RUN, SSH_READ, SSH_WRITE, SSH_EOF, SSH_EXIT, SSH_FORGET = range(10)
@@ -44,7 +45,7 @@ def ask(sh):
     return r == 1
 
 
-def talk(sh, net, user, command, b):
+def talk(sh, net, user, command, b, live):
     # b: what the command gets to read -> the number it ended with
     tries = 0
     t0 = now_ms()
@@ -56,6 +57,8 @@ def talk(sh, net, user, command, b):
         s = door(SSH_TURN)
         why = s >> 8
         s &= 255
+        if s == RUNS and live:
+            return Live(sh, net).run()
         if s in (RUNS, DONE):
             buf[0] = SSH_READ
             n = time.net(NET_SSH, buf)
@@ -94,14 +97,176 @@ def talk(sh, net, user, command, b):
             tries += 1
             t0 = now_ms()
         elif s == IN:
-            if not door(SSH_RUN, b"\0\0\0" + command + b"\0") and ms_since(t0) > 5000:
+            if live:
+                door(SSH_RUN, bytes((sh.term.cols, sh.term.rows - 1, 0, 0)))
+            elif not door(SSH_RUN, b"\0\0\0" + command + b"\0") and ms_since(t0) > 5000:
                 raise NetError("the command is too long")
         elif ms_since(t0) > 30000:
             raise NetError("no answer")
 
 
+class Live:
+    # a shell over there, a line at a time: the keyboard of the terminal, which carries the network on while it waits for a key
+    def __init__(self, sh, net):
+        self.sh, self.net, self.ti = sh, net, sh.term.ti
+        self.q = []             # pressed while the network had its turn
+        self.raw = b""          # came, not shown yet
+        self.inside = self.typing = self.stop = self.ended = self.new = False
+        self.buf = bytearray(1100)
+        self.ed = None
+
+    def __getattr__(self, name):
+        return getattr(self.ti, name)
+
+    def get_key(self, wait):
+        if self.inside:                 # Net.turn asks: there CLEAR would end it all
+            k = self.ti.get_key(0)
+            if k == CANCEL and not self.typing:
+                self.stop = True
+            elif k and k != 32:
+                self.q.append(k)
+            return 0
+        if self.q:                      # (one for each question: all at once would look like a key that is held)
+            return self.q.pop(0) if wait else 0
+        while wait:
+            k = self.ti.get_key(0)
+            if k and k != 32:
+                return k
+            if self.pump() or self.ended:       # out of readline, the line stays in the editor
+                self.ed.done = self.again = True
+                return 32
+            if self.q:
+                return self.q.pop(0)
+        return self.ti.get_key(0)
+
+    def pump(self):
+        # the network once around -> has something come?
+        self.inside = True
+        try:
+            self.net.turn()
+        finally:
+            self.inside = False
+        s = door(SSH_TURN)
+        self.buf[0] = SSH_READ
+        n = time.net(NET_SSH, self.buf) if s & 255 in (RUNS, DONE) else 0
+        if n > 0:
+            self.raw += bytes(self.buf[:n & 65535])
+            self.new = True
+            return True
+        if s & 255 == OVER:
+            raise NetError(WHY[s >> 8])
+        self.ended = s & 255 == DONE
+        return False
+
+    def send(self, b):
+        t0 = now_ms()
+        while b and not self.ended:
+            n = max(door(SSH_WRITE, b"\0\0\0" + b[:500]), 0)
+            b = b[n:]
+            if n:
+                t0 = now_ms()
+            elif self.stop or ms_since(t0) > 30000:
+                raise NetError("it takes no more input")
+            self.pump()
+
+    def show(self, line, said):
+        # line: what stood there without an end; said: what was typed, until its echo has come -> both, as they are now
+        good, self.raw = A84NT.utf8_split(self.raw)
+        try:
+            s = good.decode()
+        except (ValueError, UnicodeError):
+            s = "".join([chr(c) if c < 128 else "?" for c in good])
+        rows = (line + s.replace("\x07", "").replace("\r\n", "\n")).split("\n")
+        for i in range(len(rows)):
+            r = rows[i]
+            last = i == len(rows) - 1
+            if not last and said is not None:
+                echo = said[-6:] in r or "\r" in r if said else not r.strip()     # (a shell that shifts a long line draws it several times)
+                said = None
+                if echo:
+                    continue                            # (it is on the screen already)
+            if not last:
+                self.sh.term.echo(r[r.rfind("\r") + 1:])
+        return r, said
+
+    def run(self):
+        term = self.sh.term
+        term.ti = self
+        # readline would empty the whole screen, also our last frame at the bottom: the bridge then takes nobody to be here, and what comes from there waits
+        wipe = term.reset
+        term.reset = lambda: wipe() if getattr(term, "stale", False) else None
+        line, said, stops = "", None, 0
+        old = []
+        t0 = now_ms()
+        fresh = True
+        try:
+            while True:
+                self.pump()
+                if self.new:            # (it may have come while somebody typed)
+                    self.new = False
+                    line, said = self.show(line, said)
+                    t0 = now_ms()
+                    stops = 0
+                    fresh = True
+                    continue
+                if fresh:
+                    term.busy()
+                    fresh = False
+                if self.ended:
+                    if line:
+                        term.echo(line)
+                    s = door(SSH_EXIT)
+                    return s if s >= 0 else 255
+                if self.stop:
+                    self.stop = False
+                    stops += 1
+                    if stops > 2 or term.power():
+                        raise NetError("cancelled")
+                    self.send(b"\3")
+                if ms_since(t0) < (300 if line and said is None else 1200):
+                    continue
+                line = line[line.rfind("\r") + 1:]
+                if not self.ed:
+                    from A84LE import LineEditor
+                    if "assword" in line or "assphrase" in line:
+                        from A84LO import Hidden as LineEditor
+                    self.ed = LineEditor(old, None)
+                    self.ed.more = True
+                ed = self.ed
+                self.again = False
+                self.typing = True
+                try:
+                    typed = term.readline(line, ed)
+                except EOFError:
+                    ed.cancel = True
+                self.typing = False
+                if self.again:
+                    ed.done = False
+                    t0 = now_ms()
+                    fresh = True
+                    continue
+                self.ed = None
+                if ed.cancel:
+                    self.stop = True            # CLEAR on an empty line: Ctrl + C
+                    continue
+                hidden = getattr(ed, "word", "")
+                term.echo(line if hidden else line + typed)
+                line = ""
+                if typed == "~.":
+                    raise NetError("disconnected")
+                if typed:
+                    old.append(typed)
+                said = typed
+                self.send((hidden or typed).encode() + b"\n")
+                t0 = now_ms()
+                fresh = True
+        finally:
+            term.ti = self.ti
+            del term.reset
+
+
 def cmd_ssh(sh, args):
-    # ssh [-p PORT] [-l USER] [USER@]HOST COMMAND
+    # ssh [-p PORT] [-l USER] [USER@]HOST [COMMAND]
     user, port, i = sh.k.env.get("USER", "evo"), "22", 0
     while args[i:i + 1] in (["-p"], ["-l"], ["-T"]):
         if args[i] == "-p":
@@ -114,11 +279,15 @@ def cmd_ssh(sh, args):
     if "@" in host:
         k = host.rfind("@")
         user, host = host[:k], host[k + 1:]
-    if not host or host[0] == "-" or not user or not command or not port.isdigit() or not 0 < int(port) < 65536:
-        sh.err("ssh: usage: ssh [-p PORT] [-l USER] [USER@]HOST COMMAND")
+    if not host or host[0] == "-" or not user or not port.isdigit() or not 0 < int(port) < 65536:
+        sh.err("ssh: usage: ssh [-p PORT] [-l USER] [USER@]HOST [COMMAND]")
         return 255
     from A84CD import ends
     b = "".join([a + e for a, e in ends(sh, "-")]).encode() if sh.stdin is not None else b""
+    live = not command and sh.stdin is None             # (a pipe without a command: it is the shell that reads it)
+    if live and (hasattr(sh.term, "job") or sh._sink is not None):
+        sh.err("ssh: a shell needs the screen and the keys: ssh HOST COMMAND")
+        return 255
     try:
         import A84IP
         host = host.lower()
@@ -130,7 +299,7 @@ def cmd_ssh(sh, args):
             try:
                 if door(SSH_BEGIN, bytes((t.i, port >> 8, port & 255)) + host.encode() + b"\0" + user.encode() + b"\0"):
                     raise NetError("not a name for a server or a user")
-                return talk(sh, net, user, command, b)
+                return talk(sh, net, user, command, b, live)
             finally:
                 t.close()
         finally:

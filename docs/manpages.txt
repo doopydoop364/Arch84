@@ -113,7 +113,7 @@ startx	startx	the desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR le
 stat	stat FILE...	size, mode, owner and date of files
 su	su [-] [-c COMMAND] [USER]	become USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then
 sudo	sudo [-u USER] COMMAND | -i | -k	run COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once
-ssh	ssh [-p PORT] [-l USER] [USER@]HOST COMMAND	run a command on another computer (a public address). Encrypted on the calculator. The first time compare the server's key; the password is asked under the violet bar. A pipe goes to the command
+ssh	ssh [-p PORT] [-l USER] [USER@]HOST [COMMAND]	a shell (or one command) on another computer, a line at a time: no vim or htop. exit or ~. ends it, CLEAR is Ctrl+C. First time: compare the server's key. A pipe goes to the command
 ssh-keygen	ssh-keygen -R HOST | -R [HOST]:PORT	forget the key of a server, after a question under the violet bar: for one that was set up anew. The next ssh shows its new key: compare it
 sync	sync [-f]	save the filesystem now; -f overwrites a save that failed to load
 systemctl	systemctl [--now] VERB [UNIT...]	in /etc/systemd/system: x.service: ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple stays, Restart=always. x.timer runs it: OnCalendar=Mon..Fri 07:30, OnUnitActiveSec=5min. Verbs: enable disable start stop restart status cat list-units list-timers

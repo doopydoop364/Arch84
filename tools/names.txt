@@ -257,4 +257,5 @@ vfs_rename LT
 vkey DF
 wait_for_answer HF
 warnings LV
+wipe GV
 write_index KA

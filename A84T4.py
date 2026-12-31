@@ -13,7 +13,7 @@ CASES = [
     'net: ping usage\x1f~usage\x1fping -c x',
     'net: net usage\x1f~usage\x1fnet x',
     'net: nc usage\x1f~usage\x1fnc x',
-    'net: ssh usage\x1f~usage\x1fssh x',
+    'net: ssh usage\x1f~usage\x1fssh',
     'net: ssh-keygen usage\x1f~usage\x1fssh-keygen x',
     'net: ntpdate usage\x1f~usage\x1fntpdate x',
     'net: uninstall usage\x1f~usage\x1funinstall x',
