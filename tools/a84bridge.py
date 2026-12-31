@@ -21,6 +21,7 @@ Keepalive: the calculator turns itself off after a while; every few minutes the 
 the one key Arch84 ignores everywhere (scancode 0x28) to keep it awake.
 """
 import hashlib
+import http.client
 import argparse
 import difflib
 import logging
@@ -229,7 +230,9 @@ class Bridge:
         self.keys = keys            # .send(symbols)
         self.hosts = set(hosts)
         self.git_hosts = set(GIT_HOSTS)
+        self.web_home = set()       # what the browser may open in the network at home (settings: web_home)
         self.plain = False          # http without s: only for tests
+        self.next = None            # a request that was seen while the answer before it was looked after
         self.out = None             # the request of git that is being put together
         self.clock = clock
         self.fetch_body = fetch or self.http_get
@@ -337,6 +340,8 @@ class Bridge:
             return self.op_update(args)
         if op == A84NT.OP_HTTP:
             return self.op_http(args)
+        if op == A84NT.OP_WEB:
+            return self.op_web(args)
         if op == A84NT.OP_UNINSTALL and self.uninstaller is not None:
             if args not in (b"all", b"native"):
                 return bytes((BAD_REQUEST,))
@@ -388,7 +393,7 @@ class Bridge:
         what, data = args[:1], args[1:]
         if what == b"N":
             self.out = bytearray(data)
-            return bytes((OK,)) + b"ok"
+            return bytes((OK,)) + b"ok dense"       # (six bits in a dot: a84screen.read_strip)
         if what == b"D" and self.out is not None and data[:8].isdigit():
             at = int(data[:8])
             if at > len(self.out) or at + len(data) > MAXOUT:       # (the same piece twice does no harm)
@@ -431,6 +436,18 @@ class Bridge:
         except (urllib.error.URLError, OSError, ValueError) as e:
             return bytes((FETCH_FAILED,)) + type(e).__name__.encode()       # (never the request itself: the key is in it)
 
+    def op_web(self, args):
+        """GET a page for the browser on the calculator: any public address, nothing of this computer's own network (a84web.py)"""
+        import a84web
+        try:
+            return bytes((OK,)) + a84web.page(args.decode("ascii"), home=self.web_home)
+        except a84web.Refused as e:
+            return bytes((DENIED,)) + str(e).encode()[:120]
+        except (OSError, ValueError, UnicodeDecodeError) as e:      # (http.client's errors are none of these)
+            return bytes((FETCH_FAILED,)) + (str(e) or type(e).__name__).encode("utf-8", "replace")[:120]
+        except http.client.HTTPException as e:
+            return bytes((FETCH_FAILED,)) + type(e).__name__.encode()
+
     def op_update(self, args):
         # `pacman -Syu`: everything is downloaded and checked before the calculator hears "ok"
         from a84update import UpdateError
@@ -449,7 +466,7 @@ class Bridge:
     # -------------------------------------------------------------- the wire
     def poll_once(self):
         """Serve the request on the screen, if there is a new one. True when one was handled."""
-        fr = self.screen.frame()
+        fr, self.next = self.next or self.screen.frame(), None
         if fr is None or fr[0] not in (T_REQ, T_FAST) or fr[1] == self.last_seq or len(fr[2]) < 1:
             return False
         seq, payload = fr[1], fr[2]
@@ -511,7 +528,9 @@ class Bridge:
         for i in range(4):
             fr = self.see()
             if fr is not None:
-                return fr if fr[1] == seq else None     # (its next request is up already)
+                if fr[1] != seq and fr[0] == T_FAST:
+                    self.next = fr              # (its next request is up already: no second picture of it)
+                return fr if fr[1] == seq else None
             gone = gone + 1 if quick and getattr(self.screen, "black", False) else 0
             if gone == 2:
                 return None                 # (dots are drawn at once: a black strip means that it is through)
@@ -523,7 +542,8 @@ class Bridge:
         chunks = fast_frames(seq, resp, history)
         total = len(chunks)
         start = stuck = 0
-        self.sleep(0.1)                     # it has only just drawn the request
+        short = quick and total == 1        # one message: the calculator goes on at once
+        self.sleep(0.02 if short else 0.1)  # it has only just drawn the request
         for rounds in range(1, 100000):
             if stuck > 12:
                 return False
@@ -543,7 +563,7 @@ class Bridge:
                 self.keys.send_frames(batch)
             st = None
             for i in range(8):
-                self.sleep(0.1 + 0.1 * i)   # (it may still be writing)
+                self.sleep(0.02 if short and not i else 0.1 + 0.1 * i)      # (it may still be writing)
                 st = self.look(seq, True)
                 if st is None:
                     if rounds == 1 and end < total:
@@ -840,6 +860,7 @@ def main(argv=None):
     bridge.updater = Updater(lambda url: bridge.http_get(url, MAXRELEASE))
     bridge.uninstaller = uninstall
     bridge.git_hosts.update(settings("git_hosts"))
+    bridge.web_home.update(settings("web_home"))
     log.info("arch84-bridge %s, hosts: %s", VERSION, " ".join(sorted(bridge.hosts)))
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *x: stop.set())
@@ -867,7 +888,8 @@ def main(argv=None):
             stop.wait(min(30.0, 1.0 * failures))
             continue
         quiet = 0 if busy else quiet + 1
-        stop.wait(0.02 if quiet < 4 and bridge.out is not None else a.interval if quiet < 30 else 1.5)    # idle for a while: look less often
+        if bridge.next is None:
+            stop.wait(0.02 if quiet < 4 else a.interval if quiet < 30 else 1.5)    # idle for a while: look less often
     log.info("stopped")
     return 0
 

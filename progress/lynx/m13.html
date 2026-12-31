@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>13. Your own programs</title><body><h1>13. Your own programs</h1>
+<p><b>A script</b> is a file with commands. Make one with <b>edit greet</b>, or like this:
+<pre>$ printf '#!/bin/sh\nfor name in "$@"; do\n  echo "Hello $name"\ndone\n' &gt; greet
+$ sh greet Ada Alan
+Hello Ada
+Hello Alan</pre>
+<p>After <b>chmod +x greet</b> it runs as <b>./greet Ada</b>. It may use <b>if</b>, <b>for</b>, <b>while</b>, <b>case</b>, functions, <b>$(command)</b> and <b>$((1+2))</b>.
+<p><b>Python</b> is there as well (MicroPython, without most of the big modules):
+<pre>$ python -c "print(sum(range(101)))"
+5050</pre>
+<p><b>python</b> alone gives a <b>&gt;&gt;&gt;</b> prompt; CLEAR on an empty line leaves. <b>python file.py</b> runs a file. How to draw on the screen and put a program into the Store: APPS.md.
+<p><b>C</b>: <b>sudo pacman -S cc</b>, then <b>cc hello.c</b> and <b>./a.out</b>.
+<p><a href=m14.html>Next: 14. Several things at once</a>
+<p><a href=manual.html>All chapters</a>
+<p><a href=index.html>Start page</a></body></html>

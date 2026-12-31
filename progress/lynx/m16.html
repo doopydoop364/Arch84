@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>16. Users, passwords and sudo</title><body><h1>16. Users, passwords and sudo</h1>
+<p>You are <b>evo</b>. Changing the system needs the rights of <b>root</b>: put <b>sudo</b> in front of the command.
+<p><b>passwd</b> sets a password. Then the start, <b>su</b> and <b>sudo</b> ask for it. <b>It keeps curious people out of Arch84, but it does not encrypt your files:</b> with a cable and a computer they can still be read. Do not keep real secrets on the calculator.
+<p><b>sudo useradd NAME</b> adds another user with an own home folder. From then on file permissions count.
+<p>Forgot it? On the computer: <b>native/mpflash/tools/forgot_password.py</b>.
+<h2>Encrypted files</h2>
+<pre>$ sudo cryptsetup encrypt     asks for a passphrase, twice
+$ sudo cryptsetup status
+$ sudo cryptsetup passwd      another passphrase
+$ sudo cryptsetup decrypt     back to readable files</pre>
+<p>From then on nobody can read your files without the passphrase, not even with a cable and a computer. Arch84 asks for it at each start. It has nothing to do with your password. <b>Forgotten means all files are lost: nobody can reset it.</b> <b>archinstall</b> offers it as well ("Encryption"); the first start then asks for a passphrase.
+<p>Encrypting leaves the old, readable copies in the Archive, deleted but still there. <b>reboot</b>: Arch84 finds them and erases them (or asks, when the battery is low). This needs the ARCH84 app of 2026-12-30 or newer. Names of commands and packages, and how much you have stored, can still be seen from outside.
+<p><a href=m17.html>Next: 17. Clock and internet</a>
+<p><a href=manual.html>All chapters</a>
+<p><a href=index.html>Start page</a></body></html>

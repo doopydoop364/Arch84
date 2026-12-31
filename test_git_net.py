@@ -77,10 +77,11 @@ class NetTests(unittest.TestCase):
         self.w = self.d + "/w"
         self.bridge = a84bridge.Bridge(None, None)
         self.bridge.plain, self.bridge.git_hosts = True, {self.host}
-        self.longest = 0
+        self.sizes = []
 
         def request(sh, op, args, sink, *a, **kw):
-            self.assertLessEqual(len(args) + 1, A84NT.MAXFASTREQ)
+            self.assertLessEqual(len(args) + 1, A84NT.MAXDENSE)
+            self.sizes.append(len(args))
             ans = self.bridge.handle(op, args)
             for k in range(0, len(ans), 1200):
                 sink(ans[k:k + 1200])
@@ -193,6 +194,24 @@ class NetTests(unittest.TestCase):
         self.assertIn(" - [deleted]         feature/x", self.ours("git push -d origin feature/x"))
         self.assertEqual(self.real("git ls-remote --heads origin | cut -f 2"), "refs/heads/main\n")
 
+    def test_plain_dots_when_the_fine_ones_do_not_arrive(self):
+        self.clone()
+        self.login()
+        self.ours("seq 1500 > s; git add s; git commit -m s; git push")
+        self.assertGreater(max(self.sizes), 2000)
+        real = A84NT.request
+        lost = []
+
+        def request(sh, op, args, *a, **kw):
+            if len(args) > A84NT.MAXFASTREQ:
+                lost.append(1)
+                raise A84NT.NetError("no answer from the bridge")
+            return real(sh, op, args, *a, **kw)
+        with mock.patch.object(A84NT, "request", request):
+            self.assertIn("main -> main", self.ours("seq 1900 > s; git commit -am t; git push"))
+        self.assertGreater(len(lost), 0)
+        self.real("git pull -q; seq 1900 | cmp - s")
+
     def test_two_sides(self):
         self.clone()
         self.login()
@@ -235,7 +254,7 @@ class NetTests(unittest.TestCase):
 
     def test_the_bridge_is_only_for_git(self):
         def ask(text):
-            self.assertEqual(self.bridge.handle(A84NT.OP_HTTP, b"N" + text), b"\0ok")
+            self.assertEqual(self.bridge.handle(A84NT.OP_HTTP, b"N" + text), b"\0ok dense")
             return self.bridge.handle(A84NT.OP_HTTP, b"G")
         for t in (b"GET http://example.org/a/b/info/refs\n\n", b"GET " + self.url.encode() + b"/ann/one.git/config\n\n", b"DELETE " + self.url.encode() + b"/a/b/info/refs\n\n",
                   b"GET " + self.url.encode() + b"/a/b/info/refs\nCookie: x\n\n", b"GET http://x@" + self.host.encode() + b"/a/b/info/refs\n\n", b"GET file:///a/b/info/refs\n\n"):

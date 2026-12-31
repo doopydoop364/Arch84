@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>12. Putting commands together</title><body><h1>12. Putting commands together</h1>
+<p>A <b>|</b> gives the output of one command to the next one. <b>&gt;</b> writes it to a file, <b>&gt;&gt;</b> adds to a file.
+<pre>$ printf 'tea\nmilk\ntea\nrice\n' &gt; shopping
+$ sort shopping | uniq -c
+      1 milk
+      1 rice
+      2 tea
+$ wc -l &lt; shopping
+4
+$ echo bread &gt;&gt; shopping
+$ tail -n 1 shopping
+bread
+$ sed 's/tea/coffee/' shopping | head -n 1
+coffee</pre>
+<p><b>a &amp;&amp; b</b> runs b only if a worked, <b>a || b</b> only if it did not, <b>a; b</b> both. <b>*</b> stands for any part of a name: <b>ls *.txt</b>.
+<p><b>Pick instead of type: <b>fzf</b></b> (<b>sudo pacman -S fzf</b>). It shows a list; each letter you type leaves the lines that have those letters in this order. ENTER takes one, CLEAR none.
+<pre>$ edit "$(fzf)"               a file below this folder
+$ cd "$(ls -d */ | fzf)"      a folder
+$ fh                          a command from before: it runs at once</pre>
+<p><b>Versions of a folder: <b>git</b></b> (<b>sudo pacman -S git</b>). It is git itself, written anew for the calculator: the same commands, the same numbers for the same commits.
+<pre>$ cd project
+$ git init
+$ git add .
+$ git commit -m "It works"
+$ git status                  what is different now
+$ git diff                    and which lines
+$ git log --oneline
+$ git restore prog.c          back to the last version
+$ git switch -c idea          try something; git switch main goes back
+$ git merge idea              take it over
+$ git stash                   put changes aside; git stash pop brings them back</pre>
+<p>If both sides changed the same lines, <b>merge</b> marks them with <b>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</b> and <b>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</b>: edit the file, <b>git add</b>, <b>git commit</b>. There are also <b>tag</b>, <b>blame</b>, <b>revert</b>, <b>cherry-pick</b>, <b>rebase</b>, <b>reset</b>, <b>mv</b>, <b>rm</b>, <b>clean</b> and <b>grep</b>; <b>git</b> alone lists all.
+<p><b>With GitHub.</b> The cable has to be in and <b>arch84-bridge</b> has to run on that computer (any one; nothing of yours is stored there).
+<pre>$ git clone owner/name        the newest 20 versions; --depth 100 for more
+$ git pull                    what is new there
+$ git login                   once, for push and for what is private
+$ git push</pre>
+<p><b>git login</b> shows a code and a QR code: scan it, sign in on the phone, type the code. The key then lies on the calculator, locked with a passphrase that the first <b>push</b> after a start asks for. <b>git logout</b> deletes it. While you push, that computer could see the key, so only use one you trust. Pictures and files over 60 KB stay on the server; <b>clone</b> names them. A repository has to fit into the memory: about 200 KB, compressed.
+<p><b>The web: <b>lynx</b></b> (<b>sudo pacman -S lynx</b>, or Web on the desktop). It shows pages as text; the cable has to be in and <b>arch84-bridge</b> has to run on the computer.
+<pre>$ lynx                        the start page
+$ lynx wikipedia.org          an address
+$ lynx quadratic formula      words are searched for</pre>
+<ul>
+<li>up, down: the link before, the next one; scrolls where there is none
+<li>right or ENTER: open it, or type into a field like <b>[Search___]</b>
+<li>left: back
+<li>2ND + up, 2ND + down: a whole screen
+<li><b>g</b>, <b>h</b>, <b>a</b>: go to an address; the start page; remember this page
+<li>CLEAR: leave; while a page is loading: enough of it
+</ul>
+<p>The last row says which line is at the top (<b>12/340</b>) and where the link leads. Pages that are programs (videos, maps, chats) do not work: they need JavaScript. <b>lynx -dump ADDRESS &gt; page.txt</b> keeps the text of a page.
+<p><a href=m13.html>Next: 13. Your own programs</a>
+<p><a href=manual.html>All chapters</a>
+<p><a href=index.html>Start page</a></body></html>

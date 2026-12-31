@@ -14,9 +14,22 @@ def http(method, url, heads, body=b""):
         die("git: this needs a newer Arch84: sudo pacman -Syu, then reboot")
     out = (method + " " + url + "\n" + "".join([h + "\n" for h in heads]) + "\n").encode() + body
     got = bytearray()
+    many = True
     try:
-        for k in range(0, len(out), PIECE):
-            st, x = A84NT.call(sh, A84NT.OP_HTTP, (b"D%08d" % k if k else b"N") + out[k:k + PIECE])
+        k = 0
+        n = PIECE
+        while k < len(out):
+            try:
+                st, x = A84NT.call(sh, A84NT.OP_HTTP, (b"D%08d" % k if k else b"N") + out[k:k + n], 8.0 if n > PIECE else 40.0)
+            except A84NT.NetError as e:
+                if n == PIECE or "no answer" not in str(e):
+                    raise
+                n = PIECE               # (these fine dots do not get through: the plain ones)
+                many = False
+                continue
+            k += n
+            if x == b"ok dense" and many and hasattr(A84NT, "MAXDENSE"):
+                n = 2800                # six times as much in a picture
             if st == 6:
                 die("fatal: the program on the computer (arch84-bridge) is too old for git: install it again there")
             if st:

@@ -352,6 +352,24 @@ If both sides changed the same lines, `merge` marks them with `<<<<<<<` and `>>>
 a start asks for. `git logout` deletes it. While you push, that computer could see the key, so only use one you trust.
 Pictures and files over 60 KB stay on the server; `clone` names them. A repository has to fit into the memory: about 200 KB, compressed.
 
+**The web: `lynx`** (`sudo pacman -S lynx`, or Web on the desktop). It shows pages as text; the cable has to be in and `arch84-bridge` has to run on the computer.
+
+    $ lynx                        the start page
+    $ lynx wikipedia.org          an address
+    $ lynx quadratic formula      words are searched for
+
+| Key | |
+|---|---|
+| up, down | the link before, the next one; scrolls where there is none |
+| right or ENTER | open it, or type into a field like `[Search___]` |
+| left | back |
+| 2ND + up, 2ND + down | a whole screen |
+| `g`, `h`, `a` | go to an address; the start page; remember this page |
+| CLEAR | leave; while a page is loading: enough of it |
+
+The last row says which line is at the top (`12/340`) and where the link leads. Pages that are programs (videos, maps, chats) do not work: they need JavaScript.
+`lynx -dump ADDRESS > page.txt` keeps the text of a page.
+
 ## 13. Your own programs
 
 **A script** is a file with commands. Make one with `edit greet`, or like this:

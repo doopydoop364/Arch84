@@ -962,6 +962,26 @@ class PackageTests(unittest.TestCase):
             rig.close()
 
 
+class StripTests(unittest.TestCase):
+    def test_six_bits_in_a_dot(self):
+        # as t_bar in arch84_gfx.c draws them
+        import array
+        for n in 0, 1, 440, 2000, A84NT.MAXDENSE:
+            f = A84NT.build(A84NT.T_FAST, 77, bytes((i * 31 + n) & 255 for i in range(n)))
+            bits = "".join(format(c, "08b") for c in f)
+            px = [0x0841] + [int((bits[i:i + 6] + "000000")[:6], 2) for i in range(0, 3839 * 6, 6)]
+            px[1:] = [(v >> 4) << 11 | (v >> 2 & 3) << 5 | v & 3 for v in px[1:]]
+            self.assertEqual(len(px), 320 * 12)
+            raw = array.array("H", px)
+            if sys.byteorder != "little":
+                raw.byteswap()
+            rgb = bytes(a84screen.STRIP_Y * a84screen.W * 2) + raw.tobytes()
+            self.assertEqual(a84screen.read_strip(rgb), (A84NT.T_FAST, 77, f[7:-4]))
+            bad = bytearray(rgb)
+            bad[-7000] ^= 1
+            self.assertIsNone(a84screen.read_strip(bytes(bad)) if n > 2000 else None)
+
+
 class LastChunkTests(unittest.TestCase):
     """the last chunk says that it is the last: no FIN and no STATUS when nothing gets lost"""
     TEXT = "".join(chr(33 + (i * i * 7) % 90) for i in range(700)).encode()

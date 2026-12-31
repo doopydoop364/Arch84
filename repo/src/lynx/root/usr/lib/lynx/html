@@ -1,0 +1,322 @@
+#!/usr/bin/python
+# HTML -> rows of text for the screen, while the page is still coming (loaded by /usr/bin/lynx)
+SKIP = ("script", "style", "svg", "template", "noscript", "iframe", "select", "head", "math")
+BLOCK = ("p div section article header footer main nav aside ul ol dl dt dd table tr form fieldset figure figcaption blockquote address h1 h2 h3 h4 h5 h6 pre hr li center title details summary").split()
+ROOM = ("p", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre", "table", "ul", "ol", "dl", "hr")
+NAMES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'", "nbsp": " ", "copy": "(c)", "reg": "(R)", "trade": "TM", "mdash": "-", "ndash": "-", "hellip": "...", "laquo": "<<", "raquo": ">>",
+         "lsquo": "'", "rsquo": "'", "ldquo": '"', "rdquo": '"', "bull": "*", "middot": "*", "times": "x", "larr": "<-", "rarr": "->", "deg": "°", "euro": "EUR", "shy": "", "zwnj": "", "ensp": " ", "emsp": " ",
+         "thinsp": " ", "auml": "ä", "ouml": "ö", "uuml": "ü", "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "szlig": "ß", "eacute": "é", "egrave": "è", "agrave": "à"}
+SIGNS = {0x2018: "'", 0x2019: "'", 0x201c: '"', 0x201d: '"', 0x2013: "-", 0x2014: "-", 0x2026: "...", 0x2022: "*", 0xb7: "*", 0xa0: " ", 0xad: "", 0x200b: "", 0x200e: "", 0x200f: "", 0xfeff: "", 0x2009: " ", 0x202f: " ",
+         0x2190: "<-", 0x2192: "->", 0xd7: "x", 0x20ac: "EUR", 0xab: "<<", 0xbb: ">>", 0x2212: "-", 0x2010: "-", 0x2011: "-", 0x2009: " ", 0xa9: "(c)", 0xae: "(R)", 0x2122: "TM"}
+
+
+KNOWN = "äöüÄÖÜß°"
+BASE = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy"       # from 0xc0 on: the letter without its accent
+
+
+def base(n):
+    # a letter that the font does not have
+    if 0xc0 <= n < 0x100:
+        return BASE[n - 0xc0]
+    if 0x100 <= n < 0x180:
+        return "AaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGgGgGgHhHhIiIiIiIiIiIiJjKkkLlLlLlLlLlNnNnNnnNnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZzs"[n - 0x100]
+    return "?"
+
+
+class Enough(Exception):
+    pass
+
+
+def plain(s):
+    # &amp; and signs that the font does not have
+    if "&" in s:
+        out = []
+        p = s.split("&")
+        out.append(p[0])
+        for x in p[1:]:
+            k = x.find(";")
+            c = None
+            if 0 < k < 10:
+                n = x[:k]
+                if n[0] == "#":
+                    try:
+                        c = int(n[2:], 16) if n[1:2] in "xX" else int(n[1:])
+                        c = SIGNS.get(c, chr(c)) if 0 < c < 0x110000 else "?"
+                    except ValueError:
+                        c = None
+                else:
+                    c = NAMES.get(n)
+            out.append("&" + x if c is None else c + x[k + 1:])
+        s = "".join(out)
+    for c in s:
+        if ord(c) > 127:
+            s = "".join([c if ord(c) < 128 else SIGNS.get(ord(c), c if c in KNOWN else base(ord(c))) for c in s])
+            break
+    return s
+
+
+def attr(t, n):
+    # the value of an attribute in a tag, or None
+    k = 0
+    low = t.lower()
+    while True:
+        k = low.find(n, k)
+        if k < 0:
+            return None
+        e = k + len(n)
+        if low[k - 1:k] in (" ", "\n", "\t", '"', "'") and low[e:e + 1] in ("=", " ", "", "/", "\n"):
+            break
+        k = e
+    s = t[e:].lstrip()
+    if s[:1] != "=":
+        return ""
+    s = s[1:].lstrip()
+    if s[:1] in ('"', "'"):
+        k = s.find(s[0], 1)
+        return plain(s[1:k if k > 0 else len(s)])
+    k = 0
+    while k < len(s) and s[k] not in " \n\t>":
+        k += 1
+    return plain(s[:k])
+
+
+class Page:
+    def __init__(self, w, most=1500):
+        self.w = w
+        self.most = most
+        self.rows = []          # [[(text, colour, link)]]
+        self.links = []         # addresses, or a form: (action, name, [(name, value)])
+        self.title = ""
+        self.buf = ""
+        self.skip = ""
+        self.row = []
+        self.n = 0              # characters in this row
+        self.gap = False        # a space is due before the next word
+        self.link = None
+        self.pre = 0
+        self.head = 0
+        self.mark = ""
+        self.deep = 0
+        self.form = None
+        self.intitle = False
+        self.cut = False
+        self.menu = []          # what stood before <main>: it comes last
+
+    def end(self, room=False):
+        # the row is full, or a block ends
+        if self.row:
+            self.rows.append(self.row)
+            self.row = []
+            self.n = 0
+            if len(self.rows) >= self.most:
+                self.cut = True
+                raise Enough()
+        self.gap = False
+        if room and self.rows and self.rows[-1]:
+            self.rows.append([])
+
+    def put(self, s, link=None):
+        # one word, or a piece of it, without a space in it
+        c = "b" if self.link is not None else "y" if self.head else "w"
+        if link is None:
+            link = self.link
+        if not self.row and self.mark:
+            m = self.mark
+            self.mark = " " * len(m)
+            self.row = [(m, "d", None)]
+            self.n = len(m)
+            self.gap = False
+        if self.gap and self.row:
+            if self.n + 1 + len(s) > self.w:
+                self.end()
+                return self.put(s, link)
+            s = " " + s
+        self.gap = False
+        while self.n + len(s) > self.w:
+            k = self.w - self.n
+            if self.n > len(self.mark) and len(s) <= self.w:
+                k = 0
+            if k:
+                self.row.append((s[:k], c, link))
+                s = s[k:]
+            self.end()
+            if self.mark:
+                self.row = [(self.mark, "d", None)]
+                self.n = len(self.mark)
+        if self.row and self.row[-1][1:] == (c, link):
+            self.row[-1] = (self.row[-1][0] + s, c, link)
+        elif s:
+            self.row.append((s, c, link))
+        self.n += len(s)
+
+    def text(self, s):
+        if self.intitle:
+            self.title += plain(s)
+            return
+        s = plain(s)
+        if self.pre:
+            for k, x in enumerate(s.replace("\r", "").replace("\t", "    ").split("\n")):
+                if k:
+                    if not self.row:
+                        self.rows.append([])
+                    self.end()
+                if x:
+                    self.put(x)
+            return
+        w = s.split()
+        if not w:
+            self.gap = self.gap or bool(s)
+            return
+        if s[0] in " \n\t\r":
+            self.gap = True
+        self.put(w[0])
+        c = "b" if self.link is not None else "y" if self.head else "w"
+        n = self.n
+        acc = ""
+        for x in w[1:]:                 # (most words: they fit, with a space before them)
+            k = len(x) + 1
+            if n + k <= self.w:
+                acc += " " + x
+                n += k
+                continue
+            if acc:
+                self.row[-1] = (self.row[-1][0] + acc, c, self.link)
+                acc = ""
+            self.n = n
+            self.gap = True
+            self.put(x)
+            n = self.n
+        if acc:
+            self.row[-1] = (self.row[-1][0] + acc, c, self.link)
+        self.n = n
+        self.gap = s[-1] in " \n\t\r"
+
+    def tag(self, t):
+        end = t[:1] == "/"
+        k = 1 if end else 0
+        e = k
+        while e < len(t) and t[e] not in " \n\t\r/>":
+            e += 1
+        n = t[k:e].lower()
+        if n == "title" and not self.rows:
+            self.intitle = not end
+            return
+        if n in SKIP and not end and t[-1:] != "/" and n != "head":
+            self.skip = n
+            return
+        if n == "main" and not end and not self.menu:
+            self.end()
+            self.menu = self.rows
+            self.rows = []
+        if n == "a":
+            self.link = None
+            h = None if end else attr(t, "href")
+            if h and h[:1] != "#" and h[:11].lower() != "javascript:":
+                self.links.append(h)
+                self.link = len(self.links) - 1
+        elif n == "br":
+            if not self.row and self.rows:
+                self.rows.append([])
+            self.end()
+        elif n == "img":
+            s = attr(t, "alt")
+            if s:
+                self.text("[" + s[:60] + "]")
+        elif n == "td" or n == "th":
+            if self.row and not end:
+                self.gap = True
+                self.put("|" if n == "td" else "|")
+                self.gap = True
+        elif n == "li":
+            self.end()
+            self.mark = "" if end else "  " * min(self.deep - 1, 3) + "* "
+        elif n == "input" or n == "button" or n == "textarea":
+            self.field(t, n, end)
+        elif n in BLOCK:
+            self.end(n in ROOM and not (self.deep > (1 if end else 0) and n in ("ul", "ol", "p")))
+            if n in ("ul", "ol"):
+                self.deep = max(0, self.deep + (-1 if end else 1))
+                self.mark = ""
+            elif n == "pre":
+                self.pre = 0 if end else 1
+            elif n == "hr":
+                self.put("-" * self.w)
+                self.end()
+            elif n[0] == "h" and n[1:].isdigit():
+                self.head = 0 if end else 1
+            elif n == "form":
+                self.form = None if end or (attr(t, "method") or "get").lower() != "get" else (attr(t, "action") or "", [])
+
+    def field(self, t, n, end):
+        # a line to type in a form that asks with GET (searches)
+        if self.form is None or end or n == "button":
+            return
+        k = (attr(t, "type") or "text").lower()
+        name = attr(t, "name")
+        if k == "hidden" and name:
+            self.form[1].append((name, attr(t, "value") or ""))
+        elif k in ("text", "search") and name:
+            self.links.append((self.form[0], name, self.form[1]))
+            self.gap = True
+            self.put("[" + (attr(t, "placeholder") or attr(t, "value") or "type")[:18].replace(" ", "_") + "___]", len(self.links) - 1)
+            self.gap = True
+
+    def feed(self, s):
+        b = self.buf + s
+        k = 0
+        n = len(b)
+        while k < n:
+            if self.skip:
+                e = b.find("</" + self.skip, k)
+                if e < 0:
+                    e = b.lower().find("</" + self.skip, k)
+                if e < 0:
+                    k = max(k, n - len(self.skip) - 2)
+                    break
+                self.skip = ""
+                k = b.find(">", e)
+                if k < 0:
+                    self.skip, k = "x", e       # (the end of that tag is still to come)
+                    self.skip = b[e + 2:e + 2 + 8].split(">")[0].strip().lower() or "x"
+                    break
+                k += 1
+                continue
+            e = b.find("<", k)
+            if e < 0:
+                # the last word may go on in the next piece
+                e = n
+                while e > k and n - e < 40 and b[e - 1] not in " \n\t":
+                    e -= 1
+                if e > k:
+                    self.text(b[k:e])
+                k = e
+                break
+            if e > k:
+                self.text(b[k:e])
+                k = e
+            if b[e:e + 4] == "<!--":
+                e = b.find("-->", k + 4)
+                if e < 0:
+                    break
+                k = e + 3
+                continue
+            e = b.find(">", k)
+            if e < 0:
+                break
+            self.tag(b[k + 1:e])
+            k = e + 1
+        self.buf = b[k:]
+
+    def done(self):
+        try:
+            if self.buf and not self.skip and self.buf[0] != "<":
+                self.text(self.buf)
+            self.end()
+        except Enough:
+            pass
+        self.buf = ""
+        while self.rows and not self.rows[-1]:
+            self.rows.pop()
+        if self.menu:
+            self.rows += [[], [("-- Menu --", "y", None)]] + self.menu
+            self.menu = []

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>4. Files and folders</title><body><h1>4. Files and folders</h1>
+<ul>
+<li><b>ls</b>, <b>ls -l</b>, <b>ls -a</b>: what is here; with sizes and dates; with hidden files too
+<li><b>cd folder</b>, <b>cd ..</b>, <b>cd</b>, <b>cd -</b>: go into it, one up, home, back to where you were
+<li><b>pwd</b>: where am I?
+<li><b>cat file</b>, <b>less file</b>: show a file; page through a long one (CLEAR leaves)
+<li><b>cp a b</b>, <b>cp -r a b</b>: copy a file, a folder
+<li><b>mv a b</b>: rename or move
+<li><b>rm a</b>, <b>rm -r folder</b>: delete. <b>There is no bin.</b> <b>rm -i</b> asks first
+<li><b>mkdir a</b>, <b>touch a</b>: make a folder, an empty file
+<li><b>find -name '*.txt'</b>: look for files by name
+<li><b>grep word *.txt</b>: look for text in files
+</ul>
+<pre>$ cd school
+$ cp homework.txt old.txt
+$ mv old.txt monday.txt
+$ grep page *.txt
+homework.txt:read page 12
+monday.txt:read page 12
+$ rm monday.txt
+$ cd</pre>
+<p>Your own files belong in your home folder, <b>/home/evo</b>. The rest is the system: <b>/etc</b> has settings, <b>/usr/bin</b> programs, and <b>/tmp</b> is empty again after each start.
+<p>Would you rather see it than type it? <b>sudo pacman -S files</b>, then <b>files</b>.
+<p><a href=m5.html>Next: 5. Writing: the editor</a>
+<p><a href=manual.html>All chapters</a>
+<p><a href=index.html>Start page</a></body></html>

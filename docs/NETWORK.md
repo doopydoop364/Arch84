@@ -155,3 +155,8 @@ without large files (`filter blob:limit`), unpacks it (`ti_system.inflate`, delt
   computer when it is used, because https begins there. With TLS on the calculator it would not.
 - `git login` is GitHub's device flow (RFC 8628). The client id of the OAuth app Arch84 (registered by the owner, 2026-12-30) is in `lib/git/key`; it is public. With a token made by hand: `git login --token`.
 - `test_git_net.py` runs all of it against the real `git-http-backend`.
+
+## Web pages
+Operation 9 (`op_web`, `tools/a84web.py`) gets a page for `lynx`: from any public address, by http or https, up to 1.5 MB. The name is looked up on the computer, all of its addresses have to be public,
+and the connection goes to the one that was checked; the same for each redirect. So a page cannot send the browser into the network at home. What may be opened there:
+`web_home = nas.lan 10.0.0.68` in `~/.config/arch84/bridge.conf`. No cookies, no passwords, nothing is kept. Styles, scripts and most attributes are left out on the way (`slim`).
