@@ -12,7 +12,7 @@ PAGES.append(
     'software\tsoftware\tthe Store (also in startx): all packages in a list, to read about, install and remove\n'
     'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
     "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
-    "ssh\tssh [-p PORT] [-l USER] [USER@]HOST COMMAND\trun a command on another computer (a public address). Encrypted on the calculator. The first time compare the server's key; the password is asked under the violet bar. A pipe goes to the command\n"
+    "ssh\tssh [-p PORT] [-l USER] [USER@]HOST [COMMAND]\ta shell (or one command) on another computer, a line at a time: no vim or htop. exit or ~. ends it, CLEAR is Ctrl+C. First time: compare the server's key. A pipe goes to the command\n"
     'ssh-keygen\tssh-keygen -R HOST | -R [HOST]:PORT\tforget the key of a server, after a question under the violet bar: for one that was set up anew. The next ssh shows its new key: compare it\n'
 )
 PAGES.append(

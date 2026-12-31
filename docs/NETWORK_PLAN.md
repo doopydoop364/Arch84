@@ -221,7 +221,10 @@ way past it but `ssh-keygen -R NAME`. The known servers are an own record, signe
 shows only stars; a server's name that does not fit on the screen gets a no. `native/netmod/remote.c` joins ssh.c to a TCP connection: Python opens it and hands its number over (NET_SSH, SSH_BEGIN),
 and from then on `talk.c` refuses to read or write it for Python. `A84SS.py` is `ssh [-p PORT] [USER@]HOST COMMAND` (package `openssh`): password only, output, errors, a pipe to the command, its number.
 A server whose key has changed is refused until
-`ssh-keygen -R HOST` (asked in C too: a program must not make the calculator forget a server). Also missing: a shell, the user's own key,
+`ssh-keygen -R HOST` (asked in C too: a program must not make the calculator forget a server). Without a command it is a shell in a
+"dumb" terminal, a line at a time (`A84SS.Live`): the line editor stays as it is and only the keyboard under it is another one, which carries the network on while it waits for a key. CLEAR sends
+Ctrl+C, `~.` hangs up. A question with "assword" or "assphrase" in it hides what is typed, but that line does pass through Python, unlike the password of ssh itself. No vim or htop: they need single
+keys and a whole terminal. While such a shell is open the calculator does not switch itself off. Still missing: the user's own key,
 `keyboard-interactive`. OpenSSH 10 writes a warning to its log that curve25519 alone is not safe against quantum computers (it wants mlkem768x25519): for later, with TLS 1.3.
 In the emulator: `uname -a` 8.4 s with the typing of the password, 3,000 lines 12.7 s.
 

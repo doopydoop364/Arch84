@@ -382,6 +382,67 @@ class ServiceTests(unittest.TestCase):
         self.says = []                                          # CLEAR
         self.assertEqual(self.ssh(me + "@git.example.org true"), (255, "", "ssh: no password"))
 
+    def live(self, *steps):
+        # a shell: (what must be on the screen at the end of the last line, what is typed then) ... -> the number, all lines
+        import A84UI
+        alpha, norm, sec = [{v: k for k, v in d.items()} for d in (A84UI.ALPHA, A84UI.NORM, A84UI.SEC)]
+        codes = lambda t: [k for c in t for k in ((105,) if c == "\n" else (45,) if c == "\3" else (norm[c],) if c in norm else (31, alpha[c]) if c in alpha else
+                                                  (21, sec[c]) if c in sec else (31, 21, alpha[c.lower()]))]
+        term, steps, keys, all = A84UI.TiTerm(None), list(steps), [], []
+
+        class Ti:
+            up = False
+            disp_clr = lambda s: setattr(self, "strip", None)       # (the whole screen: also the frame at the bottom)
+
+            def get_key(s, w):
+                s.up = not s.up
+                if not keys and steps and (term.lines[-1:] or [""])[-1].endswith(steps[0][0]) | shown[0].endswith(steps[0][0]):
+                    keys.extend(codes(steps.pop(0)[1]))
+                    shown[0] = "?"
+                return keys.pop(0) if keys and s.up else 0
+        shown = [""]
+        term.ti, term.paint = Ti(), lambda rows: setattr(term, "stale", False)
+        term.draw = lambda prompt, ed: shown.__setitem__(0, prompt)
+        echo = term.echo
+        term.echo = lambda t: (all.append(t), echo(t))
+        term.stale = False
+        self.sh.term, term.cols, self.sh._sink, self.last = term, 31, None, term
+        try:
+            r = self.ssh(pwd.getpwuid(os.getuid()).pw_name + "@git.example.org")
+        finally:
+            self.sh.term = self.t
+        self.assertEqual((steps, keys), ([], []))
+        self.assertIsInstance(term.ti, Ti)
+        return r, all
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_a_shell(self):
+        rc = os.path.join(self.dir.name, "sh")          # (not the shell of whoever runs this test, with its own files)
+        with open(rc, "w") as f:
+            f.write("#!/bin/sh\nPS1='there> ' ENV= exec /bin/sh -i\n")
+        os.chmod(rc, 0o755)
+        self.sshd("ForceCommand " + rc)
+        self.says = [1, b"blue sky"]
+        r, all = self.live(("there> ", "echo a$((6*7))b\n"), ("there> ", "echo Long line that is wider than 31 $((40+2))\n"), ("there> ", "echo 1122  33; tty >&2; stty size\n"),
+                           ("there> ", "sleep 30\n"), ("sleep 30", "\3"), ("there> ", "read x; echo got $x\n"), ("got $x", "typed\n"),
+                           ("there> ", "sleep 2; echo late\n"), ("late", "true\n"), ("there> ", "exit 5\n"))
+        self.assertNotIn("reset", self.last.__dict__)
+        self.assertEqual((r[0], r[2]), (5, ""))
+        for line in "there> echo a$((6*7))b", "a42b", "Long line that is wider than 31 42", "1122 33", "typed", "got typed", "late":
+            self.assertEqual(all.count(line), 1, (line, all))
+        self.assertEqual(len([x for x in all if x.startswith("/dev/pts/")]), 1, all)
+        self.assertIn("9 31", all)
+        # what comes while nobody types is on the screen without a key: "3" can only be typed after it was seen
+        self.says = [b"blue sky"]
+        r, all = self.live(("there> ", "sleep 2; printf 'now? '; read x; exit $x\n"), ("now? ", "3\n"))
+        self.assertEqual(r[0], 3)
+        self.says = [b"blue sky"]
+        r, all = self.live(("there> ", "~.\n"))
+        self.assertEqual((r[0], r[2]), (255, "ssh: disconnected"))
+        self.says = [b"blue sky"]
+        r, all = self.live(("there> ", "stty -echo; printf 'Password: '; read p; stty echo; echo; echo $p | rev\n"), ("Password: ", "abc\n"), ("there> ", "exit\n"))
+        self.assertEqual((r[0], "cba" in all, [x for x in all if "abc" in x]), (0, True, []))
+
     @unittest.skipUnless(SSHD, "needs sshd")
     def test_another_key_than_the_last_time(self):
         me, print_ = self.sshd()
