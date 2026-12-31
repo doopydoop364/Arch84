@@ -243,6 +243,11 @@ class KeyTests(unittest.TestCase):
         self.assertEqual((r, self.ask(3, b"", b"h", 15)[0], self.ask(3, b"", b"h" * 63, 9)[0]), (1, 0, 0))
         self.assertIn("\ngit.example.org\n", said)
 
+    def test_the_own_key(self):
+        r, said = self.ask(4, b"", b"eli@git.example.org", 9)
+        self.assertEqual((r, self.ask(4, b"", b"h", 15)[0], self.ask(4, b"", b"h" * 63, 9)[0], self.ask(5, b"", b"", 9)[0], self.ask(5, b"", b"", 15)[0]), (1, 0, 0, 1, 0))
+        self.assertIn("\neli@git.example.org\n", said)
+
     def test_an_unknown_server(self):
         code = bytes(range(200, 232))
         r, said = self.ask(1, code, b"git.example.org", 9)
@@ -267,6 +272,14 @@ class KeyTests(unittest.TestCase):
         self.assertEqual(self.c.arch84_keys_same(), 1)
         self.assertEqual((self.do(H + GET, b"server-1")[2], self.do(NTH)[1:4]), (b"\x11" * 32, before))
         self.assertNotIn(b"\x11" * 32, b"".join(self.raw()))
+        O = 512                                     # the user's own key: a third one, that no ninth server pushes out
+        self.do(O + KEEP, b"ed25519\0", b"\x22" * 32)
+        for i in range(9):
+            self.do(H + KEEP, b"host-%03d" % i, b"\x33" * 32)
+        self.assertEqual((self.do(O + GET, b"ed25519\0")[2], self.do(H + GET, b"ed25519\0")[0], self.do(O + 256 + GET, b"ed25519\0")[0]), (b"\x22" * 32, 0, 0))
+        self.assertNotIn(b"\x22" * 32, b"".join(self.raw()))
+        self.word("hides", 0)
+        self.assertEqual((self.c.arch84_keys_same(), self.do(O + GET, b"ed25519\0")[2]), (1, b"\x22" * 32))
 
 
 if __name__ == "__main__":

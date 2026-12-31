@@ -1,14 +1,14 @@
 # A84SS: ssh (Arch84 module, lazily loaded). The connection, its keys and both questions (is this the right server, the password) are C
 # (native/netmod/remote.c, ssh.c; arch84_keys.c): this opens the TCP connection, says what to run, and prints what comes back.
 import time
-from A84FS import ms_since, now_ms
+from A84FS import VFSError, ms_since, now_ms
 from A84CD import COMMANDS
 import A84NT
 from A84NT import NetError
 from A84NS import CANCEL
 
 NET_SSH, NET_SHUT = 18, -5
-SSH_BEGIN, SSH_TURN, SSH_ASK, SSH_WAYS, SSH_RUN, SSH_READ, SSH_WRITE, SSH_EOF, SSH_EXIT, SSH_FORGET = range(10)
+SSH_BEGIN, SSH_TURN, SSH_ASK, SSH_WAYS, SSH_RUN, SSH_READ, SSH_WRITE, SSH_EOF, SSH_EXIT, SSH_FORGET, SSH_MINE = range(11)
 ASKS, READY, IN, RUNS, DONE, OVER = 3, 5, 7, 9, 10, 11
 WHY = ("", "that is no ssh server", "the server has none of our ways to encrypt (chacha20-poly1305, ed25519, curve25519)", "a signature or a sum is wrong: somebody may be changing the messages",
        "the server breaks the rules of ssh", "the server sent a message that is too long", "the server ended the connection", "Host key verification failed.",
@@ -36,16 +36,17 @@ def text(sh, b, end, bad):
     return b[k:]
 
 
-def ask(sh):
+def ask(sh, word=0):
+    # word: the password, also if there is a key. -> 1: yes, 2: the key signs, 3: it must not; else no
     if hasattr(sh.term, "job"):
         raise NetError("not in the background: it asks something")
     sh.flush_out()
-    r = door(SSH_ASK)
+    r = door(SSH_ASK, bytes((word, 0, 0)))
     A84NT.give_back(sh.term)            # (C has drawn over the text)
-    return r == 1
+    return r
 
 
-def talk(sh, net, user, command, b, live):
+def talk(sh, net, user, command, b, live, word):
     # b: what the command gets to read -> the number it ended with
     tries = 0
     t0 = now_ms()
@@ -88,13 +89,15 @@ def talk(sh, net, user, command, b, live):
             ask(sh)                     # (a no: the next turn says so)
             t0 = now_ms()
         elif s == READY:
-            if tries == 3 or tries and not door(SSH_WAYS) & 2:
+            ways = door(SSH_WAYS)
+            if tries == 3 or ways and not ways & 2:
                 raise NetError(user + ": Permission denied")
             if tries:
                 sh.err("Permission denied, please try again.")
-            if not ask(sh):
+            r = ask(sh, word)
+            if r < 1:
                 raise NetError("no password")
-            tries += 1
+            tries += r == 1
             t0 = now_ms()
         elif s == IN:
             if live:
@@ -128,7 +131,10 @@ class Live:
             return 0
         if self.q:                      # (one for each question: all at once would look like a key that is held)
             return self.q.pop(0) if wait else 0
+        t0 = now_ms()
         while wait:
+            if ms_since(t0) > 900000:           # (the network keeps the calculator from switching itself off)
+                raise NetError("nobody here for 15 minutes: disconnected")
             k = self.ti.get_key(0)
             if k and k != 32:
                 return k
@@ -265,7 +271,52 @@ class Live:
             del term.reset
 
 
-def cmd_ssh(sh, args):
+def public(sh, make):
+    # the line for authorized_keys (or GitHub); make: a new key first
+    if not hasattr(time, "net"):
+        raise NetError("only Arch84 in flash has a network of its own")
+    if make and hasattr(sh.term, "job"):
+        raise NetError("not in the background: it may ask something")
+    A84NT.free(sh)
+    sh.flush_out()
+    b = bytearray(36)
+    b[0], b[1] = SSH_MINE, make
+    try:
+        r = time.net(NET_SSH, b)
+    except OSError:
+        raise NetError("this Arch84 came without the network part")
+    finally:
+        time.net()
+        if make:
+            A84NT.give_back(sh.term)
+    if r:
+        raise NetError("the old key stays" if r == NET_SHUT else "the key cannot be saved" if make else "there is no key yet: ssh-keygen")
+    b = b"\0\0\0\x0bssh-ed25519\0\0\0 " + bytes(b[4:])
+    s = ""
+    for i in range(0, 51, 3):
+        n = b[i] << 16 | b[i + 1] << 8 | b[i + 2]
+        for k in 18, 12, 6, 0:
+            s += "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"[n >> k & 63]
+    return "ssh-ed25519 " + s + " " + sh.k.env.get("USER", "evo") + "@" + sh.k.hostname() + "\n"
+
+
+def cmd_copy_id(sh, args):
+    # ssh-copy-id [-p PORT] [USER@]HOST: the server learns our key; for this once with the password
+    try:
+        if len(args) not in (1, 3) or args[-1][:1] == "-":
+            raise NetError("usage: ssh-copy-id [-p PORT] [USER@]HOST")
+        line = public(sh, 0)
+    except NetError as e:
+        sh.err("ssh-copy-id: " + str(e))
+        return 1
+    r = cmd_ssh(sh, args + ["umask 077; mkdir -p .ssh && cat >> .ssh/authorized_keys"], line.encode())
+    if not r:
+        sh.out("The server knows the key now\n")
+    return r
+
+
+def cmd_ssh(sh, args, give=None):
+    # give: for ssh-copy-id: what the command reads, and the password signs in
     # ssh [-p PORT] [-l USER] [USER@]HOST [COMMAND]
     user, port, i = sh.k.env.get("USER", "evo"), "22", 0
     while args[i:i + 1] in (["-p"], ["-l"], ["-T"]):
@@ -284,6 +335,8 @@ def cmd_ssh(sh, args):
         return 255
     from A84CD import ends
     b = "".join([a + e for a, e in ends(sh, "-")]).encode() if sh.stdin is not None else b""
+    if give:
+        b = give
     live = not command and sh.stdin is None             # (a pipe without a command: it is the shell that reads it)
     if live and (hasattr(sh.term, "job") or sh._sink is not None):
         sh.err("ssh: a shell needs the screen and the keys: ssh HOST COMMAND")
@@ -299,7 +352,7 @@ def cmd_ssh(sh, args):
             try:
                 if door(SSH_BEGIN, bytes((t.i, port >> 8, port & 255)) + host.encode() + b"\0" + user.encode() + b"\0"):
                     raise NetError("not a name for a server or a user")
-                return talk(sh, net, user, command, b, live)
+                return talk(sh, net, user, command, b, live, 1 if give else 0)
             finally:
                 t.close()
         finally:
@@ -312,12 +365,30 @@ def cmd_ssh(sh, args):
 
 
 def cmd_keygen(sh, args):
+    # ssh-keygen: a key of our own; -y: its public half again
+    if not args or args == ["-t", "ed25519"] or args == ["-y"]:
+        try:
+            line = public(sh, 0 if args == ["-y"] else 1)
+            sh.out(line)
+            if args != ["-y"]:
+                d = sh.k.env["HOME"] + "/.ssh"
+                if not sh.vfs.isdir(d):
+                    sh.vfs.mkdir(d)
+                sh.vfs.write(d + "/id_ed25519.pub", line)
+                sh.out("Give this line to the servers: ssh-copy-id USER@HOST\n")
+                import A84QD
+                if not A84QD.on(sh.k.storage):
+                    sh.out("Your files are not encrypted: whoever has this calculator can sign in too. sudo cryptsetup encrypt\n")
+            return 0
+        except (NetError, VFSError) as e:
+            sh.err("ssh-keygen: " + str(e))
+            return 1
     # ssh-keygen -R HOST, or [HOST]:PORT as OpenSSH writes it: C asks first, or any program could make us forget a server
     host, port = "".join(args[1:]).lower(), "22"
     if host[:1] == "[" and "]:" in host:
         host, port = host[1:].split("]:", 1)
     if len(args) != 2 or args[0] != "-R" or not host or not port.isdigit() or not 0 < int(port) < 65536:
-        sh.err("ssh-keygen: usage: ssh-keygen -R HOST | -R [HOST]:PORT")
+        sh.err("ssh-keygen: usage: ssh-keygen [-y] | -R HOST | -R [HOST]:PORT")
         return 1
     port = int(port)
     if hasattr(sh.term, "job"):
@@ -343,4 +414,4 @@ def cmd_keygen(sh, args):
         return 1
 
 
-COMMANDS.update({"ssh": cmd_ssh, "ssh-keygen": cmd_keygen})
+COMMANDS.update({"ssh": cmd_ssh, "ssh-keygen": cmd_keygen, "ssh-copy-id": cmd_copy_id})

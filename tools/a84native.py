@@ -15,7 +15,7 @@ SAVES = ["A84", "A84E", "A84K", "A84C", "A84Q", "ZTM"] + ["SHIS%d" % i for i in 
 PARTS = [m + chr(c) for m in ("mpi", "mqi") for c in range(ord("a"), ord("z") + 1)]
 SLOTS = ["evp" + chr(c) for c in range(ord("a"), ord("p") + 1)]
 FILLER = "evpz"
-PAIRS = ["NETKEYE", "NETKEYF", "NETSSHE", "NETSSHF"]      # the keys of paired computers, and of the servers that ssh knows (arch84_keys.c)
+PAIRS = ["NETKEYE", "NETKEYF", "NETSSHE", "NETSSHF", "NETOWNE", "NETOWNF"]    # the keys of paired computers, of the servers that ssh knows, and the user's (arch84_keys.c)
 
 
 def item(evo, name):

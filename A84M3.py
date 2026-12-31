@@ -13,23 +13,24 @@ PAGES.append(
     'sort\tsort [-bcfhnrsuV] [-t C] [-k N[.C][,M][nr...]] [-o FILE] [FILE...]\tsort lines; -r reverse, -n numeric, -h sizes like 2K, -V versions, -f ignore case, -u drop duplicates, -k by the fields N to M, -t what is between fields, -c only check, -o write to a file\n'
     "source\tsource FILE [ARG...]\trun FILE's lines in this shell, e.g. source ~/.ashrc\n"
     "ssh\tssh [-p PORT] [-l USER] [USER@]HOST [COMMAND]\ta shell (or one command) on another computer, a line at a time: no vim or htop. exit or ~. ends it, CLEAR is Ctrl+C. First time: compare the server's key. A pipe goes to the command\n"
-    'ssh-keygen\tssh-keygen -R HOST | -R [HOST]:PORT\tforget the key of a server, after a question under the violet bar: for one that was set up anew. The next ssh shows its new key: compare it\n'
+    'ssh-copy-id\tssh-copy-id [-p PORT] [USER@]HOST\tgive your key (ssh-keygen) to a server, with the password; from then on ssh needs only an ENTER. For GitHub copy the line of ssh-keygen -y\n'
 )
 PAGES.append(
+    'ssh-keygen\tssh-keygen [-y] | -R HOST | -R [HOST]:PORT\ta key of your own: made and kept where no program can read it, and each use is asked. Prints the public line (-y: again). -R: forget a server that was set up anew\n'
     'startx\tstartx\tthe desktop. Arrows, a letter or 1-8 choose, ENTER opens, CLEAR leaves. In Console, exit goes back. Programs: NAME.desktop in /usr/share/applications (Name= Exec= Icon=)\n'
     'stat\tstat FILE...\tsize, mode, owner and date of files\n'
     "su\tsu [-] [-c COMMAND] [USER]\tbecome USER (or root); exit goes back. -: also go to their home. Asks for that user's password once there are passwords (man passwd); without one that account is locked then\n"
     'sudo\tsudo [-u USER] COMMAND | -i | -k\trun COMMAND as root, or as USER. -i: a root shell, exit goes back. Users in the group wheel may (man useradd). Asks for your password, if you have one, every 5 minutes; -k: again at once\n'
-    'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
 )
 PAGES.append(
+    'sync\tsync [-f]\tsave the filesystem now; -f overwrites a save that failed to load\n'
     'systemctl\tsystemctl [--now] VERB [UNIT...]\tin /etc/systemd/system: x.service: ExecStart=COMMAND, WantedBy=multi-user.target; Type=simple stays, Restart=always. x.timer runs it: OnCalendar=Mon..Fri 07:30, OnUnitActiveSec=5min. Verbs: enable disable start stop restart status cat list-units list-timers\n'
     'tail\ttail [-qv] [-n N] [-c N] [FILE...]\tlast N lines (default 10); -n +N: from line N on\n'
     'tee\ttee [-a] FILE...\tcopy standard input to the output and to the files; -a appends\n'
     'test\ttest EXPR   or   [ EXPR ]\tconditions for scripts: -e -f -d -L -s -r -w -x PATH, -z -n STRING, A = B, A != B, A -eq|-ne|-lt|-le|-gt|-ge B, A -nt|-ot B (newer, older file), ! EXPR, X -a Y, X -o Y. Status 0 = true\n'
-    'theme\ttheme [NAME]\tthe colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme\n'
 )
 PAGES.append(
+    'theme\ttheme [NAME]\tthe colours of the terminal: lists them (* is the one in use), or takes another one and keeps it in /etc/theme\n'
     'time\ttime COMMAND\thow long COMMAND takes\n'
     "timedatectl\ttimedatectl [status | set-ntp true | set-timezone ZONE | set-time 'YYYY-MM-DD HH:MM']\tshow the clock, take it from the computer, or set it by hand; ZONE is like UTC-5 or UTC+5:30, or local for the computer's\n"
     'timeout\ttimeout SECONDS COMMAND\tstop COMMAND after that time (1.5, 2m); $? is 124 then\n'

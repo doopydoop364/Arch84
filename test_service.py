@@ -62,7 +62,7 @@ class ServiceTests(unittest.TestCase):
         self.strip, self.queue, self.mine, self.loads, self.mod = None, [], {PC: PC + KEY + b"pc".ljust(16, b"\0")}, 0, None
         self.lose, rnd = 0.0, random.Random(4)
 
-        self.hosts, self.asked, self.says = {}, [], []
+        self.hosts, self.asked, self.says, self.own = {}, [], [], None
 
         def keys(_, what, p):
             who = ctypes.string_at(p, 8)
@@ -70,8 +70,10 @@ class ServiceTests(unittest.TestCase):
                 self.hosts[who] = ctypes.string_at(p, 56)
             if what == 256 + 4:
                 return self.hosts.pop(who, None) is not None
+            if what == 512 + 3:
+                self.own = ctypes.string_at(p, 56)
             if what >= 256:
-                b = self.hosts.get(who)
+                b = self.hosts.get(who) if what < 512 else self.own
                 if b:
                     ctypes.memmove(p, b, 56)
                 return bool(b)
@@ -334,8 +336,15 @@ class ServiceTests(unittest.TestCase):
             subprocess.run([CC, "-shared", "-fPIC", "-o", so, so + ".c"], check=True)
         if not os.path.exists(k):
             subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", k], check=True)
+        # what runs there runs as whoever tests: in a folder of its own, or ssh-copy-id would write into the real ~/.ssh
+        home, first = os.path.join(d, "home"), os.path.join(d, "first")
+        os.makedirs(home, exist_ok=True)
+        with open(first, "w") as f:
+            f.write("#!/bin/sh\nexport HOME=%s\ncd $HOME || exit 99\nexec /bin/sh -c \"$SSH_ORIGINAL_COMMAND\"\n" % home)
+        os.chmod(first, 0o755)
+        more = [x for x in more if x[:5] == "Force"] + ["ForceCommand " + first] + [x for x in more if x[:5] != "Force"]       # (the first one counts)
         with open(conf, "w") as f:
-            f.write("HostKey %s\nUsePAM no\nPidFile none\nStrictModes no\nPasswordAuthentication yes\nPubkeyAuthentication no\n" % k + "".join([x + "\n" for x in more]))
+            f.write("HostKey %s\nUsePAM no\nPidFile none\nStrictModes no\nAuthorizedKeysFile %s/.ssh/authorized_keys\n" % (k, home) + "".join([x + "\n" for x in more]) + "PasswordAuthentication yes\n")
 
         class Socket(socket.socket):
             def connect_ex(s, to):
@@ -414,6 +423,42 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((steps, keys), ([], []))
         self.assertIsInstance(term.ti, Ti)
         return r, all
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_a_key_of_our_own(self):
+        me, _ = self.sshd()
+        out, err = [], []
+        self.sh.out, self.sh.err = out.append, err.append
+        self.assertEqual((A84SS.cmd_keygen(self.sh, ["-y"]), A84SS.cmd_copy_id(self.sh, ["h"]), self.own), (1, 1, None))
+        self.assertIn("no key yet", err[0])
+        self.assertEqual((A84SS.cmd_keygen(self.sh, []), self.asked), (0, []))
+        line = out[0]
+        with open(os.path.join(self.dir.name, "mine.pub"), "w") as f:
+            f.write(line)
+        self.assertIn("(ED25519)", subprocess.run(["ssh-keygen", "-lf", f.name], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(self.sh.vfs.read(self.sh.k.env["HOME"] + "/.ssh/id_ed25519.pub"), line)
+        self.assertNotIn(base64.b64encode(self.own[8:40]).decode()[:40], "".join(out))
+        who = me.encode() + b"@git.example.org"
+        self.says = [1, b"blue sky"]                    # a new server, and the password: not the key, which it cannot know
+        self.sh.stdin = None
+        self.assertEqual(A84SS.cmd_copy_id(self.sh, [me + "@git.example.org"]), 0)
+        self.assertEqual([a[0] for a in self.asked], [1, 2])
+        with open(os.path.join(self.dir.name, "home", ".ssh", "authorized_keys")) as f:
+            self.assertEqual(f.read(), line)
+        self.asked, self.says = [], [1]
+        self.assertEqual(self.ssh(me + "@git.example.org echo in; cat"), (0, "in\n", ""))
+        self.assertEqual(self.asked, [(4, who, None)])                                  # it is asked each time
+        self.asked, self.says = [], [0, b"blue sky"]                                    # not with the key: with the password
+        self.assertEqual((self.ssh(me + "@git.example.org echo in"), [a[0] for a in self.asked]), ((0, "in\n", ""), [4, 2]))
+        old = self.own
+        self.asked, self.says = [], [0, 1]
+        self.assertEqual((A84SS.cmd_keygen(self.sh, []), self.own == old, A84SS.cmd_keygen(self.sh, []), self.own == old), (1, True, 0, False))
+        self.assertEqual([a[0] for a in self.asked], [5, 5])
+        self.asked, self.says = [], [1, b"blue sky"]                                    # one that it does not know: then the password
+        self.assertEqual((self.ssh(me + "@git.example.org echo in"), [a[0] for a in self.asked]), ((0, "in\n", ""), [4, 2]))
+        self.sshd("PasswordAuthentication no")
+        self.asked, self.says = [], [1]
+        self.assertEqual((self.ssh(me + "@git.example.org true"), len(self.asked)), ((255, "", "ssh: " + me + ": Permission denied"), 1))
 
     @unittest.skipUnless(SSHD, "needs sshd")
     def test_a_shell(self):

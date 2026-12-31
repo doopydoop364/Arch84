@@ -1,5 +1,6 @@
 /* arch84_keys.c: which computers this calculator is paired with (docs/NETWORK_PLAN.md, "Pairing"), and the question on the screen that decides it.
  *
+ * The user's own key for ssh: a third one, NETOWN (KEYS_OWN + ..), with the 32 secret bytes as the key of one entry.
  * And which servers `ssh` knows, by their keys: the same kind of record, NETSSH, where `who` is the start of the SHA-256 of "name:port" (KEYS_HOSTS + ..).
  *
  * One record in the Archive, NETKEY, that no function of Python can read, write, delete or list: those end every name with A to D (arch84_store.c) or take only
@@ -18,8 +19,8 @@ typedef struct { uint8_t me[8]; mod_pair p[MANY]; } keys_t;
 static struct { uint8_t h[8 + HEAD]; keys_t k; uint8_t end[TAG + 4]; } R;       /* (8: what the OS writes before each record) */
 static keys_t K;
 static uint8_t many, there, sealed;          /* there: K is what is stored */
-static uint8_t hosts;                        /* which record: 0 NETKEY, 1 NETSSH */
-#define LABEL (hosts ? "ssh" : "net")        /* (it is in what is signed: one cannot be put in the place of the other) */
+static uint8_t hosts;                        /* which record: 0 NETKEY, 1 NETSSH, 2 NETOWN */
+#define LABEL ("net\0ssh\0own" + 4 * hosts)        /* (it is in what is signed: one cannot be put in the place of the other) */
 /* Each pairing costs one, until the next start: a program that sits in between could else begin again until both numbers are the same by chance. Here and not
  * in the module, whose memory Python can have made new */
 #define TRIES 10
@@ -29,7 +30,7 @@ int arch84_hides(void);         /* arch84_store.c: are files written encrypted n
 static uint32_t name_len;
 static const uint16_t *name(int s) {
     static uint16_t n[7];
-    const char *w = hosts ? "NETSSHE" : "NETKEYE";
+    const char *w = "NETKEYE\0NETSSHE\0NETOWNE" + 8 * hosts;
     for (int i = 0; i < 7; i++) n[i] = (uint16_t)(0xE800u + w[i] - 'A');
     n[6] = (uint16_t)(n[6] + s);
     name_len = sizeof n;
@@ -105,7 +106,7 @@ out:
 /* `cryptsetup` calls this with the other files, so that the restart after it erases the readable copy of this one too */
 int arch84_keys_same(void) {
     int r = 1;
-    for (hosts = 0; hosts < 2; hosts++) {
+    for (hosts = 0; hosts < 3; hosts++) {
         load();
         r &= !there || sealed == arch84_hides() || save();
         memset(&K, 0, sizeof K);
@@ -116,8 +117,9 @@ int arch84_keys_same(void) {
 /* for the module (mod.h, KEYS_..); p: a mod_pair, behind it 8 bytes: our name */
 int arch84_keys(int what, mod_pair *p) {
     uint8_t *me = (uint8_t *)(p + 1);
-    hosts = what >= KEYS_HOSTS;
-    if (hosts) what -= KEYS_HOSTS;
+    if (what < 0 || what >= KEYS_OWN + 256) return 0;
+    hosts = (uint8_t)(what >> 8);
+    what &= 255;
     if (hosts && what < KEYS_GET) return 0;
     load();
     int r = 0;
@@ -229,7 +231,8 @@ static int type(char *to, uint32_t most) {
 }
 
 /* ASK_PAIR: code: the number, who: the computer. ASK_HOST: code: the 32 bytes of the fingerprint, who: the server. ASK_SECRET: who: "user@server"; what was typed goes
- * to code (ASK_ROOM bytes). ASK_FORGET: who: the server. The user must see the whole name, so one that is too long gets a no */
+ * to code (ASK_ROOM bytes). ASK_FORGET: who: the server. ASK_KEY: who: "user@server": may the user's
+ * key sign there? ASK_RENEW: a new one? The user must see the whole name, so one that is too long gets a no */
 int arch84_ask(int kind, char *code, const char *who) {
     char big[33] = {0};
     int r = -1;
@@ -262,6 +265,15 @@ int arch84_ask(int kind, char *code, const char *who) {
         arch84_say("Only if it was set up anew.", 0, 100, 0xFFFF);
         arch84_say("Next time: compare its key!", 0, 118, 0xFFE0);
         arch84_say("ENTER  forget it", 0, 150, 0xFFFF);
+    } else if (kind == ASK_KEY) {
+        arch84_say("Sign in with your key as", 0, 38, 0xFFFF);
+        if (!show(who, 56)) r = 0;
+        arch84_say("ENTER  yes", 0, 150, 0xFFFF);
+    } else if (kind == ASK_RENEW) {
+        arch84_say("Make a new ssh key?", 0, 38, 0xFFFF);
+        arch84_say("The old one is gone then, and", 0, 74, 0xFFE0);
+        arch84_say("no server knows the new one.", 0, 92, 0xFFE0);
+        arch84_say("ENTER  make a new one", 0, 150, 0xFFFF);
     } else {
         memset(code, 0, ASK_ROOM);
         arch84_say("Password for", 0, 38, 0xFFFF);
