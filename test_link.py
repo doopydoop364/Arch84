@@ -571,7 +571,7 @@ class CalculatorTests(unittest.TestCase):
                 self.log.append("down")
                 return None
             self.log.append((a[0], bytes(a[1][:4])))
-            return self.answer if a[0] == 6 else self.state if a[0] == 4 else 0 if a[0] != 3 or len(self.log) % 2 else 60
+            return self.answer if a[0] == 6 else self.state if a[0] == 4 else self.steps[a[1][0]] if a[0] == 7 else 0 if a[0] != 3 or len(self.log) % 2 else 60
         A84IP.TI, A84IP.A84NU.show, A84IP.time.net, self.t.ti = TI, lambda *a: self.shown.append("off"), net, Keys
 
         def back():
@@ -587,6 +587,33 @@ class CalculatorTests(unittest.TestCase):
         self.assertEqual(self.log[0], (1, bytes((10, 84, 0, 2))))
         self.assertIn((5, bytes((10, 84, 0, 1))), self.log)
         self.assertEqual((self.log[-1], self.shown[-1], "net" in self.BUSY), ("down", "off", False))
+
+    def pair(self, yes=1, ready=3):
+        self.steps = 0, ready, yes
+        write, busy = self.t.write, self.t.busy
+        self.t.write = lambda x: (self.log.append(x), write(x))[1]
+        self.t.busy = lambda: (self.log.append("paint"), busy())[1]
+        self.sh.vfs.uid = 0
+        try:
+            return self.run_("net pair")
+        finally:
+            del self.t.write, self.t.busy
+
+    def test_pair(self):
+        self.assertIn("Paired", self.pair())
+        words = [x for x in self.log if isinstance(x, str) or x[0] == 7 and x[1][0] == 2 or x[0] == 4]
+        i = [n for n, x in enumerate(words) if isinstance(x, str) and "Waiting for the yes" in x][0]
+        self.assertEqual((words[i - 1], words[i + 1]), ((7, b"\2"), "paint"))         # on the screen before it waits, not after
+        self.assertEqual([x for x in words[i + 2:] if x][0][0], 4)
+        self.assertEqual((self.log[-1] if isinstance(self.log[-1], tuple) else "", "net" in self.BUSY), ("", False))
+
+    def test_pair_no(self):
+        out = self.pair(yes=0)
+        self.assertIn("not paired", out)
+        self.assertNotIn("Waiting", out)
+        self.assertIn("--pair", self.pair(ready=2))
+        self.sh.vfs.uid = 1000
+        self.assertIn("only root", self.run_("net pair"))
 
     def test_cancel_gives_everything_back(self):
         self.answer, self.cancel = -2, 9

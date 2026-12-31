@@ -80,6 +80,13 @@ class Net:
                            "not paired with this computer: sudo net pair")
 
 
+def say(sh, s):
+    # now, not when the command ends: somebody waits for it
+    sh.out(s)
+    sh.flush_out()
+    sh.term.busy()
+
+
 def pair(sh):
     if hasattr(sh.term, "job"):
         raise NetError("not in the background: it asks something")
@@ -87,7 +94,7 @@ def pair(sh):
     try:
         if time.net(NET_PAIR, bytearray(1)):
             raise NetError("cannot begin")
-        sh.out("Now on the computer: python3 tools/a84bridge.py --pair\n")
+        say(sh, "Now on the computer: python3 tools/a84bridge.py --pair\n")
         r = net.until(NET_PAIR, 1, (2, 3), 60)
         if r != 3:
             raise NetError("the computer does not pair now: first start --pair there" if r == 2 else "no answer from the bridge")
@@ -99,7 +106,7 @@ def pair(sh):
         if yes != 1:
             sh.err("net: not paired")
             return 1
-        sh.out("Waiting for the yes on the computer\n")
+        say(sh, "Waiting for the yes on the computer\n")
         if net.until(NET_STATE, 0, (3,), 90) != 3:
             raise NetError("no yes from the computer. sudo net pair again, or net unpair")
         sh.out("Paired\n")
