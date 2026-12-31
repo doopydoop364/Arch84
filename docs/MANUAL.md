@@ -296,7 +296,7 @@ Some teachers and exams do not allow programs like these. That is for you to fin
 | `quest` | learn Linux in 24 levels |
 | `cmatrix`, `cowsay`, `fortune` | for fun |
 
-`chip8` plays small games from the 1970s; alone it lists those you have. `evoker` lists the other programs of EVOKER 2, for example games, and `evoker NAME` starts one from here *(calculator)*.
+`chip8` plays small games from the 1970s; alone it lists those you have. `evoker` lists the other programs of EVOKER 2, for example games, and `evoker NAME` starts one from here *(calculator)*. The package `gameboy` brings one that plays Game Boy games (not Color, no sound); it is on the desktop, too. The games you send yourself, from a computer: `native/gameboy/send.py`.
 
 ## 12. Putting commands together
 

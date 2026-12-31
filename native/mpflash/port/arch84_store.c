@@ -229,7 +229,9 @@ mp_obj_t arch84_archive_free(void) {
  *   part(NAME)         -> its bytes, as they lie in flash; None: there is none
  *   part(NAME, n)      a new one of n bytes, 0: away with it
  *   part(NAME, at, b)  writes b there, and reads it back
- * Of the set that runs only the optional packs can be changed (MP?C...). A whole new one can be used after part(NAME). */
+ * Of the set that runs only the optional packs can be changed (MP?C...). A whole new one can be used after part(NAME).
+ * Other names than MP..: programs of EVOKER and Game Boy games (A84EP, for packages that bring one). Only over something of that kind. */
+bool arch84_a_program(const uint8_t *p, uint32_t len);      /* arch84_evapp.c */
 bool arch84_is_optional(uint32_t letter);   /* pack.c */
 void arch84_optional(void);
 bool arch84_mod_busy(const void *p);         /* arch84_mod.c */
@@ -278,9 +280,11 @@ mp_obj_t arch84_part(size_t cnt, const mp_obj_t *a) {
     if (!cnt) return me ? mp_obj_new_str(&c, 1) : mp_const_none;
     get_name(a[0], &n);
     n.len -= 2;
-    if (n.len != 8 || n.tok[0] != 0xE80C || (n.tok[1] != 0xE80F && n.tok[1] != 0xE810) || n.tok[2] != 0xE808) mp_raise_ValueError(NULL);
+    bool part = n.tok[0] == 0xE80C && (n.tok[1] == 0xE80F || n.tok[1] == 0xE810), other = !part;
+    if (part ? n.len != 8 || n.tok[2] != 0xE808 : n.len < 6) mp_raise_ValueError(NULL);
     p = where(&n, &len);
-    bool mine = n.tok[1] - 0xE80Fu + 'P' == (uint32_t)me;
+    if (other && cnt > 1 && p && !arch84_a_program((const uint8_t *)p, len)) mp_raise_ValueError(NULL);     /* somebody else's file */
+    bool mine = !other && n.tok[1] - 0xE80Fu + 'P' == (uint32_t)me;
     bool opt = mine && arch84_is_optional('A' + n.tok[3] - 0xE800u);
     if (cnt == 1) {
         if (opt) arch84_optional();
@@ -289,7 +293,7 @@ mp_obj_t arch84_part(size_t cnt, const mp_obj_t *a) {
     if (mine && (!opt || arch84_mod_busy((const void *)p))) mp_raise_ValueError(NULL);      /* nothing that Arch84 needs to run */
     uint32_t at = mp_obj_get_int(a[1]);
     if (cnt == 2) {
-        if (at && (at > 65000 || at + 60 + SPARE > ar_free()))
+        if (at && (at > (other ? 0x100000u : 65000u) || at + 60 + SPARE > ar_free()))
             mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("archive full"));
         if (p) ar_retire(CLS, n.tok, n.len, 0);
         if (opt) arch84_optional();

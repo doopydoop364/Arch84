@@ -20,10 +20,16 @@ class GB(c.Structure):
                 ("ly", c.c_uint8), ("wline", c.c_uint8), ("keys", c.c_uint8), ("rom", c.c_void_p),
                 ("rom_size", c.c_uint32), ("ram_size", c.c_uint32), ("ram", c.c_void_p), ("mbc", c.c_uint8), ("ram_on", c.c_uint8), ("mode", c.c_uint8),
                 ("bank_hi", c.c_uint8), ("bank", c.c_uint16), ("vram", c.c_uint8 * 0x2000), ("wram", c.c_uint8 * 0x2000),
-                ("oam", c.c_uint8 * 0xA0), ("io", c.c_uint8 * 0x80), ("hram", c.c_uint8 * 0x80), ("line", c.c_uint8 * 160)]
+                ("oam", c.c_uint8 * 0xA0), ("io", c.c_uint8 * 0x80), ("hram", c.c_uint8 * 0x80), 
+                ("sent_at", c.c_uint32), ("window", c.c_uint8), ("again", c.c_uint8), ("before", c.c_uint8), ("over", c.c_uint8), ("shade", c.c_uint8 * 32), ("line", c.c_uint8 * 176)]
 
 
-LINE = c.CFUNCTYPE(None, c.c_void_p, c.c_int, c.POINTER(c.c_uint8))
+LINE_C = c.CFUNCTYPE(None, c.c_void_p, c.c_int, c.POINTER(c.c_uint8), c.POINTER(c.c_uint8))
+
+
+def LINE(f=None):
+    """f(arg, y, the 160 shades)"""
+    return LINE_C(lambda a, y, d, s: f(a, y, [s[k] for k in d[:160]])) if f else LINE_C()
 
 
 def library(d):
@@ -33,7 +39,7 @@ def library(d):
                     "-o", so, HERE / "gb.c", HERE / "gb_cpu.c"], check=True)
     lib = c.CDLL(str(so))
     lib.gb_run.argtypes = [c.POINTER(GB)]
-    lib.gb_frame.argtypes = [c.POINTER(GB), LINE, c.c_void_p]
+    lib.gb_frame.argtypes = [c.POINTER(GB), LINE_C, c.c_void_p]
     lib.gb_start.argtypes = [c.POINTER(GB), c.c_void_p, c.c_uint32, c.c_void_p]
     return lib
 
@@ -439,9 +445,57 @@ def times(lib):
         code += b"\xAF\xEA\x00\x00\xFA\x05\xA0\x22\x18\xFE"
         want.append(255)                                # (switched off)
         g = machine(lib, rom_of(code, kind, banks * 0x4000, 3, {0x4000 * k: bytes([k & 255]) for k in range(1, banks)}))
+        # (a large MBC1 changes the first half, too, when it switches the RAM: the program is in each of them)
+        for k in range(32, banks if kind == 3 else 0, 32):
+            c.memmove(c.addressof(g.keep[0]) + 0x4000 * k + 0x150, code, len(code))
         lib.gb_frame(g, LINE(), None)
         assert list(g.wram[:len(want)]) == want, (kind, list(g.wram[:len(want)]), want)
-    print("time, interrupts, buttons, banks: ok")
+    # MBC2: 512 half bytes of its own, 16 banks; the address says which of the two is meant
+    code = b"\x3E\x0A\xEA\x00\x00\x3E\x07\xEA\x00\x21\xFA\x00\x40\xEA\x00\xC0\x3E\x35\xEA\x03\xA0\xFA\x03\xA2\xEA\x01\xC0\xAF\xEA\x00\x00\xFA\x03\xA0\xEA\x02\xC0\x18\xFE"
+    g = machine(lib, rom_of(code, 6, 16 * 0x4000, 0, {0x4000 * k: bytes([k]) for k in range(1, 16)}))
+    lib.gb_frame(g, LINE(), None)
+    assert (list(g.wram[:3]), g.ram_size) == ([7, 0xF5, 255], 512), list(g.wram[:3])
+    # HALT until a button's interrupt; the cable with nobody there: 255 and an interrupt after 1,024 cycles; what is not there reads as ones
+    g = machine(lib, rom_of(bytes.fromhex("0600 3E10 E000 3E10 E0FF AF E00F FB 76 18FD".replace(" ", "")), at={0x60: b"\x04\xD9"}))
+    for k, n in ((0, 0), (1, 0), (16, 1), (16, 1), (0, 1), (16, 2)):                  # (the arrows are not asked for)
+        g.keys = k
+        lib.gb_frame(g, LINE(), None)
+        assert g.bc >> 8 == n, (k, n, g.bc >> 8)
+    g = machine(lib, rom_of(bytes.fromhex("0E00 3E08 E0FF AF E00F E001 FB 3E81 E002 0C F002 07 38FA F001 57 F04D 5F F015 67 F026 6F 18FE".replace(" ", "")), at={0x58: b"\x04\xD9"}))
+    lib.gb_frame(g, LINE(), None)
+    assert (g.de, g.hl, g.io[2]) == (0xFFFF, 0xFFF0, 1) and abs((g.bc & 255) - 1024 // 8) < 4, (hex(g.de), hex(g.hl), g.bc & 255)
+    # the timer goes on DIV's beat: DIV written at 0, TIMA at 3, read at 9: it counted at 4 and 8. DIV again at 14: counted at 12, and once more
+    # as the write takes the bit away (14 has it); read 3 later, before the next beat
+    g = machine(lib, rom_of(bytes.fromhex("3E05 E007 AF E004 E005 00 00 00 F005 57 AF E004 F005 5F 18FE".replace(" ", ""))))
+    lib.gb_frame(g, LINE(), None)
+    assert g.de == 0x0204, hex(g.de)
+    # HALT with an interrupt that waits, but is not let in: the next byte counts twice
+    g = machine(lib, rom_of(bytes.fromhex("F3 0600 3E01 E0FF E00F 76 04 18FE".replace(" ", ""))))
+    lib.gb_frame(g, LINE(), None)
+    assert g.bc >> 8 == 2, g.bc >> 8
+    # the window begins when LY is WY, and then stays; a WY that is already over: not in this picture
+    for wy, want in ((40, 104), (200, 0)):
+        g = machine(lib, rom_of(b"\x18\xFE"))
+        for i in range(16):
+            g.vram[16 + i] = 255
+        for i in range(0x400):
+            g.vram[0x1C00 + i] = 1
+        g.io[0x40], g.io[0x47], g.io[0x4A], g.io[0x4B] = 0xF1, 0xE4, wy, 7
+        dark = []
+
+        def seen(_, y, d):
+            dark.append(d[80] == 3)
+            if y == 50:
+                g.io[0x4A] = 20                     # (at 40 it was reached, 200 never)
+            if y == 60:
+                g.io[0x4A] = 143
+        lib.gb_frame(g, LINE(seen), None)
+        assert sum(dark) == want + (wy == 200), (wy, sum(dark))
+    # a picture begins at its first line when the screen is switched on
+    g = machine(lib, rom_of(bytes.fromhex("F044 FE50 20FA AF E040 0600 05 20FD 3E91 E040 F044 57 18FE".replace(" ", ""))))
+    lib.gb_frame(g, LINE(), None)
+    assert g.de >> 8 == 0 and g.ly == 153, (g.de >> 8, g.ly)
+    print("time, interrupts, buttons, banks, cable, window: ok")
 
 
 def demo(lib):

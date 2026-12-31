@@ -21,12 +21,17 @@ typedef struct gb {
     uint8_t mbc, ram_on, mode, bank_hi;
     uint16_t bank;
     uint8_t vram[0x2000], wram[0x2000], oam[0xA0], io[0x80], hram[0x80];     /* hram[0x7F]: IE */
-    uint8_t line[160];                  /* the picture's last line: 0 to 3 */
+    uint32_t sent_at;                   /* when the byte in the cable has arrived */
+    uint8_t window, again, before, over;      /* the window's first line was there; the screen was switched on; the last picture's keys;
+                                           TIMA has just run over */
+    uint8_t shade[32];                  /* 0 to 3 for each kind of dot */
+    uint8_t line[8 + 160 + 8];
 } gb;
 
 /* 0: ready. ram: as much as gb_ram() says. Not 0: a cartridge of a kind that is not in here */
 int gb_start(gb *g, const uint8_t *rom, uint32_t size, uint8_t *ram);
 uint32_t gb_ram(const uint8_t *rom);
-/* one picture; line() gets each of the 144 lines, or NULL: this one is not drawn */
-void gb_frame(gb *g, void (*line)(void *, int y, const uint8_t *dots), void *arg);
+/* one picture; line() gets each of the 144 lines, or NULL: this one is not drawn. A dot's shade is shade[dots[x]], 0 (white) to 3 */
+typedef void (*gb_line)(void *arg, int y, const uint8_t *dots, const uint8_t *shade);
+void gb_frame(gb *g, gb_line line, void *arg);
 #endif

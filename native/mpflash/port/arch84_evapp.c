@@ -161,6 +161,16 @@ void arch84_lend(void) {
     lent[0] = 0;
 }
 
+/* For ti_system.part (arch84_store.c): what lies in a file of the Archive is something that a package may bring, and so take away */
+bool arch84_a_program(const uint8_t *p, uint32_t len) {
+    if (len < 0x200) return false;
+    if (*(const uint32_t *)p == 0xFFFFFFFFu) return true;                 /* (one that was begun: how it starts is written last) */
+    if (*(const uint32_t *)p == 0x50415645u) return memcmp(p + 12, "ARCH84", 7) != 0;     /* (.evapp; ours is the loader) */
+    uint8_t s = 0;
+    for (int i = 0x134; i < 0x14D; i++) s = s - p[i] - 1;
+    return len >= 0x8000 && !(len & (len - 1)) && s == p[0x14D];
+}
+
 mp_obj_t arch84_apps(size_t n, const mp_obj_t *a) {
     uint32_t *api = arch84_api(), end = ARCHIVE_END;
     mp_obj_t l = mp_obj_new_list(0, NULL);

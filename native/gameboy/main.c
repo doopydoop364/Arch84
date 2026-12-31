@@ -1,6 +1,6 @@
 /* Game Boy games on the TI-84 Evo: a program for EVOKER 2. Games are files in the Archive (send.py), each in one piece, so they stay
  * where they lie. Saves are files, too: GB and six digits, made of the game's header.
- * Keys: arrows; 2ND is A, ALPHA is B, MODE is START, the X key is SELECT; CLEAR ends and saves. */
+ * Keys: arrows; 2ND is A, ALPHA is B, MODE is START, the X key is SELECT; CLEAR ends and saves; GRAPH shows how fast it runs. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,10 +26,18 @@ static int is_game(const u8 *p, u32 n) {
     return s == p[0x14D];
 }
 
-static void line(void *arg, int y, const uint8_t *d) {
-    u16 *p = (u16 *)arg + (TOP + y * 3 / 2) * 320 + LEFT;
-    for (int x = 0; x < 160; x += 2, p += 3) { p[0] = colour[d[x]]; p[1] = p[2] = colour[d[x + 1]]; }
-    if (y & 1) memcpy(p + 80, p - 240, 480);
+static void line(void *arg, int y, const uint8_t *d, const uint8_t *shade) {
+    u32 *p = (u32 *)arg + (TOP + y * 3 / 2) * 160 + LEFT / 2;
+    static u32 c[32];                   /* (the sprites' never change) */
+    if (!y) for (int i = 4; i < 32; i++) c[i] = colour[shade[i]];
+    for (int i = 0; i < 4; i++) c[i] = colour[shade[i]];
+    for (int x = 0; x < 160; x += 4, p += 3) {          /* four dots are six: a b b, c d d */
+        u32 k = c[d[x + 1]], m = c[d[x + 3]];
+        u32 a = c[d[x]] | k << 16, b = k | c[d[x + 2]] << 16;
+        m |= m << 16;
+        p[0] = a; p[1] = b; p[2] = m;
+        if (y & 1) { p[160] = a; p[161] = b; p[162] = m; }      /* two lines are three */
+    }
 }
 
 static void say(const char *a, const char *b) {
@@ -58,7 +66,7 @@ static const u8 *saved(const u8 *rom, u32 n) {
 }
 
 static int has_battery(const u8 *rom) {
-    switch (rom[0x147]) { case 3: case 9: case 0x0F: case 0x10: case 0x13: case 0x1B: case 0x1E: return 1; }
+    switch (rom[0x147]) { case 3: case 6: case 9: case 0x0F: case 0x10: case 0x13: case 0x1B: case 0x1E: return 1; }
     return 0;
 }
 
@@ -89,18 +97,30 @@ static void play(const u8 *rom, u32 size) {
     api->clear(0);
     evo_keys_settle(api, &keys);
     u32 t0 = api->ticks(), pictures = 0, left_out = 0;
+    u32 since = t0, all = 0, drawn = 0, busy = 0, speed = 0;          /* GRAPH: how fast it runs */
     for (;;) {
         evo_keys_scan(api, &keys);
         if (keys.quit || evo_key_pressed(&keys, K_CLEAR)) break;
+        if (evo_key_pressed(&keys, K_F5)) { speed = !speed; api->fill_rect(0, 0, 320, TOP, 0); }
         g->keys = 0;
         for (int i = 0; i < 8; i++) if (evo_key_held(&keys, pad[i])) g->keys |= 1 << i;
         /* 59.73 pictures a second: 16.743 ms each. Late: this one is not drawn, but at least every fifth is */
-        u32 now = api->ticks() - t0, due = pictures * 16743u / 1000;
+        u32 began = api->ticks(), now = began - t0, due = pictures * 16743u / 1000;
         int late = (s32)(now - due) > 17 && left_out < 4;
         gb_frame(g, late ? NULL : line, (void *)api->fb);
         if (late) left_out++; else { left_out = 0; api->present(); }
         if (g->bad) { say("The game has stopped:", "an instruction that does not exist"); break; }
-        pictures++;
+        pictures++; all++; drawn += !late;
+        now = api->ticks(); busy += now - began;
+        if (now - since >= 1000) {
+            if (speed) {
+                char text[40];
+                sprintf(text, "%u/s, drawn %u, busy %u%%", (unsigned)(all * 1000 / (now - since)), (unsigned)(drawn * 1000 / (now - since)), (unsigned)(busy * 100 / (now - since)));
+                api->fill_rect(0, 0, 320, TOP, 0);
+                api->draw_text(LEFT, 3, text, 0x8410, 1);
+            }
+            since = now; all = drawn = busy = 0;
+        }
         now = api->ticks() - t0; due = pictures * 16743u / 1000;
         if ((s32)(due - now) > 0) api->delay_ms(due - now);
         if (pictures >= 60000 || (s32)(now - due) > 300) { t0 = api->ticks(); pictures = 0; }      /* (far behind: not made up for) */

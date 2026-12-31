@@ -27,9 +27,11 @@ def lend(sh, apps, i, name):
 
 def cmd_evoker(sh, args):
     import time
-    if args and args[0][:1] == "-":
+    if args and args[0][:1] == "-" and args != ["--sync"]:
         sh.err("usage: evoker [list | NAME]")
         return 2
+    if args == ["--sync"]:              # (pkginst and pacman -R, when a package with a program of EVOKER came or went)
+        return __import__("A84EP").sync(sh)
     apps = getattr(time, "apps", None)
     if apps is None or apps() is None:
         sh.err("evoker: this needs EVOKER 2")

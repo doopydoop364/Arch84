@@ -1,0 +1,4 @@
+version = 1.0
+desc = gameboy: plays Game Boy games (not Color, no sound); needs EVOKER 2
+groups = games
+depends = arch84>=0.0.9

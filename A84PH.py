@@ -147,15 +147,18 @@ def cmd_pkginst(sh, args):
                 st = 1
                 if net:                 # (no cable, or cancelled: the others would end the same way)
                     left = []
+        more = root + " evoker --sync" if not net and not left[1:] and (sh.vfs.isdir("/usr/lib/evoker") or sh.vfs.isfile("/var/lib/evoker")) else ""
         if left and left[0][:3] == "-Su":       # the system after the packages (A84PX.transaction)
             sh.pactry = None
-            sh.then = root + " pacman -Su" + (" --noconfirm" if left[0][-1] == "!" else "")
+            sh.then = (more + "; " if more else "") + root + " pacman -Su" + (" --noconfirm" if left[0][-1] == "!" else "")
         elif left:
             sh.then = root + " pkginst " + " ".join(left)
             if len(left) < len(args):
                 sh.out(str(len(left)) + " more to go\n")
         else:
             sh.pactry = None
+            if more:
+                sh.then = more
         return st
     finally:
         if getattr(sys.implementation, "name", "") != "cpython":

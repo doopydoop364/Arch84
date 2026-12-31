@@ -1,0 +1,7 @@
+#!/bin/sh
+# gameboy: the program is in the Archive, A84EP brought it (its source: native/gameboy)
+if test -f /var/lib/evoker; then
+  evoker gameboy
+else
+  echo "gameboy: the program itself is not here yet. It needs EVOKER 2 and a new Arch84: sudo pacman -Syu, then sudo evoker --sync"
+fi
