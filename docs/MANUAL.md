@@ -496,7 +496,7 @@ Found a bug? https://github.com/doopydoop364/Arch84/issues
 
 **Users:** `cryptsetup`, `groups`, `id`, `passwd`, `su`, `sudo`, `useradd`, `userdel`, `who`, `whoami`
 
-**Internet:** `curl`, `net`, `ping`, `wget`
+**Internet:** `curl`, `nc`, `net`, `ping`, `wget`
 
 **Several things at once:** `at`, `atq`, `atrm`, `autosave`, `bg`, `chvt`, `fg`, `jobs`, `journalctl`, `kill`, `logger`, `notify-send`, `openvt`, `systemctl`, `timeout`, `wait`, `watch`
 

@@ -3,7 +3,7 @@
 from A84FS import ms_since, now_ms
 from A84CD import COMMANDS
 
-ESC = {"n": "\n", "t": "\t", "\\": "\\", "a": "", "r": "", "b": "", "e": "\x1b", '"': '"', "'": "'"}
+ESC = {"n": "\n", "t": "\t", "\\": "\\", "a": "", "r": "\r", "b": "", "e": "\x1b", '"': '"', "'": "'"}
 
 
 HEX = "0123456789abcdefABCDEF"

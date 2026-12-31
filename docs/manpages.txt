@@ -71,6 +71,7 @@ more	more FILE...	the same as less
 mount	mount	show the root filesystem and where it is stored
 mv	mv [-inuvT] SRC... DEST | mv -t DIR SRC...	move or rename; options as for cp
 neofetch	neofetch	show the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)
+nc	nc [-N] HOST PORT	a TCP connection on the calculator's own network: sends a pipe or a file, prints what comes back until the other side ends (CLEAR stops). -N: end our side after sending. printf 'GET / HTTP/1.0\r\nHost: example.org\r\n\r\n' | nc example.org 80
 net	net [pair | pairs | unpair NAME]	show the PC bridge; pair with the computer, list the paired ones, forget one
 nl	nl [-b a|t|n] [FILE...]	number lines; empty ones only with -b a
 ntpdate	ntpdate	set the clock (date) from the computer's time through the PC bridge
@@ -78,13 +79,13 @@ pacman	pacman -U FILE | -S[yu] [NAME] | -R[scdd] NAME | -Sc[c] | -Sl|-Ss W|-Si N
 pacstrap	pacstrap [/mnt] base [PART...]	Arch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer
 cryptsetup	cryptsetup status|encrypt|decrypt|passwd	keep all files encrypted in the Archive (flash build, with sudo). The passphrase is asked at each start. FORGOTTEN = ALL FILES LOST, nobody can reset it. passwd: another passphrase. Backups made before stay readable
 passwd	passwd [-d] [USER]	set your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves: man cryptsetup
-ping	ping [-c COUNT] [ADDRESS]	test the PC bridge, or an address on the calculator's own network
+ping	ping [-c COUNT] [ADDRESS]	test the PC bridge, or an address or a name on the calculator's own network
 pkginst	pkginst [=|+]FILE...	the second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory
 plot3d	plot3d [-n CELLS] 'x^2-y^2' [FROM TO]	a surface z = f(x, y) for x and y FROM -3 TO 3. The arrows turn it, ENTER lets it turn by itself, CLEAR ends. -n: how fine, 20 cells a side, 40 at most
 popd	popd	back to the directory pushd remembered
 poweroff	poweroff	save and leave Arch84. On battery power this happens by itself after 5 minutes without a key: IdleActionSec=10min in /etc/systemd/logind.conf changes it, 0 is never
 printenv	printenv [NAME...]	print all environment variables, or the values of NAME
-printf	printf FORMAT [ARG...]	formatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \n new line, \t tab. Repeats while words are left
+printf	printf FORMAT [ARG...]	formatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \n new line, \r, \t tab. Repeats while words are left
 pushd	pushd [DIR]	go to DIR and remember this one; alone: swap with the last remembered one
 pwd	pwd	print the current directory
 python	python [FILE [ARG...] | -c CODE]	run Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command

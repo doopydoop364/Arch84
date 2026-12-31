@@ -8,8 +8,10 @@ from A84NS import CANCEL, NetError
 import A84NT
 import A84NU
 
-NET_SHUT = -5
+NET_WAIT, NET_SHUT, NET_CUT = -2, -5, -6
 NET_UP, NET_IN, NET_OUT, NET_STATE, NET_PING, NET_PONG, NET_PAIR, NET_WHO, NET_FORGET = 1, 2, 3, 4, 5, 6, 7, 8, 9
+NET_LOOK, NET_FOUND, NET_OPEN, NET_WRITE, NET_READ, NET_END, NET_LEFT = 10, 11, 12, 13, 14, 15, 16
+WALL = "the firewall does not let it out: not a public address"
 HOST = (10, 84, 0, 2)
 GATE = (10, 84, 0, 1)
 
@@ -64,7 +66,6 @@ class Net:
         else:
             sh.k.tick()
 
-
     def until(self, what, number, ready, seconds):
         # turns until time.net(what) says something in `ready`; -> that, or None
         t0 = now_ms()
@@ -79,6 +80,114 @@ class Net:
         if r != 3:
             raise NetError("no answer from the bridge: is arch84-bridge running on the computer?" if r is None else
                            "not paired with this computer: sudo net pair")
+
+    def find(self, name):
+        # -> the address of a name, or of "1.2.3.4"
+        who = address(name)
+        if who:
+            return who
+        if time.net(NET_LOOK, bytearray(name.encode())):
+            raise NetError("not a name: " + name)
+        t0 = now_ms()
+        b = bytearray(4)
+        r = NET_WAIT
+        while r == NET_WAIT and ms_since(t0) < 20000:
+            self.turn()
+            r = time.net(NET_FOUND, b)
+        if r:
+            raise NetError("no answer about the name " + name if r == NET_WAIT else "no public address for " + name)
+        return tuple(b)
+
+
+class Talk:
+    # a TCP connection
+    def __init__(self, net, who, port):
+        self.net = net
+        r = time.net(NET_OPEN, bytearray(who + (port >> 8, port & 255)))
+        if r < 0:
+            raise NetError(WALL if r == NET_SHUT else "too many connections")
+        self.i = r
+        t0 = now_ms()
+        try:
+            while True:
+                net.turn()
+                r = self.write(b"")
+                if r != NET_WAIT:
+                    break
+                if ms_since(t0) > 30000:
+                    raise NetError("no answer")
+        except BaseException:
+            self.close()
+            raise
+
+    def write(self, b):
+        # -> how much of it was taken now: 0, no room, or NET_WAIT, not connected yet
+        r = time.net(NET_WRITE, bytearray(bytes((self.i, 0, 0, 0)) + b[:1160]))
+        if r == NET_CUT:
+            raise NetError("the connection is broken or refused")
+        return r
+
+    def read(self):
+        # -> what came; b"": that was all; None: nothing now
+        b = self.net.buf
+        b[0] = self.i
+        r = time.net(NET_READ, b)
+        if r == NET_CUT:
+            raise NetError("the connection is broken")
+        return bytes(b[:r]) if r >= 0 else None
+
+    def end(self):
+        # we send nothing more; what the other side says still comes
+        time.net(NET_END, bytearray((self.i, 0, 0, 0)))
+
+    def close(self):
+        time.net(NET_END, bytearray((self.i, 1, 0, 0)))
+
+
+def nc(sh, to, port, b, half):
+    # b: what to send first; half: and then end our side (some servers take that for hanging up: example.org). Then what comes is printed, until the other side ends
+    net = Net(sh)
+    try:
+        net.connect()
+        t = Talk(net, net.find(to), port)
+        rest = b""
+        fresh = False
+        try:
+            while True:
+                if b:
+                    b = b[t.write(b):]
+                    if half and not b:
+                        t.end()
+                net.turn()
+                x = t.read()
+                if x is None:
+                    if fresh:           # (on the screen when nothing more is coming just now)
+                        say(sh, "")
+                        fresh = False
+                    continue
+                rest += x
+                k = rest.rfind(b"\n") + 1 if x else len(rest)
+                if len(rest) - k > 2000:    # (a line without end)
+                    k = len(A84NT.utf8_split(rest)[0])
+                if x and not k:
+                    continue            # (the screen begins a new line each time: only whole ones)
+                text = rest[:k]
+                rest = rest[k:]
+                try:
+                    sh.out(text.decode())
+                    fresh = True
+                except (ValueError, UnicodeError):
+                    raise NetError("not text (binary data)")
+                if not x:
+                    break
+            t.end()
+            t0 = now_ms()
+            while time.net(NET_LEFT, net.buf) > 0 and ms_since(t0) < 5000:
+                net.turn()
+        finally:
+            t.close()
+    finally:
+        net.close()
 
 
 def say(sh, s):
@@ -159,19 +268,20 @@ def command(sh, args):
 
 def ping(sh, to, count):
     who = address(to)
-    if not who:
-        raise NetError("names do not work here yet, only addresses: ping 10.84.0.1 is the computer")
     net = Net(sh)
     got = 0
     try:
         if who != HOST:
             net.connect()
+        if not who:
+            who = net.find(to)
+            to = ".".join([str(x) for x in who])
         sh.out("PING " + to + "\n")
         for i in range(1, count + 1):
             t0 = now_ms()
             r = time.net(NET_PING, bytearray(who + tuple(range(56))))
             if r:
-                raise NetError("the firewall does not let it out: not a public address" if r == NET_SHUT else "cannot send")
+                raise NetError(WALL if r == NET_SHUT else "cannot send")
             ms = -2
             while ms < 0 and ms_since(t0) < 5000:
                 net.turn()

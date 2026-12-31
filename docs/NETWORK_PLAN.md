@@ -217,6 +217,12 @@ The bridge ends the calculator's TCP itself and opens an ordinary connection for
 - A name gets only addresses that may be reached. A new session of the calculator, or `--unpair`, ends all connections.
 - At most 16 connections and 16 others. 10.84.0.1 offers no TCP service yet.
 
+## Names and TCP for programs (`native/netmod/talk.c`, `A84IP.Talk`, 2026-12-30)
+- `net.find(name)` asks 10.84.0.1; `Talk(net, address, port)` is a connection with `write`, `read` (`b""`: that was all, `None`: nothing now), `end` (we send nothing more) and `close`. Three at once.
+- What came and is not read yet lies in 4,640 bytes for each connection, not in lwIP's six packet buffers: a program that does not read stops only itself.
+- `nc` is the first program. It ends its side only with `-N`: Cloudflare takes that for hanging up and sends nothing.
+- Emulated calculator: 73,860 bytes of a web page in 15.6 s, the start of the connection included.
+
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?
 - **More upwards:** several shades instead of black and nearly black would carry more in a picture. Does the screenshot keep them exactly?

@@ -64,6 +64,8 @@ static uint32_t whole(const uint8_t *p, uint32_t n) {
     return n - 20;
 }
 
+int wall_tcp(uint32_t to, uint16_t port) { return to == host ? port == 84 : wall_public(to); }       /* 84: what the bridge offers */
+
 /* p: the first bytes of a packet of n (at least 40, or all) */
 int wall_out(const uint8_t *p, uint32_t n, uint32_t now) {
     if (!whole(p, n) || r32(p + 12) != me) return 0;
@@ -78,7 +80,7 @@ int wall_out(const uint8_t *p, uint32_t n, uint32_t now) {
     }
     if (proto != TCP && proto != UDP) return 0;
     uint16_t own = r16(b), port = r16(b + 2);
-    if (to == host ? !(proto == UDP ? port == 53 : port == 84) : !wall_public(to)) return 0;      /* names; what the bridge offers */
+    if (proto == TCP ? !wall_tcp(to, port) : to == host ? port != 53 : !wall_public(to)) return 0;      /* 53: names */
     keep(proto, to, port, own, now);
     return 1;
 }

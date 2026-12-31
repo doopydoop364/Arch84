@@ -170,6 +170,7 @@ int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n) {
     else if (what == NET_PAIR) r = n ? pairing(arg[0]) : NET_BAD;
     else if (what == NET_PING) r = echo(arg, n);
     else if (what == NET_PONG) { netif_poll(&wire); return took; }
+    else if (what >= NET_LOOK && what <= NET_LEFT) r = talk(what, arg, n);
     netif_poll(&wire);                  /* what went to ourselves */
     sys_check_timeouts();
     return r;

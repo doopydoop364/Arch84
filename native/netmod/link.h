@@ -28,6 +28,8 @@ int wall_up(const uint8_t *own, const uint8_t *computer);       /* wall.c: 4 byt
 int wall_out(const uint8_t *p, uint32_t n, uint32_t now);       /* may this packet go? p holds 40 bytes of it, or all */
 int wall_in(const uint8_t *p, uint32_t n, uint32_t now);
 int wall_public(uint32_t address);
+int wall_tcp(uint32_t to, uint16_t port);                       /* may a connection go there? */
+int talk(int what, uint8_t *arg, uint32_t n);                  /* talk.c: names and TCP */
 
 /* net.c has these: */
 int link_get(int i, uint8_t *to, uint32_t room);                /* packet i of those that wait: its length; 0: no such; -1: longer than room */

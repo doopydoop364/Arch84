@@ -45,11 +45,12 @@ PAGES.append(
     'more\tmore FILE...\tthe same as less\n'
     'mount\tmount\tshow the root filesystem and where it is stored\n'
     'mv\tmv [-inuvT] SRC... DEST | mv -t DIR SRC...\tmove or rename; options as for cp\n'
+    "nc\tnc [-N] HOST PORT\ta TCP connection on the calculator's own network: sends a pipe or a file, prints what comes back until the other side ends (CLEAR stops). -N: end our side after sending. printf 'GET / HTTP/1.0\\r\\nHost: example.org\\r\\n\\r\\n' | nc example.org 80\n"
     'neofetch\tneofetch\tshow the Arch84 logo and system facts (the login greeting; create ~/.hushlogin to turn that off)\n'
-    'net\tnet [pair | pairs | unpair NAME]\tshow the PC bridge; pair with the computer, list the paired ones, forget one\n'
-    'nl\tnl [-b a|t|n] [FILE...]\tnumber lines; empty ones only with -b a\n'
 )
 PAGES.append(
+    'net\tnet [pair | pairs | unpair NAME]\tshow the PC bridge; pair with the computer, list the paired ones, forget one\n'
+    'nl\tnl [-b a|t|n] [FILE...]\tnumber lines; empty ones only with -b a\n'
     'notify-send\tnotify-send TITLE [TEXT]\ta message in the bar at the top, and again before the next prompt. For background work: sleep 600 && notify-send Tea &\n'
     "ntpdate\tntpdate\tset the clock (date) from the computer's time through the PC bridge\n"
     'openvt\topenvt\tanother prompt beside this one; programs in the others stand still where they are. 2nd, then mode shows all as cards: enter opens, del ends. exit closes a prompt\n'
@@ -58,7 +59,7 @@ PAGES.append(
 PAGES.append(
     'pacstrap\tpacstrap [/mnt] base [PART...]\tArch84 with exactly these parts of the system (pacman -Q lists them) and what they need. Needs the computer\n'
     'passwd\tpasswd [-d] [USER]\tset your password, or that of USER (root only): asked at the start, by su and by sudo. -d takes it away. Forgotten: forgot_password.py --store on the PC takes it away. The files themselves: man cryptsetup\n'
-    "ping\tping [-c COUNT] [ADDRESS]\ttest the PC bridge, or an address on the calculator's own network\n"
+    "ping\tping [-c COUNT] [ADDRESS]\ttest the PC bridge, or an address or a name on the calculator's own network\n"
     'pkginst\tpkginst [=|+]FILE...\tthe second half of pacman -S: the prompt runs it by itself, some packages at a time, when pacman has left the memory\n'
     "plot3d\tplot3d [-n CELLS] 'x^2-y^2' [FROM TO]\ta surface z = f(x, y) for x and y FROM -3 TO 3. The arrows turn it, ENTER lets it turn by itself, CLEAR ends. -n: how fine, 20 cells a side, 40 at most\n"
 )
@@ -66,7 +67,7 @@ PAGES.append(
     'popd\tpopd\tback to the directory pushd remembered\n'
     'poweroff\tpoweroff\tsave and leave Arch84. On battery power this happens by itself after 5 minutes without a key: IdleActionSec=10min in /etc/systemd/logind.conf changes it, 0 is never\n'
     'printenv\tprintenv [NAME...]\tprint all environment variables, or the values of NAME\n'
-    'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\t tab. Repeats while words are left\n'
+    'printf\tprintf FORMAT [ARG...]\tformatted text: %s text, %d number, %5s and %05d widths, %.2f, %x, %c, \\n new line, \\r, \\t tab. Repeats while words are left\n'
     'pushd\tpushd [DIR]\tgo to DIR and remember this one; alone: swap with the last remembered one\n'
     'pwd\tpwd\tprint the current directory\n'
     'python\tpython [FILE [ARG...] | -c CODE]\trun Python: a file, some code, or a >>> prompt (CLEAR on an empty line leaves). A script starting with #!/usr/bin/python is a command\n'

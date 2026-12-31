@@ -26,7 +26,11 @@
 #define MEMP_NUM_TCP_PCB_LISTEN 1
 #define MEMP_NUM_UDP_PCB 3
 #define MEMP_NUM_RAW_PCB 1
-#define MEM_SIZE 6000
+#define TCP_QUEUE_OOSEQ 0       /* the cable keeps the order, and pieces that wait would take the few buffers */
+#define DNS_TABLE_SIZE 2
+#define DNS_MAX_NAME_LENGTH 128
+#define DNS_MAX_SERVERS 1
+#define MEM_SIZE 10000
 #define MEM_ALIGNMENT 4
 #define PBUF_POOL_SIZE 6
 #define PBUF_POOL_BUFSIZE 1240
