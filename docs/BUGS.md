@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B91**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B100**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -73,6 +73,11 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B87** `ls m d f`. Keeps the order as typed, with no empty line between two folders. Linux sorts the names and puts an empty line there (also with `-R`). `A84CD.py`, `A84MD.py`
 - **B88** `cp -r . m` with m in the current folder. Copies nothing and says so. Linux copies the rest, then says that m can't go into itself. `A84CG.py`
 - **B89** `echo b.b | grep -ow '\w\.*'`. Prints one b. Linux prints two: when the longest match is no whole word, it tries a shorter one from the same place. `A84GP.py`
+- **B95** `git merge b` when an untracked file is in the way. Prints `Updating ...` and `Fast-forward` before the error, as if it had worked. The real git prints the error first and no `Fast-forward`. (Nothing is lost.) `repo/src/git`
+- **B96** `git clean -fdx`. Leaves the files that `.gitignore` names and says nothing; the real git removes them (`-x`). And `git status -s --ignored` doesn't list them with `!!`. `repo/src/git`
+- **B97** `git commit --amend` of the first commit. Says `[main (root-commit) 42795e4]`; the real git: `[main 42795e4]`. `repo/src/git`
+- **B98** `git checkout v1; git status`. `HEAD detached at fc47190`; the real git names the tag: `HEAD detached at v1`. `repo/src/git`
+- **B99** `git commit -am x` while a merge has a conflict. Refused: `Committing is not possible because you have unmerged files`. The real git takes the files as they are, with the `<<<<<<<` lines, and commits. Ours is the safer one; maybe keep it and only say what to do. `repo/src/git`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -80,6 +85,10 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#146](https://github.com/doopydoop364/Arch84/pull/146) B94: on a branch where `a` is a folder, `git switch main` (where `a` is a file) said that an untracked file a would be overwritten, and stayed. Now it switches, as the real git; only untracked files in the folder stop it. (git 2.3)
+- [#144](https://github.com/doopydoop364/Arch84/pull/144) B93: `git rm -r d` said that d matched no files, and `git rm a nosuch` removed a from the folder before it stopped at nosuch. Now `-r` works, and nothing goes while one name is wrong or has changes. (git 2.2)
+- [#143](https://github.com/doopydoop364/Arch84/pull/143) B92: commits made on a detached HEAD were left behind without a word. Now `git switch` names them with their ids, as the real git: "Warning: you are leaving 2 commits behind". (git 2.1)
+- [#142](https://github.com/doopydoop364/Arch84/pull/142) B91: since #111, `cp -n x/f y/f m` stopped at the second f with "will not overwrite just-created". `-n`, `-u` and a "no" to `-i` skip it now, as on Linux; the same for `mv -n`.
 - [#126](https://github.com/doopydoop364/Arch84/pull/126) B73: `printf -- '-x\n'` printed `--` and left the rest out. The `--` ends the options now, as in bash.
 - [#125](https://github.com/doopydoop364/Arch84/pull/125) B71: `grep -vf p f` with an empty file p showed nothing. Without patterns nothing matches, so `-v` shows every line and `-L` lists the file.
 - [#124](https://github.com/doopydoop364/Arch84/pull/124) B70: `printf '"a b" c' | xargs -n1` gave `"a`, `b"` and `c`: quotes and `\` were plain text. And `xargs -r` ran the command once with no input. Both as on Linux now. A name like `it's` needs quotes, there too.
