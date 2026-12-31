@@ -343,7 +343,7 @@ Nothing here is built or measured yet. Order: F11 (jobs) first, then from the to
   of a larger file lies in Archive records that never change (a change writes new ones), and the tree is written anew by each save. So a snapshot is a copy of the tree
   (some KB) and a promise not to use its records again. A virtual disk in large records would be a second layer on top: each small change would write a whole block, and
   a cleaning would have to move up to 65 KB at once. What stays from the idea: `lsblk` and the partition page of `archinstall` for the look, and one encrypted folder (F13)
-- [ ] **A browser with pictures** (the owner, 2026-12-30, "some time when you are free"; after the network of its own). `lynx` stays as the fast one. In this order: pictures (PNG with `inflate`, JPEG
+- [ ] **A browser with pictures: package `caracal`** (the owner, 2026-12-30, "some time when you are free"; after the network of its own). `lynx` stays as the fast one. In this order: pictures (PNG with `inflate`, JPEG
   needs new C code), HTML with the important CSS (colors, sizes, bold, boxes, centering, simple columns), tabs, bookmarks, history, find, zoom, downloads, dark mode, and last a small
   JavaScript for simple pages. Large sites that are programs stay impossible: their scripts alone are larger than the memory
 - [ ] **Files that can be downloaded again** (the owner, 2026-12-30; later): measure what fills the Archive in everyday use (TI's own things, Arch84's packs, packages,
