@@ -48,7 +48,7 @@ bridge: checks the signature, NAT      PC
 ## 2. IP and router
 - Address 10.84.0.2, the PC is 10.84.0.1. `ip addr`, `ping`, DNS.
 - Proposed: lwIP. To be measured first: its size in code and memory.
-- PC side: NAT in user space (libslirp, passt or similar), so that the service needs no root. **Its shortcut to the PC's own localhost must be off**: with it, the
+- PC side: NAT in user space (became `tools/a84nat.py`), so that the service needs no root. **Its shortcut to the PC's own localhost must be off**: with it, the
   calculator would reach every program that listens only on the PC.
 - Several small packets go into one USB message. Upwards about 440 bytes are left after the tag. TCP's timers have to expect a round trip of a second.
 - Few ACKs: each one costs a screenshot.
@@ -209,10 +209,13 @@ after 3 minutes.
 - pacman, updates, git, curl and lynx have to use the signed link. Idea: the bridge's old operations as a service inside it, TCP port 84 of 10.84.0.1.
 - N needs its own signed list for updates.
 
-## Before libslirp is connected (this blocks it)
-- Done: the closed list, on both sides, with Tailscale's 100.64.0.0/10.
-- libslirp's `disable_host_loopback` closes only 127.0.0.1. The router has to ask `a84link.public(address, own)` first, with all addresses of this PC in `own`: one of them can be a public one.
-- libslirp speaks Ethernet: the router has to add and take off the heads, and answer ARP.
+## Through the computer (`tools/a84nat.py`, 2026-12-30)
+The bridge ends the calculator's TCP itself and opens an ordinary connection for each; the same with UDP and ping. Names (UDP 53 of 10.84.0.1) are asked with the computer's own means.
+- **Not libslirp**, as this plan said before: it would have to be installed on every computer, is C code that reads what the internet sends with the user's rights, needs Ethernet and ARP, and its
+  own addresses are in the way of ours. This is Python's own library only, 350 lines, on every system. Price: a TCP of our own. It can be simple, because the cable keeps the order.
+- **One place decides**: `allowed()`. The same closed list as the firewall, and no address of this computer: if a socket can be bound to it, it is one (right after a VPN came or went, too).
+- A name gets only addresses that may be reached. A new session of the calculator, or `--unpair`, ends all connections.
+- At most 16 connections and 16 others. 10.84.0.1 offers no TCP service yet.
 
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?

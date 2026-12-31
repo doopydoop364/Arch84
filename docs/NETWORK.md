@@ -11,7 +11,7 @@ plugged into (`tools/a84bridge.py`, run as a systemd user service). With it:
 | `wget [-q] [-O FILE] URL` | download a page or file into the filesystem |
 | `curl URL` | print a page |
 | `ping [-c N]` | test the bridge, show the round trip |
-| `ping [-c N] ADDRESS` | the same on the calculator's own network (NETWORK_PLAN.md). So far only 10.84.0.1, the computer, answers |
+| `ping [-c N] ADDRESS` | the same on the calculator's own network (NETWORK_PLAN.md). 10.84.0.1 is the computer; public addresses answer too, no others at home |
 | `sudo net pair` | pair with the computer: both show a number, both have to say yes. `net pairs` lists, `sudo net unpair NAME` forgets |
 | `net` | bridge status (version, uptime, allowed hosts) |
 | `ntpdate` | set the clock (`date`) from the computer's |
