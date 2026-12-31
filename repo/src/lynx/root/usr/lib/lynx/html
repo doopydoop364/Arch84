@@ -24,6 +24,43 @@ def base(n):
     return "?"
 
 
+def opens(c):
+    # can a tag start with this sign after the <? Otherwise the < is text, as in "a < b"
+    return "a" <= c <= "z" or "A" <= c <= "Z" or c == "/" or c == "!" or c == "?"
+
+
+def close(b, k):
+    # the > that ends the tag at b[k]: not one in a quoted value (alt="1 > 0"). -1: it is still to come
+    e = b.find(">", k)
+    if e < 0:
+        return e
+    d = b.count('"', k, e)
+    q = b.count("'", k, e)
+    if (d == 0 or q == 0) and d % 2 == 0 and q % 2 == 0:
+        return e                        # (nearly every tag: no > can be in a value then; looking at each letter is slow)
+    i = k + 1
+    eq = False
+    while i < len(b):
+        c = b[i]
+        if c == ">":
+            return i
+        if eq and (c == '"' or c == "'"):
+            j = b.find(c, i + 1)
+            if j < 0 and len(b) - i < 3000:
+                return -1
+            if j < 0 or j - i > 3000:
+                return b.find(">", i)       # (a quote that never ends: as before)
+            i = j + 1
+            eq = False
+            continue
+        if c == "=":
+            eq = True
+        elif c not in " \n\t\r":
+            eq = False
+        i += 1
+    return -1
+
+
 class Enough(Exception):
     pass
 
@@ -316,6 +353,13 @@ class Page:
                 k += 1
                 continue
             e = b.find("<", k)
+            while 0 <= e < n - 1 and not opens(b[e + 1]):
+                e = b.find("<", e + 1)
+            if e == n - 1:
+                if e > k:
+                    self.text(b[k:e])           # (is it a tag? The next piece says)
+                k = e
+                break
             if e < 0:
                 # the last word may go on in the next piece
                 e = n
@@ -334,7 +378,7 @@ class Page:
                     break
                 k = e + 3
                 continue
-            e = b.find(">", k)
+            e = close(b, k)
             if e < 0:
                 break
             self.tag(b[k + 1:e])
@@ -343,7 +387,7 @@ class Page:
 
     def done(self):
         try:
-            if self.buf and not self.skip and self.buf[0] != "<":
+            if self.buf and not self.skip and (self.buf[0] != "<" or not opens(self.buf[1:2] or " ")):
                 self.text(self.buf)
             self.end()
         except Enough:
