@@ -23,6 +23,22 @@ def fetch(p, e):
         cap("chmod " + ("+x " if e[0] == "100755" else "-x ") + quote(f))
 
 
+def below(p):
+    # the files in the folder p and in its folders
+    out = []
+    for n in v.listdir(T + "/" + p):
+        q = p + "/" + n
+        out += below(q) if v.isdir(T + "/" + q) else [q]
+    return out
+
+
+def unmake(p):
+    # a folder with only empty folders left
+    for n in v.listdir(T + "/" + p):
+        unmake(p + "/" + n)
+    v.remove(T + "/" + p)
+
+
 def move_to(new, what):
     # the files from HEAD to the tree `new`. What was changed since then stays, or nothing happens
     old = tree_of(head())
@@ -30,17 +46,24 @@ def move_to(new, what):
     ch = changed(ix)
     d = between(old, new)
     bad = [p for p in sorted(d) if ix.get(p) != new.get(p) and (ix.get(p) != old.get(p) or p in ch)]
-    un = [p for p in sorted(d) if d[p] == "A" and p not in ix and v.exists(T + "/" + p) and not (v.isfile(T + "/" + p) and same(p, new[p][1]))]
+    un = [p for p in sorted(d) if d[p] == "A" and p not in ix and v.exists(T + "/" + p) and not (v.isfile(T + "/" + p) and same(p, new[p][1]))
+          and not (v.isdir(T + "/" + p) and not [f for f in below(p) if f not in ix])]     # (a folder of files that go is no harm)
     bad = [p for p in bad if p not in un]
     if bad:
         die("error: Your local changes to the following files would be overwritten by " + what + ":\n\t" + "\n\t".join(bad)
             + "\nPlease commit your changes or stash them before you " + ("merge." if what == "merge" else "switch branches.") + "\nAborting", 1)
+    lose = [p for p in un if v.isdir(T + "/" + p)]
+    un = [p for p in un if p not in lose]
     if un:
         die("error: The following untracked working tree files would be overwritten by " + what + ":\n\t" + "\n\t".join(un)
             + "\nPlease move or remove them before you " + ("merge." if what == "merge" else "switch branches.") + "\nAborting", 1)
-    for p in d:
+    if lose:
+        die("error: Updating the following directories would lose untracked files in them:\n\t" + "\n\t".join(lose) + "\n\nAborting", 1)
+    for p in sorted(d, key=lambda p: p in new):        # (what goes first: a folder can become a file, and a file a folder)
         if ix.get(p) == new.get(p):
             continue
+        if p in new and v.isdir(T + "/" + p):
+            unmake(p)
         fetch(p, new.get(p))
         if p in new:
             ix[p] = new[p]
