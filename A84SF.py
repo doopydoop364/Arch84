@@ -91,6 +91,8 @@ def listed(lines, opt=False):
     out = []
     for ln in lines:
         w = ln.split(" ")
+        if opt and len(w) > 2 and len(w[0]) == 4 and w[0][:3] == "MPI" and w[0][3] not in "CHK":
+            continue            # (one that a later version has. Until 2026-12-30 this made the whole list a wrong one)
         if len(w) < 3 or len(w[0]) != 4 or w[0][:3] != "MPI" or w[0][3] not in ("CHK" if opt else "MPQRSTUVWYZX") or not 0 < int(w[1]) <= 65000:
             raise ValueError("list of parts")
         out.append((w[0][3], int(w[1]), w[2]))
