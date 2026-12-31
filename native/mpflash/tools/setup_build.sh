@@ -39,7 +39,13 @@ W=$(mktemp -d "$ROOT/setup.XXXXXX"); trap 'rm -rf -- "$W"' EXIT      # (here, so
 
 get() {     # get FILE SHA256 URL [curl options]
   echo ">> $1"
-  curl -fsSL --retry 3 -o "$W/$1" "${@:4}" "$3" || die "cannot download $3"
+  local n     # a server can stall for half an hour: below 50 KB/s for 20 s it is asked again, and goes on where it stopped
+  for n in 1 2 3 4 5 6; do
+    curl -fsSL --retry 3 --speed-limit 50000 --speed-time "${STALL:-20}" -C - -o "$W/$1" "${@:4}" "$3" && break
+    case $? in 33|36) rm -f -- "$W/$1";; esac       # (it cannot go on in the middle: from the beginning)
+    [ $n -lt 6 ] || die "cannot download $3"
+    sleep $n
+  done
   echo "$2  $W/$1" | sha256sum -c --quiet - >/dev/null 2>&1 || die "$1 is not the file it should be (SHA-256), nothing of it is used: $3"
 }
 
