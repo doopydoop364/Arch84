@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""mk_mod.py ELF OUT HEADER: the linked module -> the file for the Archive (mod.h), and a C header with its length and SHA-256 for Arch84."""
+import hashlib, struct, sys
+from elftools.elf.elffile import ELFFile
+
+TEXT, DATA = 0x08000000, 0x20000000
+
+
+def make(elf):
+    sec = elf.get_section_by_name
+    code, bss, got = sec(".text").data(), sec(".bss"), sec(".got")
+    data = b""
+    for s in got, sec(".data"):
+        if s and s["sh_size"]:
+            assert s["sh_addr"] >= DATA + len(data)
+            data += bytes(s["sh_addr"] - DATA - len(data)) + s.data()
+    assert not bss or not bss["sh_size"] or bss["sh_addr"] == DATA + len(data), "a gap before the zeros"
+    zero = bss["sh_size"] if bss else 0
+    fix = []
+    for s in elf.iter_sections():
+        if s["sh_type"] == "SHT_REL" and s.name == ".rel.dyn":
+            for r in s.iter_relocations():
+                at = r["r_offset"] - DATA
+                assert r["r_info_type"] == 23, "a relocation that is not R_ARM_RELATIVE: something is undefined"
+                assert 0 <= at < len(data) and at % 4 == 0 and at // 4 < 65536, "a pointer in the code itself, at %#x: it cannot be corrected there" % r["r_offset"]
+                v = struct.unpack_from("<I", data, at)[0]
+                assert TEXT <= v <= TEXT + len(code) or DATA <= v <= DATA + len(data) + zero, "%#x points nowhere" % v
+                fix.append(at // 4)
+    assert len(code) % 4 == 0 and len(data) % 4 == 0 and zero % 4 == 0
+    out = struct.pack("<8I", 0x4D343841, 1, len(code), len(data), zero, len(fix), elf.header.e_entry - TEXT, (got["sh_addr"] - DATA) if got else 0)
+    out += struct.pack("<%dH" % len(fix), *sorted(fix))
+    out += bytes(-len(out) % 4) + code + data
+    assert len(out) <= 64800, "%d bytes: too large for one record" % len(out)
+    return out
+
+
+if __name__ == "__main__":
+    with open(sys.argv[1], "rb") as f:
+        out = make(ELFFile(f))
+    open(sys.argv[2], "wb").write(out)
+    open(sys.argv[3], "w").write("/* made by mk_mod.py */\n#define MOD_LEN %du\n#define MOD_SHA {%s}\n" % (len(out), ",".join(map(str, hashlib.sha256(out).digest()))))
+    print("module: %d bytes, %d places to correct" % (len(out), struct.unpack_from("<I", out, 20)[0]))

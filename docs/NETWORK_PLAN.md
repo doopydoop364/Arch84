@@ -119,7 +119,7 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
   cipher. BearSSL has no TLS 1.3. For "any public website" that has to be solved: AES-GCM first, then see how many are left.
 - GitHub's certificates lead to ISRG Root X2 (ECDSA) and Sectigo R46 (RSA): a short list of roots is enough for git.
 
-## Where the C code goes (decided 2026-12-30, nothing built yet)
+## Where the C code goes (decided 2026-12-30)
 Not a fourth part of the interpreter: the three parts are linked as one program (`mk_mpimage2.py`), so every build would need the network's code, and it could not be left out.
 Instead **a native module of its own**, as `arch84_evapp.c` runs programs of EVOKER, but as a library:
 
@@ -133,6 +133,9 @@ Instead **a native module of its own**, as `arch84_evapp.c` runs programs of EVO
   can write into an Archive record, and then the firewall is worth nothing. So `N` is built first, and belongs to one build.
 - **Its stack is that of the caller.** BearSSL needs some KB: measure it, before a job with 20 KB runs it.
 - Python never calls it from two jobs at once (`BUSY`, as today).
+
+**Built so far** (2026-12-30): `native/netmod/` (the module, its linker script, `mk_mod.py`, and `mod.h`, which both sides include) and `port/arch84_mod.c` (loads, checks, calls);
+`native/mpflash/tools/test_mod.py` runs them in an emulated processor. Not yet part of the build, not tried on an emulated calculator.
 
 Steps, each with its test: (1) a module that only adds two numbers and reads its own data, on the PC in an emulated processor (as `test_clean.py`) and on an emulated calculator; a changed byte is
 refused. (2) lwIP in it, with a wire that only loops back: `ping 10.84.0.2` answers itself. (3) the signed link and the router on the PC.
