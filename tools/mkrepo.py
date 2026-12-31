@@ -173,7 +173,7 @@ def folder(out, site, subdir, sysdir, release, testing):
     dest = os.path.join(site, subdir)
     os.makedirs(dest, exist_ok=True)
     for f in os.listdir(dest):                      # replace the whole folder: removed packages go too
-        if f.endswith(".ar84") or f in ("index", "index2", "index2.sig"):
+        if f.endswith((".ar84", ".evapp")) or f in ("index", "index2", "index2.sig"):
             os.remove(os.path.join(dest, f))
     for f in os.listdir(out):
         with open(os.path.join(out, f), "rb") as a, open(os.path.join(dest, f), "wb") as b:

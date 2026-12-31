@@ -125,6 +125,8 @@ def uninstall(sh, mods, rest):
         for w in m["notes"]:
             sh.err("warning: " + w)
         sh.out("removed " + n + " " + m["version"] + "\n")
+    if vfs.isfile("/var/lib/evoker"):
+        sh.then = root(sh) + " evoker --sync"       # (a program of EVOKER goes with its package)
     return 0
 
 

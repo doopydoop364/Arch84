@@ -6,6 +6,9 @@ A program for EVOKER 2 that plays Game Boy games, written for this project: no s
     python3 send.py OUT/gameboy.evapp OUT/demo.gb    # restarts the calculator and sends them
     gameboy                                          # at the prompt
 
+On a calculator with the network: `sudo pacman -Sy gameboy`. A new version for that package: its number in `repo/src/gameboy/PKGINFO`, then
+`python3 tools/mkevapp.py gameboy OUT/gameboy.evapp` and `python3 tools/mkrepo.py`.
+
 Keys: the arrows; 2ND is A, ALPHA is B, MODE is START, the X key is SELECT. CLEAR ends the game and saves, if its cartridge has a battery.
 GRAPH shows how fast it runs: pictures a second, how many of them were drawn, how much of the time the processor worked.
 
