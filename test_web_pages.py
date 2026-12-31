@@ -60,6 +60,12 @@ class WebTests(unittest.TestCase):
 text<a class=q href="/x?a=1" title="<no>">l</a><SCRIPT src=x>if (a < b) "</p>";</SCRIPT><pre class=c>a  b\n c</pre><img src=x alt='A cat'><input type="search" name=q disabled></div>"""),
                          '<head><title>T</title></head><main><p>Some bold text<a href="/x?a=1">l</a><pre>a  b\n c</pre><img alt=\'A cat\'><input type="search" name=q></div>')
 
+    def test_links_on_the_same_site_are_short(self):
+        # "//x" would be another host, and a name that only begins the same is another site
+        t = "".join("<a href='https://site.org%s'>l</a>" % x for x in ("/a?b", "", "//x/y", ".evil.net/z", ":8443/p")) + "<a href=\"http://site.org/h\">https://site.org/text</a>"
+        got = self.get("https://site.org/q/", {"https://site.org/q/": (200, {}, t.encode())}).decode().split("\n", 2)[2]
+        self.assertEqual(got, t.replace("https://site.org/a?b", "/a?b"))
+
     def test_nothing_at_home(self):
         for h in ("home.lan", "both.org", "me.org", "tricky.org", "link.org", "meta.org", "cg.org", "nat.org"):
             with self.assertRaises(W.Refused, msg=h):

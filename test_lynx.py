@@ -87,6 +87,35 @@ class LynxTests(unittest.TestCase):
         PAGES["https://a.org/w"] = ("200", "text/html", text)
         return self.dump("https://a.org/w")
 
+    def test_attributes_however_they_are_written(self):
+        text = """<a href="/1">a</a> <a class='x href="/no"' href="/2">b</a> <a title="see href=" href=/3>c</a> <A HREF = '/4'>d</A> <a data-href="/no" href="/5&amp;x">e</a> <a href="/6\u00fc">f</a><br/>g</ p >"""
+        self.assertEqual([x.split(" ", 1)[1] for x in self.dump_of(text).split("Links:\n")[1].split("\n")[:-1]],
+                         ["https://a.org/" + x for x in ("1", "2", "3", "4", "5&x", "6\u00fc")])
+
+    def test_rows_are_packed_and_come_back(self):
+        ns = {}
+        with open("repo/src/lynx/root/usr/lib/lynx/html", encoding="utf-8") as f:
+            exec(f.read(), ns)
+        for row in ([], [("a b", "w", None)], [("* ", "d", None), ("gr\u00fcn", "b", 0), (" ", "w", None), ("x", "b", 4000)]):
+            self.assertEqual(ns["unpack"](ns["pack"](row)), row)
+        self.assertIn("x y z", self.dump_of("<p>x&#1;y\x01z</p>"))
+
+    def test_stops_while_there_is_memory_left(self):
+        # (it read a whole long article once, and then had no room to write it)
+        import gc
+        PAGES["https://a.org/w"] = ("200", "text/html", "<p>row</p>" * 2000)
+        free = [400000]
+
+        def mem_free():
+            free[0] -= 60000
+            return free[0]
+        with mock.patch.object(gc, "mem_free", mem_free, create=True):
+            out = self.dump("https://a.org/w")
+        self.assertTrue(out.startswith("row\n\nrow\n"))
+        self.assertTrue(out.rstrip().endswith("(the page goes on)"), out[-60:])
+        self.assertLess(out.count("row"), 2000)
+        self.assertGreater(out.count("row"), 400)
+
     def test_accents(self):
         self.assertEqual(self.dump_of("<p>Aragon\u00e9s \u0160koda \u65e5 \u00fcber"), "Aragones Skoda ? \u00fcber\n")
 

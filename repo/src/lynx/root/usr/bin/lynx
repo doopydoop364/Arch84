@@ -7,6 +7,7 @@ for _p in parts(sh.lines("/usr/lib/lynx/html")):
     exec(_p, globals())
 v = sh.vfs
 MARKS = sh.resolve("~/.lynx")
+RESERVE = 45000
 HOME = """<title>Lynx</title><h1>The web, as text</h1><p>g: an address, or words to search for</p><ul><li><a href="https://doopydoop364.github.io/Arch84/lynx/">Welcome to Arch84</a>
 <li><a href="https://en.wikipedia.org/wiki/Main_Page">Wikipedia</a>
 <li><a href="https://lite.duckduckgo.com/lite/">Search (DuckDuckGo)</a><li><a href="https://news.ycombinator.com/">Hacker News</a>
@@ -69,6 +70,14 @@ def place(s):
     return "https://" + s
 
 
+def tight():
+    # is less than RESERVE left, after a cleaning?
+    if not hasattr(gc, "mem_free") or gc.mem_free() > 2 * RESERVE:
+        return False
+    gc.collect()
+    return gc.mem_free() < RESERVE
+
+
 def load(url, w, first=None):
     # -> (Page, address)
     import A84NT
@@ -127,6 +136,9 @@ def load(url, w, first=None):
             first(p)                    # (the rest is still coming)
         if not shown:
             sh.k.tick()
+        if tight():
+            p.cut = True                # (some room has to stay, to show it or to write it)
+            raise Enough()
     shown = []
     sh.k.spin(url.split("://")[1][:24])
     try:
@@ -147,13 +159,15 @@ def load(url, w, first=None):
         raise Trouble("the bridge on the computer is too old" if st[0] == 6 else A84NT.explain(st[0], st[1]))
     p.done()
     if p.cut:
-        p.rows.append([("(the page goes on)", "d", None)])
+        p.rows.append(pack([("(the page goes on)", "d", None)]))
     return p, st[3]
 
 
 def dump(a):
     p, url = load(place(a), 78 if sh._sink is not None else sh.term.cols)
-    for r in p.rows:
+    for i in range(len(p.rows)):
+        r = unpack(p.rows[i])
+        p.rows[i] = ""                  # (what is written needs its room)
         print("".join([x[0] + ("[" + str(x[2]) + "]" if x[2] is not None and (k + 1 == len(r) or r[k + 1][2] != x[2]) else "") for k, x in enumerate(r)]))
     if p.links:
         print("\nLinks:")
@@ -164,7 +178,7 @@ def dump(a):
 def show(ui, p, top, cur):
     body = []
     for r in p.rows[top:top + ui.h]:
-        body.append([(x[0], "y" if x[2] is not None and x[2] == cur else x[1]) for x in r] or [("", "w")])
+        body.append([(x[0], "y" if x[2] is not None and x[2] == cur else x[1]) for x in unpack(r)] or [("", "w")])
     n = len(p.rows)
     ui.paint(body, ("" if n <= ui.h else str(top + 1) + "/" + str(n) + " ") + (at_of(p, cur) if cur is not None else ""))
 
@@ -187,9 +201,10 @@ def where(p):
     # link -> its first row
     d = {}
     for i in range(len(p.rows)):
-        for x in p.rows[i]:
-            if x[2] is not None and x[2] not in d:
-                d[x[2]] = i
+        for x in p.rows[i].split("\x01")[1:]:
+            k = ord(x[1]) - 256
+            if k >= 0 and k not in d:
+                d[k] = i
     return d
 
 

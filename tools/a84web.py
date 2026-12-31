@@ -83,7 +83,7 @@ WITH = {"a": ("href",), "img": ("alt",), "input": ("name", "type", "value", "pla
 DROP = set("span b i em strong small u font abbr cite code sup sub time label wbr ins del kbd var samp mark q bdi bdo picture source link meta body html tbody thead tfoot col colgroup button".split())
 
 
-def slim(s):
+def slim(s, site=""):
     """a page without what the text browser does not show: a Wikipedia page of 175 KB has some 30 then. The calculator could read the whole one too"""
     def tag(m):
         end, name, rest = m.group(1), m.group(2).lower(), m.group(3)
@@ -100,6 +100,8 @@ def slim(s):
     s = re.sub(r'<nav[^>]*class="vector-toc-landmark".*?</nav>', "", s, flags=re.S)         # its contents twice,
     s = re.sub(r'<span class="mw-editsection">.*?</a>.*?</span></span>', "", s, flags=re.S)     # and [edit] behind each heading
     s = TAG.sub(tag, s)
+    if site:                # links that stay on this site without its name: a long article has a thousand, and each lies in the calculator's memory
+        s = re.sub(r"""(<a href=["'])""" + re.escape(site) + r"(?=/(?!/))", r"\1", s)
     parts = re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
     return "".join(p if p.startswith("<pre>") else re.sub(r"\s+", " ", p) for p in parts)
 
@@ -133,7 +135,7 @@ def page(url, lookup=socket.getaddrinfo, connect=Pinned, home=()):
             kind = r.getheader("Content-Type") or "text/html"
             if kind.split(";")[0].strip().lower().startswith("text/") or "xml" in kind or "json" in kind:
                 data = text(data, kind)
-                data = (slim(data) if "html" in kind else data).encode("utf-8")
+                data = (slim(data, u.scheme + "://" + u.netloc) if "html" in kind else data).encode("utf-8")
             return ("%d %s\n%s\n" % (r.status, urllib.parse.urldefrag(url)[0], kind.split(";")[0].strip().lower())).encode("utf-8") + data
         finally:
             c.close()
