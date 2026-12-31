@@ -110,6 +110,7 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 ## Measured (2026-12-30, emulated calculator)
 - **Room for C:** the third code part uses 31,484 of 64,000 bytes: about 32 KB free. The first has 600 bytes left, the second 10 KB. Python modules: about 200 KB, the limit on packs is gone.
 - **Upwards:** 440 bytes took 0.9 s of the calculator's time; 0.4 s since the bridge does not wait and photograph twice (2026-12-30). Six bits in a dot: 5 times 2,560 bytes in 2.6 s, so 4.9 KB/s.
+- **Memory** that EVOKER 2 lends on emulated calculators: 317, 336 or 361 KB in all, depending on what the OS did before (the same calculator had 361 before a restart and 336 after it).
 - **lwIP 2.2.1**, only IPv4, TCP, UDP, DNS, ICMP and its raw interface, built as our own code is (Cortex-M33, `-Os`, position independent): **19 KB of code**, 16 KB of RAM with four
   connections and a window of 4,640 bytes. Not run yet, only built.
 - **BearSSL 0.6** (TLS 1.2) as a client that checks certificates (RSA, ECDSA with P-256 and P-384, SHA-256 and SHA-384), X25519 and P-256 for the exchange: **41 KB** with only
@@ -118,6 +119,38 @@ or somebody else's, nobody trustworthy checks. So before pacman uses the new net
 - With TLS 1.2 and ChaCha20 github.com, gitlab.com, *.github.io and wikipedia.org answer (tried with `openssl s_client`); codeberg.org and archlinux.org do not: they want TLS 1.3 or another
   cipher. BearSSL has no TLS 1.3. For "any public website" that has to be solved: AES-GCM first, then see how many are left.
 - GitHub's certificates lead to ISRG Root X2 (ECDSA) and Sectigo R46 (RSA): a short list of roots is enough for git.
+
+## Where the C code goes (decided 2026-12-30)
+Not a fourth part of the interpreter: the three parts are linked as one program (`mk_mpimage2.py`), so every build would need the network's code, and it could not be left out.
+Instead **a native module of its own**, as `arch84_evapp.c` runs programs of EVOKER, but as a library:
+
+- **The file**: optional part `N` (`MPIN`, beside C, H and K): a header (magic, version, sizes of code, data and zeros, entry, number of places to correct), the places, the code. Linked on
+  its own, position independent, with r9 as its own base. Below 64 KB, or two parts.
+- **It runs where it lies** in the Archive. Its data are in one block from Python's heap. That block is held by a root pointer in C and never becomes a Python object, so a program cannot
+  read the keys in it. It is taken at the first use of the network and given back when the network goes down.
+- **One door in**: `int entry(const api *, void *data, int what, void *arg)`, called by a small function in part three that switches r9 and back. **One way out**: a table of our functions
+  (random numbers, the clock, SHA-256 by the hardware, drawing the strip, reading a USB frame, a look at CLEAR). The module calls nothing else.
+- **Only our own module.** Part three has the size and the SHA-256 of `N` built in, and compares before each start of the network. Otherwise the door would run any bytes that Python
+  can write into an Archive record, and then the firewall is worth nothing. So `N` is built first, and belongs to one build.
+- **Its stack is that of the caller.** BearSSL needs some KB: measure it, before a job with 20 KB runs it.
+- Python never calls it from two jobs at once (`BUSY`, as today).
+
+**Step 1 is done** (2026-12-30): `native/netmod/` (the module, its linker script, `mk_mod.py`, and `mod.h`, which both sides include), `port/arch84_mod.c` (loads, checks, calls: `time.net(what,
+bytearray)` in Python; `time.net()` forgets it), `native/mpflash/tools/test_mod.py` (in an emulated processor). On an emulated calculator with EVOKER 2 it calculates, keeps its data, and calls
+Arch84 for the time, random numbers and SHA-256. The door takes 600 bytes of the third code part. Two things that came up:
+- **After the check nobody may write to `N`.** Python can write to bytes of an optional part that are still 0xFF, and so it could have changed the module after its check. Now a loaded one is locked
+  (`arch84_mod_busy`).
+- **The list of optional parts of an update must not name `N`:** versions until 2026-12-30 refuse the whole list when it has a letter they do not know. It needs a signed list of its own
+  (`net/parts` beside `opt/parts`). Not built yet: so far only `send_build.sh` brings the module.
+
+**Step 2 is done** (2026-12-30): `native/netmod/net.c` with lwIP 2.2.1 (`native/netmod/lwip`, unchanged, only the files in use): 19 KB, 17 KB of memory while it is up, 616 bytes of stack. On an
+emulated calculator it pings itself (100 times in 17 ms), and its packet for the router comes out. In the emulated processor also: answers to pings from far away, refused connections, 3,000
+packets of rubbish. One finding: **the SHA-256 of the chip refuses 19 KB at once**, so the fingerprint is a chain over blocks of 480 bytes (`chain` in arch84_mod.c and mk_mod.py).
+
+TLS gets **a second module** (the owner asked, 2026-12-30): with 41 to 44 KB it does not fit beside this one below 64 KB. The same check, the same lock.
+
+Steps, each with its test: (1) a module that only adds two numbers and reads its own data, on the PC in an emulated processor (as `test_clean.py`) and on an emulated calculator; a changed byte is
+refused. (2) lwIP in it, with a wire that only loops back: `ping 10.84.0.2` answers itself. (3) the signed link and the router on the PC.
 
 ## Open questions
 - **Room.** The 8 packs have about 1.5 KB left (UPDATES.md). Packs 9 and 10 are allowed only after a release with 8 is stable and installed. Can C code live in an optional part?

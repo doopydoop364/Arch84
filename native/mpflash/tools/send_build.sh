@@ -11,6 +11,7 @@ fresh_calc_screen
   set -- mpim mpix; I=${IMAGE_DIR:-$HOME/arch84-mpflash/image}
   for p in "$I"/pack[0-9].bin; do n=${p##*/pack}; set -- "$@" "mpi$(printf %s pqrstuvwyz | cut -c $((${n%.bin} + 1)))"; done
   for p in "$I"/opt_?.bin; do [ ! -f "$p" ] || { n=${p%.bin}; set -- "$@" "mpi$(printf %s "${n##*_}" | tr A-Z a-z)"; }; done
+  [ ! -f "$I/net.bin" ] || set -- "$@" mpin
 }
 for v in "$@"; do
   for try in 1 2 3; do

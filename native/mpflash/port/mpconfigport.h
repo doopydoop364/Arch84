@@ -133,4 +133,5 @@ extern unsigned arch84_loops;
 
 #define MICROPY_PORT_ROOT_POINTERS \
     const char *readline_hist[8]; \
+    void *arch84_net_ram; /* the data of the native module: never a Python object (arch84_mod.c) */ \
     void *arch84_job_stack[ARCH84_JOBS + 2]; /* [0]: told of each switch; the last: time.cards */

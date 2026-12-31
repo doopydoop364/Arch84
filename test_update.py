@@ -894,6 +894,14 @@ class InFlashTests(N.FastTests):
         self.assertEqual(p.free, n)             # (once is enough)
         self.assertTrue(A84SF.room(r.sh, [("M", 1000, "", "")]))
 
+    def test_an_optional_part_of_the_future_is_left_out(self):
+        import A84SF
+        ok = ["MPIC 100 1-1 x", "MPIN 60 2-2 x", "MPIK 200 3-3 x"]
+        self.assertEqual(A84SF.listed(ok, True), [("C", 100, "1-1"), ("K", 200, "3-3")])
+        for bad in ("MPI", "XPIC 1 1-1", "MPIC 0 1-1", "MPIC 70000 1-1", "MPIC 5", ""):
+            with self.assertRaises((ValueError, IndexError), msg=bad):
+                A84SF.listed(ok + [bad], True)
+
     def test_optional_parts_with_sudo(self):
         # they change at the next prompt, when sudo is over: that ended Arch84 with "Permission denied"
         r, p, new = self.update_rig()

@@ -313,6 +313,7 @@ const mp_obj_module_t arch84_ti_graphics = { .base = { &mp_type_module }, .globa
 
 /* time: EVOKER's counter of milliseconds since the calculator started */
 static uint32_t ticks(void) { return ((uint32_t (*)(void))API(56))(); }
+uint32_t arch84_ms(void) { return ticks(); }           /* for the native module (arch84_mod.c) */
 static mp_obj_t c_ms(void) { return MP_OBJ_NEW_SMALL_INT(ticks() & 0x3FFFFFFF); }
 static MP_DEFINE_CONST_FUN_OBJ_0(c_ms_o, c_ms);
 static mp_obj_t c_diff(mp_obj_t a, mp_obj_t b) {        /* right across the wrap, up to 6 days either way */
@@ -437,6 +438,8 @@ static mp_obj_t c_sha1(mp_obj_t b) {
     return mp_obj_new_bytes(h, 20);
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(c_sha1_o, c_sha1);
+mp_obj_t arch84_net_call(size_t, const mp_obj_t *);         /* arch84_mod.c */
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_net_o, 0, 2, arch84_net_call);
 #endif
 extern const mp_obj_fun_builtin_var_t arch84_front_o, arch84_screen_o;
 extern const mp_obj_fun_builtin_fixed_t arch84_cards_o;
@@ -445,6 +448,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(c_apps_o, 0, 2, arch84_apps);
 static const mp_rom_map_elem_t c_tab[] = {
 #ifndef ARCH84_WEB
     { MP_ROM_QSTR(MP_QSTR_sha1), MP_ROM_PTR(&c_sha1_o) },
+    { MP_ROM_QSTR(MP_QSTR_net), MP_ROM_PTR(&c_net_o) },
     { MP_ROM_QSTR(MP_QSTR_front), MP_ROM_PTR(&arch84_front_o) },
     { MP_ROM_QSTR(MP_QSTR_cards), MP_ROM_PTR(&arch84_cards_o) },
 #endif
