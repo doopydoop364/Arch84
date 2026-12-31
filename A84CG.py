@@ -329,16 +329,17 @@ def wanted(sh, cmd, o, sp, dp, dst, made):
     new = vfs.get(sp, False)
     if old is None or new is None or old.is_dir:
         return True
-    if dp in made and not new.is_dir:       # (mv a/x b/x DIR: the first x would be gone)
-        if made[dp] == sp:
-            return False
-        raise VFSError("will not overwrite just-created " + quoted(dp))
+    twice = dp in made and not new.is_dir   # (mv a/x b/x DIR: the first x would be gone)
+    if twice and made[dp] == sp:
+        return False
     if "u" in o and new.t <= old.t:
         return False
     k = max(o.rfind("n"), o.rfind("i"), o.rfind("f"))        # (the last one counts)
-    if k < 0 or o[k] == "f":
-        return True
-    return o[k] == "i" and yes(sh, cmd + ": overwrite " + quoted(dp))
+    if k >= 0 and o[k] != "f" and not (o[k] == "i" and yes(sh, cmd + ": overwrite " + quoted(dp))):
+        return False
+    if twice:                           # -n, -u and a "no" skip it first, as on Linux
+        raise VFSError("will not overwrite just-created " + quoted(dp))
+    return True
 
 
 def cmd_cp(sh, args):
