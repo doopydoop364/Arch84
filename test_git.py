@@ -98,6 +98,12 @@ class GitTests(unittest.TestCase):
         self.both(*self.START + ("git tag v1", "git checkout v1") + tuple(c[:2]) + ("git switch main", "git checkout v1") + tuple(c) + ("git checkout main", "git checkout v1")
                   + tuple(c[:10]) + ("git branch keep HEAD~2", "echo s > a", "git stash", "git checkout v1", "git switch main", "git checkout v1", "git switch keep"))
 
+    def test_rm(self):
+        # a folder with -r; and every name is checked before any file goes
+        self.both(*self.START + ("echo q > d/q", "git add d", "git commit -m 2 > /dev/null", "git rm d", "git rm -r d", "ls", "git status -s", "git reset --hard > /dev/null", "git rm -r d/e a",
+                  "git rm", "git rm nosuch d/b", "ls d", "echo x > a; echo y > d/b; git add d/b; echo z > d/q; git add d/q; echo zz > d/q", "git rm a d/b d/q", "git status -s", "git rm --cached a",
+                  "git rm --cached d/q", "rm d/b", "git rm -r -q d", "git status -s", "git rm -rf .", "ls"))
+
     def test_what_would_be_lost_stays(self):
         self.both(*self.START + ("git switch -c new", "echo four >> a; echo u > u", "git add u", "git commit -am new", "git switch main", "echo mine >> a", "git switch new", "cat a", "git restore a", "echo mine > u",
                   "git switch new", "cat u", "rm u", "echo other > d/b", "git switch new", "cat d/b", "git status -s", "git merge main", "git switch main", "git merge new", "git status -s"))
