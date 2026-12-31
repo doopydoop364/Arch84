@@ -90,6 +90,14 @@ class GitTests(unittest.TestCase):
                   "git merge new", "ls; cat a", "git log --oneline", "git merge new", "git branch -d new", "git branch", "git branch main", "git checkout -b x", "git checkout main", "git switch main", "git branch -d main"
                   ) [:-1])
 
+    def test_commits_left_behind_are_named(self):
+        # made on a detached HEAD and left: git lists them, so their ids are not lost with them
+        c = []
+        for k in range(1, 7):
+            c += ["echo %d > a" % k, "git commit -am c%d > /dev/null" % k]
+        self.both(*self.START + ("git tag v1", "git checkout v1") + tuple(c[:2]) + ("git switch main", "git checkout v1") + tuple(c) + ("git checkout main", "git checkout v1")
+                  + tuple(c[:10]) + ("git branch keep HEAD~2", "echo s > a", "git stash", "git checkout v1", "git switch main", "git checkout v1", "git switch keep"))
+
     def test_what_would_be_lost_stays(self):
         self.both(*self.START + ("git switch -c new", "echo four >> a; echo u > u", "git add u", "git commit -am new", "git switch main", "echo mine >> a", "git switch new", "cat a", "git restore a", "echo mine > u",
                   "git switch new", "cat u", "rm u", "echo other > d/b", "git switch new", "cat d/b", "git status -s", "git merge main", "git switch main", "git merge new", "git status -s"))

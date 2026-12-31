@@ -1,4 +1,4 @@
-version = 2.0
+version = 2.1
 desc = git: versions of a folder, as the real one: commit log diff branch merge rebase stash tag blame ...
 groups = base-devel
 needs = 60000
