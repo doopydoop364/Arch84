@@ -1,4 +1,4 @@
-version = 1.1
+version = 1.2
 desc = lynx: a web browser for text and links; lynx -dump URL prints a page
 groups = apps
 needs = 60000

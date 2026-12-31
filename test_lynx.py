@@ -54,6 +54,13 @@ class LynxTests(unittest.TestCase):
         for self.step in (1200, 7, 1, 64):          # (however it is cut)
             self.assertEqual(self.dump("a.org/"), want, self.step)
 
+    def test_a_lone_less_than_is_text(self):
+        # a < that starts no tag stays, and a > in a quoted value does not end the tag: what followed them was lost
+        PAGES["https://a.org/lt"] = ("200", "text/html", '<p>If a < b and c > d then the rest</p><p>1<2 and 3 > 2, <<b>x</b> and 5 <</p>'
+                                     '<img alt="1 > 0" src=x> <a title="x > y" href="/z">link</a> end <')
+        for self.step in (1200, 7, 1, 64):
+            self.assertEqual(self.dump("https://a.org/lt"), "If a < b and c > d then the rest\n\n1<2 and 3 > 2, <x and 5 <\n\n[1 > 0] link[0] end <\n\nLinks:\n0 https://a.org/z\n", self.step)
+
     def test_the_menu_comes_last(self):
         PAGES["https://a.org/m"] = ("200", "text/html", "<ul><li><a href=/home>Home</a></ul><main><h1>News</h1><p>It works<a href=/more>more</a></main><footer>End</footer>")
         self.assertEqual(self.dump("https://a.org/m").split("\nLinks")[0].rstrip(), "News\n\nIt worksmore[1]\nEnd\n\n-- Menu --\n* Home[0]")
