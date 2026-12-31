@@ -283,6 +283,11 @@ class TextOptions(unittest.TestCase):
         self.sh.k.history[:] = ["one", "two", "three"]
         self.same(("history 2", "2  two\n3  three\n"))
 
+    def test_a_carriage_return_stays(self):
+        # (HTTP wants its lines to end with both; some servers refuse others)
+        self.r("printf 'a\\r\\nb' > f; echo -e 'c\\r' >> f")
+        self.assertEqual(self.sh.vfs.read(self.sh.resolve("f")), "a\r\nbc\r\n")
+
     def test_cut_uniq_wc_uname_and_names(self):
         self.r("printf 'a:b:c\\nplain\\n' > f; printf 'x\\nX\\ny\\n' > u")
         self.same(("cut -d: -f2 -s f", "b\n"), ("cut -d: --complement -f2 f", "a:c\nplain\n"), ("cut -d: -f1,3 --output-delimiter=- f", "a-c\nplain\n"),

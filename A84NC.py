@@ -1,9 +1,9 @@
-# A84NC: wget curl ping net ntpdate (Arch84 module, lazily loaded): the network commands.
+# A84NC: wget curl ping net nc ntpdate (Arch84 module, lazily loaded): the network commands.
 # They talk to the bridge program on the computer through A84NT (the request is drawn on the
 # screen, the answer typed in by the bridge: nothing else may touch the calculator meanwhile;
 # CLEAR cancels). Registers into COMMANDS.
 from A84FS import VFSError, mono_s, now_ms, ms_since, same_start
-from A84CD import COMMANDS, fail
+from A84CD import COMMANDS, ends, fail
 import A84NT
 from A84NT import NetError
 
@@ -120,6 +120,24 @@ def cmd_ping(sh, args):
         return 1
 
 
+def cmd_nc(sh, args):
+    half = args[:1] == ["-N"]
+    if half:
+        args = args[1:]
+    if len(args) != 2 or args[0][:1] == "-" or not args[1].isdigit() or not 0 < int(args[1]) < 65536:
+        sh.err("nc: usage: nc [-N] HOST PORT")
+        return 1
+    b = "".join([a + e for a, e in ends(sh, "-")]).encode() if sh.stdin is not None else b""
+    try:
+        import A84IP
+        return A84IP.nc(sh, args[0], int(args[1]), b, half)
+    except NetError as e:
+        sh.err("nc: " + str(e))
+        return 1
+    finally:
+        A84NT.drop("A84IP")
+
+
 def cmd_net(sh, args):
     if args:
         try:
@@ -177,5 +195,5 @@ def cmd_ntpdate(sh, args):
     cmd_date(sh, [])
 
 
-COMMANDS.update({"wget": cmd_wget, "curl": cmd_curl, "ping": cmd_ping, "net": cmd_net,
+COMMANDS.update({"wget": cmd_wget, "curl": cmd_curl, "ping": cmd_ping, "net": cmd_net, "nc": cmd_nc,
                  "ntpdate": cmd_ntpdate})

@@ -7,7 +7,7 @@ from A84FS import VERSION
 TABLE = """arch84|||The core: start-up, files, shell, pacman, network, basic commands
 archive||AX AR AE|archive: move files to the Archive and back
 bc||BC BX|bc: a calculator for very long numbers
-curl||NC|wget curl ping net ntpdate
+curl||NC|wget curl ping net nc ntpdate
 desktop||A0 A2 PO|startx software: the desktop and its Store
 edit||ED EV|edit: the text editor
 findutils||FD|find: look for files by name, size, age

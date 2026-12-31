@@ -68,4 +68,5 @@ CASES = [
     'pipe empty\x1f0\n\x1fecho -n | wc -c',
     'uniq\x1fa\nb\n\x1fecho a > f\x1fecho a >> f\x1fecho b >> f\x1funiq f',
     'uniq -c\x1f      2 a\n\x1fecho a > f\x1fecho a >> f\x1funiq -c f',
+    'tee\x1fq\n\x1fecho q | tee f\x1fcat f',
 ]

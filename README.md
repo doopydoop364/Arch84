@@ -85,7 +85,7 @@ If it hangs, hold 2ND and CLEAR for a second: what was not saved is lost.
   random numbers (native build).
 * Files in lists (older build): `vfs.externalize` (used by `pacman` and `wget`) keeps a file's text in calculator lists instead of
   the heap, so many installed packages cost little RAM; see `docs/FILES_IN_LISTS.md`.
-* Networking (needs the PC bridge running, see `docs/NETWORK.md`): `wget`, `curl`, `ping`, `net`, `ntpdate`, and
+* Networking (needs the PC bridge running, see `docs/NETWORK.md`): `wget`, `curl`, `ping`, `nc`, `net`, `ntpdate`, and
   `pacman -Sy` / `pacman -S NAME` against the mirror `https://doopydoop364.github.io/arch84/pkgs`. The calculator draws
   its request on the screen and the bridge types the answer back in key presses (a variable transfer would close the
   Python app). `tools/install-bridge.sh` installs the bridge as a systemd user service; `tools/mkrepo.py` builds the

@@ -638,6 +638,67 @@ class CalculatorTests(unittest.TestCase):
         self.sh.vfs.uid = 1000
         self.assertIn("only root", self.run_("net pair"))
 
+    def talk(self, line, says):
+        # the C part, pretended: names, one connection that takes 5 bytes at once
+        sent, says, old, w = [], list(says), self.IP.time.net, {"end": 0, "asked": 0}
+
+        def net(*a):
+            what = a[0] if a else 0
+            if what < 10:
+                return old(*a)
+            if what == 10:
+                w["name"] = bytes(a[1])
+                return 0
+            if what == 11:
+                w["asked"] += 1
+                if w["asked"] == 1:
+                    return -2
+                a[1][:4] = bytes((1, 2, 3, 4))
+                return 0 if w["name"] == b"far.org" else -4
+            if what == 12:
+                w["to"] = bytes(a[1])
+                return 1 if a[1][0] == 1 else -5
+            if what == 13:
+                self.assertEqual(a[1][0], 1)
+                sent.append(bytes(a[1][4:9]))
+                return len(sent[-1])
+            if what == 14:
+                x = says.pop(0) if says else b""
+                if x is None or isinstance(x, int):
+                    return x or -2
+                a[1][:len(x)] = x
+                return len(x)
+            if what == 15:
+                w["end"] += 1
+            return 0
+        self.IP.time.net = net
+        try:
+            return self.run_(line), b"".join(sent), w
+        finally:
+            self.IP.time.net = old
+
+    def test_nc(self):
+        out, sent, w = self.talk("echo hello world | nc -N far.org 8080", [None, b"caf\xc3", None, b"\xa9 au lait\n", None])
+        self.assertIn("caf\u00e9 au lait", out)
+        self.assertEqual((sent, w["to"]), (b"hello world\n", bytes((1, 2, 3, 4, 31, 144))))
+        self.assertGreaterEqual(w["end"], 2)
+        self.assertEqual(self.talk("echo hi | nc far.org 80", [None, b"x"])[2]["end"], w["end"] - 1)
+        long = "\u00e9".encode() * 2600
+        self.assertEqual(self.talk("nc far.org 80 | wc -m", [long[:2001], long[2001:4001], long[4001:]])[0].split(), ["2600"])
+        self.assertEqual((self.log[-1], "net" in self.BUSY), ("down", False))
+        self.assertIn("no public address", self.talk("nc none.org 80", [])[0])
+        self.assertIn("firewall", self.talk("nc 192.168.1.1 80", [])[0])
+        self.assertIn("broken", self.talk("nc 1.2.3.4 80", [-6])[0])
+        self.assertIn("binary", self.talk("nc 1.2.3.4 80", [b"\xff\xfe\xff\xfe"])[0])
+        for bad in ("nc", "nc far.org", "nc far.org 0", "nc far.org x", "nc far.org 65536", "nc -l 80", "nc -N far.org"):
+            self.assertIn("usage", self.run_(bad))
+        self.talk("nc far.org 80 > /tmp/x", [b"one\n", None, b"two\n"])
+        self.assertEqual(self.run_("cat /tmp/x").split(), ["one", "two"])
+        self.assertNotIn("net", self.BUSY)
+
+    def test_ping_a_name(self):
+        self.assertIn("1.2.3.4: seq=1", self.talk("ping -c 1 far.org", [])[0])
+
     def test_cancel_gives_everything_back(self):
         self.answer, self.cancel = -2, 9
         self.assertIn("cancelled", self.run_("ping 10.84.0.1"))
@@ -658,12 +719,19 @@ class CalculatorTests(unittest.TestCase):
     def test_addresses(self):
         for s, a in (("10.84.0.1", (10, 84, 0, 1)), ("255.0.0.255", (255, 0, 0, 255)), ("256.1.1.1", None), ("1.2.3", None), ("1.2.3.", None), ("a.b.c.d", None), ("1.2.3.-4", None)):
             self.assertEqual(self.IP.address(s), a)
-        self.assertIn("names do not work", self.run_("ping example.org"))
         for bad in ("ping -c", "ping -c 0x 1.1.1.1", "ping -x", "ping 1.1.1.1 2.2.2.2"):
             self.assertIn("usage", self.run_(bad))
 
 
 class BridgeTests(unittest.TestCase):
+    def test_forgets_connections_of_a_calculator_that_went(self):
+        now, cleared = [100.0], []
+        b = a84bridge.Bridge(type("S", (), {"frame": lambda s: None})(), None, clock=lambda: now[0], sleep=lambda s: None)
+        b.world.flows, b.heard, b.world.clear = {1: 1}, 100.0, lambda: cleared.append(now[0])
+        for now[0] in (130.0, 161.0):
+            b.poll_once()
+        self.assertEqual(cleared, [161.0])
+
     def test_carries_frames(self):
         sent, screen, now = [], [None], [100.0]
         b = a84bridge.Bridge(type("S", (), {"frame": lambda s: screen[0]})(), type("K", (), {"send_frames": lambda s, f: sent.extend(f)})(), clock=lambda: now[0], sleep=lambda s: None)

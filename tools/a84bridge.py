@@ -482,6 +482,8 @@ class Bridge:
         fr, self.next = self.next or self.screen.frame(), None
         if fr is not None and fr[0] == T_NET:
             return self.carry(fr[2])
+        if self.world.flows and self.clock() - self.heard > 60:
+            self.world.clear()          # (the program there was stopped, or the calculator switched off)
         if fr is None or fr[0] not in (T_REQ, T_FAST) or fr[1] == self.last_seq or len(fr[2]) < 1:
             return False
         seq, payload = fr[1], fr[2]

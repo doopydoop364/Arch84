@@ -2,7 +2,7 @@
 """The native module (native/netmod) and what loads it (port/arch84_mod.c), built for the calculator and run in an emulated processor.
 
 Needs devkitARM, and unicorn and pyelftools as the build does:  ~/arch84-mpflash/.venv-emu/bin/python3 native/mpflash/tools/test_mod.py"""
-import hashlib, random, struct, subprocess, sys, tempfile
+import hashlib, random, socket, struct, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 from unicorn import *
 from unicorn.arm_const import *
@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
 import A84NS
 import a84link
+import a84nat
 import a84pair
 CC = "/opt/devkitpro/devkitARM/bin/arm-none-eabi-"
 CPU = "-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft -Os -std=c99 -Wall -Wextra -Werror -ffreestanding".split()
@@ -120,7 +121,7 @@ def main():
     size = head[3] + head[4]
     m = Machine(door, names, mod)
     check("it knows its own module, and how much memory it wants", m.call("arch84_mod_size", FILE, n) == size)
-    ram, arg, api = RAM + 0x1000, RAM + 0x8000, RAM + 0x9000
+    ram, arg, api = RAM + 0x1000, RAM + 0x18000, RAM + 0x19000
     check("loads", m.call("arch84_mod_load", FILE, n, ram) == 1)
     around = bytes(m.uc.mem_read(ram - 64, 64)) + bytes(m.uc.mem_read(ram + size, 64))
     check("writes nothing beside its memory", around == b"\xaa" * 128)
@@ -166,7 +167,7 @@ def icmp(kind, ident, seq, data):
 def network(m, names, n):
     UP, IN, OUT, STATE, PING, PONG, PAIR, WHO, FORGET = range(1, 10)
     ME, GW, FAR = (10, 84, 0, 2), (10, 84, 0, 1), (93, 184, 215, 14)
-    ram, arg, api = RAM + 0x1000, RAM + 0x10000, RAM + 0x11000
+    ram, arg, api = RAM + 0x1000, RAM + 0x18000, RAM + 0x19000
     m.uc.mem_write(api, struct.pack("<6I", 0, names["clock_ms"] | 1, names["random_"] | 1, names["sha_"] | 1, names["keys_"] | 1, names["ask_"] | 1))
     assert m.call("arch84_mod_load", FILE, n, ram) == 1
 
@@ -262,10 +263,119 @@ def network(m, names, n):
     check("the router of the bridge answers its ping", (a, b, router.answered) == (0, 21, 1))
     net(PING, bytes(FAR) + b"hello"); draw(); send()
     check("and nobody farther away does", net(PONG) == -2 and router.dropped == 1)
+    talks(m, net, link, router, draw, send, lambda k: bytes(m.uc.mem_read(arg, k)))
     size = m.call("arch84_mod_size", FILE, n)
     check("and nothing was written beside its memory", bytes(m.uc.mem_read(ram - 256, 256)) == b"\xaa" * 256 and bytes(m.uc.mem_read(ram + size, 256)) == b"\xaa" * 256)
     low = next(i for i in range(0x3F00) if m.uc.mem_read(STACK + i, 1) != b"\0")
     print("stack used: %d bytes" % (0x3F00 - low))
+
+
+def talks(m, net, link, router, draw, send, there):
+    """names and TCP, through the bridge's own router to a server here. (The firewall lets 127.0.0.1 not out: so 1.1.1.1 stands for it)"""
+    LOOK, FOUND, OPEN, WRITE, READ, END, LEFT = range(10, 17)
+    FAR = bytes((1, 1, 1, 1))
+    names = {"far.org": "1.1.1.1", "home.org": "192.168.1.1"}
+
+    def look(host, *_):
+        if host not in names: raise socket.gaierror(socket.EAI_NONAME, "no")
+        return [(0, 0, 0, "", (names[host], 0))]
+    nat = router.world = a84nat.Nat(link.put, lambda: len(link.packets) < 8, lambda a: a == FAR, lambda: m.ms / 1000, look=look)
+
+    class Socket(socket.socket):
+        def connect_ex(self, to): return super().connect_ex(("127.0.0.1", to[1]))
+    nat.socket = Socket
+
+    def turn(ms=30):
+        nat.turn(); draw(); send(); draw(); send(); m.ms += ms; time.sleep(0.0005)
+
+    def until(f, turns=3000):
+        for _ in range(turns):
+            r = f()
+            if r is not None and r is not False: return r
+            turn()
+        return None
+
+    def name(s):
+        net(LOOK, s)
+        r = until(lambda: (lambda x: None if x == -2 else (x, there(4)))(net(FOUND, bytes(4))))
+        return r and (r[1] if not r[0] else r[0])
+    a = name(b"far.org"), name(b"home.org"), name(b"none.org"), name(b"far.org"), name(b"x" * 63), net(LOOK, b"x" * 128), net(LOOK, b"")
+    check("names: only public addresses, and no is no", a == (FAR, -4, -4, FAR, -4, -4, -4))
+    heard = []
+
+    def serve(c):
+        b = b""
+        while x := c.recv(5000): b += x
+        heard.append(b)
+        c.sendall(b[::-1])
+    s = socket.create_server(("127.0.0.1", 0)); port = s.getsockname()[1]
+    mode = [serve]
+
+    def run():
+        while True:
+            c = s.accept()[0]
+            threading.Thread(target=lambda c=c, f=mode[0]: (f(c), c.close()), daemon=True).start()
+    threading.Thread(target=run, daemon=True).start()
+    to = FAR + struct.pack(">H", port)
+
+    def write(i, data):
+        k = net(WRITE, bytes((i, 0, 0, 0)) + data)
+        return None if k in (0, -2) else k
+
+    def read(i):
+        k = net(READ, bytes((i,)), room=2880)
+        return None if k == -2 else there(k) if k >= 0 else k
+
+    def everything(i):
+        got = b""
+        while True:
+            x = until(lambda: read(i))
+            if x is None or isinstance(x, int): return got, x
+            if not x: return got
+            got += x
+    check("closed: other machines at home, services of the computer", [net(OPEN, bytes(x) + b"\0\x50") for x in ((192, 168, 1, 1), (10, 84, 0, 1), (127, 0, 0, 1))] == [-5] * 3 and net(OPEN, FAR + b"\0\0") == -5)
+    check("wrong numbers", (net(READ, b"\0" * 4), net(WRITE, b"\7\0\0\0x"), net(OPEN, FAR), net(77, FAR)) == (-4,) * 4)
+    ok = True
+    for size in (1, 1160, 30000):
+        data = m.rnd.randbytes(size); i = net(OPEN, to); at = 0
+        ok &= i == 0 and net(WRITE, b"\0\0\0\0x") == -2 and net(END, b"\0\0\0\0") == -4         # (not connected yet)
+        while at < size:
+            k = until(lambda: write(i, data[at:at + 1500]))
+            if not k or k < 0: break
+            at += k
+        ok &= net(END, bytes((i, 0, 0, 0))) == 0 and net(WRITE, bytes((i, 0, 0, 0)) + b"x") == -6
+        got = everything(i)
+        ok &= bool(heard) and heard.pop() == data and got == data[::-1] and until(lambda: net(LEFT) == 0) and net(END, bytes((i, 1, 0, 0))) == 0
+    check("TCP: 1, 1,160 and 30,000 bytes there and back", bool(ok))
+    check("the bridge has closed them too", until(lambda: not nat.flows))
+    mode[0] = lambda c: (c.sendall(b"y" * 20000), c.recv(10))
+    i, j = net(OPEN, to), net(OPEN, to)
+    k = net(OPEN, to)
+    check("three at once, not four", (i, j, k, net(OPEN, to)) == (0, 1, 2, -4))
+    for _ in range(100): turn(100)                  # nobody reads for 10 seconds: all three windows are full
+    net(PING := 5, bytes((10, 84, 0, 1)) + b"hello"); turn(); turn()
+    check("full, and a ping still comes through", net(6) >= 0)
+    got = b""
+    while len(got) < 20000 and (x := until(lambda: read(j))): got += x
+    check("one goes on while the others are full", got == b"y" * 20000)
+    for x in (i, j, k): net(END, bytes((x, 1, 0, 0)))
+    check("forgotten: the bridge closes them", until(lambda: not nat.flows))
+    ok = True
+    mode[0] = lambda c: (c.sendall(b"bye"), c.shutdown(socket.SHUT_WR), heard.append(c.recv(10)))
+    for _ in range(40):                             # the other side ends first; more often than there are buffers for old ones
+        i = net(OPEN, to)
+        ok &= everything(i) == b"bye" and until(lambda: write(i, b"thanks")) == 6 and net(END, bytes((i, 0, 0, 0))) == 0 and net(END, bytes((i, 1, 0, 0))) == 0
+        ok &= bool(until(lambda: bool(heard) and net(LEFT) == 0)) and heard.pop() == b"thanks"
+    check("40 where the other side ends first", bool(ok))
+    mode[0] = lambda c: (c.recv(1), c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0)))
+    i = net(OPEN, to); until(lambda: write(i, b"x"))
+    a = everything(i)
+    net(END, bytes((i, 1, 0, 0)))
+    with socket.create_server(("127.0.0.1", 0)) as x: free = x.getsockname()[1]
+    i = net(OPEN, FAR + struct.pack(">H", free))
+    check("broken, and nobody there", (a, everything(i), net(WRITE, bytes((i, 0, 0, 0)) + b"x")) == ((b"", -6), (b"", -6), -6))
+    net(END, bytes((i, 1, 0, 0)))
+    nat.clear(); s.close()
 
 
 if __name__ == "__main__":
