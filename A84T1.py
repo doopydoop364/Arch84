@@ -58,4 +58,5 @@ CASES = [
     'parse err\x1fash: unterminated quote\n\x1fecho "x',
     'unknown cmd\x1fash: command not found: nosuch\n\x1fnosuch',
     "alias\x1f~.h\x1falias ll='ls -a'\x1ftouch .h\x1fll",
+    'unalias\x1f~command not found\x1falias zz=ls\x1funalias zz\x1fzz',
 ]

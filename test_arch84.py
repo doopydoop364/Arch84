@@ -1278,6 +1278,9 @@ class KeyHelpTests(unittest.TestCase):
     def test_ampersand_does_not_depend_on_the_2nd_layer(self):
         term = TiTerm(TiTermTests.T([]))
         self.assertEqual(term.translate(44), "&")                 # vars, no 2nd needed
+        for mod in "alpha", "2nd", "lock", "":                   # the key the bridge presses changes nothing
+            term.mod = mod
+            self.assertEqual((term.translate(32), term.mod), (None, mod))
         term.translate(21)
         self.assertEqual(term.translate(52), "&")                 # the old 2nd+sin still works too
 
@@ -1840,7 +1843,7 @@ class SelfTestTests(unittest.TestCase):
         sh, t = mk()
         out = run(sh, t, "selftest")
         total = real_total()
-        self.assertEqual(total, 268)
+        self.assertEqual(total, 269)
         self.assertIn("selftest: %d/%d passed, 0 lowmem, 0 untested" % (total, total), out)
         self.assertNotIn("FAIL", out)
         self.assertEqual(sh.status, 0)

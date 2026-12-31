@@ -68,6 +68,8 @@ class ServiceTests(unittest.TestCase):
             who = ctypes.string_at(p, 8)
             if what == 256 + 3:
                 self.hosts[who] = ctypes.string_at(p, 56)
+            if what == 256 + 4:
+                return self.hosts.pop(who, None) is not None
             if what >= 256:
                 b = self.hosts.get(who)
                 if b:
@@ -392,6 +394,16 @@ class ServiceTests(unittest.TestCase):
         r = self.ssh(me + "@h.example.org true")
         self.assertEqual((r[0], self.asked), (255, []))
         self.assertIn("HAS CHANGED", r[2])
+        forget = lambda *a: A84SS.cmd_keygen(self.sh, a)
+        err = []
+        self.sh.err, self.says = err.append, []                 # CLEAR: it stays
+        self.assertEqual((forget("-R", "h.example.org"), forget("-R", "x.example.org"), forget("-R", "[h.example.org]:23"), len(self.hosts)), (1, 1, 1, 1))
+        self.assertEqual((err, self.asked), (["ssh-keygen: not forgotten", "ssh-keygen: x.example.org is not known", "ssh-keygen: h.example.org is not known"],
+                                             [(3, b"h.example.org", None)]))
+        self.says = [1]
+        self.assertEqual((forget("-R", "H.example.org"), self.hosts, self.mod), (None, {}, None))
+        self.asked, self.says = [], [1, b"blue sky"]
+        self.assertEqual((self.ssh(me + "@h.example.org true")[0], self.asked[0][0]), (0, 1))
 
     @unittest.skipUnless(SSHD, "needs sshd")
     def test_python_cannot_touch_the_connection(self):

@@ -6,12 +6,12 @@ from A84CD import COMMANDS
 import A84NT
 from A84NT import NetError
 
-NET_SSH = 18
-SSH_BEGIN, SSH_TURN, SSH_ASK, SSH_WAYS, SSH_RUN, SSH_READ, SSH_WRITE, SSH_EOF, SSH_EXIT = range(9)
+NET_SSH, NET_SHUT = 18, -5
+SSH_BEGIN, SSH_TURN, SSH_ASK, SSH_WAYS, SSH_RUN, SSH_READ, SSH_WRITE, SSH_EOF, SSH_EXIT, SSH_FORGET = range(10)
 ASKS, READY, IN, RUNS, DONE, OVER = 3, 5, 7, 9, 10, 11
 WHY = ("", "that is no ssh server", "the server has none of our ways to encrypt (chacha20-poly1305, ed25519, curve25519)", "a signature or a sum is wrong: somebody may be changing the messages",
        "the server breaks the rules of ssh", "the server sent a message that is too long", "the server ended the connection", "Host key verification failed.",
-       "THE KEY OF THIS SERVER HAS CHANGED. Somebody may be in between, or it was set up anew. Not connected.", "the server does not start that")
+       "THE KEY OF THIS SERVER HAS CHANGED. Somebody may be in between, or it was set up anew (then: ssh-keygen -R HOST). Not connected.", "the server does not start that")
 
 
 def door(what, more=b"\0\0\0"):
@@ -142,4 +142,36 @@ def cmd_ssh(sh, args):
         A84NT.drop("A84IP")
 
 
-COMMANDS["ssh"] = cmd_ssh
+def cmd_keygen(sh, args):
+    # ssh-keygen -R HOST, or [HOST]:PORT as OpenSSH writes it: C asks first, or any program could make us forget a server
+    host, port = "".join(args[1:]).lower(), "22"
+    if host[:1] == "[" and "]:" in host:
+        host, port = host[1:].split("]:", 1)
+    if len(args) != 2 or args[0] != "-R" or not host or not port.isdigit() or not 0 < int(port) < 65536:
+        sh.err("ssh-keygen: usage: ssh-keygen -R HOST | -R [HOST]:PORT")
+        return 1
+    port = int(port)
+    if hasattr(sh.term, "job"):
+        sh.err("ssh-keygen: not in the background: it asks something")
+        return 1
+    try:
+        if not hasattr(time, "net"):
+            raise NetError("only Arch84 in flash has a network of its own")
+        A84NT.free(sh)
+        sh.flush_out()
+        try:
+            r = door(SSH_FORGET, bytes((0, port >> 8, port & 255)) + host.encode() + b"\0")
+        except OSError:
+            raise NetError("this Arch84 came without the network part")
+        finally:
+            time.net()
+            A84NT.give_back(sh.term)
+        if r:
+            raise NetError("not forgotten" if r == NET_SHUT else host + " is not known")
+        sh.out(host + ": forgotten\n")
+    except NetError as e:
+        sh.err("ssh-keygen: " + str(e))
+        return 1
+
+
+COMMANDS.update({"ssh": cmd_ssh, "ssh-keygen": cmd_keygen})

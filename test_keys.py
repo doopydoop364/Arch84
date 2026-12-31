@@ -231,9 +231,17 @@ class KeyTests(unittest.TestCase):
             self.assertIn("eli@example.org", said)
         self.assertEqual((self.ask(2, b, b"a@b", 48, 47, 48, 47, 56, 9)[0], b.value), (1, b"a"))         # DEL
         self.assertEqual((self.ask(2, b, b"a@b", 54, 48, 47, 47, 48, 34, 9)[0], b.value), (1, b"aa1"))   # 2nd, alpha: stays; alpha: off
+        self.assertEqual((self.ask(2, b, b"a@b", 40, 48, 40, 47, 40, 48, 54, 40, 47, 9)[0], b.value), (1, b"aA"))      # the bridge's key: nobody pressed it
+        self.c.press((ctypes.c_uint * 400)(*[0, 0, 0, 40] * 40, *[0] * 100, 48, 47, 9), 263)                           # nor does it make the start longer
+        self.assertEqual((self.c.arch84_ask(2, b, b"a@b"), b.value), (1, b"a"))
         self.assertEqual((self.ask(2, b, b"a@b", *[48, 47] * 140, 9)[0], b.value), (1, b"a" * 128))
         self.assertEqual((self.ask(2, b, b"a@b", 48, 47, 15)[0], b.raw[:129]), (0, bytes(129)))
         self.assertEqual(self.ask(2, b, b"x" * 63, 48, 47, 9)[0], 0)        # a name that is not all on the screen
+
+    def test_forget_a_server(self):
+        r, said = self.ask(3, b"", b"git.example.org", 9)
+        self.assertEqual((r, self.ask(3, b"", b"h", 15)[0], self.ask(3, b"", b"h" * 63, 9)[0]), (1, 0, 0))
+        self.assertIn("\ngit.example.org\n", said)
 
     def test_an_unknown_server(self):
         code = bytes(range(200, 232))
