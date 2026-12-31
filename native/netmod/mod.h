@@ -8,12 +8,14 @@
 /* the file: this, then `fix` places (u16, words from the start of the data), padding to 4, the code, the first contents of the data */
 typedef struct { uint32_t magic, api, code, data, zero, fix, entry, got; } mod_head;
 
-/* everything of Arch84 that the module may call. (r9 is the module's then: none of these may use Arch84's variables) */
-typedef struct {
-    uint32_t (*ms)(void);
-    int (*random)(void *to, uint32_t n);                    /* 1: done */
-    int (*sha256)(const void *p, uint32_t n, uint8_t *to);  /* 1: done */
-} mod_api;
+/* everything of Arch84 that the module may call. The first argument is always this table: `home` is Arch84's r9, which each of them needs back */
+typedef struct mod_api mod_api;
+struct mod_api {
+    uint32_t home;
+    uint32_t (*ms)(const mod_api *);
+    int (*random)(const mod_api *, void *to, uint32_t n);                       /* 1: done */
+    int (*sha256)(const mod_api *, const void *p, uint32_t n, uint8_t *to);     /* 1: done */
+};
 
 typedef int (*mod_entry)(const mod_api *api, int what, void *arg, uint32_t n);
 enum { MOD_TEST = 0 };

@@ -14,6 +14,9 @@ __attribute__((visibility("default"))) int mod_main(const mod_api *api, int what
     a[2] = *last;
     const char *w = words[1];
     a[3] = (uint32_t)w[0] << 8 | (uint32_t)w[1];
-    a[4] = api->ms();
+    a[4] = api->ms(api);
+    if (n >= 15) {                                  /* the other two: random numbers, and the SHA-256 of "arch" */
+        if (!api->random(api, a + 5, 8) || !api->sha256(api, words[0], 4, (uint8_t *)(a + 7))) return -2;
+    }
     return calls;
 }

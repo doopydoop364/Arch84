@@ -242,6 +242,7 @@ mp_obj_t arch84_archive_free(void) {
  * Of the set that runs only the optional packs can be changed (MP?C...). A whole new one can be used after part(NAME). */
 bool arch84_is_optional(uint32_t letter);   /* pack.c */
 void arch84_optional(void);
+bool arch84_mod_busy(const void *p);         /* arch84_mod.c */
 static uint32_t where(const name_t *n, uint32_t *len) {
     uint32_t info[16], h = ar_lookup(CLS, n->tok, n->len);
     if (!h) return 0;
@@ -295,7 +296,7 @@ mp_obj_t arch84_part(size_t cnt, const mp_obj_t *a) {
         if (opt) arch84_optional();
         return p ? mp_obj_new_memoryview('B', len, (void *)p) : mp_const_none;
     }
-    if (mine && !opt) mp_raise_ValueError(NULL);            /* nothing that Arch84 needs to run */
+    if (mine && (!opt || arch84_mod_busy((const void *)p))) mp_raise_ValueError(NULL);      /* nothing that Arch84 needs to run */
     uint32_t at = mp_obj_get_int(a[1]);
     if (cnt == 2) {
         if (at && (at > 65000 || at + 60 + SPARE > ar_free()))

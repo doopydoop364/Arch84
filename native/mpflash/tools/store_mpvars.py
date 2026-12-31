@@ -45,6 +45,7 @@ VARS = [                                            # (name, payload path)
 ]
 VARS += [("mpi" + c, p) for c, p in zip("pqrstuvwyz", sorted(IMAGE.glob("pack?.bin")))]     # mpip, mpiq, ... (x is the header)
 VARS += [("mpi" + p.stem[-1].lower(), p) for p in sorted(IMAGE.glob("opt_?.bin"))]        # mpic, mpih, mpik: algebra, manual, self-test
+VARS += [("mpin", p) for p in [IMAGE / "net.bin"] if p.is_file()]       # the native module (native/netmod)
 MAX_VAR = 64 * 1024                                 # evo_usb 16-bit CBOR limit
 
 

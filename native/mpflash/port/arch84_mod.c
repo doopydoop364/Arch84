@@ -54,3 +54,52 @@ int arch84_mod_call(const void *file, void *ram, const mod_api *api, int what, v
     uint32_t code = (uint32_t)(uintptr_t)file + ((sizeof *h + 2 * h->fix + 3) & ~3u);
     return enter(api, what, arg, n, (mod_entry)(uintptr_t)((code + h->entry) | 1), (uint32_t)(uintptr_t)ram + h->got);
 }
+
+#ifndef MOD_ALONE       /* the rest is for the calculator */
+#include "py/runtime.h"
+#include "arch84_crypt.h"
+
+const uint32_t *arch84_net_file(void);          /* pack.c: part N of the set that runs, or NULL */
+uint32_t arch84_ms(void);
+
+/* The module calls these with its own r9 */
+#define HOME(name, real) __attribute__((naked)) static void name(void) { __asm__ volatile ( \
+        "push {r3, r9, r10, lr}\n ldr r9, [r0]\n mov r0, r1\n mov r1, r2\n mov r2, r3\n bl " #real "\n pop {r3, r9, r10, pc}\n"); }
+HOME(home_ms, arch84_ms)
+HOME(home_random, arch84_random)
+HOME(home_sha, arch84_sha)
+
+static const void *loaded;                      /* where the module lies that has been checked */
+
+/* Python may write into parts that are not in use (arch84_store.c). After the check nobody may touch this one any more: bytes that are 0xFF can still
+ * be written, and the check would be worth nothing */
+bool arch84_mod_busy(const void *p) { return p && p == loaded; }
+
+/* time.net(what, bytearray) -> what the module says. time.net(): forget it and its memory */
+mp_obj_t arch84_net_call(size_t n, const mp_obj_t *a) {
+    if (!n) {
+        MP_STATE_PORT(arch84_net_ram) = NULL;
+        loaded = NULL;
+        return mp_const_none;
+    }
+    mp_buffer_info_t b;
+    mp_get_buffer_raise(a[1], &b, MP_BUFFER_RW);
+    if ((uintptr_t)b.buf & 3) mp_raise_ValueError(NULL);
+    if (!MP_STATE_PORT(arch84_net_ram)) {
+        const void *f = arch84_net_file();
+        loaded = f;                             /* (first: no gap between the check and the lock) */
+        uint32_t size = f ? arch84_mod_size(f, MOD_LEN) : 0;
+        void *ram = size ? m_malloc_maybe(size) : NULL;
+        if (!ram || !arch84_mod_load(f, MOD_LEN, ram)) {
+            loaded = NULL;
+            if (size && !ram) m_malloc_fail(size);
+            mp_raise_msg(&mp_type_OSError, MP_ERROR_TEXT("no network part"));
+        }
+        MP_STATE_PORT(arch84_net_ram) = ram;
+    }
+    mod_api api = { 0, (uint32_t (*)(const mod_api *))home_ms, (int (*)(const mod_api *, void *, uint32_t))home_random,
+                    (int (*)(const mod_api *, const void *, uint32_t, uint8_t *))home_sha };
+    __asm__ volatile ("mov %0, r9" : "=r" (api.home));
+    return mp_obj_new_int(arch84_mod_call(loaded, MP_STATE_PORT(arch84_net_ram), &api, mp_obj_get_int(a[0]), b.buf, b.len / 4));
+}
+#endif

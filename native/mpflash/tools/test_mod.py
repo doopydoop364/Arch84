@@ -9,7 +9,6 @@ from unicorn.arm_const import *
 
 ROOT = Path(__file__).resolve().parents[3]
 CC = "/opt/devkitpro/devkitARM/bin/arm-none-eabi-"
-PIC = "-fpic -msingle-pic-base -mpic-register=r9 -mno-pic-data-is-text-relative -fvisibility=hidden".split()
 CPU = "-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft -Os -std=c99 -Wall -Wextra -Werror -ffreestanding".split()
 CODE, FILE, RAM, STACK, RET = 0x24000000, 0x00B00000, 0x24100000, 0x24200000, 0x10000000
 R = [UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3, UC_ARM_REG_R4, UC_ARM_REG_R5, UC_ARM_REG_R6, UC_ARM_REG_R7, UC_ARM_REG_R8, UC_ARM_REG_R9, UC_ARM_REG_R10, UC_ARM_REG_R11]
@@ -27,18 +26,16 @@ def sh(*a): subprocess.run([str(x) for x in a], check=True)
 
 
 def build(t):
-    sh(CC + "gcc", "-c", *PIC, *CPU, "-ffunction-sections", ROOT / "native/netmod/mod.c", "-o", t / "mod.o")
-    sh(CC + "gcc", "-shared", *PIC, *CPU, "-nostdlib", "-Wl,-Bsymbolic,--no-undefined,--no-warn-rwx-segments", "-Wl,-T," + str(ROOT / "native/netmod/mod.ld"), t / "mod.o", "-o", t / "mod.elf")
-    sh(sys.executable, ROOT / "native/netmod/mk_mod.py", t / "mod.elf", t / "mod.bin", t / "mod_sum.h")
+    sh("bash", ROOT / "native/netmod/build.sh", t, sys.executable)
     (t / "stubs.c").write_text(STUBS)
-    sh(CC + "gcc", *CPU, "-Wno-unused-parameter", "-fno-builtin", "-nostdlib", "-I", ROOT / "native/netmod", "-I", t, ROOT / "native/mpflash/port/arch84_mod.c", t / "stubs.c",
+    sh(CC + "gcc", *CPU, "-Wno-unused-parameter", "-DMOD_ALONE", "-fno-builtin", "-nostdlib", "-I", ROOT / "native/netmod", "-I", t, ROOT / "native/mpflash/port/arch84_mod.c", t / "stubs.c",
        "-Wl,-Ttext=%#x" % CODE, "-Wl,-e,arch84_mod_load", "-o", t / "door.elf")
     sh(CC + "objcopy", "-O", "binary", t / "door.elf", t / "door.bin")
     names = {}
     for ln in subprocess.run([CC + "nm", t / "door.elf"], capture_output=True, text=True, check=True).stdout.splitlines():
         a, _, n = ln.split()
         names[n] = int(a, 16)
-    return (t / "mod.bin").read_bytes(), (t / "door.bin").read_bytes(), names
+    return (t / "net.bin").read_bytes(), (t / "door.bin").read_bytes(), names
 
 
 class Machine:
@@ -91,7 +88,7 @@ def main():
     check("loads", m.call("arch84_mod_load", FILE, n, ram) == 1)
     around = bytes(m.uc.mem_read(ram - 64, 64)) + bytes(m.uc.mem_read(ram + size, 64))
     check("writes nothing beside its memory", around == b"\xaa" * 128)
-    m.uc.mem_write(api, struct.pack("<3I", names["clock_ms"] | 1, 0, 0))
+    m.uc.mem_write(api, struct.pack("<4I", 0, names["clock_ms"] | 1, 0, 0))
     m.uc.mem_write(arg, struct.pack("<5I", 20, 3, 0, 0, 0))
     got = [m.call("arch84_mod_call", FILE, ram, api, 0, arg, 5)] + list(struct.unpack("<5I", m.uc.mem_read(arg, 20)))
     check("runs: data, zeros, both kinds of pointers, a call back", got == [41, 20, 3, 23, ord("8") << 8 | ord("4"), 1234])
