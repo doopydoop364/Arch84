@@ -134,8 +134,13 @@ Instead **a native module of its own**, as `arch84_evapp.c` runs programs of EVO
 - **Its stack is that of the caller.** BearSSL needs some KB: measure it, before a job with 20 KB runs it.
 - Python never calls it from two jobs at once (`BUSY`, as today).
 
-**Built so far** (2026-12-30): `native/netmod/` (the module, its linker script, `mk_mod.py`, and `mod.h`, which both sides include) and `port/arch84_mod.c` (loads, checks, calls);
-`native/mpflash/tools/test_mod.py` runs them in an emulated processor. Not yet part of the build, not tried on an emulated calculator.
+**Step 1 is done** (2026-12-30): `native/netmod/` (the module, its linker script, `mk_mod.py`, and `mod.h`, which both sides include), `port/arch84_mod.c` (loads, checks, calls: `time.net(what,
+bytearray)` in Python; `time.net()` forgets it), `native/mpflash/tools/test_mod.py` (in an emulated processor). On an emulated calculator with EVOKER 2 it calculates, keeps its data, and calls
+Arch84 for the time, random numbers and SHA-256. The door takes 600 bytes of the third code part. Two things that came up:
+- **After the check nobody may write to `N`.** Python can write to bytes of an optional part that are still 0xFF, and so it could have changed the module after its check. Now a loaded one is locked
+  (`arch84_mod_busy`).
+- **The list of optional parts of an update must not name `N`:** versions until 2026-12-30 refuse the whole list when it has a letter they do not know. It needs a signed list of its own
+  (`net/parts` beside `opt/parts`). Not built yet: so far only `send_build.sh` brings the module.
 
 Steps, each with its test: (1) a module that only adds two numbers and reads its own data, on the PC in an emulated processor (as `test_clean.py`) and on an emulated calculator; a changed byte is
 refused. (2) lwIP in it, with a wire that only loops back: `ping 10.84.0.2` answers itself. (3) the signed link and the router on the PC.
