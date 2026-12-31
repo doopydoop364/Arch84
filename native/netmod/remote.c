@@ -11,7 +11,7 @@ int link_keys(int what, mod_pair *p);
 int link_ask(int what, char *code, const char *who);        /* net.c */
 
 static struct {
-    uint8_t on, talk, looked, why, signed_;    /* signed_: the user was asked about the key */
+    uint8_t on, talk, looked, why, signed_, none;    /* signed_: the user was asked about the key */
     uint16_t at, many;
     uint8_t who[8];
     char user[65], host[72];            /* host: with its port, unless that is 22 */
@@ -93,6 +93,7 @@ static int turn(void) {
             return SSH_OVER | SSH_LEFT << 8;
         }
         if (ssh_state() == SSH_ASKS && !G.looked) { look(); moved = 1; }
+        if (ssh_state() == SSH_READY && !G.none && ssh_none(G.user)) G.none = moved = 1;
         if (!moved) break;
     }
     return G.why == SSH_LEFT ? SSH_OVER | SSH_LEFT << 8 : state();
@@ -140,18 +141,22 @@ static int ask(int word_only) {
         return 1;
     }
     if (ssh_state() == SSH_READY) {
-        char word[ASK_ROOM], who[138], *p = who;
+        char word[ASK_ROOM], who[202], *p = who;
         uint8_t key[64];
         strcpy(p, G.user);
         p += strlen(p);
         *p++ = '@';
         strcpy(p, G.host);
-        if (!word_only && !G.signed_ && (!ssh_ways() || ssh_ways() & 1) && mine(key)) {     /* (each time: else any program could sign in with it, unseen) */
+        if (ssh_question()) {
+            p += strlen(p);
+            *p++ = '\n';
+            strcpy(p, ssh_question());
+        } else if (!word_only && !G.signed_ && (!ssh_ways() || ssh_ways() & 1) && mine(key)) {     /* (each time: else any program could sign in with it, unseen) */
             G.signed_ = 1;
             int r = link_ask(ASK_KEY, word, who) ? ssh_key(G.user, key) ? 2 : 0 : 3;
             wipe(key, sizeof key);
             return r;
-        }
+        } else if ((ssh_ways() & 10) == 8) return ssh_talk(G.user) ? 3 : 0;
         int r = link_ask(ASK_SECRET, word, who) && ssh_password(G.user, word);
         wipe(word, sizeof word);
         return r;
@@ -188,7 +193,7 @@ int remote(uint8_t *arg, uint32_t n) {
     switch (arg[0]) {
     case SSH_TURN: return turn();
     case SSH_ASK: return ask(arg[1]);
-    case SSH_WAYS: return ssh_ways();
+    case SSH_WAYS: return ssh_ways() | ssh_fails() << 4;
     case SSH_RUN: return arg[n - 1] ? NET_BAD : ssh_run(n > 5 ? (const char *)arg + 4 : NULL, arg[1], arg[2]);
     case SSH_READ: n = (uint32_t)ssh_read(arg, n, &kind); return n ? (int)n | kind << 16 : 0;
     case SSH_WRITE: return ssh_write(arg + 4, n - 4);

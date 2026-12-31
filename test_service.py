@@ -324,7 +324,7 @@ class ServiceTests(unittest.TestCase):
                 self.assertEqual(a.recv(10), b"")
         self.assertEqual(self.bridge.done, [])
 
-    def sshd(self, *more, key="one"):
+    def sshd(self, *more, key="one", data=None):
         # a real sshd (as in test_ssh.py) for each connection to 93.184.215.14; its only password is "blue sky"
         d, me = self.dir.name, pwd.getpwuid(os.getuid()).pw_name
         so, conf, k = os.path.join(d, "pw.so"), os.path.join(d, "conf"), os.path.join(d, "host-" + key)
@@ -344,13 +344,13 @@ class ServiceTests(unittest.TestCase):
         os.chmod(first, 0o755)
         more = [x for x in more if x[:5] == "Force"] + ["ForceCommand " + first] + [x for x in more if x[:5] != "Force"]       # (the first one counts)
         with open(conf, "w") as f:
-            f.write("HostKey %s\nUsePAM no\nPidFile none\nStrictModes no\nAuthorizedKeysFile %s/.ssh/authorized_keys\n" % (k, home) + "".join([x + "\n" for x in more]) + "PasswordAuthentication yes\n")
+            f.write("".join([x + "\n" for x in more if x[:6] == "UsePAM"]) + "HostKey %s\nUsePAM no\nPidFile none\nStrictModes no\nAuthorizedKeysFile %s/.ssh/authorized_keys\n" % (k, home) + "".join([x + "\n" for x in more]) + "PasswordAuthentication yes\n")
 
         class Socket(socket.socket):
             def connect_ex(s, to):
                 self.assertEqual(to, ("93.184.215.14", 22))
                 a, b = socket.socketpair()
-                p = subprocess.Popen([SSHD, "-i", "-f", conf], env={**os.environ, "LD_PRELOAD": so}, stdin=b, stdout=b, stderr=subprocess.DEVNULL)
+                p = subprocess.Popen([SSHD, "-i", "-f", conf], env={**os.environ, "LD_PRELOAD": data or so}, stdin=b, stdout=b, stderr=subprocess.DEVNULL)
                 self.addCleanup(p.wait)
                 self.addCleanup(p.kill)
                 b.close()
@@ -459,6 +459,37 @@ class ServiceTests(unittest.TestCase):
         self.sshd("PasswordAuthentication no")
         self.asked, self.says = [], [1]
         self.assertEqual((self.ssh(me + "@git.example.org true"), len(self.asked)), ((255, "", "ssh: " + me + ": Permission denied"), 1))
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_a_server_that_asks_itself(self):
+        # as servers with PAM do. PAM is a made-up one here (nobody's real password is asked): first the password, then a code
+        so = os.path.join(self.dir.name, "pam.so")
+        with open(so + ".c", "w") as f:
+            f.write("""#include <stdlib.h>
+#include <string.h>
+struct msg { int style; const char *text; }; struct resp { char *text; int code; };
+struct conv { int (*f)(int, const struct msg **, struct resp **, void *); void *arg; };
+static struct conv C; static const char *who;
+int pam_start(const char *s, const char *u, const struct conv *c, void **h) { C = *c; who = strdup(u); *h = &C; return 0; }
+int pam_set_item(void *h, int i, const void *p) { if (i == 5) C = *(const struct conv *)p; return 0; }
+int pam_get_item(const void *h, int i, const void **p) { *p = i == 2 ? who : 0; return 0; }
+static int ask(const char *t, const char *want) { struct msg m = {1, t}; const struct msg *p = &m; struct resp *r = 0;
+    return C.f(1, &p, &r, C.arg) || !r || !r->text || strcmp(r->text, want); }
+int pam_authenticate(void *h, int f) { return ask("Password: ", "blue sky") || ask("Verification code: ", "1234") ? 7 : 0; }
+int pam_acct_mgmt(void *h, int f) { return 0; } int pam_setcred(void *h, int f) { return 0; } int pam_end(void *h, int s) { return 0; }
+int pam_open_session(void *h, int f) { return 0; } int pam_close_session(void *h, int f) { return 0; } int pam_chauthtok(void *h, int f) { return 7; }
+const char *pam_strerror(void *h, int e) { return "no"; } char **pam_getenvlist(void *h) { return calloc(1, sizeof(char *)); } int pam_putenv(void *h, const char *s) { return 0; }
+""")
+        subprocess.run([CC, "-shared", "-fPIC", "-w", "-o", so, so + ".c"], check=True)
+        me, _ = self.sshd("UsePAM yes", "KbdInteractiveAuthentication yes", "PasswordAuthentication no", "PubkeyAuthentication no", data=so)
+        who = me.encode() + b"@git.example.org"
+        self.says = [1, b"blue sky", b"1234"]
+        self.assertEqual(self.ssh(me + "@git.example.org echo in"), (0, "in\n", ""))
+        self.assertEqual([a[:2] for a in self.asked], [(1, b"git.example.org"), (2, who + b"\nPassword: "), (2, who + b"\nVerification code: ")])
+        self.asked, self.says = [], [b"red", b"blue sky", b"1234"]
+        self.assertEqual((self.ssh(me + "@git.example.org echo in")[:2], len(self.asked)), ((0, "in\n"), 3))
+        self.asked, self.says = [], [b"red"] * 9
+        self.assertEqual((self.ssh(me + "@git.example.org echo in")[0], len(self.asked)), (255, 3))
 
     @unittest.skipUnless(SSHD, "needs sshd")
     def test_a_shell(self):

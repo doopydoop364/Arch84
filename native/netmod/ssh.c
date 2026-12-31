@@ -27,6 +27,8 @@ static struct {
     uint8_t secret[32], mine[32];           /* for this exchange only */
     uint8_t id[32], host[32], next[2][64];  /* next: the keys that NEWKEYS turns on, up and down */
     sha256 hash, lines;                     /* of the exchange, so far; of both first lines, which each exchange begins with */
+    uint8_t talks, fails;                   /* keyboard-interactive: 1 begun, 2 its question is in `asks`, 3 answered; how often it said no */
+    char asks[64];
     uint8_t ways, tty, shell, ate, kind;    /* tty: 1 wanted, 2 asked for; ate: we said that nothing more comes; kind: of what waits to be read */
     uint16_t columns, rows;
     int32_t exit;
@@ -236,8 +238,62 @@ static uint8_t *text(uint8_t *p, const char *s) { return add(p, s, (uint32_t)str
 /* may something of ours go out now? Not while the keys change */
 static int now(int state) { return S.state == state && !S.step && !S.asked && S.wait <= sizeof S.out - 600; }
 
+/* the others: "none", which only makes the server say what it takes, and "keyboard-interactive" (RFC 4256): the server asks */
+static int bare(const char *user, const char *way, uint32_t zeros) {
+    if (!now(SSH_READY) || S.talks || strlen(user) > 64) return 0;
+    uint8_t *m = write(), *p = m;
+    *p++ = USERAUTH_REQUEST;
+    p = text(text(text(p, user), "ssh-connection"), way);
+    memset(p, 0, zeros);                    /* (a language and the names of ways: empty) */
+    if (!send((uint32_t)(p - m) + zeros)) return 0;
+    S.state = SSH_SIGNS;
+    return 1;
+}
+int ssh_none(const char *user) { return bare(user, "none", 0); }
+int ssh_talk(const char *user) { return bare(user, "keyboard-interactive", 8) && (S.talks = 1); }
+const char *ssh_question(void) { return S.state == SSH_READY && S.talks == 2 ? S.asks : NULL; }
+
+/* name, instruction, language, how many questions, then each with its length and "may be seen". One is shown; more at once get empty answers (nobody does that) */
+static void question(const uint8_t *m, uint32_t n) {
+    uint32_t at = 1, k;
+    for (int i = 0; i < 3; i++, at += k) {
+        if (n - at < 4) { over(SSH_ODD); return; }
+        k = get(m + at);
+        at += 4;
+        if (k > n - at) { over(SSH_ODD); return; }
+    }
+    if (n - at < 4) { over(SSH_ODD); return; }
+    uint32_t many = get(m + at);
+    at += 4;
+    if (many == 1) {
+        if (n - at < 5 || get(m + at) != n - at - 5) { over(SSH_ODD); return; }
+        k = n - at - 5;
+        if (k > sizeof S.asks - 1) k = sizeof S.asks - 1;
+        for (uint32_t i = 0; i < k; i++) S.asks[i] = (char)(m[at + 4 + i] >= 32 && m[at + 4 + i] < 127 ? m[at + 4 + i] : ' ');
+        S.asks[k] = 0;
+        S.talks = 2;
+        S.state = SSH_READY;
+        return;
+    }
+    if (many > 8) { over(SSH_ODD); return; }
+    uint8_t *q = write();
+    q[0] = USERAUTH_60 + 1;
+    put(q + 1, many);
+    memset(q + 5, 0, 4 * many);
+    send(5 + 4 * many);
+}
+
 int ssh_password(const char *user, const char *password) {
     if (!now(SSH_READY) || strlen(user) > 64 || strlen(password) > 128) return 0;
+    if (S.talks == 2) {                     /* an answer */
+        uint8_t *m = write();
+        m[0] = USERAUTH_60 + 1;
+        put(m + 1, 1);
+        if (!send((uint32_t)(text(m + 5, password) - m))) return 0;
+        S.talks = 3;
+        S.state = SSH_SIGNS;
+        return 1;
+    }
     uint8_t *m = write(), *p = m;
     *p++ = USERAUTH_REQUEST;
     p = text(text(text(p, user), "ssh-connection"), "password");
@@ -249,7 +305,7 @@ int ssh_password(const char *user, const char *password) {
 }
 
 int ssh_key(const char *user, const uint8_t *key) {
-    if (!now(SSH_READY) || strlen(user) > 64) return 0;
+    if (!now(SSH_READY) || S.talks || strlen(user) > 64) return 0;
     uint8_t b[36 + 220], sig[64], *m = write(), *p = b + 36;
     *p++ = USERAUTH_REQUEST;
     p = text(text(text(p, user), "ssh-connection"), "publickey");
@@ -269,6 +325,7 @@ int ssh_key(const char *user, const uint8_t *key) {
 }
 
 int ssh_ways(void) { return S.ways; }
+int ssh_fails(void) { return S.fails; }
 
 /* ---- the program there (RFC 4254): one channel, our number is 0 ---- */
 int ssh_run(const char *command, int columns, int rows) {
@@ -423,10 +480,14 @@ static void message(const uint8_t *m, uint32_t n) {
     if (S.state == SSH_SIGNS) {
         if (kind == USERAUTH_SUCCESS && n == 1) { S.state = SSH_IN; return; }
         if (kind == USERAUTH_FAILURE && n >= 6 && get(m + 1) == n - 6) {
-            S.ways = (uint8_t)(4 | !!among(m + 5, n - 6, "publickey") | !!among(m + 5, n - 6, "password") << 1);
+            S.ways = (uint8_t)(4 | !!among(m + 5, n - 6, "publickey") | !!among(m + 5, n - 6, "password") << 1 | !!among(m + 5, n - 6, "keyboard-interactive") << 3);
+            if (S.talks == 1) S.ways &= 7;          /* (it has nothing to ask) */
+            S.talks = 0;
+            if (S.fails < 255) S.fails++;
             S.state = SSH_READY;
             return;
         }
+        if (kind == USERAUTH_60 && S.talks) { question(m, n); return; }
         if (kind == USERAUTH_60) { over(SSH_CANNOT); return; }          /* (the password is too old: only a new one would do) */
     } else if (S.state >= SSH_IN) { session(m, n); return; }
     over(SSH_ODD);

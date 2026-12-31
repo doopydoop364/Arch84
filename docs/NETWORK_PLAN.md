@@ -225,8 +225,8 @@ A server whose key has changed is refused until
 "dumb" terminal, a line at a time (`A84SS.Live`): the line editor stays as it is and only the keyboard under it is another one, which carries the network on while it waits for a key. CLEAR sends
 Ctrl+C, `~.` hangs up. A question with "assword" or "assphrase" in it hides what is typed, but that line does pass through Python, unlike the password of ssh itself. No vim or htop: they need single
 keys and a whole terminal. After 15 minutes without a key it
-hangs up. Still missing:
-`keyboard-interactive`. OpenSSH 10 writes a warning to its log that curve25519 alone is not safe against quantum computers (it wants mlkem768x25519): for later, with TLS 1.3.
+hangs up. A server that asks itself
+(`keyboard-interactive`: PAM, verification codes) has its question shown under the violet bar, with its name. OpenSSH 10 writes a warning to its log that curve25519 alone is not safe against quantum computers (it wants mlkem768x25519): for later, with TLS 1.3.
 In the emulator: `uname -a` 8.4 s with the typing of the password, 3,000 lines 12.7 s.
 
 **The user's key** (2026-12-31): `ssh-keygen` makes it in C, in a third record NETOWNE / NETOWNF; Python gets the public half. Each use is a question under the violet bar, or any program could
@@ -238,7 +238,7 @@ has the calculator has the key. `ssh-copy-id` signs in with the password and add
 Steps, each with its test: (1) the functions, and signatures are checked (`NET_SIGNED`): **done**. (2) Key exchange and the check of the server's key, against the real `sshd` of the PC: **done** (`native/netmod/ssh.c`, 4.1 KB with a SHA-256 of our own, as the chip's cannot go on
 after a pause; `test_ssh.py`: 1,500 connections, each byte of the server changed once). (3) Sign in: password, key, then one
 command or a shell in a terminal, and keys that change meanwhile: **done** in the same file (6.2 KB in all), with the same `sshd`. Not reachable from the calculator yet: that needs a door in `mod.h`, and
-a question for passwords in C (`arch84_keys.c`). `keyboard-interactive` is missing: some servers offer passwords only that way. (4) `ssh NAME COMMAND`, then a terminal line by line. (5) Single keys for full-screen programs.
+a question for passwords in C (`arch84_keys.c`). (4) `ssh NAME COMMAND`, then a terminal line by line. (5) Single keys for full-screen programs.
 
 **The same function for packages** (section 4): `NET_SIGNED` checks the signature of `index2` and of an update on the calculator; it comes after ssh.
 

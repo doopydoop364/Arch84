@@ -37,6 +37,7 @@ class Ssh(unittest.TestCase):
                     # a message as if it had come over the encrypted connection, in any state: only the server itself could send these
                     '#include "ssh.c"\nvoid as_if(int state, int known, uint32_t room) { S.state = (uint8_t)state; S.known = (uint8_t)known; S.up.on = S.down.on = (uint8_t)known; '
                     "S.window = S.piece = room; S.mine_left = WINDOW; }\n"
+                    "void begun(void) { S.talks = 1; }\n"
                     "int inject(const uint8_t *p, uint32_t n) { memcpy(S.in + 5, p, n); message(S.in + 5, n);\n"
                     "  return S.wait <= sizeof S.out && S.at + S.many <= ROOM && S.mine_left <= WINDOW; }\n")
         subprocess.run([CC, "-shared", "-fPIC", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-I", NET, "-o", so, stub, os.path.join(NET, "sha256.c"),
@@ -202,7 +203,7 @@ class Ssh(unittest.TestCase):
         self.c.ssh_key(ME.encode(), good)
         self.assertEqual((self.c.ssh_state(), self.c.ssh_key(ME.encode(), good)), (SIGNS, 0))
         self.until(s, READY)
-        self.assertEqual((self.how(), self.c.ssh_ways()), ((READY, FINE), 7))
+        self.assertEqual((self.how(), self.c.ssh_ways()), ((READY, FINE), 15))
         self.assertEqual((self.c.ssh_password(b"x" * 65, b""), self.c.ssh_password(b"x", b"y" * 129)), (0, 0))
 
     @unittest.skipUnless(SSHD and shutil.which("openssl"), "needs sshd and openssl")
@@ -218,7 +219,7 @@ class Ssh(unittest.TestCase):
         self.until(s, READY)
         self.assertEqual(self.c.ssh_password(ME.encode(), b"red sky"), 1)
         self.until(s, READY)
-        self.assertEqual((self.how(), self.c.ssh_ways()), ((READY, FINE), 6))
+        self.assertEqual((self.how(), self.c.ssh_ways()), ((READY, FINE), 14))
         self.assertEqual(self.c.ssh_password(ME.encode(), b"blue sky"), 1)
         self.until(s, IN)
         self.assertEqual(self.how(), (IN, FINE))
@@ -358,6 +359,30 @@ class Ssh(unittest.TestCase):
                 if self.c.ssh_state() in (DONE, OVER):
                     break
         self.assertTrue({IN, READY, RUNS, DONE, OVER} <= seen, seen)
+
+    def test_questions_from_a_bad_server(self):
+        b = lambda s: len(s).to_bytes(4, "big") + s
+        ask = lambda *q: b"\x3c" + b(b"") * 3 + len(q).to_bytes(4, "big") + b"".join(b(x) + b"\0" for x in q)
+        self.c.ssh_question.restype = ctypes.c_char_p
+        rnd = random.Random(7)
+
+        def give(m):
+            self.begin()
+            self.c.as_if(SIGNS, 1, 1000)
+            self.c.begun()
+            self.assertTrue(self.c.inject(m, len(m)))
+            return self.how(), self.c.ssh_question()
+        self.assertEqual(give(ask(b"Code: ")), ((READY, FINE), b"Code: "))
+        self.assertEqual(give(ask(b"a\nb\x1b[2J" + b"x" * 900)), ((READY, FINE), b"a b [2J" + b"x" * 56))
+        self.assertEqual((give(ask()), give(ask(b"a", b"b"))), (((SIGNS, FINE), None),) * 2)       # nothing to ask, or too much
+        self.assertEqual((give(ask(*[b"a"] * 9))[0], give(ask(b"abc")[:-1])[0], give(b"\x3c")[0]), ((OVER, ODD),) * 3)
+        for i in range(5000):
+            m = bytearray(ask(*[rnd.randbytes(rnd.randrange(70)) for i in range(rnd.randrange(3))]))
+            for k in range(rnd.randrange(1, 4)):
+                m[rnd.randrange(1, len(m))] = rnd.choice((0, 1, 127, 128, 255, rnd.randrange(256)))
+            (state, why), q = give(bytes(m[:rnd.randrange(1, len(m) + 1)] if rnd.random() < 0.3 else m))
+            self.assertIn(state, (READY, SIGNS, OVER))
+            self.assertLess(len(q or b""), 64)
 
 
 if __name__ == "__main__":
