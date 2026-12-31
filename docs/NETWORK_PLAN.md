@@ -222,8 +222,9 @@ way past it but `ssh-keygen -R NAME`. The known servers are an own record, signe
 **A server at home:** private addresses stay closed, as for everything (`wall.c`). The computer that is paired is the exception that exists already.
 
 Steps, each with its test: (1) the functions, and signatures are checked (`NET_SIGNED`): **done**. (2) Key exchange and the check of the server's key, against the real `sshd` of the PC: **done** (`native/netmod/ssh.c`, 4.1 KB with a SHA-256 of our own, as the chip's cannot go on
-after a pause; `test_ssh.py`: 1,500 connections, each byte of the server changed once). Not reachable from the calculator yet. (3) Sign in: password, then
-key. (4) `ssh NAME COMMAND`, then a terminal line by line. (5) Single keys for full-screen programs.
+after a pause; `test_ssh.py`: 1,500 connections, each byte of the server changed once). (3) Sign in: password, key, then one
+command or a shell in a terminal, and keys that change meanwhile: **done** in the same file (6.2 KB in all), with the same `sshd`. Not reachable from the calculator yet: that needs a door in `mod.h`, and
+a question for passwords in C (`arch84_keys.c`). `keyboard-interactive` is missing: some servers offer passwords only that way. (4) `ssh NAME COMMAND`, then a terminal line by line. (5) Single keys for full-screen programs.
 
 **The same function for packages** (section 4): `NET_SIGNED` checks the signature of `index2` and of an update on the calculator; it comes after ssh.
 

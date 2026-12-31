@@ -1,4 +1,4 @@
-/* ssh.c: the client's side of SSH (RFC 4253). One of each kind and nothing to fall back to: curve25519-sha256 (RFC 8731), ssh-ed25519, chacha20-poly1305@openssh.com,
+/* ssh.c: the client's side of SSH (RFC 4252 to 4254). One of each kind and nothing to fall back to: curve25519-sha256 (RFC 8731), ssh-ed25519, chacha20-poly1305@openssh.com,
  * and the strict key exchange where the server has it (against Terrapin: OpenSSH's PROTOCOL, 1.10). Everything the server sends is checked here before anybody uses it. */
 #include <string.h>
 #include "link.h"
@@ -8,7 +8,11 @@
 
 #define ROOM 4096u              /* the longest message we take. (The list of what a server can: 1.1 KB from OpenSSH 10) */
 #define SUM 16u
-enum { DISCONNECT = 1, IGNORE, UNIMPLEMENTED, DEBUG, SERVICE_REQUEST, SERVICE_ACCEPT, EXT_INFO, KEXINIT = 20, NEWKEYS, ECDH_INIT = 30, ECDH_REPLY };
+enum { DISCONNECT = 1, IGNORE, UNIMPLEMENTED, DEBUG, SERVICE_REQUEST, SERVICE_ACCEPT, EXT_INFO, KEXINIT = 20, NEWKEYS, ECDH_INIT = 30, ECDH_REPLY,
+       USERAUTH_REQUEST = 50, USERAUTH_FAILURE, USERAUTH_SUCCESS, USERAUTH_BANNER, USERAUTH_60 = 60, GLOBAL_REQUEST = 80, REQUEST_SUCCESS, REQUEST_FAILURE,
+       CHANNEL_OPEN = 90, OPEN_CONFIRMATION, OPEN_FAILURE, WINDOW_ADJUST, CHANNEL_DATA, EXTENDED_DATA, CHANNEL_EOF, CHANNEL_CLOSE, CHANNEL_REQUEST, CHANNEL_SUCCESS, CHANNEL_FAILURE };
+#define WINDOW 16000u           /* so much may be on its way to us */
+#define PIECE 4000u             /* and so much in one message: with its head and padding it fits into ROOM */
 #define US "SSH-2.0-Arch84"
 static const char KEX[] = "curve25519-sha256,curve25519-sha256@libssh.org,kex-strict-c-v00@openssh.com", HOST[] = "ssh-ed25519", CIPHER[] = "chacha20-poly1305@openssh.com";
 
@@ -23,6 +27,13 @@ static struct {
     uint8_t secret[32], mine[32];           /* for this exchange only */
     uint8_t id[32], host[32], next[2][64];  /* next: the keys that NEWKEYS turns on, up and down */
     sha256 hash, lines;                     /* of the exchange, so far; of both first lines, which each exchange begins with */
+    uint8_t ways, tty, shell, ate, kind;    /* tty: 1 wanted, 2 asked for; ate: we said that nothing more comes; kind: of what waits to be read */
+    uint16_t columns, rows;
+    int32_t exit;
+    uint32_t theirs, window, piece;         /* the server's number of the channel, how much it still takes, and at once */
+    uint32_t mine_left;                     /* how much it may still send */
+    uint32_t at, many;                      /* output in `in` that nobody has read. Until then nothing more is taken from the server */
+    char command[256];
     uint8_t in[ROOM], out[1536];
 } S;
 
@@ -219,6 +230,182 @@ static void turned(void) {
     if (send(17)) S.state = SSH_OPENS;
 }
 
+/* ---- who we are (RFC 4252) ---- */
+static uint8_t *text(uint8_t *p, const char *s) { return add(p, s, (uint32_t)strlen(s)); }
+
+/* may something of ours go out now? Not while the keys change */
+static int now(int state) { return S.state == state && !S.step && !S.asked && S.wait <= sizeof S.out - 600; }
+
+int ssh_password(const char *user, const char *password) {
+    if (!now(SSH_READY) || strlen(user) > 64 || strlen(password) > 128) return 0;
+    uint8_t *m = write(), *p = m;
+    *p++ = USERAUTH_REQUEST;
+    p = text(text(text(p, user), "ssh-connection"), "password");
+    *p++ = 0;
+    p = text(p, password);
+    if (!send((uint32_t)(p - m))) return 0;
+    S.state = SSH_SIGNS;
+    return 1;
+}
+
+int ssh_key(const char *user, const uint8_t *key) {
+    if (!now(SSH_READY) || strlen(user) > 64) return 0;
+    uint8_t b[36 + 220], sig[64], *m = write(), *p = b + 36;
+    *p++ = USERAUTH_REQUEST;
+    p = text(text(text(p, user), "ssh-connection"), "publickey");
+    *p++ = 1;
+    p = text(p, HOST);
+    put(p, 51);
+    p = add(text(p + 4, HOST), key + 32, 32);
+    add(b, S.id, 32);                       /* what is signed: the session, then the message so far */
+    crypto_ed25519_sign(sig, key, b, (size_t)(p - b));
+    uint32_t n = (uint32_t)(p - b) - 36;
+    memcpy(m, b + 36, n);
+    put(m + n, 83);
+    p = add(text(m + n + 4, HOST), sig, 64);
+    if (!send((uint32_t)(p - m))) return 0;
+    S.state = SSH_SIGNS;
+    return 1;
+}
+
+int ssh_ways(void) { return S.ways; }
+
+/* ---- the program there (RFC 4254): one channel, our number is 0 ---- */
+int ssh_run(const char *command, int columns, int rows) {
+    if (!now(SSH_IN) || (command && strlen(command) >= sizeof S.command)) return 0;
+    S.shell = !command;
+    if (command) strcpy(S.command, command);
+    S.tty = columns > 0;
+    S.columns = (uint16_t)columns;
+    S.rows = (uint16_t)rows;
+    S.exit = -1;
+    S.mine_left = WINDOW;
+    uint8_t *m = write();
+    m[0] = CHANNEL_OPEN;
+    uint8_t *p = text(m + 1, "session");
+    put(p, 0);
+    put(p + 4, WINDOW);
+    put(p + 8, PIECE);
+    if (!send((uint32_t)(p + 12 - m))) return 0;
+    S.state = SSH_STARTS;
+    return 1;
+}
+
+static uint8_t *channel(int kind) { uint8_t *m = write(); m[0] = (uint8_t)kind; put(m + 1, S.theirs); return m + 5; }
+
+/* the terminal, then the program: each waits for its yes */
+static void start(void) {
+    uint8_t *m = write(), *p = channel(CHANNEL_REQUEST);
+    if (S.tty == 1) {
+        p = text(p, "pty-req");
+        *p++ = 1;
+        p = text(p, "dumb");
+        put(p, S.columns); put(p + 4, S.rows); put(p + 8, 0); put(p + 12, 0);
+        p = add(p + 16, "", 1);             /* modes: none (a zero ends them) */
+        S.tty = 2;
+    } else {
+        p = text(p, S.shell ? "shell" : "exec");
+        *p++ = 1;
+        if (!S.shell) p = text(p, S.command);
+        S.tty = 0;
+    }
+    send((uint32_t)(p - m));
+}
+
+int ssh_read(uint8_t *to, uint32_t n, int *kind) {
+    *kind = S.kind;
+    if (n > S.many) n = S.many;
+    memcpy(to, S.in + S.at, n);
+    S.at += n;
+    S.many -= n;
+    if (n && !S.many && S.mine_left < WINDOW / 2 && S.state == SSH_RUNS) {
+        uint8_t *p = channel(WINDOW_ADJUST);        /* (there is room: ssh_in left it when it took that message) */
+        put(p, WINDOW - S.mine_left);
+        if (send(9)) S.mine_left = WINDOW;
+    }
+    return (int)n;
+}
+
+int ssh_write(const uint8_t *p, uint32_t n) {
+    if (!now(SSH_RUNS) || S.ate) return 0;
+    if (n > 512) n = 512;
+    if (n > S.window) n = S.window;
+    if (n > S.piece) n = S.piece;
+    if (!n) return 0;
+    add(channel(CHANNEL_DATA), p, n);
+    if (!send(9 + n)) return 0;
+    S.window -= n;
+    return (int)n;
+}
+
+int ssh_eof(void) {
+    if (!now(SSH_RUNS) || S.ate) return 0;
+    channel(CHANNEL_EOF);
+    S.ate = 1;
+    return send(5);
+}
+
+int ssh_exit(void) { return S.exit; }
+
+static int is(const uint8_t *m, uint32_t n, uint32_t at, const char *s) {
+    uint32_t k = (uint32_t)strlen(s);
+    return n >= at + 4 + k && get(m + at) == k && !memcmp(m + at + 4, s, k);
+}
+
+static void session(const uint8_t *m, uint32_t n) {
+    int kind = m[0];
+    if (kind == GLOBAL_REQUEST) {           /* (OpenSSH tells its other keys that way) */
+        if (n < 6 || get(m + 1) > n - 6) { over(SSH_ODD); return; }
+        if (m[5 + get(m + 1)]) { write()[0] = REQUEST_FAILURE; send(1); }
+        return;
+    }
+    if (kind < CHANNEL_OPEN || kind > CHANNEL_FAILURE) { over(SSH_ODD); return; }
+    if (kind == CHANNEL_OPEN) {             /* we let nobody in */
+        if (n < 9 || get(m + 1) > n - 9) { over(SSH_ODD); return; }
+        uint8_t *q = write();
+        q[0] = OPEN_FAILURE;
+        memcpy(q + 1, m + 5 + get(m + 1), 4);
+        put(q + 5, 1);
+        add(add(q + 9, "", 0), "", 0);
+        send(17);
+        return;
+    }
+    if (n < 5 || get(m + 1) || (S.state != SSH_STARTS && S.state != SSH_RUNS)) { over(SSH_ODD); return; }
+    if (S.state == SSH_STARTS && S.piece == 0) {
+        if (kind == OPEN_FAILURE) { over(SSH_CANNOT); return; }
+        if (kind != OPEN_CONFIRMATION || n < 17 || !get(m + 13)) { over(SSH_ODD); return; }
+        S.theirs = get(m + 5);
+        S.window = get(m + 9);
+        S.piece = get(m + 13);
+        start();
+        return;
+    }
+    if (kind == WINDOW_ADJUST) {
+        if (n != 9 || get(m + 5) > 0xFFFFFFFFu - S.window) { over(SSH_ODD); return; }
+        S.window += get(m + 5);
+    } else if (kind == CHANNEL_SUCCESS && S.state == SSH_STARTS) {
+        if (S.tty) { S.tty = 0; start(); }
+        else S.state = SSH_RUNS;
+    } else if (kind == CHANNEL_FAILURE && S.state == SSH_STARTS) over(SSH_CANNOT);
+    else if (kind == CHANNEL_DATA || kind == EXTENDED_DATA) {
+        uint32_t at = kind == CHANNEL_DATA ? 5 : 9;
+        if (n < at + 4 || get(m + at) != n - at - 4 || n - at - 4 > S.mine_left) { over(SSH_ODD); return; }
+        S.many = n - at - 4;
+        S.mine_left -= S.many;
+        S.at = (uint32_t)(m - S.in) + at + 4;
+        S.kind = kind != CHANNEL_DATA;
+    } else if (kind == CHANNEL_REQUEST) {
+        if (n < 10 || get(m + 5) > n - 10) { over(SSH_ODD); return; }
+        uint32_t at = 9 + get(m + 5);
+        if (is(m, n, 5, "exit-status") && n == at + 5) S.exit = (int32_t)(get(m + at + 1) & 0x7FFFFFFF);
+        else if (m[at]) { channel(CHANNEL_FAILURE); send(5); }
+    } else if (kind == CHANNEL_CLOSE) {
+        if (S.state == SSH_STARTS) { over(SSH_CANNOT); return; }
+        channel(CHANNEL_CLOSE);
+        if (send(5)) S.state = SSH_DONE;
+    } else if (kind != CHANNEL_EOF) over(SSH_ODD);
+}
+
 /* ---- what comes ---- */
 static void message(const uint8_t *m, uint32_t n) {
     int kind = m[0], first = !S.known;
@@ -232,6 +419,16 @@ static void message(const uint8_t *m, uint32_t n) {
     } else if (first) { if (kind >= 20) over(SSH_ODD); return; }
     if (kind == IGNORE || kind == DEBUG || kind == UNIMPLEMENTED || kind == EXT_INFO) return;
     if (kind == SERVICE_ACCEPT && S.state == SSH_OPENS) { S.state = SSH_READY; return; }
+    if (kind == USERAUTH_BANNER && S.state < SSH_IN) return;
+    if (S.state == SSH_SIGNS) {
+        if (kind == USERAUTH_SUCCESS && n == 1) { S.state = SSH_IN; return; }
+        if (kind == USERAUTH_FAILURE && n >= 6 && get(m + 1) == n - 6) {
+            S.ways = (uint8_t)(4 | !!among(m + 5, n - 6, "publickey") | !!among(m + 5, n - 6, "password") << 1);
+            S.state = SSH_READY;
+            return;
+        }
+        if (kind == USERAUTH_60) { over(SSH_CANNOT); return; }          /* (the password is too old: only a new one would do) */
+    } else if (S.state >= SSH_IN) { session(m, n); return; }
     over(SSH_ODD);
 }
 
@@ -257,7 +454,7 @@ static void line(uint8_t c) {
 uint32_t ssh_in(const uint8_t *p, uint32_t n) {
     uint32_t took = 0;
     while (took < n || S.len) {
-        if (S.state == SSH_NONE || S.state == SSH_ASKS || S.state == SSH_OVER || S.wait > sizeof S.out - 600) break;     /* (an answer needs room) */
+        if (S.state == SSH_NONE || S.state == SSH_ASKS || S.state == SSH_OVER || S.state == SSH_DONE || S.many || S.wait > sizeof S.out - 600) break;     /* (an answer needs room) */
         if (S.state == SSH_HELLO) { line(p[took++]); continue; }
         uint32_t need = S.len ? 4 + S.len + (S.down.on ? SUM : 0) : 4, k = need - S.have;
         if (k > n - took) k = n - took;

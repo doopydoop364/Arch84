@@ -6,19 +6,22 @@ import ctypes
 import glob
 import hashlib
 import os
+import pwd
 import random
 import shutil
 import socket
 import subprocess
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NET = os.path.join(HERE, "native", "netmod")
 CC = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
 SSHD = next((os.path.realpath(p) for p in ("/usr/bin/sshd", "/usr/sbin/sshd") if os.path.exists(p)), None)     # (it wants its whole path)
-NONE, HELLO, KEYS, ASKS, OPENS, READY, OVER = range(7)
-FINE, NOT_SSH, OLD, FORGED, ODD, LONG, LEFT, REFUSED = range(8)
+NONE, HELLO, KEYS, ASKS, OPENS, READY, SIGNS, IN, STARTS, RUNS, DONE, OVER = range(12)
+FINE, NOT_SSH, OLD, FORGED, ODD, LONG, LEFT, REFUSED, CANNOT = range(9)
+ME = pwd.getpwuid(os.getuid()).pw_name
 
 
 @unittest.skipUnless(CC, "needs a C compiler")
@@ -30,8 +33,13 @@ class Ssh(unittest.TestCase):
         with open(stub, "w") as f:
             f.write("#include <stdint.h>\nint (*r)(void *, uint32_t); int link_random(uint8_t *to, uint32_t n) { return r(to, n); }\n"
                     "void wipe(void *p, uint32_t n) { volatile uint8_t *b = p; while (n--) *b++ = 0; }\n"
-                    "int same(const uint8_t *a, const uint8_t *b, uint32_t n) { uint8_t x = 0; while (n--) x |= *a++ ^ *b++; return !x; }\n")
-        subprocess.run([CC, "-shared", "-fPIC", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-I", NET, "-o", so, stub, os.path.join(NET, "ssh.c"), os.path.join(NET, "sha256.c"),
+                    "int same(const uint8_t *a, const uint8_t *b, uint32_t n) { uint8_t x = 0; while (n--) x |= *a++ ^ *b++; return !x; }\n"
+                    # a message as if it had come over the encrypted connection, in any state: only the server itself could send these
+                    '#include "ssh.c"\nvoid as_if(int state, int known, uint32_t room) { S.state = (uint8_t)state; S.known = (uint8_t)known; S.up.on = S.down.on = (uint8_t)known; '
+                    "S.window = S.piece = room; S.mine_left = WINDOW; }\n"
+                    "int inject(const uint8_t *p, uint32_t n) { memcpy(S.in + 5, p, n); message(S.in + 5, n);\n"
+                    "  return S.wait <= sizeof S.out && S.at + S.many <= ROOM && S.mine_left <= WINDOW; }\n")
+        subprocess.run([CC, "-shared", "-fPIC", "-O1", "-g", "-Wall", "-Wextra", "-Werror", "-I", NET, "-o", so, stub, os.path.join(NET, "sha256.c"),
                         *glob.glob(os.path.join(NET, "monocypher", "*.c"))], check=True)
         cls.c = ctypes.CDLL(so)
 
@@ -74,7 +82,7 @@ class Ssh(unittest.TestCase):
     def how(self):
         return self.c.ssh_state(), self.c.ssh_why()
 
-    def server(self, *more, key="ed25519"):
+    def server(self, *more, key="ed25519", env=None):
         d = os.path.join(self.dir.name, "key-" + key)
         if not os.path.exists(d):
             subprocess.run(["ssh-keygen", "-q", "-t", key, "-N", "", "-C", "", "-f", d], check=True)
@@ -82,8 +90,11 @@ class Ssh(unittest.TestCase):
         with open(conf, "w") as f:
             f.write("HostKey %s\nUsePAM no\nPidFile none\nStrictModes no\n" % d + "".join([x + "\n" for x in more]))
         a, b = socket.socketpair()
-        p = subprocess.Popen([SSHD, "-i", "-e", "-f", conf], stdin=b, stdout=b, stderr=subprocess.DEVNULL)
+        self.log = os.path.join(self.dir.name, "log")
+        log = open(self.log, "w")
+        p = subprocess.Popen([SSHD, "-i", "-e", "-f", conf], env=dict(os.environ, **env or {}), stdin=b, stdout=b, stderr=log)
         b.close()
+        log.close()
         a.settimeout(10)
         self.addCleanup(p.wait)
         self.addCleanup(p.kill)
@@ -107,6 +118,111 @@ class Ssh(unittest.TestCase):
             rest = self.feed(rest, step)
         self.rest = rest
         return said
+
+    def signed_in(self, *more, seed=1):
+        """-> the server, where our key is known"""
+        u = os.path.join(self.dir.name, "user")
+        if not os.path.exists(u):
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", u], check=True)
+        self.begin(seed)
+        s, _ = self.server("AuthorizedKeysFile %s.pub" % u, "PasswordAuthentication no", "PermitUserRC no", *more)
+        self.until(s, READY)
+        with open(u) as f:
+            raw = base64.b64decode("".join(f.read().split("\n")[1:-2]))
+        with open(u + ".pub") as f:
+            pub = base64.b64decode(f.read().split()[1])[-32:]
+        i = raw.rindex(b"\0\0\0\x40") + 4
+        self.key = raw[i:i + 64]
+        self.assertEqual(self.key[32:], pub)
+        self.assertEqual(self.c.ssh_key(ME.encode(), self.key), 1)
+        self.until(s, IN)
+        self.assertEqual(self.how(), (IN, FINE))
+        return s
+
+    def run_there(self, s, command, given=b"", tty=0, step=0, slow=0):
+        """-> output, errors, the number at the end"""
+        self.assertEqual(self.c.ssh_run(command, tty, 10 if tty else 0), 1)
+        got, kind, buf, ended = [b"", b""], ctypes.c_int(), ctypes.create_string_buffer(700), False
+        rest, self.rest = self.rest, b""
+        t = time.time()
+        while self.c.ssh_state() not in (DONE, OVER) and time.time() < t + 30:
+            n = self.c.ssh_read(buf, slow or 700, ctypes.byref(kind))
+            got[kind.value] += buf.raw[:n]
+            if given:
+                given = given[self.c.ssh_write(given, len(given)):]
+            elif not ended:
+                ended = bool(self.c.ssh_eof())
+            b = self.out()
+            if b:
+                s.sendall(b)
+            if n:
+                continue
+            if not rest:
+                try:
+                    s.settimeout(0.02)
+                    rest = s.recv(3000)
+                except TimeoutError:
+                    continue
+                self.assertTrue(rest, "the server has gone")
+            rest = self.feed(rest, step)
+        b = self.out()
+        if b:
+            s.sendall(b)
+        return got[0], got[1], self.c.ssh_exit()
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_a_command(self):
+        self.assertEqual(self.run_there(self.signed_in(), b"echo hello; echo oh >&2; exit 7"), (b"hello\n", b"oh\n", 7))
+        self.assertEqual(self.how(), (DONE, FINE))
+        self.assertEqual(self.run_there(self.signed_in(), b"tr a-z A-Z", b"from here\n", 0, 1), (b"FROM HERE\n", b"", 0))
+        self.assertEqual(self.run_there(self.signed_in(), b"exec sh -c 'kill -9 $$'")[2], -1)
+        out = self.run_there(self.signed_in(), b"stty size; tty -s && echo yes", b"", 32)[0]
+        self.assertEqual(out, b"10 32\r\nyes\r\n")
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_much_both_ways(self):
+        # more than the window, slowly read; and sshd changes the keys all the time (each 16 KB)
+        n = 120000
+        given = random.Random(4).randbytes(n)
+        for more, slow in ((), 0), ((), 100), (("RekeyLimit 16K", "LogLevel DEBUG1"), 0):
+            out, err, no = self.run_there(self.signed_in(*more), b"cat", given, 0, 0, slow)
+            self.assertEqual((len(out), out == given, err, no, self.how()), (n, True, b"", 0, (DONE, FINE)), (more, slow))
+        with open(self.log) as f:
+            self.assertGreater(f.read().count("SSH2_MSG_NEWKEYS received"), 5)
+
+    @unittest.skipUnless(SSHD, "needs sshd")
+    def test_keys_that_are_not_known(self):
+        s = self.signed_in()
+        good = self.key
+        self.begin()
+        s, _ = self.server("AuthorizedKeysFile none", "PasswordAuthentication yes")
+        self.until(s, READY)
+        self.assertEqual(self.c.ssh_ways(), 0)
+        self.assertEqual(self.c.ssh_run(b"id", 0, 0), 0)            # (not before somebody has signed in)
+        self.c.ssh_key(ME.encode(), good)
+        self.assertEqual((self.c.ssh_state(), self.c.ssh_key(ME.encode(), good)), (SIGNS, 0))
+        self.until(s, READY)
+        self.assertEqual((self.how(), self.c.ssh_ways()), ((READY, FINE), 7))
+        self.assertEqual((self.c.ssh_password(b"x" * 65, b""), self.c.ssh_password(b"x", b"y" * 129)), (0, 0))
+
+    @unittest.skipUnless(SSHD and shutil.which("openssl"), "needs sshd and openssl")
+    def test_a_password(self):
+        # sshd may only read the passwords of the system as root: it gets a list with one that is made up
+        h = subprocess.run(["openssl", "passwd", "-6", "blue sky"], capture_output=True, text=True, check=True).stdout.strip()
+        c, so = os.path.join(self.dir.name, "pw.c"), os.path.join(self.dir.name, "pw.so")
+        with open(c, "w") as f:
+            f.write('#include <shadow.h>\nstruct spwd *getspnam(const char *n) { static struct spwd s = {.sp_pwdp = "%s", .sp_lstchg = 20000, .sp_max = -1, .sp_warn = -1, .sp_inact = -1, '
+                    '.sp_expire = -1}; s.sp_namp = (char *)n; return &s; }\n' % h)
+        subprocess.run([CC, "-shared", "-fPIC", "-o", so, c], check=True)
+        s, _ = self.server("PasswordAuthentication yes", "PubkeyAuthentication no", env={"LD_PRELOAD": so})
+        self.until(s, READY)
+        self.assertEqual(self.c.ssh_password(ME.encode(), b"red sky"), 1)
+        self.until(s, READY)
+        self.assertEqual((self.how(), self.c.ssh_ways()), ((READY, FINE), 6))
+        self.assertEqual(self.c.ssh_password(ME.encode(), b"blue sky"), 1)
+        self.until(s, IN)
+        self.assertEqual(self.how(), (IN, FINE))
+        self.assertEqual(self.run_there(s, b"echo in"), (b"in\n", b"", 0))
 
     def test_sha256(self):
         class H(ctypes.Structure):
@@ -217,6 +333,31 @@ class Ssh(unittest.TestCase):
             self.feed(b"SSH-2.0-x\r\n")
             self.feed((n.to_bytes(4, "big") + m[:n].ljust(min(n, 5000), b"\0")) * 2)
             self.assertIn(self.c.ssh_state(), (KEYS, OVER))
+
+
+    def test_a_bad_server(self):
+        # after signing in: messages that are nearly right, with lengths that lie
+        rnd = random.Random(11)
+        words = [b"session", b"exit-status", b"exit-signal", b"pty-req", b"publickey,password", b"", b"x" * 300, b"hostkeys-00@openssh.com"]
+        kind, buf, seen = ctypes.c_int(), ctypes.create_string_buffer(5000), set()
+        for i in range(20000):
+            self.begin(i)
+            state = rnd.choice((READY, SIGNS, IN, STARTS, RUNS))
+            self.c.as_if(state, 1, rnd.choice((0, 1, 100, 0xFFFFFFFF)))
+            for j in range(4):
+                m = bytes((rnd.choice((1, 2, 5, 7, 20, 21, 31, 50, 51, 52, 53, 60, 80, 81, 90, 91, 92, 93, 94, 94, 95, 96, 97, 98, 98, 99, 100, 200)),))
+                for k in range(rnd.randrange(6)):
+                    w = rnd.choice(words)
+                    m += rnd.choice((bytes(4), rnd.choice((0, 1, 5, 17, 299, 4000, 0x7FFFFFFF, 0xFFFFFFFB, 0xFFFFFFFF)).to_bytes(4, "big"), len(w).to_bytes(4, "big") + w, rnd.randbytes(3), b"\0", b"\1"))
+                self.assertEqual(self.c.inject(m, len(m)), 1, m)
+                n = self.c.ssh_read(buf, 5000, ctypes.byref(kind))
+                self.assertLessEqual(n, len(m))
+                self.c.ssh_write(b"y" * 600, 600)
+                self.assertLessEqual(len(self.out()), 1536)
+                seen.add(self.c.ssh_state())
+                if self.c.ssh_state() in (DONE, OVER):
+                    break
+        self.assertTrue({IN, READY, RUNS, DONE, OVER} <= seen, seen)
 
 
 if __name__ == "__main__":
