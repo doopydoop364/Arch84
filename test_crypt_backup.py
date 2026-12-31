@@ -210,6 +210,7 @@ class Tests(unittest.TestCase):
         calc = self.calc(self.records(self.lists))
         with mock.patch("getpass.getpass", side_effect=AssertionError):
             a = B.auto(calc)
+            self.assertEqual(a.parent, self.d / "backups")      # (never the real folder: only 10 stay there)
             self.assertEqual(B.auto(calc), a)
         self.assertNotIn(b"geheimnis", self.content(a))
 

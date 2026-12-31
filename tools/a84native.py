@@ -247,7 +247,7 @@ def find(evo, say=lambda s: None):
 
     say("parts of the system")
     parts = {n: read(evo, n) for n in PARTS}
-    known = {n for n, raw in parts.items() if raw is not None and (raw[:4] == b"APK1" or n[3] == "x" and raw[:3] == b"MPX")}
+    known = {n for n, raw in parts.items() if raw is not None and (raw[:4] in (b"APK1", b"A84M") or n[3] == "x" and raw[:3] == b"MPX")}
     for n, raw in parts.items():
         if raw is None:
             continue

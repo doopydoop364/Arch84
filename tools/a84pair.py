@@ -194,15 +194,15 @@ def ask(folder=HOME, read=input, out=print, forget=False):
     if f.readline().strip() != "wait":
         out("Somebody else is pairing already")
         return 1
-    out("Restart the calculator first and run nothing else before: a bad program could draw the question itself.")
     out("On the calculator, within %d minutes: sudo net pair" % MINUTES)
     a = f.readline().split()
     if a[:1] != ["number"]:
         out("No calculator asked")
         return 1
     out("\n    " + a[1] + "\n")
-    out("From then on this computer refuses requests that are not signed: pacman, git, curl and lynx stop until they use the new network.")
-    yes = read("Does the calculator show the same number, and shall they be paired? [y/N] ").strip().lower() in ("y", "yes")
+    out("Look at the calculator: the bar at the top must be VIOLET, up to the edge of the screen. Only Arch84 itself can do that.")
+    out("Another color, or a gray part in it: a program pretends to be Arch84. Then say no.")
+    yes = read("Is the bar violet and the number the same, and shall they be paired? [y/N] ").strip().lower() in ("y", "yes")
     try:
         say("yes" if yes else "no")
         ok = f.readline().strip() == "done"

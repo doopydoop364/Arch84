@@ -80,7 +80,7 @@ class Link:
             name = payload[HEAD.size:]
             if name not in self.pairs:
                 return self.no(theirs, 1, counter)
-            if theirs != self.theirs:
+            if theirs != self.theirs or self.pairs[name] != (self.us, self.key):    # (paired again meanwhile: another key)
                 self.begin(theirs, name)
             new, self.hello = (theirs, counter) != self.hello, (theirs, counter)
             if new and not self.met:

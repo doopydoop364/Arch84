@@ -56,6 +56,7 @@ int arch84_sha(const void *p, uint32_t k, uint8_t *to) { return sha_(p, k, to); 
 int arch84_random(void *to, uint32_t k) { return rnd_(to, k); }
 void arch84_say(const char *s, int x, int y, uint16_t c) { (void)s; (void)x; (void)y; (void)c; }
 void arch84_blank(int a, int b) { (void)a; (void)b; }
+void arch84_asks(const char *s) { (void)s; }
 static uint32_t now; static unsigned keys_[1024]; static int kn, ki; static unsigned key(void) { return ki < kn ? keys_[ki++] : 0; }
 static void *api_[8]; void *arch84_api(void) { api_[7] = (void *)key; return api_; }
 uint32_t arch84_ms(void) { return now += 5; }

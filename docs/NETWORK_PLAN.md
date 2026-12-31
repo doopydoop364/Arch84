@@ -204,9 +204,11 @@ The tag is looked at before anything else changes. It covers the direction, so a
 **Tries:** the number protects one try, with one chance in a million. So the calculator begins at most 10 pairings until it is restarted (or somebody says yes), one `--pair` takes 3, and its question ends
 after 3 minutes.
 
-## Before a release has the network, and before the real calculator is paired (this blocks both)
-- **A fake calculator side.** A bad Python program can do all of the pairing itself and draw the same question. The computer then trusts the program's key. The number does not help here: it shows
-  that nobody sits in between, not who drew it. Until then: pair right after a restart. A real cure: a question that only C can start, for example from the loader before Python runs.
+## Before a release has the network, and before the real calculator is paired (all done 2026-12-30)
+- (done 2026-12-30) **A fake calculator side.** A bad Python program can do all of the pairing itself and draw the same question. The computer then trusts the program's key. The number does not help
+  here: it shows that nobody sits in between, not who drew it. **The cure: a violet bar that only C can draw.** In the bar, the first 30 rows of the screen, Python only gets shades of grey (`arch84_top` in
+  `arch84_gfx.c`; also for a screen that is put back with `time.screen`), and the real question colors the whole bar (`arch84_asks`). The computer says what to look for, as it is the side that a program on the
+  calculator cannot change. Not "all but violet": red and blue dots by turns look violet too. What stays: somebody who does not look at the bar; and programs of EVOKER, which are native and can do anything.
 - (done 2026-12-30) pacman, updates, git, curl and lynx use the signed link when the calculator is paired: the bridge's old operations as a service inside it, TCP port 84 of 10.84.0.1
   (`a84bridge.serve`, `A84IP.ask`). Each request begins the network anew: about 2.5 s more. To do: keep it for the next request of the same command (several packages, a large git push).
 - (done 2026-12-30) N needs its own signed list for updates.

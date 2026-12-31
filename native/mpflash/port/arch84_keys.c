@@ -151,6 +151,7 @@ int arch84_keys(int what, mod_pair *p) {
 void arch84_say(const char *s, int x, int y, uint16_t c);       /* arch84_gfx.c */
 void arch84_blank(int y0, int y1);
 void *arch84_api(void);
+void arch84_asks(const char *s);
 uint32_t arch84_ms(void);
 int arch84_ask(const char *code, const char *who) {
     unsigned (*key)(void) = (unsigned (*)(void))((void **)arch84_api())[7];     /* (offset 28: the next key, 0: none) */
@@ -158,6 +159,7 @@ int arch84_ask(const char *code, const char *who) {
     for (int i = 0; i < 6; i++) big[i] = code[i];
     for (int i = 0; i < 16 && who[i]; i++) nm[i] = who[i] >= 32 && who[i] < 127 ? who[i] : '?';
     arch84_blank(30, 228);
+    arch84_asks("ARCH84 ASKS");             /* violet: no program can do that */
     arch84_say("Pairing with the computer", 0, 38, 0xFFFF);
     arch84_say(nm, 10, 60, 0x07FF);
     arch84_say("Does it show this number?", 0, 90, 0xFFFF);
@@ -174,5 +176,6 @@ int arch84_ask(const char *code, const char *who) {
         else if (k == 15 || arch84_ms() - t > 120000) r = 0;
     }
     arch84_blank(30, 228);
+    arch84_asks(NULL);
     return r;
 }

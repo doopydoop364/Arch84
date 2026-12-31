@@ -27,7 +27,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
-HOME = Path.home() / "Arch84Backups"
+HOME = Path(os.environ.get("ARCH84_BACKUPS") or Path.home() / "Arch84Backups")     # (tools/evoemu.sh: those of emulated calculators elsewhere)
 log = logging.getLogger("a84backup")
 
 
@@ -220,10 +220,11 @@ def save(evo, raw, dest):
     return vfs
 
 
-def auto(evo, home=HOME, keep=10):
+def auto(evo, home=None, keep=10):
     """what the bridge does before each update, while Arch84 is closed: a backup named auto-<date>, unless the newest one is the
     same; of these the last `keep` stay. Raises (and removes nothing) when the save cannot be read. A newest one that is damaged
     stays as it is, the log says what is wrong with it, and the new one is made all the same. -> its folder or None"""
+    home = HOME if home is None else home       # (not as a default above: that one is fixed at the import, and a test with another HOME wrote into the real folder)
     raw = fetch(evo)
     if raw is None:
         return None

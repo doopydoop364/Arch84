@@ -31,6 +31,16 @@ static void flush(void) {
 
 void arch84_rows(int a, int b) { if (a < d0) d0 = a; if (b > d1) d1 = b; }
 
+/* The bar, 30 rows, is ours: there Python only gets shades of grey. So a colored bar can only be from C, and the question of the pairing
+ * (arch84_keys.c) has one: a program can draw all the rest of it. Not "every color but that one": red and blue dots by turns look violet as well */
+#define OURS 30
+static uint8_t trusted;
+uint16_t arch84_top(uint16_t c) {
+    unsigned r = c >> 11, g = c >> 6 & 31, b = c & 31;
+    if (r != g || g != b) { r = (r + 2 * g + b) / 4; c = (uint16_t)(r << 11 | r << 6 | r); }
+    return c;
+}
+
 static void fill(int x, int y, int w, int h) {
     volatile uint16_t *fb = API(0);
     int x1 = x + w, y1 = y + h;
@@ -41,8 +51,10 @@ static void fill(int x, int y, int w, int h) {
     if (x >= x1 || y >= y1) return;
     if (y < d0) d0 = y;
     if (y1 > d1) d1 = y1;
-    for (; y < y1; y++)
-        for (int i = x; i < x1; i++) fb[y * W + i] = color;
+    for (; y < y1; y++) {
+        uint16_t c = y < OURS && !trusted ? arch84_top(color) : color;
+        for (int i = x; i < x1; i++) fb[y * W + i] = c;
+    }
 }
 
 static void text(const char *s, size_t n, int x, int y) {
@@ -68,6 +80,17 @@ static void bar(const char *s, size_t n) {
     color = GREY; fill(0, 0, 300, 30);      /* (the system's battery icon is right of it) */
     color = 0xFFFF; text(s, n < 29 ? n : 29, 5, 9);
     color = c;
+}
+
+/* the bar of a question that is really from Arch84; NULL: over */
+void arch84_asks(const char *s) {
+    uint16_t c = color;
+    trusted = 1;
+    color = s ? RGB(160, 0, 255) : GREY; fill(0, 0, W, 30);
+    color = 0xFFFF; text(s ? s : "ARCH84", s ? strlen(s) : 6, 5, 9);
+    trusted = 0;
+    color = c;
+    flush();
 }
 
 void arch84_gfx_init(void *a) {
