@@ -49,6 +49,8 @@ def plain(s):
                     c = NAMES.get(n)
             out.append("&" + x if c is None else c + x[k + 1:])
         s = "".join(out)
+    if "\x01" in s:                     # (the mark of pack)
+        s = s.replace("\x01", " ")
     if len(s.encode()) == len(s):       # only ASCII, as most of it is: looking at each letter took a third of the time
         return s
     for c in s:
@@ -103,11 +105,23 @@ def attr(t, n):
     return None
 
 
+def pack(row):
+    # a finished row as one text: a mark, the colour, the link, the words; and so on. As lists and tuples a long article did not fit
+    r = ""
+    for s, c, k in row:
+        r += ("\x01" + c + "\x02" if k is None else "\x01" + c + chr(256 + k)) + s
+    return r
+
+
+def unpack(r):
+    return [(x[2:], x[0], None if x[1] == "\x02" else ord(x[1]) - 256) for x in r.split("\x01")[1:]]
+
+
 class Page:
-    def __init__(self, w, most=1500):
+    def __init__(self, w, most=2600):
         self.w = w
         self.most = most
-        self.rows = []          # [[(text, colour, link)]]
+        self.rows = []          # as pack() makes them; the one being filled is [(text, colour, link)]
         self.links = []         # addresses, or a form: (action, name, [(name, value)])
         self.title = ""
         self.buf = ""
@@ -128,7 +142,7 @@ class Page:
     def end(self, room=False):
         # the row is full, or a block ends
         if self.row:
-            self.rows.append(self.row)
+            self.rows.append(pack(self.row))
             self.row = []
             self.n = 0
             if len(self.rows) >= self.most:
@@ -136,7 +150,7 @@ class Page:
                 raise Enough()
         self.gap = False
         if room and self.rows and self.rows[-1]:
-            self.rows.append([])
+            self.rows.append("")
 
     def put(self, s, link=None):
         # one word, or a piece of it, without a space in it
@@ -181,7 +195,7 @@ class Page:
             for k, x in enumerate(s.replace("\r", "").replace("\t", "    ").split("\n")):
                 if k:
                     if not self.row:
-                        self.rows.append([])
+                        self.rows.append("")
                     self.end()
                 if x:
                     self.put(x)
@@ -236,7 +250,7 @@ class Page:
                 self.link = len(self.links) - 1
         elif n == "br":
             if not self.row and self.rows:
-                self.rows.append([])
+                self.rows.append("")
             self.end()
         elif n == "img":
             s = attr(t, "alt")
@@ -338,5 +352,5 @@ class Page:
         while self.rows and not self.rows[-1]:
             self.rows.pop()
         if self.menu:
-            self.rows += [[], [("-- Menu --", "y", None)]] + self.menu
+            self.rows += ["", pack([("-- Menu --", "y", None)])] + self.menu
             self.menu = []
