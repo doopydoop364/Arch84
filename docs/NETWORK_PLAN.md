@@ -310,6 +310,12 @@ The one that did not answer (gnu.org) did not answer to anything. archlinux.org,
 - **Steps 1 and 2 are done** (2026-12-31, `native/tlsmod/tls.c`, 4.3 KB of code, 19.2 KB of RAM; `test_tls.py`): the values of RFC 8448, `openssl s_server` with an ECDSA and an RSA certificate, new keys
   in between, 700 KB, changed bits, 30,000 messages against the rules. From the PC, 30 of 30 real sites of the list above answered to it. The certificate is NOT checked yet (`cert.c` is missing), and nothing of
   it is on the calculator.
+- **Step 3 is done** (2026-12-31, `cert.c`, `roots.pem` with 16 roots, `bearssl/`; `test_cert.py`): BearSSL not as 0.6 but its commit 7bea48e, because RSA-PSS came after 0.6 (so no check of our own had
+  to be written). Wrong name, expired, not valid yet, no clock, unknown root, a false root with a true name, a leaf that signs, short keys, SHA-1, every byte changed: all refused. Wycheproof: 785 RSA-PSS
+  vectors all as they should be; of 988 for ECDSA, 8 signatures were taken whose numbers are right but written in an unusual way (harmless here). 38 of 40 real sites are believed; the other two (microsoft.com,
+  bing.com) give OpenSSL no answer with this encryption either. **Not checked:** certificates that were called back, and what a certificate is for ("extended key usage").
+- **For step 4** (built for the calculator, linked for a trial): 41.5 KB, 22.9 KB of RAM, and about **4.4 KB of stack** at the deepest place (the RSA check inside the reading of a certificate; module `N` needs
+  1.4 KB). Look at how much stack there is before anything calls it.
 - **Steps, each with its test:** (1) key schedule and records against the traces of RFC 8448; (2) handshake against `openssl s_server` on the PC, then broken and changed messages by the thousand, with
   the sanitizers; (3) certificates: wrong name, expired, unknown root, wrong signature, each refused; (4) the module `T` and its place in updates (a signed list of its own, as `net/`); (5) curl, then
   lynx, git and pacman.
