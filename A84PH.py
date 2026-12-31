@@ -42,15 +42,21 @@ def download(sh, left):
     together("A84BF", 18000, "A84BM", "A84PN", "A84PC")
     fetch = __import__("A84PN").fetch
     n = 0
-    for k in range(len(left)):
-        p = path_of(left[k])
-        if p[:4] != "net:" or n and (n > LIMIT // 2 or sh.pactry):
-            break
-        gc.collect()
-        path = fetch(sh, p[4:])
-        vfs._file(path).m = KEPT
-        n += dlen(vfs._file(path).data)
-        left[k] = left[k][:len(left[k]) - len(p)] + path
+    net = __import__("A84NT")
+    held = net.hold(sh)
+    try:
+        for k in range(len(left)):
+            p = path_of(left[k])
+            if p[:4] != "net:" or n and (n > LIMIT // 2 or sh.pactry):
+                break
+            gc.collect()
+            path = fetch(sh, p[4:])
+            vfs._file(path).m = KEPT
+            n += dlen(vfs._file(path).data)
+            left[k] = left[k][:len(left[k]) - len(p)] + path
+    finally:
+        if held:
+            net.release()
 
 
 def some(sh, args, left):

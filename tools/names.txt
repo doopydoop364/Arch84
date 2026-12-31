@@ -49,6 +49,7 @@ Matcher CU
 NOTES MH
 NoNet CX
 Node CZ
+NotHere BK
 Note MY
 PASSWD FA
 Pattern DI
@@ -68,6 +69,7 @@ StorageError DV
 TEXT_DY MW
 Transaction DW
 UNITS FT
+UNSIGNED CV
 VERSION_FILE DY
 _apart MI
 _calm EU

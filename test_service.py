@@ -158,29 +158,94 @@ class ServiceTests(unittest.TestCase):
         self.assertIn("arch84-bridge", run("net"))
         self.assertNotIn("net", A84CD.BUSY)
 
+    def test_held(self):
+        # one command, several requests: one connection
+        self.assertTrue(A84NT.hold(self.sh))
+        self.assertFalse(A84NT.hold(self.sh))
+        try:
+            for i in range(5):
+                data = random.Random(i).randbytes(3000 * i)
+                self.assertEqual(self.get(data), b"\0" + data)
+            self.assertEqual((self.loads, "net" in A84CD.BUSY), (2, True))      # (one to see whether it is paired)
+            self.bridge.world.clear()                       # the bridge has forgotten it
+            time.sleep(0.05)
+            with self.assertRaises(A84NT.NetError):
+                self.get(b"x")
+            self.assertEqual((self.get(b"y"), self.loads), (b"\0y", 4))
+            A84CD.HELD[0][1].used -= 41000                  # and would have by now
+            self.assertEqual((self.get(b"z"), self.loads), (b"\0z", 5))
+            self.assertEqual(A84NT.call(self.sh, A84NT.OP_PING)[0], 0)
+            self.assertEqual(self.loads, 5)
+        finally:
+            A84NT.release()
+        self.assertEqual((self.mod, "net" in A84CD.BUSY, A84CD.HELD), (None, False, []))
+
+    def test_held_by_somebody_else(self):
+        A84CD.HELD.append([None, None])
+        self.addCleanup(A84CD.HELD.clear)
+        self.assertEqual(self.get(b"x"), b"\0x")
+        self.assertEqual((A84CD.HELD, self.mod), ([[None, None]], None))
+
     def test_a_long_request(self):
         out = random.Random(5).randbytes(9000)
         self.assertEqual(A84NT.call(self.sh, A84NT.OP_ECHO, out), (0, out))
 
-    def test_only_with_a_signature(self):
-        # drawn by any program: refused, though the same over the link works
-        self.files["https://doopydoop364.github.io/x"] = b"x"
-        self.assertEqual(self.bridge.handle(A84NT.OP_GET, b"https://doopydoop364.github.io/x")[0], a84bridge.DENIED)
-        self.assertEqual(self.get(b"x"), b"\0x")
-        self.bridge.pairs.forget()
-        with self.assertRaises(A84NT.NetError) as e:
-            self.get(b"x")
-        self.assertIn("net pair", str(e.exception))
-        self.assertNotIn("net", A84CD.BUSY)
-
-    def test_not_paired_goes_the_old_way(self):
-        self.mine.clear()
-        self.assertFalse(A84IP.paired())
+    def drawn(self):
+        # the old way, pretended: what is sent there
         said = []
         old, A84NT.ask = A84NT.ask, lambda sh, *a: said.append(a[0])
         self.addCleanup(setattr, A84NT, "ask", old)
+        A84CD.UNSIGNED[:] = None, None
+        self.addCleanup(A84CD.NOTES.clear)
+        self.addCleanup(lambda: A84CD.UNSIGNED.__setitem__(slice(None), (None, None)))
+        return said
+
+    def test_goes_round_the_firewall(self):
+        # a calculator that signs: what is drawn there is no request of Arch84
+        old = lambda: self.bridge.handle(A84NT.OP_GET, b"https://doopydoop364.github.io/x")[0]
+        self.files["https://doopydoop364.github.io/x"] = b"x"
+        self.assertEqual(old(), a84bridge.OK)                       # (another one, that is not paired)
+        self.assertEqual(self.get(b"x"), b"\0x")
+        self.assertEqual(old(), a84bridge.DENIED)
+        self.assertEqual(A84CD.NOTES, [])
+        self.bridge.pairs.forget()
+        self.assertEqual(old(), a84bridge.OK)
+
+    def test_another_computer(self):
+        # paired, but not with this one: the old way, and a word about it, now and then
+        self.bridge.pairs.forget()
+        said = self.drawn()
+        for i in range(3):
+            A84NT.request(self.sh, A84NT.OP_PING, b"", said.append)
+        self.assertEqual((said, len(A84CD.NOTES), self.loads), ([A84NT.OP_PING] * 3, 1, 6))
+        self.assertIn("sudo net pair", A84CD.NOTES[0])
+        A84CD.UNSIGNED[1] -= 3700000
         A84NT.request(self.sh, A84NT.OP_PING, b"", said.append)
-        self.assertEqual(said, [A84NT.OP_PING])
+        self.assertEqual((len(A84CD.NOTES), "net" in A84CD.BUSY, self.mod), (2, False, None))
+
+    def test_an_old_bridge(self):
+        # it does not know these frames: that is tried again only after some minutes
+        said = self.drawn()
+        self.stop.set()
+        until = A84IP.Net.until
+        self.addCleanup(setattr, A84IP.Net, "until", until)
+        A84IP.Net.until = lambda n, what, number, ready, seconds: until(n, what, number, ready, 0.1)
+        A84NT.request(self.sh, A84NT.OP_PING, b"", said.append)
+        self.assertEqual(self.loads, 2)
+        A84NT.request(self.sh, A84NT.OP_PING, b"", said.append)
+        self.assertEqual((said, self.loads), ([A84NT.OP_PING] * 2, 3))
+
+    def test_not_paired_goes_the_old_way(self):
+        self.mine.clear()
+        self.assertIs(A84IP.paired(), False)
+        said = self.drawn()
+        A84NT.request(self.sh, A84NT.OP_PING, b"", said.append)
+        self.assertEqual((said, len(A84CD.NOTES)), ([A84NT.OP_PING], 1))
+        del time.net                                                # an Arch84 that cannot pair: no advice
+        A84CD.UNSIGNED[1] = None
+        A84NT.request(self.sh, A84NT.OP_PING, b"", said.append)
+        self.assertEqual((said, len(A84CD.NOTES)), ([A84NT.OP_PING] * 2, 1))
+        time.net = None                                             # (what the cleanup takes away)
 
     def test_update_begins_when_the_calculator_has_the_answer(self):
         went = []

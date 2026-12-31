@@ -42,8 +42,9 @@ bridge: checks the signature, NAT      PC
 - **Pairing**, once for each PC: started on both sides, by a command on the PC and one on the calculator. X25519, then the same short code on both screens,
   compared by the user. Do not send the key itself: Python can read USB frames (`usb_frame`), and it draws the dots.
 - The stored key must be in a record that Python's functions refuse to read, write or delete.
-- **The old ways must close.** Once a PC is paired, it refuses all unsigned requests: GET, UPDATE, UNINSTALL, and `OP_HTTP` of `claude/git2`. One that stays open
-  is a way around the firewall. An unpaired PC behaves as today.
+- **The old ways** (Eli's decision, 2026-12-30): without a pairing between this calculator and this computer everything works as before, with a hint at the prompt now and then.
+  Refused is only what is drawn by a calculator that has signed since it was plugged in: GET, UPDATE, UNINSTALL, HTTP, WEB. What stays open: a bad program that draws before the first
+  signed request after plugging in.
 
 ## 2. IP and router
 - Address 10.84.0.2, the PC is 10.84.0.1. `ip addr`, `ping`, DNS.
@@ -231,8 +232,8 @@ The bridge ends the calculator's TCP itself and opens an ordinary connection for
 - **Without a PC:** the bridge should also run on a small computer with a battery, such as a Raspberry Pi with USB host. Not tried. An argument for a small bridge without root.
 
 ## Tests that must exist
-- Dots drawn by a Python program, a changed frame, and an old frame sent again: all refused by a paired PC
-- Every old request without a signature: refused by a paired PC
+- A changed frame, and an old frame sent again: refused by a paired PC
+- Every old request without a signature: refused once the calculator that is plugged in has signed
 - 127.0.0.1, 10.x, 172.16.x, 192.168.x, 169.254.x and the router's own address: refused, also through a name and a redirect
 - A Python program that replaces functions of `sudo` or the firewall command: the rules stay
 - A wrong signature on index, package and update part: nothing is installed
