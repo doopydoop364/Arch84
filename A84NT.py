@@ -238,6 +238,13 @@ def free(sh, what="net"):
 def request(sh, op, args, sink, wait=40.0, idle=20.0, label="network"):
     # sends one request and streams the answer through sink(bytes)
     free(sh)
+    if fast():
+        import A84IP
+        try:
+            if A84IP.paired():
+                return A84IP.ask(sh, op, args, sink, wait, idle)
+        finally:
+            drop("A84IP")
     BUSY.append("net")
     try:
         ask(sh, op, args, sink, wait, idle, label)

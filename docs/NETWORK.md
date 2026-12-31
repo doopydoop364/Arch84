@@ -167,3 +167,7 @@ without large files (`filter blob:limit`), unpacks it (`ti_system.inflate`, delt
 Operation 9 (`op_web`, `tools/a84web.py`) gets a page for `lynx`: from any public address, by http or https, up to 1.5 MB. The name is looked up on the computer, all of its addresses have to be public,
 and the connection goes to the one that was checked; the same for each redirect. So a page cannot send the browser into the network at home. What may be opened there:
 `web_home = nas.lan 10.0.0.68` in `~/.config/arch84/bridge.conf`. No cookies, no passwords, nothing is kept. Styles, scripts and most attributes are left out on the way (`slim`).
+
+## Paired calculators
+A calculator that is paired with a computer (`sudo net pair`) sends all of this over its own signed network instead, to port 84 of 10.84.0.1. A computer that is paired with
+any calculator refuses downloads, updates, git, web pages and `uninstall` that are only drawn on the screen: any program could draw them.

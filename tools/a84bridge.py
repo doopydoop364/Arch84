@@ -258,6 +258,9 @@ class Bridge:
         self.heard = 0
         self.world = self.router.world = Nat(self.link.put, lambda: len(self.link.packets) < 8)
         self.session = None
+        self.world.services[84] = self.serve
+        self.one = threading.Lock()     # one request of the service at a time
+        self.done = []                  # answered there; what follows is done by poll_once
 
     # ---------------------------------------------------------------- network
     def http_get(self, url, limit=0):
@@ -331,11 +334,11 @@ class Bridge:
         raise Denied("package: " + name + " is not the one in the signed index")
 
     # ------------------------------------------------------------------ ops
-    def handle(self, op, args):
-        """-> the answer: one status byte, then data."""
-        if self.pairs and op in (A84NT.OP_GET, A84NT.OP_UPDATE, A84NT.OP_UNINSTALL, A84NT.OP_HTTP, A84NT.OP_WEB):
+    def handle(self, op, args, signed=False):
+        """-> the answer: one status byte, then data. signed: it came over the link of a paired calculator"""
+        if self.pairs and not signed and op in (A84NT.OP_GET, A84NT.OP_UPDATE, A84NT.OP_UNINSTALL, A84NT.OP_HTTP, A84NT.OP_WEB):
             # any program can draw such a request: with them open, the calculator's firewall would be worth nothing
-            return bytes((DENIED,)) + b"paired computer, and this program does not sign yet"
+            return bytes((DENIED,)) + b"this computer only serves paired calculators: sudo net pair"
         if op == A84NT.OP_PING:
             return bytes((OK,)) + ("pong %s %d" % (VERSION, int(self.clock()))).encode()
         if op == A84NT.OP_TIME:
@@ -479,6 +482,8 @@ class Bridge:
     # -------------------------------------------------------------- the wire
     def poll_once(self):
         """Serve the request on the screen, if there is a new one. True when one was handled."""
+        if self.done and (not self.world.flows or self.clock() - self.done[0][0] > 3):      # (first the calculator hears that we heard it)
+            return self.after(*self.done.pop(0)[1:])
         fr, self.next = self.next or self.screen.frame(), None
         if fr is not None and fr[0] == T_NET:
             return self.carry(fr[2])
@@ -503,8 +508,12 @@ class Bridge:
             raise
         finally:
             self.busy = False
+        return self.after("seq %d" % seq, payload[0], resp, ok, t0)
+
+    def after(self, how, op, resp, ok, t0):
+        """An answer was given: ok, the calculator has it."""
         self.served += 1
-        log.info("seq %d op %d -> status %d, %d bytes, %s (%.1fs)", seq, payload[0], resp[0], len(resp) - 1,
+        log.info("%s op %d -> status %d, %d bytes, %s (%.1fs)", how, op, resp[0], len(resp) - 1,
                  "delivered" if ok else "NOT delivered", time.time() - t0)
         if self.updater is not None and self.updater.rel is not None:
             if ok:
@@ -523,6 +532,32 @@ class Bridge:
                     self.busy = False
         return True
 
+    def serve(self, s):
+        """TCP port 84 of 10.84.0.1, the same operations over the signed link: length (4 bytes), operation, its data -> pieces, each with its length
+        (2 bytes) and as chunk_payloads makes them, LAST in the last one. Then a "k" from the calculator, if it matters that it has everything."""
+        with s:
+            s.settimeout(300)               # (it may write what it gets into its Archive meanwhile)
+            try:
+                f = s.makefile("rb")
+                n = int.from_bytes(f.read(4), "big")
+                q = f.read(n) if 0 < n <= MAXOUT else b""
+                if not q or len(q) < n:
+                    return
+                with self.one:
+                    self.leaving, ok, t0 = False, False, time.time()
+                    resp = self.handle(q[0], q[1:], True)
+                    try:
+                        for i in range(0, len(resp), FAST_CHUNK):
+                            p, = chunk_payloads(resp[:i + FAST_CHUNK], FAST_CHUNK, i // FAST_CHUNK & 0xFFFF, i, A84NT.HISTORY)
+                            if i + FAST_CHUNK >= len(resp):
+                                p = p[:2] + bytes((p[2] | LAST,)) + p[3:]
+                            s.sendall(len(p).to_bytes(2, "big") + p)
+                        ok = f.read(1) == b"k" or q[0] not in (A84NT.OP_UPDATE, A84NT.OP_UNINSTALL)
+                    finally:
+                        self.done.append((self.clock(), "signed", q[0], resp, ok, t0))
+            except OSError as e:
+                log.info("service: %s", e)
+
     def carry(self, payload):
         """The calculator's own network is up (a84link.py): take its packets, send what waits for it. True: look again at once"""
         now = self.clock()
@@ -536,7 +571,7 @@ class Bridge:
         if out:
             self.keys.send_frames(out)
             self.heard = now
-        return now - self.heard < 3
+        return now - self.heard < (60 if self.world.flows else 3)
 
     def send_frame(self, ftype, seq, payload):
         self.keys.send(list(A84NT.SYNC) + A84NT.frame_symbols(ftype, seq, payload) + (

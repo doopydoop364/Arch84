@@ -206,7 +206,8 @@ after 3 minutes.
 ## Before a release has the network, and before the real calculator is paired (this blocks both)
 - **A fake calculator side.** A bad Python program can do all of the pairing itself and draw the same question. The computer then trusts the program's key. The number does not help here: it shows
   that nobody sits in between, not who drew it. Until then: pair right after a restart. A real cure: a question that only C can start, for example from the loader before Python runs.
-- pacman, updates, git, curl and lynx have to use the signed link. Idea: the bridge's old operations as a service inside it, TCP port 84 of 10.84.0.1.
+- (done 2026-12-30) pacman, updates, git, curl and lynx use the signed link when the calculator is paired: the bridge's old operations as a service inside it, TCP port 84 of 10.84.0.1
+  (`a84bridge.serve`, `A84IP.ask`). Each request begins the network anew: about 2.5 s more. To do: keep it for the next request of the same command (several packages, a large git push).
 - N needs its own signed list for updates.
 
 ## Through the computer (`tools/a84nat.py`, 2026-12-30)
