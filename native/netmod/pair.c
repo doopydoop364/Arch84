@@ -9,6 +9,7 @@
  *   3  calculator: 3, our key (32), random (16)
  * The common secret is X25519 of both; the key is HMAC(secret, "arch84 pair" and the fingerprint of all three), the number HMAC(key, "arch84 number"). */
 #include "link.h"
+#include "monocypher/monocypher.h"
 #include "mod.h"
 
 int link_keys(int what, mod_pair *p);           /* net.c */
@@ -37,6 +38,16 @@ int pair_begin(void) {
     if (!link_sha(P.open, 48, P.one + 9)) return 0;
     P.step = PAIR_CALLS;
     return 1;
+}
+
+/* the curve is Monocypher's (native/netmod/monocypher: 4.0.3, unchanged; what is not in use is left out by the linker) */
+int x25519(unsigned char *point, const unsigned char *k) {
+    static const uint8_t zero[32];
+    uint8_t r[32];
+    crypto_x25519(r, k, point);
+    copy(point, r, 32);
+    wipe(r, 32);
+    return !same(point, zero, 32);
 }
 
 /* what to send now: its length, 0: nothing (more) */

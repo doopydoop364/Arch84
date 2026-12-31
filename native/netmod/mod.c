@@ -1,5 +1,6 @@
 /* mod.c: the module. For now only what shows that it runs: its own data, zeros, a pointer between them, and a function of Arch84. */
 #include "mod.h"
+#include "monocypher/monocypher-ed25519.h"
 
 int net_main(const mod_api *api, int what, uint8_t *arg, uint32_t n);        /* net.c */
 
@@ -10,6 +11,10 @@ static uint32_t *volatile last = &sum[63];          /* and one into the data */
 
 __attribute__((visibility("default"))) int mod_main(const mod_api *api, int what, void *arg, uint32_t n) {
     uint32_t *a = arg;
+    if (what == NET_SIGNED) {
+        const uint8_t *b = arg;
+        return n < 96 || crypto_ed25519_check(b + 32, b, b + 96, n - 96) ? NET_BAD : 0;
+    }
     if (what != MOD_TEST) return net_main(api, what, arg, n);
     if (n < 20) return NET_BAD;
     calls++;

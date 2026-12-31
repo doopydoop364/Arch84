@@ -8,11 +8,12 @@ from unicorn import *
 from unicorn.arm_const import *
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT), str(ROOT / "native/netmod")]
 import A84NS
 import a84link
 import a84nat
 import a84pair
+from ed25519_examples import RFC, wrong
 CC = "/opt/devkitpro/devkitARM/bin/arm-none-eabi-"
 CPU = "-mthumb -mcpu=cortex-m33+nodsp -mfloat-abi=soft -Os -std=c99 -Wall -Wextra -Werror -ffreestanding".split()
 CODE, FILE, RAM, STACK, RET = 0x24000000, 0x00B00000, 0x24100000, 0x24200000, 0x10000000
@@ -132,6 +133,19 @@ def main():
     got = [m.call("arch84_mod_call", FILE, ram, api, 0, arg, 20)] + list(struct.unpack("<5I", m.uc.mem_read(arg, 20)))
     check("keeps its data until the next call", got[:4] == [42, 20, 3, 46])
     check("an unknown number is refused", m.call("arch84_mod_call", FILE, ram, api, 77, arg, 20) == 0xFFFFFFFD)       # (NET_DOWN)
+    def signed(p, msg, s):
+        m.uc.mem_write(arg, p + s + msg)
+        return m.call("arch84_mod_call", FILE, ram, api, 17, arg, 96 + len(msg)) == 0
+    m.uc.mem_write(STACK, b"\xcc" * 0x3F00)
+    ticks = [0]
+    count = m.uc.hook_add(UC_HOOK_BLOCK, lambda uc, a, size, _: ticks.__setitem__(0, ticks[0] + size))
+    ok = signed(*RFC[2][1:])
+    m.uc.hook_del(count)
+    s = bytes(m.uc.mem_read(STACK, 0x3F00))
+    deep = len(s) - next(i for i, c in enumerate(s) if c != 0xCC)
+    check("a signature is right (%d bytes of stack, about %.1f million instructions)" % (deep, ticks[0] / 2.8e6), ok and deep < 3000)
+    check("the others too, and none of the changed ones", all(signed(*r[1:]) and not any(signed(*x) for x in wrong(*r[1:])) for r in RFC))
+    check("too short for one", m.call("arch84_mod_call", FILE, ram, api, 17, arg, 95) == 0xFFFFFFFC)
     m.call("arch84_mod_load", FILE, n, ram + 0x2000)
     check("loaded a second time: from the beginning, elsewhere", m.call("arch84_mod_call", FILE, ram + 0x2000, api, 0, arg, 20) == 41)
 
