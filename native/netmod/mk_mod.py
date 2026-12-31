@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mk_mod.py ELF OUT HEADER: the linked module -> the file for the Archive (mod.h), and a C header with its length and fingerprint for Arch84."""
+"""mk_mod.py ELF OUT HEADER [LETTER NAME]: the linked module -> the file for the Archive (mod.h), and a C header with its length and fingerprint for Arch84."""
 import hashlib, re, struct, sys
 from pathlib import Path
 from elftools.elf.elffile import ELFFile
@@ -8,7 +8,7 @@ API = int(re.search(r"MOD_API (\d+)u", (Path(__file__).parent / "mod.h").read_te
 TEXT, DATA = 0x08000000, 0x20000000
 
 
-def make(elf):
+def make(elf, letter="N"):
     sec = elf.get_section_by_name
     code, bss, got = sec(".text").data(), sec(".bss"), sec(".got")
     data = b""
@@ -31,7 +31,7 @@ def make(elf):
     assert len(code) % 4 == 0 and len(data) % 4 == 0 and zero % 4 == 0
     out = struct.pack("<8I", 0x4D343841, API, len(code), len(data), zero, len(fix), elf.header.e_entry - TEXT, (got["sh_addr"] - DATA) if got else 0)
     out += struct.pack("<%dH" % len(fix), *sorted(fix))
-    out += bytes(-len(out) % 4) + code + data + b"N" + bytes(7)      # (its letter at the end, as mk_xip.py does it for a pack: it is whole)
+    out += bytes(-len(out) % 4) + code + data + letter.encode() + bytes(7)      # (its letter at the end, as mk_xip.py does it for a pack: it is whole)
     assert len(out) <= 64800, "%d bytes: too large for one record" % len(out)
     return out
 
@@ -45,8 +45,9 @@ def chain(b):
 
 
 if __name__ == "__main__":
+    letter, name = sys.argv[4:] or ("N", "MOD")
     with open(sys.argv[1], "rb") as f:
-        out = make(ELFFile(f))
+        out = make(ELFFile(f), letter)
     open(sys.argv[2], "wb").write(out)
-    open(sys.argv[3], "w").write("/* made by mk_mod.py */\n#define MOD_LEN %du\n#define MOD_SHA {%s}\n" % (len(out), ",".join(map(str, chain(out)))))
+    open(sys.argv[3], "w").write("/* made by mk_mod.py */\n#define %s_LEN %du\n#define %s_SHA {%s}\n" % (name, len(out), name, ",".join(map(str, chain(out)))))
     print("module: %d bytes, %d places to correct" % (len(out), struct.unpack_from("<I", out, 20)[0]))
