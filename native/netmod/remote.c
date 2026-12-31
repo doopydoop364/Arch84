@@ -19,30 +19,39 @@ static struct {
 
 typedef struct { mod_pair p; uint8_t me[8]; } pair_me;
 
+/* "name" or "name:port" goes to `to` (72 bytes), the start of its SHA-256 to who: what a server is kept under. 0: no name */
+static int called(const char *host, uint32_t port, char *to, uint8_t *who) {
+    uint32_t k = (uint32_t)strlen(host);
+    uint8_t h[32];
+    if (!k || k > 62) return 0;
+    for (const char *p = host; *p; p++) if (*p <= ' ' || *p > 126 || *p == ':' || *p == '@' || (*p >= 'A' && *p <= 'Z')) return 0;      /* (small letters: one name, one key) */
+    memcpy(to, host, k + 1);
+    if (port != 22) {
+        char d[6];
+        int i = 0;
+        to[k++] = ':';
+        do { d[i++] = (char)('0' + port % 10); port /= 10; } while (port);
+        while (i) to[k++] = d[--i];
+        to[k] = 0;
+    }
+    if (!link_sha((const uint8_t *)to, k, h)) return 0;
+    memcpy(who, h, 8);
+    return 1;
+}
+
 static int begin(const uint8_t *arg, uint32_t n) {
     /* [1] the connection, [2] [3] the port, then "host\0user\0" */
     if (G.on || n < 8 || arg[n - 1]) return NET_BAD;
     const char *host = (const char *)arg + 4, *user = host + strlen(host) + 1;
-    uint32_t port = (uint32_t)arg[2] << 8 | arg[3], k = (uint32_t)strlen(host);
-    if (user >= (const char *)arg + n || !k || k > 62 || !*user || strlen(user) > 64) return NET_BAD;
-    for (const char *p = host; *p; p++) if (*p <= ' ' || *p > 126 || *p == ':' || *p == '@' || (*p >= 'A' && *p <= 'Z')) return NET_BAD;     /* (small letters: one name, one key) */
-    if (!talk_hold(arg[1])) return NET_BAD;
+    char to[72];
+    uint8_t who[8];
+    if (user >= (const char *)arg + n || !*user || strlen(user) > 64 || !called(host, (uint32_t)arg[2] << 8 | arg[3], to, who) || !talk_hold(arg[1])) return NET_BAD;
     memset(&G, 0, sizeof G);
     G.on = 1;
     G.talk = arg[1];
-    memcpy(G.host, host, k + 1);
+    strcpy(G.host, to);
     strcpy(G.user, user);
-    if (port != 22) {
-        char d[6];
-        int i = 0;
-        G.host[k++] = ':';
-        do { d[i++] = (char)('0' + port % 10); port /= 10; } while (port);
-        while (i) G.host[k++] = d[--i];
-        G.host[k] = 0;
-    }
-    uint8_t h[32];
-    if (!link_sha((const uint8_t *)G.host, k, h)) { G.on = 0; return NET_BAD; }
-    memcpy(G.who, h, 8);
+    memcpy(G.who, who, 8);
     ssh_begin();
     return 0;
 }
@@ -111,6 +120,21 @@ static int ask(void) {
         return r;
     }
     return NET_BAD;
+}
+
+/* `ssh-keygen -R`: also without a network. A no: NET_SHUT; not known: NET_BAD */
+int remote_forget(const uint8_t *arg, uint32_t n) {
+    pair_me x;
+    char to[72];
+    uint8_t who[8];
+    if (n < 6 || arg[n - 1] || !called((const char *)arg + 4, (uint32_t)arg[2] << 8 | arg[3], to, who)) return NET_BAD;
+    memcpy(x.p.who, who, 8);
+    int r = link_keys(KEYS_HOSTS + KEYS_GET, &x.p);
+    wipe(&x, sizeof x);
+    if (!r) return NET_BAD;
+    if (!link_ask(ASK_FORGET, to, to)) return NET_SHUT;
+    memcpy(x.p.who, who, 8);
+    return link_keys(KEYS_HOSTS + KEYS_DROP, &x.p) ? 0 : NET_BAD;
 }
 
 void remote_end(int i) {

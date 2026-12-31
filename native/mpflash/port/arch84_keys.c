@@ -169,7 +169,11 @@ static const char keys[3][58] = {
     "\1\1\1\1\1\1\1\1\1\1\"wrmh\1\1\?\1vqlg\1\1:zupkfc\1 ytojeb\1\1xsnida\1\1\1\1\1\1\1\1\1",
     "\1\1\1\1\1\1\1\1\1\1\1][\1\1\1\1\1#\1\1}\1\1\1\1@%\1{\1\1\1\1!\1\1\1&\1\1\1\1\1\1\1\1>\1\1\1\1`\1\1\1\1"};
 
-static unsigned next_key(void) { return ((unsigned (*)(void))((void **)arch84_api())[7])() & 0xFFFF; }      /* (offset 28; 0: none) */
+/* 0: none. (Offset 28.) Not the one that the bridge presses with each message, 40: between ALPHA and a letter it would make another letter of it, unseen */
+static unsigned next_key(void) {
+    unsigned k = ((unsigned (*)(void))((void **)arch84_api())[7])() & 0xFFFF;
+    return k == 40 ? 0 : k;
+}
 
 /* A name for the screen, over two rows. 1: all of it is there */
 static int show(const char *s, int y) {
@@ -189,15 +193,18 @@ static int type(char *to, uint32_t most) {
     uint32_t n = 0, t = arch84_ms();
     int mode = 0, up = 0, r = -1;               /* mode: 1 2nd, 2 alpha for one letter, 3 alpha until it is pressed again */
     for (;;) {
-        char a[32];
-        uint32_t k = n < 30 ? n : 30;
-        memset(a, '*', k);
-        a[k] = '_'; a[k + 1] = 0;
-        arch84_blank(110, 126);
-        arch84_say(a, 0, 110, 0xFFE0);
-        arch84_blank(200, 216);
-        arch84_say(how[mode < 2 ? mode : 2 * mode - 2 + up], 0, 200, 0xFFFF);
-        do k = next_key(); while (!k && arch84_ms() - t < 120000);
+        uint32_t k = next_key();
+        if (!k) {                       /* (drawn only when no key waits: the OS keeps ten, and a lost one could not be seen among the stars) */
+            char a[32];
+            k = n < 30 ? n : 30;
+            memset(a, '*', k);
+            a[k] = '_'; a[k + 1] = 0;
+            arch84_blank(110, 126);
+            arch84_say(a, 0, 110, 0xFFE0);
+            arch84_blank(200, 216);
+            arch84_say(how[mode < 2 ? mode : 2 * mode - 2 + up], 0, 200, 0xFFFF);
+            do k = next_key(); while (!k && arch84_ms() - t < 120000);
+        }
         if (!k || k == 15) r = 0;
         else if (k == 9) r = 1;
         if (r >= 0) break;
@@ -222,7 +229,7 @@ static int type(char *to, uint32_t most) {
 }
 
 /* ASK_PAIR: code: the number, who: the computer. ASK_HOST: code: the 32 bytes of the fingerprint, who: the server. ASK_SECRET: who: "user@server"; what was typed goes
- * to code (ASK_ROOM bytes). The user must see the whole name, so one that is too long gets a no */
+ * to code (ASK_ROOM bytes). ASK_FORGET: who: the server. The user must see the whole name, so one that is too long gets a no */
 int arch84_ask(int kind, char *code, const char *who) {
     char big[33] = {0};
     int r = -1;
@@ -249,6 +256,12 @@ int arch84_ask(int kind, char *code, const char *who) {
             if (i == 21 || i == 42) { big[i % 22 + 1] = 0; arch84_say(big, 0, i == 21 ? 114 : 132, 0xFFE0); }
         }
         arch84_say("ENTER  it is the right one", 0, 158, 0xFFFF);
+    } else if (kind == ASK_FORGET) {
+        arch84_say("Forget the key of this server?", 0, 38, 0xFFFF);
+        if (!show(who, 56)) r = 0;
+        arch84_say("Only if it was set up anew.", 0, 100, 0xFFFF);
+        arch84_say("Next time: compare its key!", 0, 118, 0xFFE0);
+        arch84_say("ENTER  forget it", 0, 150, 0xFFFF);
     } else {
         memset(code, 0, ASK_ROOM);
         arch84_say("Password for", 0, 38, 0xFFFF);

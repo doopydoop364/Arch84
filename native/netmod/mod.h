@@ -23,7 +23,7 @@ enum {
     KEYS_HOSTS = 256    /* + KEYS_GET to KEYS_NTH: the same for the servers that ssh knows (key: theirs, 32 bytes) */
 };
 
-enum { ASK_PAIR, ASK_HOST, ASK_SECRET };    /* arch84_keys.c */
+enum { ASK_PAIR, ASK_HOST, ASK_SECRET, ASK_FORGET };    /* arch84_keys.c */
 #define ASK_ROOM 129u                       /* of a password, with its zero */
 
 struct mod_api {
@@ -67,7 +67,8 @@ enum {
     SSH_WAYS, SSH_RUN,  /* columns (0: no terminal), rows, 0, the command and a zero; no command: a shell */
     SSH_READ,           /* what came is at arg; + 65536: errors */
     SSH_WRITE,          /* 3 bytes nothing, what to send -> how much of it was taken */
-    SSH_EOF, SSH_EXIT
+    SSH_EOF, SSH_EXIT,
+    SSH_FORGET          /* 0, port (2), "host\0": its key, after a question. 0: done, NET_BAD: not known, NET_SHUT: a no. The network need not be up */
 };
 enum { PAIR_NONE, PAIR_CALLS, PAIR_CLOSED, PAIR_READY, PAIR_DONE };     /* no answer yet; the bridge does not pair now; the number is there; stored */
 enum { NET_WAIT = -2, NET_DOWN = -3, NET_BAD = -4, NET_SHUT = -5 /* the firewall does not let it out */, NET_CUT = -6 /* the connection broke, or never came up */ };

@@ -132,6 +132,8 @@ class TiTerm:
     def translate(self, k):
         # raw key code -> char / action name, or None (modifier or unknown)
         m = self.mod
+        if k == 32:             # (the bridge's: nobody pressed it, so ALPHA stays)
+            return None
         if k == 21:
             if m == "alpha" or m == "lock":
                 self.up = True

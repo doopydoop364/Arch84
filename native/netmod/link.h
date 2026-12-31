@@ -34,6 +34,7 @@ int talk_hold(int i);                                           /* connection i 
 int talk_read(int i, uint8_t *to, uint32_t n);                  /* as NET_READ, NET_WRITE */
 int talk_write(int i, const uint8_t *b, uint32_t n);
 int remote(uint8_t *arg, uint32_t n);                           /* remote.c: ssh */
+int remote_forget(const uint8_t *arg, uint32_t n);
 void remote_end(int i);                                         /* connection i goes */
 
 /* net.c has these: */
