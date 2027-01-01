@@ -172,7 +172,7 @@ class Reader:
             x = power(x, self.sign())
         return x
 
-    def item(self):
+    def item(self, p=1):
         c = self.a.pop(0)
         if c == "(":
             x = self.sum()
@@ -182,7 +182,7 @@ class Reader:
             x = number(c)
         elif c in FN:
             try:
-                x = FN[c](self.item() if self.a[0] == "(" else self.sign())
+                x = FN[c](self.item(0) if self.a[0] == "(" else self.sign())    # sqrt(16)! is 4!
             except ValueError:
                 raise Bad("not a real number")
         elif c in V:
@@ -193,7 +193,7 @@ class Reader:
             x = math.e
         else:
             raise Bad("unknown: " + c if c.isalpha() else "unexpected " + c if c else "unfinished")
-        while self.a[0] in ("!", "%"):
+        while p and self.a[0] in ("!", "%"):         # (p: not inside f( ))
             if self.a.pop(0) == "%":
                 x = fl(x) / 100 if isinstance(x, float) else fr(x[0], x[1] * 100)
                 continue
