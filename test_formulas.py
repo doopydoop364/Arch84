@@ -172,7 +172,8 @@ class Prompt(unittest.TestCase):
         self.r("formulas -n")
         for line, out in (("kinetic E=50 m=2", "E = m*v^2/2\nv = 7.071068 m/s\nor -7.071068 m/s\n"), ("kinetic e=50 m=2", "E = m*v^2/2\nv = 7.071068 m/s\nor -7.071068 m/s\n"),
                           ("kinetic v='72 km/h' m='1500 g'", "E = m*v^2/2\nE = 300 J\n"), ("right a=3 c=5", "a^2+b^2 = c^2\nb = 4\n"),
-                          ("ideal P='1 atm' n=1 T='0 C'", "P*V = n*R*T\nV = 22.41272 L\n"), ("heat m=10 c=4.18 dT='5 C'", "Q = m*c*dT\nQ = 209 J\n"),
+                          ("ideal P='1 atm' n=1 T='0 C'", "P*V = n*R*T\nV = 22.41272 L\n"), ("heat m=10 c=4.18 dT='5 C'", "Q = m*c*dT\nQ = 209 J\n"), ("two resistors R=100 R1=50", "1/R = 1/R1+1/R2\nformulas: No R2 > 0 fits: -100\n"),
+                          ("compound A=2000 P=1000 r=0.05 t=10", "A = P*(1+r/n)^(n*t)\nformulas: No n > 0 fits: -0.1\n"), ("compound A=2000 P=1000 r=0.05 n=12", "A = P*(1+r/n)^(n*t)\nt = 13.8918\n"),
                           ("heat m=10 c=4.18 dT='5 K'", "Q = m*c*dT\nQ = 209 J\n"), ("gas before P1=100 V1=2 T1='27 C' P2=200 V2=1", "P1*V1/T1 = P2*V2/T2\nT2 = 300.15 K\n"), ("weight W=98.1", "W = m*g\nm = 10 kg\n"), ("weight W=16.2 m=10", "W = m*g\ng = 1.62 m/s^2\n"),
                           ("weight W=16.2 g=1.62", "W = m*g\nm = 10 kg\n"), ("weight W=20 m=2 g=?", "W = m*g\ng = 10 m/s^2\n"), ("weight W=19.62 m=2 g=9.81", "W = m*g\ng = 9.81 m/s^2\n"),
                           ("right a=3 b=4 c=5", "a^2+b^2 = c^2\nIt fits.\n"), ("right a=3 b=4 c=6", "a^2+b^2 = c^2\nformulas: These do not fit together.\n"),
