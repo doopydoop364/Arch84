@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B113**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B116**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43; B103 to B107: December 31, 5137ecd and d2da2bf, against lynx 2.9.0; B110, B111: December 31, 6625931, by hand) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43; B103 to B107: December 31, 5137ecd and d2da2bf, against lynx 2.9.0; B110, B111: December 31, 6625931, by hand; B114, B115: January 1, 2027, 4cfb2d2, against GNU units 2.23) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -88,6 +88,8 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B108** EVOKER 1, after another program was used: `formulas ohm` (or `table` from `chem`), CLEAR, then `sudo pacman -Sy stats`: `error: out of memory`, also when `ash` tries again, with 57 KB free. Right after a start (68 KB free) it installs. Emulator, December 31, main fb780b1. Perhaps the same as B42: no large piece left. `A84PC.py`
 - **B110** `formulas sines a=5 A=30 b=3`. Gives `B = 17.4576 or 162.5424`, but with A = 30 the second can't be: the angles of a triangle add up to 180. (`a=3 A=30 b=5` has two right answers, 56.4 and 123.6.) A note on the sheet can't say this yet. `repo/src/formulas`
 - **B111** `formulas ideal P=100 V=2 T='-300 C'`. Takes -26.85 K and answers `n = -0.8959333 mol`. Colder than 0 K can't be; better refuse it, as with `T='-300 K'`. `repo/src/formulas`
+- **B114** `calc deg`, then `calc 'tan(90)'`. Answers `1.633123935e+16`, and `tan(270)` `5.443746451e+15`. There is no tangent of 90 degrees: the TI-84 says ERR:DOMAIN. (`cos 90` is 0 already: the answer is rounded in degrees.) `repo/src/calc`
+- **B115** `units '4.18 J/g K'`. Answers `4180 m^2 K/s^2`: the `/` divides by g alone. GNU units divides by all that follows up to the next `/` or `*`: `4180 m^2/(K s^2)`, as in physics, where J/kg K is joule per kilogram and kelvin. But ours also lets `units '9.81 m/s^2 2 s' m/s` give 19.62, which GNU refuses. Converting both ways (`units '4.18 J/g K' 'J/kg K'`) gives the right number either way; only the unit shown alone, and mixed forms like `'10 m/2 s' m/s`, differ. Decide which rule to keep. `repo/src/units`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -95,6 +97,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#181](https://github.com/doopydoop364/Arch84/pull/181) B113: a `!` or `%` after a function's brackets went inside them: `calc 'sqrt(16)!'` answered 4574143.623, the root of 16!, not 24, and `calc 'sqrt(4)%'` 0.2, not 0.02. **Wrong answer.** (calc 1.4)
 - [#180](https://github.com/doopydoop364/Arch84/pull/180) B112: the example sheet of `formulas -n` answered `n = -0.1` for compound interest (`A=2000 P=1000 r=0.05 t=10`) and `R2 = -100 ohm` for resistors in parallel (`R=100 R1=50`). Now they say `No n > 0 fits: -0.1`, `No R2 > 0 fits: -100`. A sheet made before stays as it is. **Wrong answer.** (formulas 1.2)
 - [#179](https://github.com/doopydoop364/Arch84/pull/179) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
 - [#172](https://github.com/doopydoop364/Arch84/pull/172) B104: lynx showed named letters as typed: `Espa&ntilde;a`, `gar&ccedil;on`, `&frac12;`. Now all from `&nbsp;` to `&yuml;` and a few signs (`&le;`, `&ne;`) are known; letters the font lacks lose their accent (`Espana`), as with `&eacute;` before. (lynx 1.3)

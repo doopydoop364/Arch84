@@ -394,7 +394,7 @@ class ArchiveTests(unittest.TestCase):
             return real(vfs, path, *a)
         with mock.patch.object(A84PI, "install", install):
             ran, out = self.goes_on("pacman -S --noconfirm calc hello cowsay")
-        self.assertIn("error: calc-1.3: out of memory", out)
+        self.assertIn("error: calc-1.4: out of memory", out)
         self.assertIn("installed hello", out)
         self.assertIn("installed cowsay", out)
         self.assertEqual(len(ran), 6)           # three tries for calc, then one at a time
