@@ -4,7 +4,7 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B112**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B113**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
@@ -95,6 +95,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#180](https://github.com/doopydoop364/Arch84/pull/180) B112: the example sheet of `formulas -n` answered `n = -0.1` for compound interest (`A=2000 P=1000 r=0.05 t=10`) and `R2 = -100 ohm` for resistors in parallel (`R=100 R1=50`). Now they say `No n > 0 fits: -0.1`, `No R2 > 0 fits: -100`. A sheet made before stays as it is. **Wrong answer.** (formulas 1.2)
 - [#179](https://github.com/doopydoop364/Arch84/pull/179) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
 - [#172](https://github.com/doopydoop364/Arch84/pull/172) B104: lynx showed named letters as typed: `Espa&ntilde;a`, `gar&ccedil;on`, `&frac12;`. Now all from `&nbsp;` to `&yuml;` and a few signs (`&le;`, `&ne;`) are known; letters the font lacks lose their accent (`Espana`), as with `&eacute;` before. (lynx 1.3)
 - [#171](https://github.com/doopydoop364/Arch84/pull/171) B102: lynx lost the text after a `<` that starts no tag: `<p>If a < b and c > d then</p>` showed `If a d then`, `1<2 and 3 > 2` showed `1 2`. And a `>` in a quoted value (`<img alt="1 > 0">`) ended the tag there. **Lost text.** (lynx 1.2)

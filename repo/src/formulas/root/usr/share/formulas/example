@@ -27,7 +27,7 @@ power: P = W/t in W, W in J, t in s
 Electricity and waves:
 Ohm: V = I*R in V, I in A, R in ohm
 electric power: P = V*I in W, V in V, I in A
-two resistors in parallel: 1/R = 1/R1+1/R2, R in ohm, R1 in ohm, R2 in ohm
+two resistors in parallel: 1/R = 1/R1+1/R2, R in ohm, R1 in ohm, R2 in ohm, R > 0, R1 > 0, R2 > 0
 wave: v = f*L in m/s, f in Hz, L in m
 
 Chemistry:
@@ -55,5 +55,5 @@ slope: m = (y2-y1)/(x2-x1)
 distance of two points: d = sqrt((x2-x1)^2+(y2-y1)^2)
 
 Growth:
-compound interest: A = P*(1+r/n)^(n*t), r > 0
+compound interest: A = P*(1+r/n)^(n*t), r > 0, n > 0
 growth and decay: A = P*e^(k*t)

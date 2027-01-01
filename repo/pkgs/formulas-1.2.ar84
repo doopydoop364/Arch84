@@ -1,6 +1,6 @@
 AR84 1
 name formulas
-version 1.1
+version 1.2
 desc formulas: your own formula sheet that solves for the missing value
 depends arch84>=0.0.8 edit units
 groups apps
@@ -73,15 +73,15 @@ F	/usr/bin/formulas	15421	fd68-ced1
 +	' '.join(words)if words else'~/formulas has no formula yet')\n
 F	/usr/share/applications/formulas.desktop	59	7e02-14bd
 +	Name=Formula\nExec=formulas\nIcon=bw62owda7g2dacg2gckc3gcqc3\n
-F	/usr/share/formulas/example	2517	feca-e807
+F	/usr/share/formulas/example	2547	6ff9-edb6
 +	# Your formula sheet: one formula in each line.   words to find it: formula, notes\n# Write m*a or m a. Without the * or the space, ma is one name, like v0.\n# Notes, after commas: v in m/s (its unit: they have to fit together, m with m/s), v > 0 (only such 
 +	answers), g = 1.62 (a number to start with)\n# "g = 9.81" alone is known in every formula. Angles are in degrees; below a line "rad", in radians.\n# A line that ends with : is a heading. e^( ) is the 2.718 one.\n\ng = 9.81 in m/s^2\n\nMotion:\nspeed: v = d/t in m
 +	/s, d in m, t in s\nspeed after a time: v = v0+a*t in m/s, v0 in m/s, a in m/s^2, t in s\ndistance after a time: d = v0*t+a*t^2/2 in m, v0 in m/s, a in m/s^2, t in s, t > 0\nspeed after a distance: v^2 = v0^2+2*a*d, v in m/s, v0 in m/s, a in m/s^2, d in m\nhow
 +	 far a throw goes: d = v^2*sin(2*angle)/g in m, v in m/s, angle in deg, v > 0\npendulum: T = 2*pi*sqrt(L/g) in s, L in m\n\nForces and energy:\nforce: F = m*a in N, m in kg, a in m/s^2\nweight: W = m*g in N, m in kg\ngravity between two: F = 6.674e-11*m1*m2/r^2 
 +	in N, m1 in kg, m2 in kg, r in m, r > 0\nmomentum: p = m*v in kg m/s, m in kg, v in m/s\nwork: W = F*d*cos(angle) in J, F in N, d in m, angle in deg\nkinetic energy: E = m*v^2/2 in J, m in kg, v in m/s\nheight energy: E = m*g*h in J, m in kg, h in m\npower: P =
-+	 W/t in W, W in J, t in s\n\nElectricity and waves:\nOhm: V = I*R in V, I in A, R in ohm\nelectric power: P = V*I in W, V in V, I in A\ntwo resistors in parallel: 1/R = 1/R1+1/R2, R in ohm, R1 in ohm, R2 in ohm\nwave: v = f*L in m/s, f in Hz, L in m\n\nChemistry:\n
-+	ideal gas: P*V = n*R*T, R = 8.314, P in kPa, V in L, n in mol, T in K\ngas before and after: P1*V1/T1 = P2*V2/T2, P1 in kPa, V1 in L, T1 in K, P2 in kPa, V2 in L, T2 in K\nmoles: n = m/M in mol, m in g, M in g/mol\nconcentration: C = n/V in mol/L, n in mol, V
-+	 in L\ndilution: C1*V1 = C2*V2, C1 in mol/L, V1 in L, C2 in mol/L, V2 in L\ndensity: D = m/V in g/cm^3, m in g, V in cm^3\nheat: Q = m*c*dT in J, m in g, c in J/(g K), dT in K\nacid: pH = -log(H), H in mol/L\n\nGeometry:\nright triangle: a^2+b^2 = c^2, a > 0, b >
-+	 0, c > 0\nlaw of sines: a/sin(A) = b/sin(B)\nlaw of cosines: c^2 = a^2+b^2-2*a*b*cos(C), a > 0, b > 0, c > 0\ncircle area: A = pi*r^2, r > 0\ncircle around: C = 2*pi*r\ntriangle area: A = b*h/2\ntrapezoid area: A = (a+b)/2*h\ncylinder: V = pi*r^2*h, r > 0\ncone: 
-+	V = pi*r^2*h/3, r > 0\nsphere: V = 4/3*pi*r^3\nslope: m = (y2-y1)/(x2-x1)\ndistance of two points: d = sqrt((x2-x1)^2+(y2-y1)^2)\n\nGrowth:\ncompound interest: A = P*(1+r/n)^(n*t), r > 0\ngrowth and decay: A = P*e^(k*t)\n
-END	7	341b-c475
++	 W/t in W, W in J, t in s\n\nElectricity and waves:\nOhm: V = I*R in V, I in A, R in ohm\nelectric power: P = V*I in W, V in V, I in A\ntwo resistors in parallel: 1/R = 1/R1+1/R2, R in ohm, R1 in ohm, R2 in ohm, R > 0, R1 > 0, R2 > 0\nwave: v = f*L in m/s, f in 
++	Hz, L in m\n\nChemistry:\nideal gas: P*V = n*R*T, R = 8.314, P in kPa, V in L, n in mol, T in K\ngas before and after: P1*V1/T1 = P2*V2/T2, P1 in kPa, V1 in L, T1 in K, P2 in kPa, V2 in L, T2 in K\nmoles: n = m/M in mol, m in g, M in g/mol\nconcentration: C = n/
++	V in mol/L, n in mol, V in L\ndilution: C1*V1 = C2*V2, C1 in mol/L, V1 in L, C2 in mol/L, V2 in L\ndensity: D = m/V in g/cm^3, m in g, V in cm^3\nheat: Q = m*c*dT in J, m in g, c in J/(g K), dT in K\nacid: pH = -log(H), H in mol/L\n\nGeometry:\nright triangle: a^
++	2+b^2 = c^2, a > 0, b > 0, c > 0\nlaw of sines: a/sin(A) = b/sin(B)\nlaw of cosines: c^2 = a^2+b^2-2*a*b*cos(C), a > 0, b > 0, c > 0\ncircle area: A = pi*r^2, r > 0\ncircle around: C = 2*pi*r\ntriangle area: A = b*h/2\ntrapezoid area: A = (a+b)/2*h\ncylinder: V =
++	 pi*r^2*h, r > 0\ncone: V = pi*r^2*h/3, r > 0\nsphere: V = 4/3*pi*r^3\nslope: m = (y2-y1)/(x2-x1)\ndistance of two points: d = sqrt((x2-x1)^2+(y2-y1)^2)\n\nGrowth:\ncompound interest: A = P*(1+r/n)^(n*t), r > 0, n > 0\ngrowth and decay: A = P*e^(k*t)\n
+END	7	95e6-ca31
