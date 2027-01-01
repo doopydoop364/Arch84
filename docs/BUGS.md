@@ -95,7 +95,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
-- [#PR](https://github.com/doopydoop364/Arch84/pull/PR) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
+- [#179](https://github.com/doopydoop364/Arch84/pull/179) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
 - [#172](https://github.com/doopydoop364/Arch84/pull/172) B104: lynx showed named letters as typed: `Espa&ntilde;a`, `gar&ccedil;on`, `&frac12;`. Now all from `&nbsp;` to `&yuml;` and a few signs (`&le;`, `&ne;`) are known; letters the font lacks lose their accent (`Espana`), as with `&eacute;` before. (lynx 1.3)
 - [#171](https://github.com/doopydoop364/Arch84/pull/171) B102: lynx lost the text after a `<` that starts no tag: `<p>If a < b and c > d then</p>` showed `If a d then`, `1<2 and 3 > 2` showed `1 2`. And a `>` in a quoted value (`<img alt="1 > 0">`) ended the tag there. **Lost text.** (lynx 1.2)
 - [#146](https://github.com/doopydoop364/Arch84/pull/146) B94: on a branch where `a` is a folder, `git switch main` (where `a` is a file) said that an untracked file a would be overwritten, and stayed. Now it switches, as the real git; only untracked files in the folder stop it. (git 2.3)
