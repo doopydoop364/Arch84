@@ -390,7 +390,8 @@ class Formula:
             raise Bad("the sheet has no unit for " + n)
         s = s.strip()
         if u == "K" and s[-1] == "C":
-            return self.number(n, s[:-1]) + 273.15
+            # 20 C is 293.15 K, but a change by 5 C (dT, deltaT) is 5 K
+            return self.number(n, s[:-1]) + (0.0 if change_of(n) else 273.15)
         from A84SX import capture
         from A84TK import quoted
         r = capture(sh, "units " + quoted(s) + " " + quoted(u) + " 2>&1")
@@ -466,6 +467,14 @@ class Formula:
         if a and not b:
             return x, [], "No " + x + " > " + num(self.above[x]) + " fits: " + num(a[0])
         return x, b, "" if b else "No " + x + " fits these numbers."
+
+
+def change_of(n):
+    # dT, deltaT, \u0394T: a name for how much something changed
+    for p in ("delta", "\u0394", "d", "D"):
+        if n[:len(p)] == p and n[len(p):len(p) + 1].isupper():
+            return True
+    return False
 
 
 def turning(t, x):

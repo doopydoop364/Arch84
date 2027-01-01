@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B109**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B112**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43; B103 to B107: December 31, 5137ecd and d2da2bf, against lynx 2.9.0) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43; B103 to B107: December 31, 5137ecd and d2da2bf, against lynx 2.9.0; B110, B111: December 31, 6625931, by hand) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -86,6 +86,8 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B106** `x<sup>2</sup>`, `H<sub>2</sub>O`. lynx shows `x2` and `H2O`; real lynx `x^2` and `H[2]O`. The bridge drops both tags (`DROP` in `tools/a84web.py`), so the calculator can't tell
 - **B107** `Type: <textarea>hello</textarea><button>Send</button> now`. lynx shows `Type: helloSend now`, the two run together; real lynx: `hello____`, `(BUTTON) Send`. The bridge drops `<button>`; the calculator puts nothing between them
 - **B108** EVOKER 1, after another program was used: `formulas ohm` (or `table` from `chem`), CLEAR, then `sudo pacman -Sy stats`: `error: out of memory`, also when `ash` tries again, with 57 KB free. Right after a start (68 KB free) it installs. Emulator, December 31, main fb780b1. Perhaps the same as B42: no large piece left. `A84PC.py`
+- **B110** `formulas sines a=5 A=30 b=3`. Gives `B = 17.4576 or 162.5424`, but with A = 30 the second can't be: the angles of a triangle add up to 180. (`a=3 A=30 b=5` has two right answers, 56.4 and 123.6.) A note on the sheet can't say this yet. `repo/src/formulas`
+- **B111** `formulas ideal P=100 V=2 T='-300 C'`. Takes -26.85 K and answers `n = -0.8959333 mol`. Colder than 0 K can't be; better refuse it, as with `T='-300 K'`. `repo/src/formulas`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -93,6 +95,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#PR](https://github.com/doopydoop364/Arch84/pull/PR) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
 - [#172](https://github.com/doopydoop364/Arch84/pull/172) B104: lynx showed named letters as typed: `Espa&ntilde;a`, `gar&ccedil;on`, `&frac12;`. Now all from `&nbsp;` to `&yuml;` and a few signs (`&le;`, `&ne;`) are known; letters the font lacks lose their accent (`Espana`), as with `&eacute;` before. (lynx 1.3)
 - [#171](https://github.com/doopydoop364/Arch84/pull/171) B102: lynx lost the text after a `<` that starts no tag: `<p>If a < b and c > d then</p>` showed `If a d then`, `1<2 and 3 > 2` showed `1 2`. And a `>` in a quoted value (`<img alt="1 > 0">`) ended the tag there. **Lost text.** (lynx 1.2)
 - [#146](https://github.com/doopydoop364/Arch84/pull/146) B94: on a branch where `a` is a folder, `git switch main` (where `a` is a file) said that an untracked file a would be overwritten, and stayed. Now it switches, as the real git; only untracked files in the folder stop it. (git 2.3)

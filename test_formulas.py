@@ -118,6 +118,13 @@ class SolveTests(unittest.TestCase):
                     n += 1
         self.assertGreater(n, 2500)
 
+    def test_a_change_of_temperature(self):
+        # 5 C more is 5 K more, but 5 C itself is 278.15 K
+        for n in ("dT", "DT", "deltaT", "\u0394T", "dTa"):
+            self.assertTrue(self.m["change_of"](n), n)
+        for n in ("T", "T1", "d", "dt", "D", "delta", "Td", "dew"):
+            self.assertFalse(self.m["change_of"](n), n)
+
     def test_how_it_is_read(self):
         F, Bad = self.m["Formula"], self.m["Bad"]
         for f, names in (("vf = v0+a t", "vf v0 a t"), ("E = 1/2 m v^2", "E m v"), ("A = 2(l+w)", "A l w"), ("F = e*E", "F e E"), ("A = P*e^(r*t)", "A P r t"),
@@ -165,7 +172,8 @@ class Prompt(unittest.TestCase):
         self.r("formulas -n")
         for line, out in (("kinetic E=50 m=2", "E = m*v^2/2\nv = 7.071068 m/s\nor -7.071068 m/s\n"), ("kinetic e=50 m=2", "E = m*v^2/2\nv = 7.071068 m/s\nor -7.071068 m/s\n"),
                           ("kinetic v='72 km/h' m='1500 g'", "E = m*v^2/2\nE = 300 J\n"), ("right a=3 c=5", "a^2+b^2 = c^2\nb = 4\n"),
-                          ("ideal P='1 atm' n=1 T='0 C'", "P*V = n*R*T\nV = 22.41272 L\n"), ("weight W=98.1", "W = m*g\nm = 10 kg\n"), ("weight W=16.2 m=10", "W = m*g\ng = 1.62 m/s^2\n"),
+                          ("ideal P='1 atm' n=1 T='0 C'", "P*V = n*R*T\nV = 22.41272 L\n"), ("heat m=10 c=4.18 dT='5 C'", "Q = m*c*dT\nQ = 209 J\n"),
+                          ("heat m=10 c=4.18 dT='5 K'", "Q = m*c*dT\nQ = 209 J\n"), ("gas before P1=100 V1=2 T1='27 C' P2=200 V2=1", "P1*V1/T1 = P2*V2/T2\nT2 = 300.15 K\n"), ("weight W=98.1", "W = m*g\nm = 10 kg\n"), ("weight W=16.2 m=10", "W = m*g\ng = 1.62 m/s^2\n"),
                           ("weight W=16.2 g=1.62", "W = m*g\nm = 10 kg\n"), ("weight W=20 m=2 g=?", "W = m*g\ng = 10 m/s^2\n"), ("weight W=19.62 m=2 g=9.81", "W = m*g\ng = 9.81 m/s^2\n"),
                           ("right a=3 b=4 c=5", "a^2+b^2 = c^2\nIt fits.\n"), ("right a=3 b=4 c=6", "a^2+b^2 = c^2\nformulas: These do not fit together.\n"),
                           ("kinetic E=50", "E = m*v^2/2\nformulas: still missing: m, v\n"), ("kinetic E=-1 m=2", "E = m*v^2/2\nformulas: No v fits these numbers.\n"),

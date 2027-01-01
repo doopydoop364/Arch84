@@ -300,7 +300,7 @@ E = m*v^2/2
 E = 300000 J
 ```
 
-The sheet is the text file `~/formulas`, with one formula in each line: `kinetic energy: E = m*v^2/2 in J, m in kg, v in m/s`. The words before the `:` are for finding it. The rest is optional: the units after `in` (they have to fit together, as m, s and m/s do), `v > 0` when only such answers count, `g = 1.62` for a number to start with. `g = 9.81 in m/s^2` on a line of its own is known in every formula. Write `m*a` or `m a`, because `ma` is one name, as `v0` is. Angles are in degrees; below a line `rad` they are in radians.
+The sheet is the text file `~/formulas`, with one formula in each line: `kinetic energy: E = m*v^2/2 in J, m in kg, v in m/s`. The words before the `:` are for finding it. The rest is optional: the units after `in` (they have to fit together, as m, s and m/s do), `v > 0` when only such answers count, `g = 1.62` for a number to start with. `g = 9.81 in m/s^2` on a line of its own is known in every formula. Write `m*a` or `m a`, because `ma` is one name, as `v0` is. Angles are in degrees; below a line `rad` they are in radians. A temperature in K may be typed in C: `20 C` is 293.15 K, but for a change, a name like `dT` or `deltaT`, `5 C` is 5 K.
 
 Some teachers and exams do not allow programs like these. That is for you to find out before the test.
 
