@@ -97,7 +97,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
-- [#PRNUM](https://github.com/doopydoop364/Arch84/pull/PRNUM) B113: a `!` or `%` after a function's brackets went inside them: `calc 'sqrt(16)!'` answered 4574143.623, the root of 16!, not 24, and `calc 'sqrt(4)%'` 0.2, not 0.02. **Wrong answer.** (calc 1.4)
+- [#181](https://github.com/doopydoop364/Arch84/pull/181) B113: a `!` or `%` after a function's brackets went inside them: `calc 'sqrt(16)!'` answered 4574143.623, the root of 16!, not 24, and `calc 'sqrt(4)%'` 0.2, not 0.02. **Wrong answer.** (calc 1.4)
 - [#180](https://github.com/doopydoop364/Arch84/pull/180) B112: the example sheet of `formulas -n` answered `n = -0.1` for compound interest (`A=2000 P=1000 r=0.05 t=10`) and `R2 = -100 ohm` for resistors in parallel (`R=100 R1=50`). Now they say `No n > 0 fits: -0.1`, `No R2 > 0 fits: -100`. A sheet made before stays as it is. **Wrong answer.** (formulas 1.2)
 - [#179](https://github.com/doopydoop364/Arch84/pull/179) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
 - [#172](https://github.com/doopydoop364/Arch84/pull/172) B104: lynx showed named letters as typed: `Espa&ntilde;a`, `gar&ccedil;on`, `&frac12;`. Now all from `&nbsp;` to `&yuml;` and a few signs (`&le;`, `&ne;`) are known; letters the font lacks lose their accent (`Espana`), as with `&eacute;` before. (lynx 1.3)
