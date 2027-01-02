@@ -221,6 +221,7 @@ pushd nosuch 2>/dev/null; echo $?
 [[ abc =~ ^(a|x)b.$ ]] && echo yes
 [[ 2026-12-22 =~ ^([0-9]+)-([0-9]+)-([0-9]+)$ ]]; echo ${BASH_REMATCH[0]} ${BASH_REMATCH[2]} "${BASH_REMATCH[3]}" [${BASH_REMATCH[4]}]
 x='b+'; [[ abbc =~ $x ]] && echo "${BASH_REMATCH[0]}"
+re='^(\S+)\s*=\s*(.*)$'; [[ 'key = value' =~ $re ]] && echo "${BASH_REMATCH[1]}:${BASH_REMATCH[2]}"; re='\s'; [[ ab =~ $re ]] || echo none; [[ 'a b' =~ $re ]] && echo space
 x='b+'; [[ abbc =~ "$x" ]] || echo quoted
 [[ a.c =~ a\.c ]] && echo yes
 [[ abc =~ a"."c ]] || echo no

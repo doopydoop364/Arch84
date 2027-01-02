@@ -1,10 +1,10 @@
-# A84RE: search patterns . [a-z] * + ? {2,3} ^ $ ( ) | \1 \w \b for grep, sed, less and [[ =~ ]] (Arch84
+# A84RE: search patterns . [a-z] * + ? {2,3} ^ $ ( ) | \1 \w \s \b for grep, sed, less and [[ =~ ]] (Arch84
 # module, lazily loaded). A pattern becomes a small program; matching keeps its own stack, because the
 # calculator's is small. This part reads the pattern, A84RM does the matching (two parts: each needs only
 # half of the memory while it loads).
 from A84RM import Matcher, isword
 
-KINDS = {"digit": "0-9", "alpha": "a-zA-Z", "alnum": "a-zA-Z0-9", "upper": "A-Z", "lower": "a-z", "space": " \t",
+KINDS = {"digit": "0-9", "alpha": "a-zA-Z", "alnum": "a-zA-Z0-9", "upper": "A-Z", "lower": "a-z", "space": "\t-\r ",
          "blank": " \t", "xdigit": "0-9a-fA-F", "punct": "!-/:-@[-`{-~", "print": " -~", "graph": "!-~"}
 
 
@@ -55,7 +55,7 @@ class Pattern(Matcher):
             self.w = 2
             if d in "+?{}()|":
                 return ("c", d) if self.ere else ("op", d)
-            if d in "wWbB<>" or "1" <= d <= "9":
+            if d in "wWsSbB<>" or "1" <= d <= "9":
                 return ("esc", d)
             return ("c", d)
         self.w = 1
@@ -132,6 +132,8 @@ class Pattern(Matcher):
                     self.refs = True
                 elif c in "wW":
                     p.append(("set", c == "W", [("a", "z"), ("A", "Z"), ("0", "9"), ("_", "_")]))
+                elif c in "sS":
+                    p.append(("set", c == "S", ranges(KINDS["space"])))
                 else:
                     p.append((c,))
             elif c == "[":

@@ -33,6 +33,12 @@ grep -E 'apple|foo' f
 egrep '(an)+a' f
 grep 'an\{1,2\}' f
 grep -E '[0-9]{2}' f
+grep '\s' h
+grep -c '\S\s\S' f
+grep -o '\S*e\S*' f
+grep -E '^\s+\S' h
+grep -v '\s' f
+grep '[[:space:]]here' h
 grep '[[:digit:]]' f
 grep '[^a-z]' f
 grep 'foo.bar' f
@@ -94,6 +100,9 @@ sed 's/x*/-/g' g
 sed 's/e*/-/g' g
 sed 's|/|:|g' h
 sed 's/\//:/g' h
+sed 's/\s\+/_/g' h
+sed -E 's/^(\S+) (\S+)$/\2 \1/' f
+sed 's/\S/./g' h
 sed 's/A/x/i' f
 sed 's/a.b/&\&/' f
 sed 2d g
