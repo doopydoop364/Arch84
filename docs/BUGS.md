@@ -4,13 +4,13 @@ One list for Claude Code and Duet. Whoever finds a bug and doesn't fix it at onc
 Missing commands and options are not bugs: they go in `CATALOGUE.md`. Bugs from before December 27, 2026 are there too, under "Broken things to fix"; one is still open (a text file without the x right runs as a script).
 
 **How to use it**
-- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B116**) and never use one again.
+- **Add:** run the command on the newest `main` and on real Linux first. Take the next number (now **B120**) and never use one again.
 - **Take:** look at the open pull requests and the mailbox (issue 23), then write "Taking B7" in the mailbox. That counts at once, without a merge. If you stop, say so there. For longer work also write **Taken** and the pull request in the line here.
 - **Fixed:** the pull request that fixes a bug also moves its line down to "Fixed", with the pull request's number.
 - **Not a bug after all:** take the line out and say why in the pull request.
 
 In the examples `f` holds the lines one, two, three, `g` holds x, y, and `u` holds a, b without a newline at its end (`printf 'a\nb' > u`).
-All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43; B103 to B107: December 31, 5137ecd and d2da2bf, against lynx 2.9.0; B110, B111: December 31, 6625931, by hand; B114, B115: January 1, 2027, 4cfb2d2, against GNU units 2.23) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
+All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8269312, from B25 on: 0ddb0d2, B33, B34: 3110edc, B38, B39: 04ab283, from B43 on: December 30, c0eca16, from B49 on: f558c4a, from B74 on: 3ef865e, from B95 on: December 30, 744aa3e, against git 2.43; B103 to B107: December 31, 5137ecd and d2da2bf, against lynx 2.9.0; B110, B111: December 31, 6625931, by hand; B114, B115: January 1, 2027, 4cfb2d2, against GNU units 2.23; B117 to B119: January 2, b288039, against coreutils base64, util-linux cal 2.39 and bash's printf) on the PC against bash 5.2, GNU sed 4.9, coreutils 9.4 and diffutils 3.10.
 
 ## Open: loses text or gives wrong answers
 
@@ -90,6 +90,9 @@ All but B16 and B24 were run on December 29, 2026: Arch84 893d77f (B19 to B23: 8
 - **B111** `formulas ideal P=100 V=2 T='-300 C'`. Takes -26.85 K and answers `n = -0.8959333 mol`. Colder than 0 K can't be; better refuse it, as with `T='-300 K'`. `repo/src/formulas`
 - **B114** `calc deg`, then `calc 'tan(90)'`. Answers `1.633123935e+16`, and `tan(270)` `5.443746451e+15`. There is no tangent of 90 degrees: the TI-84 says ERR:DOMAIN. (`cos 90` is 0 already: the answer is rounded in degrees.) `repo/src/calc`
 - **B115** `units '4.18 J/g K'`. Answers `4180 m^2 K/s^2`: the `/` divides by g alone. GNU units divides by all that follows up to the next `/` or `*`: `4180 m^2/(K s^2)`, as in physics, where J/kg K is joule per kilogram and kelvin. But ours also lets `units '9.81 m/s^2 2 s' m/s` give 19.62, which GNU refuses. Converting both ways (`units '4.18 J/g K' 'J/kg K'`) gives the right number either way; only the unit shown alone, and mixed forms like `'10 m/2 s' m/s`, differ. Decide which rule to keep. `repo/src/units`
+- **B117** `printf 'x\ay\by'` prints `xyy`: `\a` and `\b` are left out. And `printf 'x\fy\vz'`, also `\E`, keep the `\` and the letter. bash writes the control characters themselves (7, 8, 12, 11, 27), so a file made this way differs. The same in `printf %b`, `echo -e` and `$'...'`. `A84SP.py`
+- **B118** `` sed 's/\`/^/' `` and `sed "s/\\'/\$/"`. Change nothing. In GNU sed they are the start and the end of the text (`^abc`, `abc$`); ours doesn't know them, so they match nothing. `A84RE.py`
+- **B119** `echo 'b25lCg' | base64 -d` (the `==` at the end missing). Prints `one` and ends with 0. coreutils prints `one` too, then `base64: invalid input`, and ends with 1. Also `cal 9 1752` shows a whole September; util-linux leaves out the 3rd to the 13th, as when Britain changed its calendar (that one may stay). `repo/src/hashsums`, `repo/src/util-linux-extra`
 
 Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}`.
 
@@ -97,6 +100,7 @@ Left alone on purpose: `echo {A..z}` (bash drops the `\` in it) and `{{a..c}..5}
 
 Newest first. "Before" is what Arch84 did.
 
+- [#182](https://github.com/doopydoop364/Arch84/pull/182) B116: in search patterns `\s` and `\S` matched nothing: `grep -c '\s' f` said 0, `sed 's/\s\+/_/g'` and `sed -E 's/(\S+) (\S+)/\2 \1/'` changed nothing, also in awk and `[[ =~ ]]`. Now they are white space and the rest, as in GNU. `[[:space:]]` also takes `\r`, `\n`, `\v` and `\f` now, so `grep '[[:space:]]$'` finds a Windows line. **Wrong answer.**
 - [#181](https://github.com/doopydoop364/Arch84/pull/181) B113: a `!` or `%` after a function's brackets went inside them: `calc 'sqrt(16)!'` answered 4574143.623, the root of 16!, not 24, and `calc 'sqrt(4)%'` 0.2, not 0.02. **Wrong answer.** (calc 1.4)
 - [#180](https://github.com/doopydoop364/Arch84/pull/180) B112: the example sheet of `formulas -n` answered `n = -0.1` for compound interest (`A=2000 P=1000 r=0.05 t=10`) and `R2 = -100 ohm` for resistors in parallel (`R=100 R1=50`). Now they say `No n > 0 fits: -0.1`, `No R2 > 0 fits: -100`. A sheet made before stays as it is. **Wrong answer.** (formulas 1.2)
 - [#179](https://github.com/doopydoop364/Arch84/pull/179) B109: `formulas heat m=10 c=4.18 dT='5 C'` answered 11626.67 J, not 209 J: a value in C for a letter in K was always a temperature, 5 C = 278.15 K, also for a change (`dT`, `deltaT`), where 5 C is 5 K. **Wrong answer.** (formulas 1.1)
